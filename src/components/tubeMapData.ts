@@ -70,10 +70,10 @@ const withHaplotype = <T extends { name?: string; freq?: number }>(track: T) =>
     : track
 
 // Merges every variant under `threshold` bp into the reference, which is the
-// first track, and near-equal alleles at one site into one branch. Reads map
-// to the nodes the fold merges away, and the layout throws on a read that
-// visits a node it was not given, so a folded view carries none. A window the
-// fold refuses comes back as it was, with the reason.
+// first track, and every allele of a site that carries sequence into one
+// branch. Reads map to the nodes the fold merges away, and the layout throws
+// on a read that visits a node it was not given, so a folded view carries
+// none. A window the fold refuses comes back as it was, with the reason.
 export function foldTubeMapData(
   data: TubeMapData,
   threshold: number,
@@ -100,7 +100,6 @@ export function foldTubeMapData(
           hiddenReads: data.reads.length,
           fold: {
             threshold,
-            haplotypes: fold.haplotypes,
             unfoldedNodes: data.nodes.length,
             nodes: fold.nodes,
             tracks: fold.tracks,

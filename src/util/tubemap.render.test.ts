@@ -1507,12 +1507,12 @@ describe('tubemap.create — folded variants', () => {
     tubeMap.setNodeWidthOption('normal')
   })
 
-  it("labels each kept branch in the package's words, a cluster by its lengths", () => {
+  it('labels each kept branch by its kind, size and carriers', () => {
     const svg = renderFolded()
 
     expect(labelsOf(svg, '.fold-branch-label')).toEqual([
-      ['deletion 3 kb, 5 of 10'],
-      ['insertion about 2 kb (cluster of 2 lengths), 4 of 10'],
+      ['deletion 3 kb, 5 haplotypes'],
+      ['insertion 2 kb, 4 haplotypes'],
     ])
     expect(svg.querySelectorAll('.fold-branch-bracket')).toHaveLength(2)
   })
@@ -1549,7 +1549,7 @@ describe('tubemap.create — folded variants', () => {
     const svg = document.querySelector<SVGSVGElement>('#tubemap')!
 
     expect(labelsOf(svg, '.fold-branch-label').map(lines => lines[0])).toEqual([
-      'insertion about 2 kb (cluster of 2 lengths), 4 of 10',
+      'insertion 2 kb, 4 haplotypes',
     ])
   })
 
@@ -1563,11 +1563,9 @@ describe('tubemap.create — folded variants', () => {
           ...data.fold!.branches,
           {
             kind: 'other',
-            description: 'walk starts inside the window',
-            length: 1440,
             insertedBp: 0,
             deletedBp: 0,
-            refStart: 1,
+            refStart: 1441,
             refEnd: 1441,
             haplotypes: 2,
             tracks: [],
@@ -1579,9 +1577,7 @@ describe('tubemap.create — folded variants', () => {
     })
 
     expect(labelsOf(svg, '.fold-footnote')).toEqual([
-      [
-        'no box or jump of its own: walk starts inside the window 1.4 kb, 2 of 10',
-      ],
+      ['no box or jump of its own at 1,441: other, 2 haplotypes'],
     ])
   })
 
@@ -1596,7 +1592,7 @@ describe('tubemap.create — folded variants', () => {
     expect(Object.fromEntries(onInfo.mock.calls[0]![0])).toMatchObject({
       'Merged Nodes:': '2 of the unfolded graph',
       'Reference Span:': 'at 4,001',
-      'Variant:': 'insertion about 2 kb (cluster of 2 lengths), 4 of 10',
+      'Variant:': 'insertion 2 kb, 4 haplotypes',
     })
   })
 

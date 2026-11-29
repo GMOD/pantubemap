@@ -113,9 +113,9 @@ of the 464 haplotypes, and an insertion of 8.9 to 9.5 kb on 129.
 ![The chr1 window folded at 1 kb, in the app](docs/images/fold-variants-chr1.png)
 
 - A bracket under the map spans each kept variant, over its kind, its size and
-  how many haplotypes carry it. Insertions of nearly one size at one site are
-  one dashed box, labelled with their range and how many lengths it stands for:
-  `insertion 8.9 kb to 9.5 kb (56 lengths), 129 of 464`.
+  how many haplotypes carry it. Insertions at one site are one dashed box,
+  labelled with the range of their sizes:
+  `insertion 8.9 kb to 9.5 kb, 129 haplotypes`.
 - Each tube is one route through the folded graph, wider the more haplotypes
   take it, on a log scale. Its haplotypes share the route and its orientations
   and differ under the threshold: the blue tube is 306 haplotypes, with 72 to 90

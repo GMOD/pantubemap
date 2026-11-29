@@ -11,8 +11,8 @@ import {
   encodingFor,
   readEncodingFrom,
 } from './encoding.ts'
-import { bpLabel, branchLabel, variationLabel } from '@jbrowse/graph-fold'
-import { memberNames, type FoldView } from './foldVariants.ts'
+import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
+import { branchSummary, memberNames, type FoldView } from './foldVariants.ts'
 import type { Scheme } from './scales.ts'
 import { formatTrackDisplayName } from './trackName.ts'
 import {
@@ -1400,12 +1400,7 @@ function foldedNodeAttributes(name: string): InfoAttribute[] {
             ]),
         ...(branch === undefined
           ? []
-          : [
-              [
-                'Variant:',
-                branchLabel(branch, foldView.haplotypes),
-              ] satisfies InfoAttribute,
-            ]),
+          : [['Variant:', branchSummary(branch)] satisfies InfoAttribute]),
       ]
 }
 
@@ -1754,7 +1749,7 @@ function placeBranchLabels(
   for (const branch of fold.branches.filter(b => b.anchored)) {
     const extent = branchExtent(layout, branch)
     if (extent !== undefined) {
-      const lines = [branchLabel(branch, fold.haplotypes)]
+      const lines = [branchSummary(branch)]
       const half = labelWidth(lines) / 2
       const [x0, x1] = extent
       const cx = Math.max(minX + half, (x0 + x1) / 2)
@@ -1786,7 +1781,7 @@ function placeBranchLabels(
     .filter(branch => !branch.anchored)
     .map((branch, i) => {
       const lines = [
-        `no box or jump of its own: ${branchLabel(branch, fold.haplotypes)}`,
+        `no box or jump of its own at ${branch.refStart.toLocaleString()}: ${branchSummary(branch)}`,
       ]
       const cx = minX + labelWidth(lines) / 2
       return {

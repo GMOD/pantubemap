@@ -27,18 +27,22 @@ and fetches nothing.
   reaches the threshold: an insertion is a box off the backbone, a deletion a
   tube that jumps between two backbone nodes, and an inversion a backbone node
   the tube enters from its far end and runs back through.
-- **A bracket under the map** spans each kept variant, over a label:
-  `deletion 45.5 kb, 306 of 464`. The count is of haplotypes, out of every walk
-  in the window, the reference among them. A replacement gives both sizes,
-  `replacement 15.7 kb for 6.3 kb`.
-- **A cluster** is insertions or deletions at one site whose breakpoints and
-  lengths differ by at most 5% of the larger. It is drawn once, at its most
-  carried size, in a dashed box, and its label gives the range and the number of
-  lengths in place of one size:
-  `insertion 8.9 kb to 9.5 kb (56 lengths), 129 of 464`. Clustering is always on
-  while folded; without it that one site is 56 boxes in a column.
+- **A bracket under the map** spans each kept variant, over its kind, its size
+  and how many haplotypes carry it, as `@jbrowse/graph-fold` gives them:
+  `deletion 45.5 kb, 306 haplotypes`. The kind is `insertion`, `deletion`,
+  `inversion` or `other`, and an `other` that both inserts and deletes gives
+  both sizes: `other 15.7 kb inserted, 6.3 kb deleted, 1 haplotype`.
+- **A cluster** is every insertion at one site, at any length: the alleles whose
+  walks leave and rejoin the reference at the same bases and carry sequence of
+  their own. It is drawn once, at its most carried size, in a dashed box, and
+  its label gives the range of its alleles' sizes in place of one size:
+  `insertion 8.9 kb to 9.5 kb, 129 haplotypes`. Alleles whose breakpoints differ
+  by a base stay apart, so every walk leaves and rejoins the reference where it
+  does. Clustering is always on while folded; without it that one site is 56
+  boxes in a column.
 - **A variant with no box or jump of its own**, such as walks that start inside
-  the window, is listed in a line at the foot of the map and not left out.
+  the window, is listed in a line at the foot of the map with its position, and
+  not left out.
 - **One tube per route**, never bands. A band is drawn per edge and nothing
   inside a node, which hides the pass an inversion makes back through its block.
   A tube's width grows with the logarithm of its haplotype count, as the app

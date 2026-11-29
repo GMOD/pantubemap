@@ -121,10 +121,9 @@ describe('foldTubeMapData', () => {
     ])
     expect(folded.tracks.map(track => track.freq)).toEqual([1, 2, 5])
     expect(folded.tracks.map(track => track.sequence.length)).toEqual([3, 3, 2])
-    expect(folded.fold?.haplotypes).toBe(8)
     expect(folded.fold?.unfoldedNodes).toBe(5)
     expect(folded.fold?.branches).toMatchObject([
-      { kind: 'deletion', length: 3000, haplotypes: 5 },
+      { kind: 'deletion', deletedBp: 3000, haplotypes: 5 },
     ])
     expect(folded.fold?.tracks[1]).toMatchObject({
       label: '2 haplotypes',
@@ -137,17 +136,16 @@ describe('foldTubeMapData', () => {
     const data = foldable()
     data.tracks = [
       { ...data.tracks[0]!, name: 'GRCh38#0#chr1' },
-      { ...data.tracks[1]!, name: 'HG1#1#contigA', freq: 1 },
+      { ...data.tracks[2]!, name: 'HG1#1#contigA', freq: 1, id: 1 },
       { ...data.tracks[2]!, name: 'HG1#1#contigB', freq: 1, id: 2 },
       { ...data.tracks[2]!, name: 'HG2#1#contig', freq: 4, id: 3 },
     ]
     const folded = foldTubeMapData(data, 1000)
 
-    expect(folded.fold?.haplotypes).toBe(6)
     expect(folded.fold?.branches).toMatchObject([
       { kind: 'deletion', haplotypes: 5 },
     ])
-    expect(folded.tracks.map(track => track.freq)).toEqual([1, 1, 5])
+    expect(folded.tracks.map(track => track.freq)).toEqual([1, 5])
   })
 
   it("keeps each track on its file's colors and the reference on its coordinates", () => {

@@ -1,4 +1,10 @@
-import { foldThresholdFrom, memberNames } from './foldVariants.ts'
+import type { Branch } from '@jbrowse/graph-fold'
+
+import {
+  branchSummary,
+  foldThresholdFrom,
+  memberNames,
+} from './foldVariants.ts'
 
 describe('foldThresholdFrom', () => {
   it('keeps a threshold the View menu offers, as a number or as a link spells it', () => {
@@ -26,7 +32,6 @@ describe('memberNames', () => {
     freq: 7,
     sourceTrackID: 0,
     variation: {
-      walks: 7,
       foldedAwayBp: { min: 0, median: 0, max: 0 },
       insertedBp: { min: 0, median: 0, max: 0 },
       skippedBp: { min: 0, median: 0, max: 0 },
@@ -41,5 +46,66 @@ describe('memberNames', () => {
     expect(
       memberNames({ ...tube, names: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }),
     ).toBe('a, b, c, d, e and 2 more')
+  })
+})
+
+describe('branchSummary', () => {
+  const branch = {
+    kind: 'insertion',
+    insertedBp: 2000,
+    deletedBp: 0,
+    refStart: 4001,
+    refEnd: 4001,
+    haplotypes: 4,
+    tracks: [],
+    anchored: true,
+    nodes: [],
+  } satisfies Branch
+
+  it('gives the kind, the size and the haplotypes that carry it', () => {
+    expect(branchSummary(branch)).toBe('insertion 2 kb, 4 haplotypes')
+    expect(
+      branchSummary({
+        ...branch,
+        kind: 'deletion',
+        insertedBp: 0,
+        deletedBp: 45_516,
+        haplotypes: 1,
+      }),
+    ).toBe('deletion 45.5 kb, 1 haplotype')
+  })
+
+  it("sizes a cluster by its alleles' range", () => {
+    expect(
+      branchSummary({
+        ...branch,
+        cluster: {
+          members: 56,
+          minLength: 8900,
+          maxLength: 9500,
+          haplotypes: 4,
+        },
+      }),
+    ).toBe('insertion 8.9 kb to 9.5 kb, 4 haplotypes')
+  })
+
+  it('gives both sizes of a replacement', () => {
+    expect(branchSummary({ ...branch, kind: 'other', deletedBp: 6300 })).toBe(
+      'other 2 kb inserted, 6.3 kb deleted, 4 haplotypes',
+    )
+  })
+
+  it('sizes an inversion by the reference it spans, and gives no size where there is none', () => {
+    expect(
+      branchSummary({
+        ...branch,
+        kind: 'inversion',
+        insertedBp: 0,
+        refEnd: 16_001,
+      }),
+    ).toBe('inversion 12 kb, 4 haplotypes')
+    expect(branchSummary({ ...branch, kind: 'other', insertedBp: 0 })).toBe(
+      'other, 4 haplotypes',
+    )
   })
 })
