@@ -1,6 +1,7 @@
 import {
   bpLabel,
   type Branch,
+  type ClusterInfo,
   type FoldedNode,
   type FoldedTrackFields,
 } from '@jbrowse/graph-fold'
@@ -53,6 +54,12 @@ function kindName({ kind, copies, insertedBp, deletedBp }: Branch) {
         : 'other'
 }
 
+function clusterRange({ minLength, maxLength }: ClusterInfo) {
+  const shortest = bpLabel(minLength)
+  const longest = bpLabel(maxLength)
+  return shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`
+}
+
 function sizeLabel({
   cluster,
   insertedBp,
@@ -63,20 +70,15 @@ function sizeLabel({
   const replaced =
     insertedBp > 0 && deletedBp > 0 ? ` in place of ${bpLabel(deletedBp)}` : ''
   const own = Math.max(insertedBp, deletedBp)
-  if (cluster) {
-    const shortest = bpLabel(cluster.minLength)
-    const longest = bpLabel(cluster.maxLength)
-    const range =
-      shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`
-    return `${range}${replaced} (cluster of ${plural(cluster.members, 'allele')})`
-  }
-  return replaced
-    ? `${bpLabel(insertedBp)}${replaced}`
-    : own > 0
-      ? bpLabel(own)
-      : refEnd > refStart
-        ? bpLabel(refEnd - refStart)
-        : ''
+  return cluster
+    ? `${clusterRange(cluster)}${replaced} (cluster of ${plural(cluster.members, 'allele')})`
+    : replaced
+      ? `${bpLabel(insertedBp)}${replaced}`
+      : own > 0
+        ? bpLabel(own)
+        : refEnd > refStart
+          ? bpLabel(refEnd - refStart)
+          : ''
 }
 
 // A kept branch's kind, size and carriers in the words ggtubemap and
