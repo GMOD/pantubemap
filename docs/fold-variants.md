@@ -30,16 +30,18 @@ and fetches nothing.
 - **A bracket under the map** spans each kept variant, over its kind, its size
   and how many haplotypes carry it, as `@jbrowse/graph-fold` gives them:
   `deletion 45.5 kb, 306 haplotypes`. The kind is `insertion`, `deletion`,
-  `inversion` or `other`, and an `other` that both inserts and deletes gives
-  both sizes: `other 15.7 kb inserted, 6.3 kb deleted, 1 haplotype`.
+  `inversion` or `other`. A branch that both inserts and deletes is named by its
+  sizes, as ggtubemap and bandage-core name it:
+  `15.7 kb in place of 6.3 kb, 1 haplotype`. One that runs past the window says
+  `continues past the window`.
 - **A cluster** is every insertion at one site, at any length: the alleles whose
   walks leave and rejoin the reference at the same bases and carry sequence of
   their own. It is drawn once, at its most carried size, in a dashed box, and
-  its label gives the range of its alleles' sizes in place of one size:
-  `insertion 8.9 kb to 9.5 kb, 129 haplotypes`. Alleles whose breakpoints differ
-  by a base stay apart, so every walk leaves and rejoins the reference where it
-  does. Clustering is always on while folded; without it that one site is 56
-  boxes in a column.
+  its label gives the range of its alleles' sizes and how many there are:
+  `insertion 8.9 kb to 9.5 kb (cluster of 56 alleles), 129 haplotypes`. Alleles
+  whose breakpoints differ by a base stay apart, so every walk leaves and
+  rejoins the reference where it does. Clustering is always on while folded;
+  without it that one site is 56 boxes in a column.
 - **A variant with no box or jump of its own**, such as walks that start inside
   the window, is listed in a line at the foot of the map with its position, and
   not left out.

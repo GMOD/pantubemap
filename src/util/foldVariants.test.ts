@@ -86,12 +86,18 @@ describe('branchSummary', () => {
           haplotypes: 4,
         },
       }),
-    ).toBe('insertion 8.9 kb to 9.5 kb, 4 haplotypes')
+    ).toBe('insertion 8.9 kb to 9.5 kb (cluster of 56 alleles), 4 haplotypes')
   })
 
-  it('gives both sizes of a replacement', () => {
+  it('names a replacement by its sizes, never as a deletion', () => {
     expect(branchSummary({ ...branch, kind: 'other', deletedBp: 6300 })).toBe(
-      'other 2 kb inserted, 6.3 kb deleted, 4 haplotypes',
+      '2 kb in place of 6.3 kb, 4 haplotypes',
+    )
+  })
+
+  it('says when a branch continues past the window', () => {
+    expect(branchSummary({ ...branch, open: true })).toBe(
+      'insertion 2 kb, continues past the window, 4 haplotypes',
     )
   })
 

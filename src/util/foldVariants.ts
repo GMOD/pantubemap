@@ -37,39 +37,52 @@ export function memberNames({ names }: Pick<FoldedTrackFields, 'names'>) {
     : names.join(', ')
 }
 
-function bpRange(min: number, max: number) {
-  const least = bpLabel(min)
-  const most = bpLabel(max)
-  return least === most ? most : `${least} to ${most}`
+function plural(count: number, noun: string) {
+  return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`
 }
 
-// A kept branch's kind, its size and how many haplotypes carry it, as
-// graph-fold gives them: a cluster by the range of its alleles' own bp
-export function branchSummary({
-  kind,
+// graph-fold names an other branch by its data: a repeat has copies, and a
+// replacement, which inserts and deletes, is named by its sizes alone
+function kindName({ kind, copies, insertedBp, deletedBp }: Branch) {
+  return kind !== 'other'
+    ? kind
+    : copies !== undefined
+      ? 'repeat'
+      : insertedBp > 0 && deletedBp > 0
+        ? ''
+        : 'other'
+}
+
+function sizeLabel({
+  cluster,
   insertedBp,
   deletedBp,
   refStart,
   refEnd,
-  haplotypes,
-  cluster,
 }: Branch) {
-  const inserted =
-    cluster === undefined
-      ? bpLabel(insertedBp)
-      : bpRange(cluster.minLength, cluster.maxLength)
-  const sizes =
-    insertedBp > 0 && deletedBp > 0
-      ? [`${inserted} inserted`, `${bpLabel(deletedBp)} deleted`]
-      : insertedBp > 0
-        ? [inserted]
-        : deletedBp > 0
-          ? [bpLabel(deletedBp)]
-          : refEnd > refStart
-            ? [bpLabel(refEnd - refStart)]
-            : []
-  const carriers = `${haplotypes.toLocaleString('en-US')} haplotype${haplotypes === 1 ? '' : 's'}`
-  return sizes.length === 0
-    ? `${kind}, ${carriers}`
-    : `${kind} ${sizes.join(', ')}, ${carriers}`
+  const replaced =
+    insertedBp > 0 && deletedBp > 0 ? ` in place of ${bpLabel(deletedBp)}` : ''
+  const own = Math.max(insertedBp, deletedBp)
+  if (cluster) {
+    const shortest = bpLabel(cluster.minLength)
+    const longest = bpLabel(cluster.maxLength)
+    const range =
+      shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`
+    return `${range}${replaced} (cluster of ${plural(cluster.members, 'allele')})`
+  }
+  return replaced
+    ? `${bpLabel(insertedBp)}${replaced}`
+    : own > 0
+      ? bpLabel(own)
+      : refEnd > refStart
+        ? bpLabel(refEnd - refStart)
+        : ''
+}
+
+// A kept branch's kind, size and carriers in the words ggtubemap and
+// bandage-core use for the same facts, such as `deletion 45.5 kb, 306
+// haplotypes` or `15.7 kb in place of 6.3 kb, 1 haplotype`
+export function branchSummary(branch: Branch) {
+  const cut = branch.open === true ? ', continues past the window' : ''
+  return `${[kindName(branch), sizeLabel(branch)].filter(Boolean).join(' ')}${cut}, ${plural(branch.haplotypes, 'haplotype')}`
 }
