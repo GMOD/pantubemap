@@ -1512,7 +1512,7 @@ describe('tubemap.create — folded variants', () => {
 
     expect(labelsOf(svg, '.fold-branch-label')).toEqual([
       ['deletion 3 kb, 5 haplotypes'],
-      ['insertion 2 kb, 4 haplotypes'],
+      ['insertion about 2 kb (cluster of 2 alleles), 4 haplotypes'],
     ])
     expect(svg.querySelectorAll('.fold-branch-bracket')).toHaveLength(2)
   })
@@ -1549,7 +1549,7 @@ describe('tubemap.create — folded variants', () => {
     const svg = document.querySelector<SVGSVGElement>('#tubemap')!
 
     expect(labelsOf(svg, '.fold-branch-label').map(lines => lines[0])).toEqual([
-      'insertion 2 kb, 4 haplotypes',
+      'insertion about 2 kb (cluster of 2 alleles), 4 haplotypes',
     ])
   })
 
@@ -1592,7 +1592,7 @@ describe('tubemap.create — folded variants', () => {
     expect(Object.fromEntries(onInfo.mock.calls[0]![0])).toMatchObject({
       'Merged Nodes:': '2 of the unfolded graph',
       'Reference Span:': 'at 4,001',
-      'Variant:': 'insertion 2 kb, 4 haplotypes',
+      'Variant:': 'insertion about 2 kb (cluster of 2 alleles), 4 haplotypes',
     })
   })
 
