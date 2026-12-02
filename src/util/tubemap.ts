@@ -819,6 +819,7 @@ function drawPanel(panel: FacetPanel, first: boolean): void {
   }
   const { shapes } = layout
   const trackGroup = target.append('g').attr('class', 'track')
+  listenToTrackShapes(trackGroup)
   drawTrackRectangles(shapes.rectangles, 'haplotype', trackGroup)
   drawTrackCurves(shapes.curves, 'haplotype', trackGroup)
   drawReversalsByColor(
@@ -1345,16 +1346,17 @@ function drawNodes(dNodes: Node[], groupNode: SvgGroupSelection): void {
   })
 
   groupNode
+    .on('mouseover', onNodePath(nodeMouseOver))
+    .on('mouseout', onNodePath(nodeMouseOut))
+    .on('click', onNodePath(nodeSingleClick))
+    .on('contextmenu', onNodePath(nodeRightClick))
+  groupNode
     .selectAll('node')
     .data(dNodes)
     .enter()
     .append('path')
     .attr('data-node', d => d.name)
     .attr('d', d => d.d ?? null)
-    .on('mouseover', nodeMouseOver)
-    .on('mouseout', nodeMouseOut)
-    .on('click', nodeSingleClick)
-    .on('contextmenu', nodeRightClick)
     .style('fill', d => colorNodes(d.name).fill ?? null)
     .style('fill-opacity', d => colorNodes(d.name)['fill-opacity'] ?? null)
     .style('stroke', d => colorNodes(d.name).outline ?? null)
@@ -1428,11 +1430,7 @@ function panelOf(node: Node): FacetPanel | undefined {
   })
 }
 
-function nodeSingleClick(
-  this: SVGElement,
-  _event: MouseEvent,
-  node: Node,
-): void {
+function nodeSingleClick(_path: SVGElement, _event: MouseEvent, node: Node) {
   const layout = panelOf(node)?.layout
   const currentNode = layout?.nodes[layout.nodeMap.get(node.name)!]
   if (layout === undefined || currentNode === undefined) {
@@ -2330,12 +2328,6 @@ function appendTrackRectangles(
     .attr('class', d => `track${d.id}`)
     .attr('color', colorOf)
     .each(rememberTrackShape)
-    .on('mouseover', trackMouseOver)
-    .on('mousemove', trackMouseMove)
-    .on('mouseout', trackMouseOut)
-    .on('dblclick', trackDoubleClick)
-    .on('click', trackSingleClick)
-    .on('contextmenu', trackRightClick)
 }
 
 // The diagonal cross-hatch a hovered track is filled with: a white tile with
@@ -2387,12 +2379,6 @@ function drawTrackCurves(
     .attr('class', d => `track${d.id}`)
     .attr('color', colorOf)
     .each(rememberTrackShape)
-    .on('mouseover', trackMouseOver)
-    .on('mousemove', trackMouseMove)
-    .on('mouseout', trackMouseOut)
-    .on('dblclick', trackDoubleClick)
-    .on('click', trackSingleClick)
-    .on('contextmenu', trackRightClick)
 }
 
 function appendTrackCorners(
@@ -2412,12 +2398,45 @@ function appendTrackCorners(
     .attr('class', d => `track${d.id}`)
     .attr('color', colorOf)
     .each(rememberTrackShape)
-    .on('mouseover', trackMouseOver)
+}
+
+// One listener per group for its hundreds of thousands of shapes: every
+// pointer-hit element in a track group is a track shape, and none has
+// children, so the event's target is the shape a listener of its own would see
+function listenToTrackShapes(group: SvgGroupSelection) {
+  group
+    .on('mouseover', onTrackShape(trackMouseOver))
     .on('mousemove', trackMouseMove)
-    .on('mouseout', trackMouseOut)
-    .on('dblclick', trackDoubleClick)
-    .on('click', trackSingleClick)
-    .on('contextmenu', trackRightClick)
+    .on('mouseout', onTrackShape(trackMouseOut))
+    .on('dblclick', onTrackShape(trackDoubleClick))
+    .on('click', onTrackShape(trackSingleClick))
+    .on('contextmenu', onTrackShape(trackRightClick))
+}
+
+function onTrackShape(handler: (trackID: number, event: MouseEvent) => void) {
+  return (event: MouseEvent) => {
+    const trackID =
+      event.target instanceof Element
+        ? event.target.getAttribute('trackID')
+        : null
+    if (trackID !== null) {
+      handler(Number(trackID), event)
+    }
+  }
+}
+
+function onNodePath(
+  handler: (path: SVGElement, event: MouseEvent, node: Node) => void,
+) {
+  return (event: MouseEvent) => {
+    if (event.target instanceof SVGElement) {
+      handler(
+        event.target,
+        event,
+        d3.select<SVGElement, Node>(event.target).datum(),
+      )
+    }
+  }
 }
 
 // Get any track object by ID.
@@ -2505,14 +2524,12 @@ function clearTrackHighlight(): void {
 }
 
 // Highlight track on mouseover and show the hover tooltip.
-function trackMouseOver(this: SVGElement, event: MouseEvent): void {
-  const trackID = d3.select(this).attr('trackID')
+function trackMouseOver(id: number, event: MouseEvent) {
   // TODO: We want to also .raise() here, but it makes Firefox 124.0.2 on Mac
   // lose the mouseout and immediately trigger another mouseover, if the mouse
   // is over a curved section of a read.
   // Clearing first also covers the Firefox case where mouseout never arrives.
   clearTrackHighlight()
-  const id = Number(trackID)
   highlightedTrack = shapesByTrack.get(id) ?? []
   d3.selectAll(highlightedTrack).style('fill', 'url(#patternA)')
 
@@ -2527,29 +2544,28 @@ function trackMouseOver(this: SVGElement, event: MouseEvent): void {
   positionHoverTooltip(event)
 }
 
-function trackMouseMove(event: MouseEvent): void {
+function trackMouseMove(event: MouseEvent) {
   if (hoverTooltip?.style.display === 'block') positionHoverTooltip(event)
 }
 
 // Highlight node on mouseover
-function nodeMouseOver(this: SVGElement): void {
-  d3.select(this).style('stroke-width', '4px')
+function nodeMouseOver(path: SVGElement) {
+  d3.select(path).style('stroke-width', '4px')
 }
 
 // Restore original track appearance on mouseout and hide tooltip.
-function trackMouseOut(): void {
+function trackMouseOut() {
   clearTrackHighlight()
   if (hoverTooltip) hoverTooltip.style.display = 'none'
 }
 
 // Restore original node appearance on mouseout
-function nodeMouseOut(this: SVGElement): void {
-  d3.select(this).style('stroke-width', '2px')
+function nodeMouseOut(path: SVGElement) {
+  d3.select(path).style('stroke-width', '2px')
 }
 
 // Move clicked track to first position, so the layout follows it
-function trackDoubleClick(this: SVGElement): void {
-  const trackID = Number(d3.select(this).attr('trackID'))
+function trackDoubleClick(trackID: number) {
   const index = inputTracks.findIndex(track => track.id === trackID)
   // Reads and bands aren't input tracks
   if (index === -1) return
@@ -2567,9 +2583,7 @@ function getPathInfo(sequence: readonly string[]): string {
     .join('')
 }
 
-function trackSingleClick(this: SVGElement): void {
-  // Get the track ID as a number
-  const trackID = Number(d3.select(this).attr('trackID'))
+function trackSingleClick(trackID: number) {
   if (isCoarsenedId(trackID)) {
     // Coarsened band: the hover tooltip already shows the count + endpoints;
     // skip the info dialog so a heavy edge doesn't overload on click.
@@ -2614,8 +2628,7 @@ function trackSingleClick(this: SVGElement): void {
 // Right-click on a read fires the context-menu callback with its name and the
 // click coordinates, so the React layer can render a menu. A coarsened band is
 // drawn as a read but names an edge.
-function trackRightClick(this: SVGElement, event: MouseEvent): void {
-  const trackID = Number(d3.select(this).attr('trackID'))
+function trackRightClick(trackID: number, event: MouseEvent) {
   const current_track = isCoarsenedId(trackID)
     ? undefined
     : getTrackByID(trackID)
@@ -2632,7 +2645,7 @@ function trackRightClick(this: SVGElement, event: MouseEvent): void {
 // Right-click on a node. Fires the node context-menu callback with the names
 // of the reads through the node, from the unfiltered input, that the clicked
 // panel holds.
-function nodeRightClick(this: SVGElement, event: MouseEvent, node: Node): void {
+function nodeRightClick(_path: SVGElement, event: MouseEvent, node: Node) {
   const nodeName = node.name
   const facet = panelOf(node)?.facet
   event.preventDefault()
@@ -2965,7 +2978,11 @@ const MISMATCH_HIDE_BELOW_K = 0.5
 let detailHidden = false
 
 function drawMismatches(layout: TubeMapLayout, target: AnySelection): void {
-  const layer = target.append('g').attr('class', 'mismatches-layer')
+  const layer = target
+    .append('g')
+    .attr('class', 'mismatches-layer')
+    .on('mouseover', onMismatch('over'))
+    .on('mouseout', onMismatch('out'))
   // Fresh layer starts visible — reset so the next flush will (re-)hide it
   // if the user is currently zoomed out below the threshold.
   detailHidden = false
@@ -3004,8 +3021,7 @@ function drawInsertion(
     .attr('font-size', '12px')
     .attr('fill', 'black')
     .attr('nodeY', nodeY)
-    .on('mouseover', insertionMouseOver)
-    .on('mouseout', insertionMouseOut)
+    .datum(INSERTION_HOVER)
 }
 
 function drawSubstitution(
@@ -3026,8 +3042,7 @@ function drawSubstitution(
     .attr('fill', 'black')
     .attr('nodeY', nodeY)
     .attr('rightX', x2)
-    .on('mouseover', substitutionMouseOver)
-    .on('mouseout', substitutionMouseOut)
+    .datum(SUBSTITUTION_HOVER)
 }
 
 function drawDeletion(
@@ -3047,8 +3062,7 @@ function drawDeletion(
     .attr('stroke-width', READ_WIDTH)
     .attr('stroke', 'grey')
     .attr('nodeY', nodeY)
-    .on('mouseover', deletionMouseOver)
-    .on('mouseout', deletionMouseOut)
+    .datum(DELETION_HOVER)
 }
 
 // A vertical guide from a hovered mismatch up to its node, in the mismatch's
@@ -3073,45 +3087,87 @@ function drawMismatchGuide(
     .style('pointer-events', 'none')
 }
 
-function insertionMouseOver(this: SVGElement): void {
-  d3.select(this).attr('fill', 'red')
-  const x = Number(d3.select(this).attr('x'))
-  const y = Number(d3.select(this).attr('y'))
-  const yTop = Number(d3.select(this).attr('nodeY'))
-  drawMismatchGuide(this, 'insertionHighlight', x + 4, y - 10, yTop)
+function insertionMouseOver(mismatch: SVGElement) {
+  d3.select(mismatch).attr('fill', 'red')
+  const x = Number(d3.select(mismatch).attr('x'))
+  const y = Number(d3.select(mismatch).attr('y'))
+  const yTop = Number(d3.select(mismatch).attr('nodeY'))
+  drawMismatchGuide(mismatch, 'insertionHighlight', x + 4, y - 10, yTop)
 }
 
-function deletionMouseOver(this: SVGElement): void {
-  d3.select(this).attr('stroke', 'red')
-  const x1 = Number(d3.select(this).attr('x1'))
-  const x2 = Number(d3.select(this).attr('x2'))
-  const y = Number(d3.select(this).attr('y1'))
-  const yTop = Number(d3.select(this).attr('nodeY'))
-  drawMismatchGuide(this, 'deletionHighlight', x1, y - 3, yTop)
-  drawMismatchGuide(this, 'deletionHighlight', x2, y - 3, yTop)
+function deletionMouseOver(mismatch: SVGElement) {
+  d3.select(mismatch).attr('stroke', 'red')
+  const x1 = Number(d3.select(mismatch).attr('x1'))
+  const x2 = Number(d3.select(mismatch).attr('x2'))
+  const y = Number(d3.select(mismatch).attr('y1'))
+  const yTop = Number(d3.select(mismatch).attr('nodeY'))
+  drawMismatchGuide(mismatch, 'deletionHighlight', x1, y - 3, yTop)
+  drawMismatchGuide(mismatch, 'deletionHighlight', x2, y - 3, yTop)
 }
 
-function substitutionMouseOver(this: SVGElement): void {
-  d3.select(this).attr('fill', 'red')
-  const x1 = Number(d3.select(this).attr('x'))
-  const x2 = Number(d3.select(this).attr('rightX'))
-  const y = Number(d3.select(this).attr('y'))
-  const yTop = Number(d3.select(this).attr('nodeY'))
-  drawMismatchGuide(this, 'substitutionHighlight', x1 - 1, y - READ_WIDTH, yTop)
-  drawMismatchGuide(this, 'substitutionHighlight', x2 + 1, y - READ_WIDTH, yTop)
+function substitutionMouseOver(mismatch: SVGElement) {
+  d3.select(mismatch).attr('fill', 'red')
+  const x1 = Number(d3.select(mismatch).attr('x'))
+  const x2 = Number(d3.select(mismatch).attr('rightX'))
+  const y = Number(d3.select(mismatch).attr('y'))
+  const yTop = Number(d3.select(mismatch).attr('nodeY'))
+  drawMismatchGuide(
+    mismatch,
+    'substitutionHighlight',
+    x1 - 1,
+    y - READ_WIDTH,
+    yTop,
+  )
+  drawMismatchGuide(
+    mismatch,
+    'substitutionHighlight',
+    x2 + 1,
+    y - READ_WIDTH,
+    yTop,
+  )
 }
 
-function insertionMouseOut(this: SVGElement): void {
-  d3.select(this).attr('fill', 'black')
+function insertionMouseOut(mismatch: SVGElement) {
+  d3.select(mismatch).attr('fill', 'black')
   d3.selectAll('.insertionHighlight').remove()
 }
 
-function deletionMouseOut(this: SVGElement): void {
-  d3.select(this).attr('stroke', 'grey')
+function deletionMouseOut(mismatch: SVGElement) {
+  d3.select(mismatch).attr('stroke', 'grey')
   d3.selectAll('.deletionHighlight').remove()
 }
 
-function substitutionMouseOut(this: SVGElement): void {
-  d3.select(this).attr('fill', 'black')
+function substitutionMouseOut(mismatch: SVGElement) {
+  d3.select(mismatch).attr('fill', 'black')
   d3.selectAll('.substitutionHighlight').remove()
+}
+
+interface MismatchHover {
+  over: (mismatch: SVGElement) => void
+  out: (mismatch: SVGElement) => void
+}
+
+const INSERTION_HOVER: MismatchHover = {
+  over: insertionMouseOver,
+  out: insertionMouseOut,
+}
+const DELETION_HOVER: MismatchHover = {
+  over: deletionMouseOver,
+  out: deletionMouseOut,
+}
+const SUBSTITUTION_HOVER: MismatchHover = {
+  over: substitutionMouseOver,
+  out: substitutionMouseOut,
+}
+
+// The layer's one pair of listeners, for the mismatch under the pointer: its
+// guides take no pointer events, so the target is always a mismatch
+function onMismatch(edge: keyof MismatchHover) {
+  return (event: MouseEvent) => {
+    if (event.target instanceof SVGElement) {
+      d3.select<SVGElement, MismatchHover | undefined>(event.target)
+        .datum()
+        ?.[edge](event.target)
+    }
+  }
 }

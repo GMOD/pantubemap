@@ -598,6 +598,35 @@ describe('tubemap.create — reads', () => {
     expect(document.body.lastElementChild?.textContent).toBe('Read0 (read)')
   })
 
+  it('hatches every shape of a hovered track and only those, until mouseout', () => {
+    const { nodes, tracks, reads } = dataForExample('7')
+    const svg = render(nodes, tracks, reads)
+    const shapesOf = (trackID: string) => [
+      ...svg.querySelectorAll<SVGElement>(`[trackID="${trackID}"]`),
+    ]
+    const id = [...tracks, ...reads]
+      .map(track => String(track.id))
+      .reduce((most, trackID) =>
+        shapesOf(trackID).length > shapesOf(most).length ? trackID : most,
+      )
+    const shapes = shapesOf(id)
+    expect(shapes.length).toBeGreaterThan(1)
+    const hatched = () =>
+      [...svg.querySelectorAll<SVGElement>('[trackID]')]
+        .filter(el => el.style.fill.includes('#patternA'))
+        .map(el => el.getAttribute('trackID'))
+    const colors = shapes.map(el => el.style.fill)
+
+    shapes[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    expect(hatched()).toEqual(shapes.map(() => id))
+    shapes[0]!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+    shapes[1]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    expect(hatched()).toEqual(shapes.map(() => id))
+    shapes[1]!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+    expect(hatched()).toEqual([])
+    expect(shapes.map(el => el.style.fill)).toEqual(colors)
+  })
+
   // A band's label runs to "12,345 haplotypes (67%): Node … → Node …"
   it('wraps a tooltip too long for its box', () => {
     const { nodes, tracks, reads } = dataForExample('7')
@@ -683,12 +712,21 @@ describe('tubemap.create — mismatches', () => {
     const mismatches = svg.querySelectorAll('g.mismatches-layer > *')
     expect(mismatches).toHaveLength(3)
     for (const mismatch of mismatches) {
-      mismatch.dispatchEvent(new MouseEvent('mouseover'))
+      mismatch.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
     }
     const guides = [...svg.querySelectorAll<SVGElement>('[class$=Highlight]')]
     expect(guides.map(guide => guide.style.pointerEvents)).toEqual(
       Array(5).fill('none'),
     )
+    for (const mismatch of mismatches) {
+      mismatch.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+    }
+    expect(svg.querySelectorAll('[class$=Highlight]')).toHaveLength(0)
+    expect(
+      [...mismatches].map(
+        el => el.getAttribute('fill') ?? el.getAttribute('stroke'),
+      ),
+    ).toEqual(['black', 'black', 'grey'])
   })
 
   it('places a reverse visit’s mismatch from the node’s right end', () => {
