@@ -10,25 +10,10 @@ interface UploadModeToggleProps {
   disabled: boolean
 }
 
-const SERVER_FORMATS = (
-  <>
-    Accepts the full vg toolchain: <code>.xg</code>, <code>.vg</code>,{' '}
-    <code>.gbz</code> graphs and <code>.gam</code> reads. The server builds its
-    own <code>.gam.gai</code>, so an uploaded one is skipped. <code>.gaf</code>{' '}
-    reads have to be sorted, tabix-indexed and mounted in the server's data
-    directory beforehand.
-  </>
-)
-
 const descriptions: Record<APIMode, ReactNode> = {
   local: (
     <>
-      The in-browser reader keeps files on your machine. It reads{' '}
-      <code>.gbz.db</code> graphs with an optional{' '}
-      <code>.haplotype-index.db</code>, <code>gfa-to-tabix --walks</code> files
-      from gfa-to-tabix 5.0 or later (<code>.walks.gz</code> with its{' '}
-      <code>.idx</code>), and sorted <code>.gam</code> reads with their{' '}
-      <code>.gam.gai</code> index.{' '}
+      Files stay on your machine and are read in the browser.{' '}
       <a
         href="https://github.com/cmdcolin/haplotubemap/blob/main/docs/data.md"
         target="_blank"
@@ -40,11 +25,11 @@ const descriptions: Record<APIMode, ReactNode> = {
   ),
   upstream: (
     <>
-      Uploads go to the public <code>api.tubemap.graphs.vg</code> server (5 MB
-      limit, deleted after 24 h). {SERVER_FORMATS}
+      Files go to the public <code>api.tubemap.graphs.vg</code> server, 5 MB at
+      most, and are deleted after 24 h.
     </>
   ),
-  server: <>Uploads go to your self-hosted server. {SERVER_FORMATS}</>,
+  server: <>Files go to your self-hosted server.</>,
 }
 
 export function UploadModeToggle({
