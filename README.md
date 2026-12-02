@@ -1,11 +1,14 @@
-# seqTubeMaps — MemPanG26 Edition
+# haplotubemap
 
-Fork of [vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap):
-pangenome graphs and reads drawn as tube maps, in the browser. Adds in-browser
-reading of [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) walk files,
-uploads, and a modernized React/TypeScript UI.
+<img src="public/logo-on-light.svg" alt="haplotubemap" height="48">
 
-Live demo: https://cmdcolin.github.io/sequenceTubeMap/
+Formerly seqTubeMaps, the MemPanG26 edition. Fork of
+[vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap): pangenome
+graphs and reads drawn as tube maps, in the browser. Adds in-browser reading of
+[gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) walk files, uploads, and a
+modernized React/TypeScript UI.
+
+Live demo: https://cmdcolin.github.io/haplotubemap/
 
 MemPanG26 Hackathon Team 2 — [Colin Diesh](https://github.com/cmdcolin) &
 [Rafeed Rahman Turjya](https://scholar.google.com/citations?user=Vb6tJA0AAAAJ&hl=en)
@@ -201,10 +204,10 @@ and group, and to the original sequenceTubeMap developers!
 _Claude Code AI was used during this work._
 
 [demo-brca1]:
-  https://cmdcolin.github.io/sequenceTubeMap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-100
+  https://cmdcolin.github.io/haplotubemap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-100
 [demo-chr20]:
-  https://cmdcolin.github.io/sequenceTubeMap/?name=HPRC%20v2.1%20chr20%20with%20bases%20(gfa-to-tabix%20walks%2C%20URL-hosted)&region=GRCh38%23chr20:48000600-48001000&vis=coarsenedReadView&context=100
+  https://cmdcolin.github.io/haplotubemap/?name=HPRC%20v2.1%20chr20%20with%20bases%20(gfa-to-tabix%20walks%2C%20URL-hosted)&region=GRCh38%23chr20:48000600-48001000&vis=coarsenedReadView&context=100
 [demo-reads]:
-  https://cmdcolin.github.io/sequenceTubeMap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&vis=compressedView
+  https://cmdcolin.github.io/haplotubemap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&vis=compressedView
 [demo-coarsened]:
-  https://cmdcolin.github.io/sequenceTubeMap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&vis=compressedView,coarsenedReadView
+  https://cmdcolin.github.io/haplotubemap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&vis=compressedView,coarsenedReadView

@@ -6,8 +6,8 @@ algorithm and the vg/Express backend are still upstream's; most of what
 surrounds them has changed.
 
 Live:
-[cmdcolin.github.io/sequenceTubeMap](https://cmdcolin.github.io/sequenceTubeMap/)
-· upstream:
+[cmdcolin.github.io/haplotubemap](https://cmdcolin.github.io/haplotubemap/) ·
+upstream:
 [vgteam.github.io/sequenceTubeMap](https://vgteam.github.io/sequenceTubeMap/)
 
 ## The in-browser data path

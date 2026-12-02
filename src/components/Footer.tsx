@@ -31,11 +31,11 @@ export const Footer = () => (
       <div>
         <strong>
           <a
-            href="https://github.com/cmdcolin/sequenceTubeMap"
+            href="https://github.com/cmdcolin/haplotubemap"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Icon icon={faGithub} /> seqTubeMaps
+            <Icon icon={faGithub} /> haplotubemap
           </a>
         </strong>{' '}
         is a fork of the excellent sequenceTubeMap / IVG by the vgteam created

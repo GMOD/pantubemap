@@ -13,7 +13,7 @@ pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
                  --region 'GRCh38#chrM:1-200' --out chrM.svg
 
 # whatever a link from the app describes
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/sequenceTubeMap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000' \
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000' \
                  --out brca1.svg
 
 # a source from src/config.json by name, with the region it names or your own

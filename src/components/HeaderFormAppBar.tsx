@@ -109,7 +109,7 @@ export function HeaderFormAppBar({
         <Typography
           variant="body2"
           component="a"
-          href="https://github.com/cmdcolin/sequenceTubeMap"
+          href="https://github.com/cmdcolin/haplotubemap"
           target="_blank"
           rel="noopener noreferrer"
           sx={{

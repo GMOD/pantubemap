@@ -1,8 +1,8 @@
-#### seqTubeMaps
+#### haplotubemap
 
 Pangenome graph viewer. Runs in-browser — no server needed, nothing uploaded.
 
-> **seqTubeMaps** is a fork of the excellent
+> **haplotubemap** is a fork of the excellent
 > [sequenceTubeMap / IVG](https://github.com/vgteam/sequenceTubeMap) by the
 > vgteam. Same core tube-map visualization, with a server-free in-browser mode,
 > ribbon-style reads, MUI rewrite, and other additions on top.
@@ -10,7 +10,7 @@ Pangenome graph viewer. Runs in-browser — no server needed, nothing uploaded.
 **Opening data** — the Examples menu for built-ins, or File → Open… for your own
 `.walks.gz` / `.gam` / `.gbwt` files. Use the Track Picker to add tracks.
 
-[How to prepare your own files →](https://github.com/cmdcolin/sequenceTubeMap/blob/main/docs/data.md#option-2--in-browser)
+[How to prepare your own files →](https://github.com/cmdcolin/haplotubemap/blob/main/docs/data.md#option-2--in-browser)
 
 ---
 
@@ -32,5 +32,5 @@ Use **Paths in this graph** to browse contig names.
 
 ---
 
-[Docs & source →](https://github.com/cmdcolin/sequenceTubeMap) ·
-[URL parameters →](https://github.com/cmdcolin/sequenceTubeMap/blob/main/docs/urlparams.md)
+[Docs & source →](https://github.com/cmdcolin/haplotubemap) ·
+[URL parameters →](https://github.com/cmdcolin/haplotubemap/blob/main/docs/urlparams.md)
