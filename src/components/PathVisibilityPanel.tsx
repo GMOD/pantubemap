@@ -13,18 +13,17 @@ import {
 import * as tubeMap from '../util/tubemap.ts'
 import { formatTrackDisplayName } from '../util/trackName.ts'
 
-// Tracks visibility checklist — populated by tubemap.ts via useSyncExternalStore.
 // Visibility state lives in tubemap.ts (mutable inputTracks[i].hidden);
 // toggling here calls back into tubemap, which redraws and re-emits the
 // updated snapshot so the checkbox reflects the new state.
-function TrackVisibilityPanel() {
+function PathVisibilityPanel() {
   const items = useSyncExternalStore(
     tubeMap.subscribeTrackVisibility,
     tubeMap.getTrackVisibilitySnapshot,
   )
 
   if (items.length === 0) {
-    return <Box sx={{ color: 'text.secondary', fontSize: 13 }}>No tracks</Box>
+    return <Box sx={{ color: 'text.secondary', fontSize: 13 }}>No paths</Box>
   }
   return (
     <Stack spacing={1} sx={{ minWidth: 220 }}>
@@ -50,7 +49,7 @@ function TrackVisibilityPanel() {
         <TableHead>
           <TableRow>
             <TableCell sx={{ width: 24 }}>Color</TableCell>
-            <TableCell>Track</TableCell>
+            <TableCell>Path</TableCell>
             <TableCell sx={{ width: 24 }} padding="checkbox">
               Show
             </TableCell>
@@ -89,4 +88,4 @@ function TrackVisibilityPanel() {
   )
 }
 
-export default TrackVisibilityPanel
+export default PathVisibilityPanel

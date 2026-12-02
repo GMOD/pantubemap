@@ -16,7 +16,7 @@ import { AppBarMenu } from './AppBarMenu.tsx'
 import { CheckboxMenuItem } from './CheckboxMenuItem.tsx'
 import { OpenInBandageJsMenuItem } from './OpenInBandageJsMenuItem.tsx'
 import { PopupDialog } from './PopupDialog.tsx'
-import TrackVisibilityPanel from './TrackVisibilityPanel.tsx'
+import PathVisibilityPanel from './PathVisibilityPanel.tsx'
 
 const MAPPING_QUALITY_VALUES = Array.from(
   { length: MAX_MAPPING_QUALITY_CUTOFF + 1 },
@@ -277,13 +277,13 @@ export function ViewMenu({
             </SelectMenuRow>
             <Divider />
             <MenuItem
-              data-testid="trackVisibilityMenuItem"
+              data-testid="pathVisibilityMenuItem"
               onClick={() => {
                 setVisibilityDialogOpen(true)
                 close()
               }}
             >
-              Track visibility…
+              Path visibility…
             </MenuItem>
             <OpenInBandageJsMenuItem
               viewTarget={bandageJsViewTarget}
@@ -298,10 +298,11 @@ export function ViewMenu({
         close={() => {
           setVisibilityDialogOpen(false)
         }}
+        title="Path visibility"
         width={null}
-        testID="TrackVisibility"
+        testID="PathVisibility"
       >
-        <TrackVisibilityPanel />
+        <PathVisibilityPanel />
       </PopupDialog>
     </>
   )

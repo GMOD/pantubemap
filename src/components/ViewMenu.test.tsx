@@ -87,3 +87,12 @@ describe('the View menu, its help', () => {
     expect(compressed).toHaveAccessibleDescription(/logarithmic scale/)
   })
 })
+
+it('opens a titled Path visibility dialog', async () => {
+  await openMenu(false)
+  await userEvent.click(item(/Path visibility/))
+
+  expect(
+    screen.getByRole('dialog', { name: 'Path visibility' }),
+  ).toHaveTextContent('No paths')
+})
