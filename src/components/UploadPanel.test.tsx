@@ -293,7 +293,9 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
       applyAccept: false,
     })
 
-    expect(screen.getByText(/browser mode only accepts/)).toBeTruthy()
+    expect(
+      screen.getByText(/Skipped graph\.xg: the browser reads only/),
+    ).toBeTruthy()
     expect(screen.queryByText('graph.xg')).toBeNull()
   })
 
@@ -306,7 +308,9 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
 
     await userEvent.upload(input, [big])
 
-    expect(screen.getByText(/exceeds .* MB server limit/)).toBeTruthy()
+    expect(
+      screen.getByText(/Skipped big\.gam: over the .* MB server limit/),
+    ).toBeTruthy()
     expect(screen.queryByText('big.gam')).toBeNull()
     expect(puts.upstream).not.toHaveBeenCalled()
   })
@@ -327,7 +331,7 @@ describe('UploadPanel mode flip', () => {
     expect(screen.queryByText('graph.xg')).toBeNull()
     expect(screen.getByText('graph.gbz.db')).toBeTruthy()
     expect(
-      screen.getByText(/1 skipped — browser mode only accepts/),
+      screen.getByText(/Skipped graph\.xg: the browser reads only/),
     ).toBeTruthy()
   })
 })

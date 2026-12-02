@@ -106,6 +106,10 @@ function stageFile(file: File): StagedFile {
   }
 }
 
+function names(files: File[]) {
+  return files.map(f => f.name).join(', ')
+}
+
 // The files a mode takes, and why it turned any others away.
 function screenFiles(files: File[], isLocal: boolean) {
   const extOk = isLocal ? files.filter(f => isLocallyAccepted(f.name)) : files
@@ -114,19 +118,22 @@ function screenFiles(files: File[], isLocal: boolean) {
   const accepted = isLocal
     ? extOk
     : extOk.filter(f => f.size <= config.MAXUPLOADSIZE)
-  const reasons: string[] = []
-  const extRejected = files.length - extOk.length
-  if (extRejected > 0) {
-    reasons.push(
-      `${extRejected} skipped — browser mode only accepts .gbz.db, gfa-to-tabix .walks.gz sets and .gam reads`,
-    )
+  const wrongType = files.filter(f => !extOk.includes(f))
+  const tooBig = extOk.filter(f => !accepted.includes(f))
+  const mb = (config.MAXUPLOADSIZE / (1024 * 1024)).toFixed(0)
+  return {
+    accepted,
+    skipped: [
+      ...(wrongType.length > 0
+        ? [
+            `Skipped ${names(wrongType)}: the browser reads only .gbz.db, gfa-to-tabix .walks.gz sets and .gam reads`,
+          ]
+        : []),
+      ...(tooBig.length > 0
+        ? [`Skipped ${names(tooBig)}: over the ${mb} MB server limit`]
+        : []),
+    ],
   }
-  const sizeRejected = extOk.length - accepted.length
-  if (sizeRejected > 0) {
-    const mb = (config.MAXUPLOADSIZE / (1024 * 1024)).toFixed(0)
-    reasons.push(`${sizeRejected} skipped — file exceeds ${mb} MB server limit`)
-  }
-  return { accepted, error: reasons.length > 0 ? reasons.join('; ') : null }
 }
 
 export const UploadPanel = ({
@@ -140,6 +147,7 @@ export const UploadPanel = ({
   const [files, setFiles] = useState<StagedFile[]>([])
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [skipped, setSkipped] = useState<string[]>([])
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -163,12 +171,12 @@ export const UploadPanel = ({
     )
     setMode(next)
     setFiles(files.filter(f => screened.accepted.includes(f.file)))
-    setError(screened.error)
+    setSkipped(screened.skipped)
   }
 
   const addFiles = (list: FileList | File[]) => {
     const screened = screenFiles(Array.from(list), isLocal)
-    setError(screened.error)
+    setSkipped(screened.skipped)
     setFiles(prev => [...prev, ...screened.accepted.map(stageFile)])
   }
 
@@ -297,6 +305,14 @@ export const UploadPanel = ({
           onRemove={removeFile}
         />
 
+        {skipped.map(line => (
+          <div
+            key={line}
+            style={{ color: '#666', fontSize: 12, marginBottom: 4 }}
+          >
+            {line}
+          </div>
+        ))}
         {error ? (
           <div style={{ color: '#c00', marginBottom: 8 }}>{error}</div>
         ) : null}
