@@ -20,6 +20,7 @@ const HAS_VG = vg_available()
 import { render, fireEvent, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.tsx'
+import { ServerAPI } from './api/ServerAPI.ts'
 import { actAsync } from './testUtils.ts'
 
 const getRegionInput = () => {
@@ -64,19 +65,10 @@ async function setUp() {
       },
     },
   })
-  render(<App apiUrl={serverState.getApiUrl()} />)
-  // The page opens on the in-browser reader; these tests are about the server.
-  for (const testid of ['fileMenuButton', 'openCustomFiles', 'mode-server']) {
-    await actAsync(() => {
-      fireEvent.click(screen.getByTestId(testid))
-    })
-  }
-  await actAsync(() => {
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  })
-  await waitFor(() => {
-    expect(screen.queryByTestId('UploadPanel')).toBeNull()
-  })
+  render(<App apis={[new ServerAPI(serverState.getApiUrl())]} />)
+  // The page opens on a dataset for the in-browser reader; these tests are
+  // about the server.
+  await selectExample('snp1kg-BRCA1')
 }
 
 // This needs to be called by global and per-scope afterEach
