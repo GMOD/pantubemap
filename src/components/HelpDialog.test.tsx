@@ -3,16 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { HelpDialog } from './HelpDialog.tsx'
 
 describe('HelpDialog', () => {
-  it('opens from a text button and closes again', async () => {
-    render(
-      <HelpDialog title="Keyboard shortcuts" trigger={{ label: 'Shortcuts' }}>
-        Press / to search
-      </HelpDialog>,
-    )
+  it('opens from its icon and closes from the corner', async () => {
+    render(<HelpDialog title="Fold variants">Merges small variants</HelpDialog>)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Shortcuts' }))
-    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' })
-    expect(dialog).toHaveTextContent('Press / to search')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Fold variants help' }),
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Fold variants' })
+    expect(dialog).toHaveTextContent('Merges small variants')
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() => {
