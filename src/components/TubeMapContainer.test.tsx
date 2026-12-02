@@ -602,7 +602,9 @@ describe('TubeMapContainer, with variants folded', () => {
     expect(notice).toHaveTextContent(
       'Variants under 1 kb are folded into the reference',
     )
-    expect(notice).toHaveTextContent('1 kept variant labelled under the map')
+    expect(notice).toHaveTextContent(
+      "the graph's 3 nodes are drawn as 3, and the 1 variant kept is labelled under the map",
+    )
     expect(notice).toHaveTextContent(
       '1 read is hidden, since reads map to the nodes that were merged away',
     )

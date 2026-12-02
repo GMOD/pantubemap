@@ -114,6 +114,15 @@ export function graphRenderLimit(
     : GRAPH_RENDER_LIMIT
 }
 
+const NOTICE_SX = { margin: '0 20px 8px', padding: '0 12px', fontSize: 13 }
+
+const ACTION_NOTICE_SX = {
+  ...NOTICE_SX,
+  width: 'fit-content',
+  alignItems: 'center',
+  '& .MuiAlert-action': { flexShrink: 0, pt: 0 },
+}
+
 function LargeGraphNotice({
   nodeVisits,
   walks,
@@ -128,46 +137,43 @@ function LargeGraphNotice({
   onDrawAnyway: () => void
 }) {
   return (
-    <Box sx={{ px: 2 }}>
-      <Alert
-        severity="warning"
-        sx={{ '& .MuiAlert-action': { flexShrink: 0 } }}
-        action={
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            {onCoarsen ? (
-              <Button
-                color="warning"
-                variant="contained"
-                onClick={() => {
-                  onCoarsen()
-                }}
-              >
-                Coarsen
-              </Button>
-            ) : null}
+    <Alert
+      severity="warning"
+      sx={ACTION_NOTICE_SX}
+      action={
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          {onCoarsen ? (
             <Button
               color="warning"
-              variant="outlined"
+              variant="contained"
+              title="Draw the haplotypes as one band per edge, which handles windows many times wider"
               onClick={() => {
-                onDrawAnyway()
+                onCoarsen()
               }}
             >
-              Draw anyway
+              Coarsen
             </Button>
-          </Box>
-        }
-      >
-        <strong>
-          This region is {nodeVisits.toLocaleString()} node visits across{' '}
-          {walks.toLocaleString()} haplotype{walks === 1 ? '' : 's'}
-        </strong>{' '}
-        — more than the {limit.toLocaleString()} this draws without asking, past
-        which the map is slow to draw and slower to zoom.{' '}
-        {onCoarsen
-          ? 'Coarsen the view to draw the haplotypes as one band per edge, which handles windows many times wider, or narrow the region.'
-          : 'Narrow the region and it will draw straight away; a graph with many haplotypes gets expensive within a few kb.'}
-      </Alert>
-    </Box>
+          ) : null}
+          <Button
+            color="warning"
+            variant="outlined"
+            title="Past this many, the map is slow to draw and slower to zoom"
+            onClick={() => {
+              onDrawAnyway()
+            }}
+          >
+            Draw anyway
+          </Button>
+        </Box>
+      }
+    >
+      <strong>
+        This region is {nodeVisits.toLocaleString()} node visits across{' '}
+        {walks.toLocaleString()} haplotype{walks === 1 ? '' : 's'}
+      </strong>
+      , more than the {limit.toLocaleString()} drawn without asking; narrow the
+      region, or:
+    </Alert>
   )
 }
 
@@ -179,33 +185,29 @@ function LargeRegionNotice({
   onLoadAnyway: () => void
 }) {
   return (
-    <Box sx={{ px: 2 }}>
-      <Alert
-        severity="warning"
-        sx={{ '& .MuiAlert-action': { flexShrink: 0 } }}
-        action={
-          <Button
-            color="warning"
-            variant="outlined"
-            onClick={() => {
-              onLoadAnyway()
-            }}
-          >
-            Load anyway
-          </Button>
-        }
-      >
-        <strong>This region is {spanBp.toLocaleString()} bp wide</strong> — more
-        than the {LARGE_REGION_BP.toLocaleString()} bp this loads without
-        asking. On a pangenome graph a window this wide is hundreds of megabytes
-        to fetch and more than the map can draw, and may hang the browser.
-        Narrow the region, or load it anyway.
-      </Alert>
-    </Box>
+    <Alert
+      severity="warning"
+      sx={ACTION_NOTICE_SX}
+      action={
+        <Button
+          color="warning"
+          variant="outlined"
+          title="On a pangenome graph a window this wide is hundreds of megabytes to fetch and more than the map can draw"
+          onClick={() => {
+            onLoadAnyway()
+          }}
+        >
+          Load anyway
+        </Button>
+      }
+    >
+      <strong>This region is {spanBp.toLocaleString()} bp wide</strong>, more
+      than the {LARGE_REGION_BP.toLocaleString()} bp loaded without asking, and
+      may hang the browser; narrow the region, or:
+    </Alert>
   )
 }
 
-const NOTICE_SX = { margin: '0 20px 8px', padding: '0 12px', fontSize: 13 }
 
 function counted(count: number, noun: string) {
   return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
@@ -220,15 +222,19 @@ function FoldNotice({
   hiddenReads: number
   compressed: boolean
 }) {
-  const kept = fold.branches.filter(branch => branch.anchored).length
+  const kept = fold.branches.length
   return (
     <Alert severity="info" sx={NOTICE_SX} data-testid="foldNotice">
       <strong>
         Variants under {bpLabel(fold.threshold)} are folded into the reference
       </strong>
-      : {counted(fold.nodes.length, 'node')} drawn for the{' '}
-      {fold.unfoldedNodes.toLocaleString()} of the graph, with{' '}
-      {counted(kept, 'kept variant')} labelled under the map.{' '}
+      : the graph's {counted(fold.unfoldedNodes, 'node')}{' '}
+      {fold.unfoldedNodes === 1 ? 'is' : 'are'} drawn as{' '}
+      {fold.nodes.length.toLocaleString()}
+      {kept > 0
+        ? `, and the ${counted(kept, 'variant')} kept ${kept === 1 ? 'is' : 'are'} labelled under the map`
+        : ''}
+      .{' '}
       {compressed
         ? 'Node widths are logarithmic, under Compressed view.'
         : 'Every node is as wide as it is long, at one scale that fits the map to the window.'}
@@ -523,25 +529,23 @@ function TubeMapContainer({
       <strong>Go</strong>.
     </Box>
   ) : error ? (
-    <Box sx={{ px: 2 }}>
-      <Alert
-        severity="error"
-        action={
-          <Button
-            color="error"
-            variant="outlined"
-            sx={{ flexShrink: 0 }}
-            onClick={() => {
-              onRetry()
-            }}
-          >
-            Retry
-          </Button>
-        }
-      >
-        {errorMessage(error)}
-      </Alert>
-    </Box>
+    <Alert
+      severity="error"
+      sx={ACTION_NOTICE_SX}
+      action={
+        <Button
+          color="error"
+          variant="outlined"
+          onClick={() => {
+            onRetry()
+          }}
+        >
+          Retry
+        </Button>
+      }
+    >
+      {errorMessage(error)}
+    </Alert>
   ) : largeRegion ? (
     <LargeRegionNotice
       spanBp={largeRegion.spanBp}
@@ -833,6 +837,17 @@ function TubeMapContainer({
           }}
         />
       ) : null}
+      {nodes !== undefined && tracks !== undefined && graphTooLarge ? (
+        <LargeGraphNotice
+          nodeVisits={nodeVisits}
+          walks={tracks.length}
+          limit={renderLimit}
+          onCoarsen={coarseningWouldDraw ? onCoarsen : undefined}
+          onDrawAnyway={() => {
+            setDrawLargeGraph(true)
+          }}
+        />
+      ) : null}
       <div id="tubeMapSVG">
         {data !== undefined && isValidating ? (
           <Box
@@ -851,17 +866,6 @@ function TubeMapContainer({
           >
             {loader}
           </Box>
-        ) : null}
-        {nodes !== undefined && tracks !== undefined && graphTooLarge ? (
-          <LargeGraphNotice
-            nodeVisits={nodeVisits}
-            walks={tracks.length}
-            limit={renderLimit}
-            onCoarsen={coarseningWouldDraw ? onCoarsen : undefined}
-            onDrawAnyway={() => {
-              setDrawLargeGraph(true)
-            }}
-          />
         ) : null}
         {nodes !== undefined && tracks !== undefined && !graphTooLarge ? (
           <TubeMap
