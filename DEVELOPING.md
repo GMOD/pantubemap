@@ -111,34 +111,43 @@ it too.
 
 ## Figures in the docs
 
-Every screenshot of the app, in the README and in `docs/`, comes from
-`scripts/screenshot-ui.mjs`. It drives the system Chrome with Puppeteer and
-takes each shot of the whole page, from the app bar to the bottom of the map,
-with the map's panel shrunk to what it draws. The README's three small figures
-of what a tube map is are the exception: each is cropped to the drawing, of a
-graph in `exampleData/concepts/`.
+Every figure in the README and `docs/` comes from a script, and one command
+regenerates them all:
 
 ```
-pnpm start --port 5200 &   # the backend serves the Examples menu and tabix shots
-pnpm screenshots           # overwrites the PNGs in docs/images/
-pnpm screenshots tabix     # only the shots whose file name holds that word
+pnpm figures               # every figure, a few minutes over the network
+pnpm screenshots           # only the app screenshots
+pnpm screenshots tabix     # only the screenshots whose file name holds that word
 ```
 
-A shot is a record in the script's `allShots`: the link it opens, what it waits
-for, and any clicks before the capture. Adding a figure to the docs means adding
-a record there, never committing a screenshot taken by hand.
+Commit the PNGs they rewrite. Adding a figure to the docs means adding it to one
+of these scripts, never committing an image made by hand.
 
-The tabix shots draw `exampleData/tabix/`, which `exampleData/build-tabix.sh`
-rebuilds, and the backend needs `tabix` on the `PATH` to read it. Set
-`PUPPETEER_EXECUTABLE_PATH` to use another browser: Puppeteer's own Chrome
-download is switched off in `pnpm-workspace.yaml`, so `pnpm install` fetches no
-browser. It needs `pngquant` to shrink the PNGs. Re-run it when a change moves
-any of that UI, and commit the PNGs it rewrites.
+**Screenshots of the app** come from `scripts/screenshot-ui.mjs`. It starts
+`pnpm start` on free ports, or uses the one at `APP_PORT`, and drives the system
+Chrome with Puppeteer. Each shot is a record in its `allShots`: the link it
+opens, what it waits for and any clicks before the capture. A shot is the whole
+page, from the app bar to the bottom of the map, with the map's panel shrunk to
+what it draws. The README's three small figures of what a tube map is are the
+exception: each is cropped to the drawing, of a graph in
+`exampleData/concepts/`. The tabix shots draw `exampleData/tabix/`, which
+`exampleData/build-tabix.sh` rebuilds, and the backend needs `tabix` on the
+`PATH` to read it. Set `PUPPETEER_EXECUTABLE_PATH` to use another browser:
+Puppeteer's own Chrome download is switched off in `pnpm-workspace.yaml`, so
+`pnpm install` fetches no browser.
 
-A figure of a tube map with no app around it comes from `pnpm tubemap-cli`
-([headless-rendering.md](docs/headless-rendering.md)): the gallery there, the
-facet figures from `scripts/make-facet-figures.sh`, and the unfolded strips in
-[views.md](docs/views.md#two-windows) from `scripts/make-fold-figures.sh`.
+**Figures of a tube map alone** are drawn by `pnpm tubemap-cli`
+([headless-rendering.md](docs/headless-rendering.md)) and rasterized with
+`rsvg-convert` and ImageMagick:
+
+| Script                          | Figures                                                  |
+| ------------------------------- | -------------------------------------------------------- |
+| `scripts/make-cli-samples.sh`   | `docs/tubemap-cli-samples/`                              |
+| `scripts/make-facet-figures.sh` | `facets-*.png` in headless-rendering.md                  |
+| `scripts/make-fold-figures.sh`  | the unfolded strips in views.md, the folded chr16 figure |
+| `scripts/make-doc-figures.sh`   | the chr20 crops, the gallery and the GSTM1 deletion      |
+
+All of them need `pngquant`, and the HPRC figures need the network.
 
 ## Developing against a local tubemap-core
 

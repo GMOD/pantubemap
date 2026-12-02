@@ -8,20 +8,20 @@
 // names `detail` is only that element, for the README's small figures of what
 // a tube map is.
 //
-// Usage — the app in one terminal, the script in another:
+// Usage:
 //
-//   pnpm start --port 5200         # frontend and backend
 //   pnpm screenshots               # writes into docs/images/
 //   pnpm screenshots fold-variants # only the shots named so
 //
-// The backend gives the Examples menu its server group and draws the tabix
-// shots from exampleData/tabix/, which needs `tabix` on the PATH. pngquant
-// shrinks the PNGs. Override the app's port with APP_PORT, and the browser with
-// PUPPETEER_EXECUTABLE_PATH.
-import { execFileSync } from 'node:child_process'
+// The script starts `pnpm start`, frontend and backend, on free ports and stops
+// it at the end; set APP_PORT to use one already running there instead. The
+// backend gives the Examples menu its server group and draws the tabix shots
+// from exampleData/tabix/, which needs `tabix` on the PATH. pngquant shrinks
+// the PNGs. Override the browser with PUPPETEER_EXECUTABLE_PATH.
+import { execFileSync, spawn } from 'node:child_process'
+import { createServer } from 'node:net'
 import { launch } from 'puppeteer'
 
-const APP = `http://localhost:${process.env.APP_PORT ?? 5200}`
 const OUT = 'docs/images'
 const SCALE = 2
 const WIDTH = 1400
@@ -113,7 +113,7 @@ const allShots = [
     // 292 indexed paths under 219 names, so only the offset tells rows apart
     out: 'paths-panel-fragments.png',
     query: `?name=${V21}&region=${KIV2}`,
-    until: text('from '),
+    until: `${drawn} && ${text('from ')}`,
   },
   {
     out: 'tabix-index.png',
@@ -164,6 +164,48 @@ function text(needle) {
 }
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function freePort() {
+  const server = createServer()
+  await new Promise(resolve => server.listen(0, resolve))
+  const { port } = server.address()
+  await new Promise(resolve => server.close(resolve))
+  return port
+}
+
+async function startApp() {
+  const port = await freePort()
+  const app = spawn('pnpm', ['start', '--port', `${port}`, '--strictPort'], {
+    env: { ...process.env, SERVER_PORT: `${await freePort()}` },
+    stdio: 'ignore',
+    detached: true,
+  })
+  app.unref()
+  const group = app.pid
+  if (group === undefined) {
+    throw new Error('could not start pnpm start')
+  }
+  process.on('exit', () => {
+    process.kill(-group)
+  })
+  const url = `http://localhost:${port}`
+  const deadline = Date.now() + 60000
+  while (
+    !(await fetch(url)
+      .then(res => res.ok)
+      .catch(() => false))
+  ) {
+    if (Date.now() > deadline) {
+      throw new Error(`the app did not come up at ${url}`)
+    }
+    await sleep(250)
+  }
+  return url
+}
+
+const APP = process.env.APP_PORT
+  ? `http://localhost:${process.env.APP_PORT}`
+  : await startApp()
 
 const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
 const browser = await launch(

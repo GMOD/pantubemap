@@ -1,12 +1,13 @@
 #!/bin/sh
-# Regenerate docs/images/fold-*-before.png and fold-*-folded.png, for
-# docs/views.md. Run from the repo root; needs rsvg-convert, ImageMagick and
-# pngquant, and the network for the hosted HPRC v2.1 walk file.
+# Regenerate docs/images/fold-*-before.png, for docs/views.md, and
+# fold-chr16-folded.png, for docs/headless-rendering.md. Run from the repo
+# root; needs rsvg-convert, ImageMagick and pngquant, and the network for the
+# hosted HPRC v2.1 walk file.
 #
-# Each window is drawn twice. Unfolded, as the app draws a window this size:
-# banded, with logarithmic node widths. That figure is too wide to print, so it
-# is shown whole, squeezed into a strip, above its first 2000 px at natural
-# scale. Folded at 1 kb, the whole figure prints 2000 px wide.
+# Unfolded, a window is drawn as the app draws one this size: banded, with
+# logarithmic node widths. That figure is too wide to print, so it is shown
+# whole, squeezed into a strip, above its first 2000 px at natural scale.
+# Folded at 1 kb, the whole figure prints 2000 px wide.
 #
 # The folded maps as the app shows them, with the notice above them and the
 # View menu's control, come from scripts/screenshot-ui.mjs fold-variants.
@@ -38,6 +39,12 @@ window() {
     -append -strip "$work/before.png"
   pngquant --force --strip --quality 80-98 \
     --output "$out/fold-$name-before.png" "$work/before.png"
+}
+
+# folded <basename> <region>
+folded() {
+  name=$1
+  region=$2
 
   pnpm --silent tubemap-cli --url "$walks&region=$region" --legend \
     --fold-variants 1000 --out "$work/folded.svg"
@@ -48,3 +55,4 @@ window() {
 
 window chr1 'GRCh38%23chr1:72298000-72349000'
 window chr16 'GRCh38%23chr16:75204000-75225000'
+folded chr16 'GRCh38%23chr16:75204000-75225000'

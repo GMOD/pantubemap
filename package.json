@@ -33,6 +33,7 @@
     "test": "vitest run",
     "serve": "node --experimental-strip-types ./src/server.mjs",
     "tubemap-cli": "node --experimental-strip-types scripts/tubemap-cli.ts",
+    "figures": "sh scripts/make-figures.sh",
     "screenshots": "node scripts/screenshot-ui.mjs",
     "format": "oxfmt",
     "check-format": "oxfmt --check",

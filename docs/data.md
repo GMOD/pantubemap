@@ -827,18 +827,15 @@ The same band rejoins near 109,702,400:
 
 ![End of the GSTM1 deletion](images/hprc-v2.1-gstm1-deletion-end.png)
 
-The whole window lays out 94,708 by 244 units even with compressed node widths.
-The crops come from one render, reframed by its viewBox since `rsvg-convert`
-cannot rasterize anything that wide:
+The whole window lays out 93,753 by 244 units even with compressed node widths.
+Both crops come from one render, reframed by its viewBox since `rsvg-convert`
+cannot rasterize anything that wide; `scripts/make-doc-figures.sh` redraws them
+from:
 
 ```bash
 pnpm tubemap-cli --source 'HPRC v2.1 whole genome (gbz-base, URL-hosted)' \
                  --region 'GRCh38#chr1:109675000-109705000' \
                  --coarsened --compressed --out gstm1.svg
-sed '0,/viewBox="[^"]*"/s//viewBox="52000 -20 3700 245"/' gstm1.svg |
-  rsvg-convert -b white -o docs/images/hprc-v2.1-gstm1-deletion-start.png
-sed '0,/viewBox="[^"]*"/s//viewBox="83900 -20 3700 245"/' gstm1.svg |
-  rsvg-convert -b white -o docs/images/hprc-v2.1-gstm1-deletion-end.png
 ```
 
 The cap resets with each new region, and `pnpm tubemap-cli` ignores it.

@@ -131,6 +131,8 @@ one tube per walk, whatever `--banded-haplotypes`, `--coarsened` and
 on stderr how many reads it left out, or why a graph was not folded. See
 [views.md](views.md#folding-small-variants).
 
+![The chr16 inversion folded at 1 kb, drawn headlessly](images/fold-chr16-folded.png)
+
 `--facet-by read_group` (or `sample_name`) draws the graph once per read group
 or sample, stacked top to bottom under a label naming the group and its read
 count, with each panel holding only that group's reads. Every panel takes the
@@ -312,16 +314,8 @@ solid color soup: 464 haplotypes read as noise, not signal. `--coarsened` (see
 [View options](#view-options) above) fixes both: with no reads loaded, it
 aggregates every haplotype but the reference into one band per node-to-node edge
 instead, each shaded by its share of the haplotypes, so the figure comes out
-11784 by 373. Two crops of it, one over the allele staircase and one where the
-haplotypes come back into register:
-
-```bash
-rsvg-convert -z 1 str.svg -o str.png
-magick str.png -crop 2824x374+895+0 +repage -background white -flatten \
-  docs/images/hprc-v2.1-chr20-str.png
-magick str.png -crop 1239x374+8478+0 +repage -background white -flatten \
-  docs/images/hprc-v2.1-chr20-register.png
-```
+11784 by 373. `scripts/make-doc-figures.sh` takes two crops of it, one over the
+allele staircase and one where the haplotypes come back into register:
 
 ![The chr20 microsatellite, drawn headlessly](images/hprc-v2.1-chr20-str.png)
 
@@ -333,9 +327,8 @@ sources render the same way with no network at all.
 ## Gallery
 
 The figures below show banded layers on the small HPRC graphs and GAMs in
-`exampleData/visualization_examples/`. Each block regenerates its figure from
-the repo root, after setting `d=exampleData/visualization_examples`; the SVGs it
-leaves behind are scratch.
+`exampleData/visualization_examples/`. Each block draws its figure's SVG from
+the repo root, after setting `d=exampleData/visualization_examples`.
 
 `--banded-haplotypes` folds the 19 non-reference haplotypes into orange bands
 shaded by their share, so each SNP's population split sits right above one
@@ -348,8 +341,6 @@ at the second.
 pnpm tubemap-cli --graph $d/chr5_73149742_73150242.giraffe.chr5.walks.gz \
   --reads $d/normal.chr5_73149742_73150242.sorted.gam --region chr5:1-500 \
   --compressed --banded-haplotypes --read-limit 40 --legend --out banded.svg
-rsvg-convert -w 1600 banded.svg | magick - -background white -flatten \
-  docs/images/layers-banded-haplotypes.png
 ```
 
 `--read-limit 40` thins the chr5 window's 285 reads so the figure stays one page
@@ -364,8 +355,6 @@ around it.
 pnpm tubemap-cli --graph $d/chr5_73149742_73150242.giraffe.chr5.walks.gz \
   --reads $d/normal.chr5_73149742_73150242.sorted.gam --region chr5:1-500 \
   --compressed --banded-haplotypes --coarsened --legend --out both.svg
-rsvg-convert -w 1600 both.svg | magick - -background white -flatten \
-  docs/images/layers-banded-haplotypes-and-reads.png
 ```
 
 A dense pileup is where banding pays most. Drawn per read, the HCC1395 tumor
@@ -381,20 +370,11 @@ for view in reads bands; do
   pnpm tubemap-cli --graph $d/chr7_124051614_124054114__HCC1395.giraffe.ref0.walks.gz \
     --reads $d/Tumor_HCC1395.chr7_124051614_124054114.sorted.gam \
     --region ref0:1184-2040 --context 100 --compressed $extra --out $view.svg
-  rsvg-convert -w 1168 $view.svg | magick - -background white -flatten \
-    -bordercolor white -border 16x8 $view.png
 done
-title() {
-  magick -size 1200x56 xc:white -font DejaVu-Sans-Bold -pointsize 26 \
-    -fill '#222' -gravity west -annotate +16+0 "$1" png:-
-}
-title 'Per read: 1,076 reads' > t1.png
-title 'With --coarsened: 6 bands, one per edge' > t2.png
-magick t1.png reads.png -size 1200x2 xc:'#ccc' t2.png bands.png -append \
-  +repage -depth 8 docs/images/layers-reads-vs-bands.png
 ```
 
-The committed PNGs went through `pngquant --quality=80-98 --strip` as well.
+`scripts/make-doc-figures.sh` turns these SVGs into the PNGs here, with the
+crops, titles and `pngquant` pass that the blocks leave out.
 
 ## Sample output
 
