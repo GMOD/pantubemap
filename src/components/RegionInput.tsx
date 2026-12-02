@@ -4,8 +4,7 @@ import TextField from '@mui/material/TextField'
 import Autocomplete from '@mui/material/Autocomplete'
 import Tooltip from '@mui/material/Tooltip'
 import Box from '@mui/material/Box'
-import { faCircleQuestion } from './icons.ts'
-import { HelpDialog } from './HelpDialog.tsx'
+import { HelpButton } from './HelpButton.tsx'
 import '../config-client.js'
 import { isEmpty } from '../common.ts'
 import type { RegionInfo } from '../Types.ts'
@@ -112,49 +111,11 @@ export const RegionInput = ({
           )}
         />
       </Tooltip>
-      <HelpDialog title="Region format" trigger={{ icon: faCircleQuestion }}>
-        <table style={{ borderCollapse: 'collapse' }}>
-          <tbody>
-            <tr>
-              <td
-                style={{
-                  paddingRight: '1.5em',
-                  paddingBottom: '0.75em',
-                  whiteSpace: 'nowrap',
-                  verticalAlign: 'top',
-                }}
-              >
-                <strong>Path range</strong>
-              </td>
-              <td style={{ paddingBottom: '0.75em' }}>
-                <code>path:start-end</code> &nbsp;<em>e.g.</em>{' '}
-                <code>GRCh38#chr1:10000-20000</code>
-                <br />
-                Paths have linearly increasing coordinates over graph nodes; the
-                query returns every node the path visits in that interval.
-              </td>
-            </tr>
-            <tr>
-              <td
-                style={{
-                  paddingRight: '1.5em',
-                  whiteSpace: 'nowrap',
-                  verticalAlign: 'top',
-                }}
-              >
-                <strong>Node ID range</strong>
-              </td>
-              <td>
-                <code>node:first-last</code> &nbsp;<em>e.g.</em>{' '}
-                <code>node:42-55</code>
-                <br />
-                Returns the subgraph spanned by nodes whose IDs fall in the
-                given range.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </HelpDialog>
+      <HelpButton
+        file="./help/help.md"
+        label="Region format help"
+        section="region-format"
+      />
     </Box>
   )
 }

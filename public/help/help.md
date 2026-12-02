@@ -8,21 +8,38 @@ Pangenome graph viewer. Runs in-browser — no server needed, nothing uploaded.
 > ribbon-style reads, MUI rewrite, and other additions on top.
 
 **Opening data** — the Examples menu for built-ins, or File → Open… for your own
-`.walks.gz` / `.gam` / `.gbwt` files. Use the Track Picker to add tracks.
+`.gbz.db`, `.walks.gz` and `.gam` files. File → Manage tracks adds, removes and
+recolors tracks.
 
 [How to prepare your own files →](https://github.com/cmdcolin/haplotubemap/blob/main/docs/data.md#option-2--in-browser)
 
 ---
 
-**Region format**
+#### Region format
 
-|                  | Example          |
-| ---------------- | ---------------- |
-| Coordinate range | `chr1:1000-2000` |
-| Start + length   | `chr1:1000+500`  |
-| Node ID range    | `node:42-55`     |
+|                  | Example                   |
+| ---------------- | ------------------------- |
+| Coordinate range | `GRCh38#chr1:10000-20000` |
+| Start + length   | `chr1:1000+500`           |
+| Node ID range    | `node:42-55`              |
 
-Use **Paths in this graph** to browse contig names.
+The coordinates follow the last `:`, so a path name may contain `:` or `#`.
+Commas in numbers are ignored. A node ID range needs a `.gbz.db` file or a vg
+server. Use **Paths in this graph** to browse path names.
+
+---
+
+#### Keyboard shortcuts
+
+| Key           | Action                                          |
+| ------------- | ----------------------------------------------- |
+| `+` / `-`     | Zoom the tube map in and out                    |
+| `[` / `]`     | Previous / next region from the loaded BED file |
+| Shift + ← / → | Shift the region left or right by half a window |
+| `/`           | Jump to the region input                        |
+| Escape        | Close the open context menu or the legend       |
+
+Shortcuts are ignored while you are typing in a text field.
 
 ---
 

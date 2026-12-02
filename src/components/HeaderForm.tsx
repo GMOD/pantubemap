@@ -28,7 +28,6 @@ import { BedFileDropdown } from './BedFileDropdown.tsx'
 import { SimplifyButton } from './SimplifyButton.tsx'
 import FormHelperText from '@mui/material/FormHelperText'
 import { HeaderFormAppBar } from './HeaderFormAppBar.tsx'
-import { KeyboardShortcutsHelp } from './KeyboardShortcutsHelp.tsx'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 import * as tubeMap from '../util/tubemap.ts'
 import {
@@ -860,7 +859,6 @@ function HeaderForm({
                   simplifyAvailable={apiMode !== 'local'}
                 />
               )}
-              <KeyboardShortcutsHelp />
             </>
           )}
         </Box>

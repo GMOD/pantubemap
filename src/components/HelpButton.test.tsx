@@ -24,4 +24,31 @@ describe('HelpButton', () => {
       expect(screen.queryByText('#')).toBeFalsy()
     })
   })
+
+  it('opens at the section it is for', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response('# Intro\n\n#### Region format\n\nchr1:1-2'),
+      )
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    render(
+      <HelpButton
+        file="./help/sections.md"
+        label="Region format help"
+        section="region-format"
+      />,
+    )
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Region format help' }),
+    )
+
+    await waitFor(() => {
+      expect(scrolled.mock.contexts).toContainEqual(
+        screen.getByRole('heading', { name: 'Region format' }),
+      )
+    })
+  })
 })

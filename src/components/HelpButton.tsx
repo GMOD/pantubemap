@@ -9,6 +9,10 @@ import { PopupDialog } from './PopupDialog.tsx'
 
 interface HelpButtonProps {
   file: string
+  label?: string
+  // The id of the heading to open at, which markdown-to-jsx slugs from its
+  // text: "Region format" is region-format
+  section?: string
 }
 
 interface HelpImageProps extends ImgHTMLAttributes<HTMLImageElement> {
@@ -33,7 +37,11 @@ function HelpImage({ alt, src, baseURL, ...props }: HelpImageProps) {
   )
 }
 
-export const HelpButton = ({ file }: HelpButtonProps) => {
+export const HelpButton = ({
+  file,
+  label = 'Help',
+  section,
+}: HelpButtonProps) => {
   const fileURL = new URL(file, document.baseURI)
   const [open, setOpen] = useState(false)
   const { data, error }: SWRResponse<string, unknown> = useSWR(
@@ -56,8 +64,8 @@ export const HelpButton = ({ file }: HelpButtonProps) => {
     <>
       <IconButton
         color="inherit"
-        aria-label="Help"
-        title="Help — region format, controls, and feature reference"
+        aria-label={label}
+        title={label}
         onClick={() => {
           setOpen(!open)
         }}
@@ -73,6 +81,13 @@ export const HelpButton = ({ file }: HelpButtonProps) => {
       >
         <div
           style={{ maxHeight: '80vh', overflowY: 'auto', overflowX: 'hidden' }}
+          ref={container => {
+            if (section !== undefined && content !== '') {
+              container
+                ?.querySelector(`#${section}`)
+                ?.scrollIntoView({ block: 'start' })
+            }
+          }}
         >
           <Markdown options={options}>{content}</Markdown>
         </div>
