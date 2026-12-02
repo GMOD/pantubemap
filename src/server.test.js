@@ -590,6 +590,25 @@ describe.skipIf(!HAS_VG)('chunking a graph', () => {
   )
 })
 
+describe('listing mounted files', () => {
+  it('lists the data directory past symlinks that loop', async () => {
+    const dir = fs.mkdtempSync(path.join(serverConfig.dataPath, 'links-'))
+    fixtureDirs.push(dir)
+    fs.symlinkSync('..', path.join(dir, 'up'))
+    fs.symlinkSync('self', path.join(dir, 'self'))
+    fs.symlinkSync(
+      path.resolve(serverConfig.dataPath, 'cactus.vg.xg'),
+      path.join(dir, 'linked.vg.xg'),
+    )
+    const response = await fetch(`${serverState.getApiUrl()}/getFilenames`)
+    const body = await response.json()
+    expect(response.status).toBe(200)
+    const graphs = body.files.map(file => file.trackFile)
+    expect(graphs).toContain('exampleData/cactus.vg.xg')
+    expect(graphs).toContain(`${dir}/linked.vg.xg`)
+  })
+})
+
 describe('path info', () => {
   it('refuses a request without a graph file as a bad request', async () => {
     for (const graphFile of [undefined, 42, ['exampleData/cactus.vg.xg']]) {

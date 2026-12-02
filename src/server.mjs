@@ -1417,44 +1417,44 @@ function toClientPath(absPath) {
 
 /**
  * Run the given callback with the path to each file under the given directory,
- * recursively.
+ * recursively. Symlinked directories are followed, each real directory once.
  *
  * Hides directories that look like pre-extracted chunk directories.
  */
-function forEachFileUnder(directory, callback) {
-  // Make a list of all the files in the directory
-  const children = new Set()
-  fs.readdirSync(directory).forEach(basename => {
-    children.add(basename)
-  })
-
-  if (
-    directory !== MOUNTED_DATA_PATH &&
-    ((children.has('regions.tsv') && children.has('chunk.vg')) ||
-      children.has('chunk_contents.txt'))
-  ) {
-    // This smells like a pre-extracted chunk directory, so skip it.
-    return
-  }
-
-  for (const basename of children) {
-    // Go through all the files in the directory
-    const absPath = path.resolve(directory, basename)
-    const stat = fs.statSync(absPath, { throwIfNoEntry: false })
-    if (stat) {
-      // It actually exists
-      if (stat.isDirectory()) {
-        // Recurse
-        forEachFileUnder(absPath, callback)
-      } else if (stat.isFile()) {
-        // Show the file
-        callback(absPath)
-      } else {
-        console.log('Found file of unknown type:', absPath)
+function forEachFileUnder(directory, callback, visited = new Set()) {
+  const realDirectory = fs.realpathSync(directory)
+  if (!visited.has(realDirectory)) {
+    visited.add(realDirectory)
+    const children = new Set(fs.readdirSync(directory))
+    const isChunkDirectory =
+      directory !== MOUNTED_DATA_PATH &&
+      ((children.has('regions.tsv') && children.has('chunk.vg')) ||
+        children.has('chunk_contents.txt'))
+    if (!isChunkDirectory) {
+      for (const basename of children) {
+        const absPath = path.resolve(directory, basename)
+        const stat = statIfReachable(absPath)
+        if (stat === undefined) {
+          console.log('Cannot reach file:', absPath)
+        } else if (stat.isDirectory()) {
+          forEachFileUnder(absPath, callback, visited)
+        } else if (stat.isFile()) {
+          callback(absPath)
+        } else {
+          console.log('Found file of unknown type:', absPath)
+        }
       }
-    } else {
-      console.log('File vanished:', absPath)
     }
+  }
+}
+
+// A file's stat, or undefined when it vanished or is a broken or looping
+// symlink.
+function statIfReachable(file) {
+  try {
+    return fs.statSync(file)
+  } catch {
+    return undefined
   }
 }
 
