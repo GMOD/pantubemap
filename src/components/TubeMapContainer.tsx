@@ -7,6 +7,9 @@ import {
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import TextField from '@mui/material/TextField'
+import ToggleButton from '@mui/material/ToggleButton'
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 
 import TubeMap from './TubeMap.tsx'
 import * as tubeMap from '../util/tubemap.ts'
@@ -202,7 +205,7 @@ function LargeRegionNotice({
   )
 }
 
-const FOLD_NOTICE_SX = { margin: '0 20px 8px', padding: '0 12px', fontSize: 13 }
+const NOTICE_SX = { margin: '0 20px 8px', padding: '0 12px', fontSize: 13 }
 
 function counted(count: number, noun: string) {
   return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
@@ -219,7 +222,7 @@ function FoldNotice({
 }) {
   const kept = fold.branches.filter(branch => branch.anchored).length
   return (
-    <Alert severity="info" sx={FOLD_NOTICE_SX} data-testid="foldNotice">
+    <Alert severity="info" sx={NOTICE_SX} data-testid="foldNotice">
       <strong>
         Variants under {bpLabel(fold.threshold)} are folded into the reference
       </strong>
@@ -238,11 +241,15 @@ function FoldNotice({
 
 function FoldRefusedNotice({ reason }: { reason: string }) {
   return (
-    <Alert severity="warning" sx={FOLD_NOTICE_SX} data-testid="foldRefused">
+    <Alert severity="warning" sx={NOTICE_SX} data-testid="foldRefused">
       <strong>Variants are not folded</strong>: {reason}. The graph is drawn as
       it is.
     </Alert>
   )
+}
+
+function customLimitText(limit: number | null) {
+  return READ_LIMIT_CHOICES.includes(limit) ? '' : String(limit)
 }
 
 function ReadRenderLimitBanner({
@@ -254,30 +261,24 @@ function ReadRenderLimitBanner({
   limit: number | null
   onChange: (limit: number | null) => void
 }) {
-  // Local draft so the user can type freely without each keystroke retriggering
-  // a 5k-read re-layout. Committed on Enter or blur. Synced from the canonical
-  // `limit` prop when it changes externally (e.g. region change resets it, or
-  // the "Render all" button is clicked).
-  const [draft, setDraft] = useState(limit === null ? '' : String(limit))
+  // A typed cap applies on Enter or blur, not per keystroke, since each
+  // change re-lays out every read
+  const [draft, setDraft] = useState(customLimitText(limit))
   const [lastLimitProp, setLastLimitProp] = useState(limit)
   if (limit !== lastLimitProp) {
     setLastLimitProp(limit)
-    setDraft(limit === null ? '' : String(limit))
+    setDraft(customLimitText(limit))
   }
 
   const shown = limit === null ? totalReads : Math.min(limit, totalReads)
   const capped = limit !== null && totalReads > limit
 
   function commitDraft() {
-    if (draft.trim() === '') {
-      onChange(null)
-      return
-    }
     const n = Number(draft)
-    if (Number.isFinite(n) && n > 0) {
+    if (draft.trim() !== '' && Number.isFinite(n) && n > 0) {
       onChange(Math.floor(n))
     } else {
-      setDraft(limit === null ? '' : String(limit))
+      setDraft(customLimitText(limit))
     }
   }
 
@@ -285,24 +286,52 @@ function ReadRenderLimitBanner({
     <Alert
       severity={capped ? 'warning' : 'info'}
       sx={{
-        margin: '0 20px 8px',
-        padding: '0 12px',
-        fontSize: 13,
+        ...NOTICE_SX,
         width: 'fit-content',
+        alignItems: 'center',
+        '& .MuiAlert-message': {
+          display: 'flex',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          columnGap: 3,
+          rowGap: 1,
+        },
       }}
     >
-      <strong>
-        Showing {shown.toLocaleString()} of {totalReads.toLocaleString()} reads
-      </strong>
-      {capped
-        ? ' (subsampled to keep the browser responsive). '
-        : ' (all reads). '}
-      Subsample to:{' '}
-      <input
+      <span>
+        <strong>
+          Showing {shown.toLocaleString()} of {totalReads.toLocaleString()}{' '}
+          reads
+        </strong>
+        {capped ? ', subsampled to keep the browser responsive' : ''}
+      </span>
+      <ToggleButtonGroup aria-label="Reads to draw">
+        {READ_LIMIT_CHOICES.map(choice => (
+          <ToggleButton
+            key={choice ?? 'all'}
+            value={choice ?? 'all'}
+            selected={limit === choice}
+            sx={{ py: 0, px: 2, textTransform: 'none' }}
+            title={
+              choice === null
+                ? 'Draw every read (may freeze the browser for high-coverage regions)'
+                : undefined
+            }
+            onClick={() => {
+              onChange(choice)
+            }}
+          >
+            {choice === null ? 'all' : choice.toLocaleString()}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+      <TextField
         type="number"
-        min={1}
+        variant="standard"
+        placeholder="custom"
         value={draft}
-        placeholder="all"
+        sx={{ width: 72 }}
+        slotProps={{ htmlInput: { min: 1, 'aria-label': 'Reads to draw' } }}
         onChange={e => {
           setDraft(e.target.value)
         }}
@@ -315,34 +344,7 @@ function ReadRenderLimitBanner({
             commitDraft()
           }
         }}
-        style={{ width: 90, fontSize: 13 }}
-      />{' '}
-      reads.{' '}
-      {READ_LIMIT_CHOICES.map(choice => (
-        <button
-          key={choice ?? 'all'}
-          type="button"
-          onClick={() => {
-            onChange(choice)
-          }}
-          style={{
-            marginLeft: 4,
-            padding: '0 6px',
-            fontSize: 12,
-            background: limit === choice ? '#cce5ff' : 'transparent',
-            border: '1px solid #999',
-            borderRadius: 3,
-            cursor: 'pointer',
-          }}
-          title={
-            choice === null
-              ? 'Render every read (may freeze the browser for high-coverage regions)'
-              : undefined
-          }
-        >
-          {choice === null ? 'all' : choice.toLocaleString()}
-        </button>
-      ))}
+      />
     </Alert>
   )
 }
@@ -400,7 +402,7 @@ function TubeMapContainer({
   isValidating,
   onRetry,
   largeRegion,
-  readRenderLimit: readRenderLimitPreference,
+  readRenderLimit,
   onReadRenderLimitChange,
   legendVisible,
   legendTracks,
@@ -427,12 +429,6 @@ function TubeMapContainer({
   const renderedColoring = useSyncExternalStore(
     tubeMap.subscribeRenderedColoring,
     tubeMap.getRenderedColoringSnapshot,
-  )
-  // Render-time cap on reads. Deep-coverage regions can produce 5k+ reads,
-  // which inflate the tube-map layout to ~150k SVG elements and freeze the
-  // browser. `null` means render all.
-  const [readRenderLimit, setReadRenderLimit] = useState<number | null>(
-    readRenderLimitPreference,
   )
   // Set by "Draw anyway" on the size notice, for this view only.
   const [drawLargeGraph, setDrawLargeGraph] = useState(false)
@@ -472,7 +468,6 @@ function TubeMapContainer({
     setGroupCounter(0)
     setReadContextMenu(null)
     setNodeContextMenu(null)
-    setReadRenderLimit(readRenderLimitPreference)
     setDrawLargeGraph(false)
   }
 
@@ -482,11 +477,6 @@ function TubeMapContainer({
       onExpandedChange([...expanded, name])
     }
   })
-
-  const changeReadRenderLimit = (limit: number | null) => {
-    setReadRenderLimit(limit)
-    onReadRenderLimitChange(limit)
-  }
 
   useEffect(() => {
     tubeMap.setInfoCallback((text: InfoAttribute[]) => {
@@ -837,7 +827,7 @@ function TubeMapContainer({
           totalReads={reads.length}
           limit={readRenderLimit}
           onChange={limit => {
-            changeReadRenderLimit(limit)
+            onReadRenderLimitChange(limit)
           }}
         />
       ) : null}

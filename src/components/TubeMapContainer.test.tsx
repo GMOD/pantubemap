@@ -196,14 +196,44 @@ describe('subsampleReads', () => {
 describe('TubeMapContainer', () => {
   it('reports how many reads it is showing and lets the cap be changed', async () => {
     const onReadRenderLimitChange = vi.fn()
-    renderContainer({ data: makeData(150), onReadRenderLimitChange })
+    const { rerenderWith } = renderContainer({
+      data: makeData(150),
+      onReadRenderLimitChange,
+    })
 
     expect(screen.getByText(/Showing 100 of 150 reads/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '500' }))
-
     expect(onReadRenderLimitChange).toHaveBeenCalledWith(500)
+
+    rerenderWith({ readRenderLimit: 500 })
     expect(screen.getByText(/Showing 150 of 150 reads/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '500' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('takes a typed cap on Enter, and shows it only when no preset matches', async () => {
+    const onReadRenderLimitChange = vi.fn()
+    const { rerenderWith } = renderContainer({
+      data: makeData(400),
+      onReadRenderLimitChange,
+    })
+    const custom = screen.getByRole('spinbutton', { name: 'Reads to draw' })
+    expect(custom).toHaveValue(null)
+
+    await userEvent.type(custom, '250{Enter}')
+    expect(onReadRenderLimitChange).toHaveBeenCalledWith(250)
+
+    rerenderWith({ readRenderLimit: 250 })
+    expect(screen.getByText(/Showing 250 of 400 reads/)).toBeInTheDocument()
+    expect(custom).toHaveValue(250)
+    expect(
+      screen
+        .getAllByRole('button')
+        .filter(b => b.getAttribute('aria-pressed') === 'true'),
+    ).toHaveLength(0)
   })
 
   it('keeps the subsampled reads across a View menu change', () => {
