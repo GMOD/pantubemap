@@ -1,18 +1,6 @@
 import { useState, type CSSProperties } from 'react'
-import Select from '@mui/material/Select'
-import MenuItem from '@mui/material/MenuItem'
-import type { ColorHex, ColorPaletteName, Palette } from '../Types.ts'
-
-const PALETTE_OPTIONS: { value: ColorPaletteName; label: string }[] = [
-  { value: 'plainColors', label: 'Plain' },
-  { value: 'reds', label: 'Reds' },
-  { value: 'blues', label: 'Blues' },
-  { value: 'greys', label: 'Greys' },
-  { value: 'ygreys', label: 'Yellow-greys' },
-  { value: 'lightColors', label: 'Light' },
-]
-
-const SOLID_SENTINEL = '__solid__'
+import type { Palette } from '../Types.ts'
+import { PalettePicker } from './PalettePicker.tsx'
 
 const PANEL_STYLE: CSSProperties = {
   padding: '8px 12px',
@@ -36,15 +24,6 @@ const ROW_STYLE: CSSProperties = {
   alignItems: 'center',
   gap: '8px',
   padding: '4px 0',
-}
-
-const SWATCH_STYLE: CSSProperties = {
-  width: '24px',
-  height: '20px',
-  border: '1px solid #888',
-  borderRadius: '3px',
-  padding: 0,
-  cursor: 'pointer',
 }
 
 const NAME_INPUT_STYLE: CSSProperties = {
@@ -83,72 +62,6 @@ const OTHER_ROW_STYLE: CSSProperties = {
   borderTop: '1px dashed #ccc',
   marginTop: '4px',
   paddingTop: '8px',
-}
-
-// Rebuilding the string keeps the ColorHex template type without a cast.
-function asSolid(color: string): ColorHex | undefined {
-  return color.startsWith('#') ? `#${color.slice(1)}` : undefined
-}
-
-interface PaletteChooserProps {
-  value: Palette
-  // Describes the *thing being colored* (e.g. 'group "foo"', 'other reads').
-  // Used in aria-labels for both the palette dropdown and the solid swatch.
-  subject: string
-  title?: string
-  solidDefault: ColorHex
-  onChange: (value: Palette) => void
-}
-
-const PaletteChooser = ({
-  value,
-  subject,
-  title,
-  solidDefault,
-  onChange,
-}: PaletteChooserProps) => {
-  const solid = asSolid(value)
-  return (
-    <>
-      <Select<string>
-        value={solid === undefined ? value : SOLID_SENTINEL}
-        onChange={e => {
-          const chosen = e.target.value
-          const palette =
-            chosen === SOLID_SENTINEL
-              ? solidDefault
-              : PALETTE_OPTIONS.find(o => o.value === chosen)?.value
-          if (palette !== undefined) {
-            onChange(palette)
-          }
-        }}
-        aria-label={`Palette for ${subject}`}
-        title={title}
-        sx={{ fontSize: '13px', minWidth: 120 }}
-      >
-        {PALETTE_OPTIONS.map(opt => (
-          <MenuItem key={opt.value} value={opt.value}>
-            {opt.label}
-          </MenuItem>
-        ))}
-        <MenuItem value={SOLID_SENTINEL}>Solid color…</MenuItem>
-      </Select>
-      {solid === undefined ? null : (
-        <input
-          type="color"
-          value={solid}
-          style={SWATCH_STYLE}
-          onChange={e => {
-            const picked = asSolid(e.target.value)
-            if (picked !== undefined) {
-              onChange(picked)
-            }
-          }}
-          aria-label={`Solid color for ${subject}`}
-        />
-      )}
-    </>
-  )
 }
 
 // Committed on blur or Enter, not per keystroke, because each rename redraws
@@ -254,7 +167,7 @@ const ReadGroupsPanel = ({
             aria-label={`Set ${group.name} as active group`}
             title="Active group receives new selections"
           />
-          <PaletteChooser
+          <PalettePicker
             value={group.color}
             subject={group.name}
             title="Choose a palette (reads cycle through it) or solid color"
@@ -289,7 +202,7 @@ const ReadGroupsPanel = ({
     })}
     <div style={OTHER_ROW_STYLE}>
       <span style={{ width: '16px' }} />
-      <PaletteChooser
+      <PalettePicker
         value={otherReadsColor}
         subject="other reads"
         title="Color for reads not in any group"
