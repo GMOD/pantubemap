@@ -195,6 +195,34 @@ it('walks the BED regions with Prev and Next', async () => {
   expect(screen.getByRole('button', { name: 'Prev' })).toBeEnabled()
 })
 
+it('leaves the BED unset rather than naming a placeholder when None is picked', async () => {
+  const { setCurrentViewTarget } = renderForm({
+    viewTarget: {
+      region: 'x:100-200',
+      tracks: TRACKS,
+      bedFile: 'regions.bed',
+      dataType: 'mounted files',
+      simplify: false,
+      removeSequences: false,
+    },
+    api: fakeAPI({
+      getFilenames: () =>
+        Promise.resolve({
+          files: [{ trackFile: 'graph.vg', trackType: 'graph' }],
+          bedFiles: ['regions.bed'],
+        }),
+    }),
+  })
+
+  await userEvent.click(await screen.findByLabelText('BED file:'))
+  await userEvent.click(screen.getAllByRole('option')[0]!)
+  await userEvent.click(screen.getByRole('button', { name: 'Go' }))
+
+  expect(setCurrentViewTarget).toHaveBeenLastCalledWith(
+    expect.objectContaining({ bedFile: undefined }),
+  )
+})
+
 describe('a BED chunk still loading', () => {
   const chunkTracks: Tracks = [{ trackType: 'graph', trackFile: 'chunk.vg' }]
 

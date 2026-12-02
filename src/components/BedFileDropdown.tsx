@@ -1,8 +1,10 @@
 import Autocomplete from '@mui/material/Autocomplete'
 import TextField from '@mui/material/TextField'
 
+const NONE = 'none'
+
 function getFilename(fullPath: string | null | undefined) {
-  if (!fullPath || fullPath === 'none') {
+  if (!fullPath || fullPath === NONE) {
     return ''
   }
   const segments = fullPath.split('/')
@@ -12,8 +14,8 @@ function getFilename(fullPath: string | null | undefined) {
 interface BedFileDropdownProps {
   id: string
   inputId: string
-  value?: string | null
-  onChange: (value: string) => void
+  value: string | undefined
+  onChange: (value: string | undefined) => void
   options: string[]
 }
 
@@ -28,11 +30,11 @@ export function BedFileDropdown({
     <Autocomplete<string, false, true>
       id={id}
       disableClearable
-      value={value ?? 'none'}
-      options={options}
+      value={value ?? NONE}
+      options={[NONE, ...options]}
       getOptionLabel={option => getFilename(option)}
       onChange={(_event, newValue) => {
-        onChange(newValue)
+        onChange(newValue === NONE ? undefined : newValue)
       }}
       renderInput={params => (
         <TextField

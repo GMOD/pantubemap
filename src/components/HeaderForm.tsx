@@ -195,7 +195,6 @@ function HeaderForm({
   const mountedBeds = filenamesData?.bedFiles ?? []
   // Tracks edited from a dataset keep its BED, which may not be a mounted one.
   const availableBeds = [
-    'none',
     ...mountedBeds,
     ...(isSet(bedFile) && !mountedBeds.includes(bedFile) ? [bedFile] : []),
   ]
@@ -534,7 +533,7 @@ function HeaderForm({
   // `trackDisplayName` (set by UploadPanel).
   function loadUploadedTracks(uploadedTracks: Tracks) {
     abortChunkTracks()
-    setBedFile('none')
+    setBedFile(undefined)
     setChosenRegion('')
     setName(undefined)
     setContext(undefined)
@@ -711,7 +710,7 @@ function HeaderForm({
               <BedFileDropdown
                 id="bedSelect"
                 inputId="bedSelectInput"
-                value={isSet(bedFile) ? bedFile : 'none'}
+                value={isSet(bedFile) ? bedFile : undefined}
                 onChange={value => {
                   setBedFile(value)
                 }}
