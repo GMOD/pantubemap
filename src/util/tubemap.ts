@@ -19,18 +19,17 @@ import {
   clampedXCoordinateOfBaseWithinNode,
   curvePaths,
   forward,
-  getXCoordinateOfBaseWithinNode,
   isCoarsenedId,
   isReverse,
   FACET_GAP,
   FACET_LABEL_HEIGHT,
   facetHoldsRead,
   layoutTopology,
-  mirroredMismatch,
   nodeOutlinePath,
   nodePixelCoordinatesInX,
   placeFacets,
   READ_WIDTH,
+  readMismatches,
   reverse,
 } from '@jbrowse/tubemap-core'
 import type {
@@ -2961,76 +2960,26 @@ const MISMATCH_HIDE_BELOW_K = 0.5
 let detailHidden = false
 
 function drawMismatches(layout: TubeMapLayout, target: AnySelection): void {
-  const { nodes, nodeMap } = layout
   const layer = target.append('g').attr('class', 'mismatches-layer')
   // Fresh layer starts visible — reset so the next flush will (re-)hide it
   // if the user is currently zoomed out below the threshold.
   detailHidden = false
-  layout.tracks.forEach(read => {
-    const sequenceNew = read.sequenceNew
-    if (read.type === 'read' && sequenceNew !== undefined) {
-      sequenceNew.forEach((element, i) => {
-        const nodeIndex = nodeMap.get(forward(element.nodeName))
-        const node = nodeIndex === undefined ? undefined : nodes[nodeIndex]
-        // Walk forward from the matching sequenceNew index to the path segment
-        // that visits this node. Bounded: node merging can drop a visit, and an
-        // unbounded walk would run off the end of the path.
-        let pathIndex = i
-        while (
-          pathIndex < read.path.length &&
-          read.path[pathIndex]!.node !== nodeIndex
-        ) {
-          pathIndex += 1
-        }
-        const segment = read.path[pathIndex]
-        if (node !== undefined && segment?.y !== undefined) {
-          const { y, isForward } = segment
-          element.mismatches.forEach(edit => {
-            // vg counts a reverse visit's positions from the node's right end
-            const mm = isForward
-              ? edit
-              : mirroredMismatch(edit, node.sequenceLength)
-            // Positions past the (possibly merged) node's end have no pixel
-            // coordinate; drawing them would emit NaN attributes.
-            const x = getXCoordinateOfBaseWithinNode(node, mm.pos)
-            if (x !== null) {
-              if (mm.type === 'insertion') {
-                if (
-                  config.showSoftClips ||
-                  ((edit.pos !== read.firstNodeOffset || i !== 0) &&
-                    (edit.pos !== read.finalNodeCoverLength ||
-                      i !== sequenceNew.length - 1))
-                ) {
-                  drawInsertion(layer, x - 3, y + READ_WIDTH, node.y)
-                }
-              } else if (mm.type === 'deletion' && mm.length !== undefined) {
-                const x2 = getXCoordinateOfBaseWithinNode(
-                  node,
-                  mm.pos + mm.length,
-                )
-                if (x2 !== null) {
-                  drawDeletion(layer, x, x2, y + 4, node.y)
-                }
-              } else if (mm.type === 'substitution' && mm.seq !== undefined) {
-                const x2 = getXCoordinateOfBaseWithinNode(
-                  node,
-                  mm.pos + mm.seq.length,
-                )
-                if (x2 !== null) {
-                  drawSubstitution(
-                    layer,
-                    x + 1,
-                    x2,
-                    y + READ_WIDTH,
-                    node.y,
-                    mm.seq,
-                  )
-                }
-              }
-            }
-          })
-        }
-      })
+  readMismatches(layout).forEach(mm => {
+    if (mm.type === 'insertion') {
+      if (config.showSoftClips || !mm.softClip) {
+        drawInsertion(layer, mm.x - 3, mm.y + READ_WIDTH, mm.nodeY)
+      }
+    } else if (mm.type === 'deletion') {
+      drawDeletion(layer, mm.x, mm.xEnd, mm.y + 4, mm.nodeY)
+    } else if (mm.seq !== undefined) {
+      drawSubstitution(
+        layer,
+        mm.x + 1,
+        mm.xEnd,
+        mm.y + READ_WIDTH,
+        mm.nodeY,
+        mm.seq,
+      )
     }
   })
 }

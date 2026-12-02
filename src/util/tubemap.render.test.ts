@@ -714,6 +714,45 @@ describe('tubemap.create — mismatches', () => {
     expect(substitutions[0]![1]).toBe(substitutions[1]![1])
     expect(substitutions.map(([seq]) => seq)).toEqual(['T', 'T'])
   })
+
+  it('draws a revisited node’s mismatch on the row of the visit that has it', () => {
+    tubeMap.setMergeNodesFlag(false)
+    const nodes: InputNode[] = [
+      { name: '1', seq: 'ACGT' },
+      { name: '2', seq: 'A' },
+      { name: '3', seq: 'G' },
+      { name: '4', seq: 'TTGCA' },
+    ]
+    const tracks: InputTrack[] = [
+      { id: 0, sequence: ['1', '2', '4'], type: 'haplotype', sourceTrackID: 0 },
+      { id: 1, sequence: ['1', '3', '4'], type: 'haplotype', sourceTrackID: 0 },
+    ]
+    const substitutionY = (visit: number) => {
+      setupSvg()
+      const svg = render(nodes, tracks, [
+        {
+          id: 2,
+          name: 'r1',
+          sequence: ['1', '4', '4'],
+          type: 'read',
+          sourceTrackID: 1,
+          firstNodeOffset: 0,
+          finalNodeCoverLength: 5,
+          sequenceNew: ['1', '4', '4'].map((nodeName, i) => ({
+            nodeName,
+            mismatches:
+              i === visit
+                ? [{ type: 'substitution' as const, pos: 1, seq: 'C' }]
+                : [],
+          })),
+        },
+      ])
+      return Number(
+        svg.querySelector('g.mismatches-layer > text')?.getAttribute('y'),
+      )
+    }
+    expect(substitutionY(2)).toBeGreaterThan(substitutionY(1))
+  })
 })
 
 describe('tubemap.create — empty inputs', () => {
