@@ -49,7 +49,7 @@ const pickDataSource = async (name: string) => {
 
 it('renders without crashing', () => {
   renderApp()
-  expect(screen.getByAltText('seqTubeMaps')).toBeInTheDocument()
+  expect(screen.getByAltText('haplotubemap')).toBeInTheDocument()
 })
 
 it('renders with error when api call to server throws', async () => {

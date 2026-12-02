@@ -65,11 +65,11 @@ export function HeaderFormAppBar({
         <Box
           component="img"
           src="./logo.svg"
-          alt="seqTubeMaps"
+          alt="haplotubemap"
           sx={{
             height: 32,
-            // A phone only has room for the ribbons at the logo's left edge
-            width: { xs: 36, sm: 'auto' },
+            // A phone only has room for the mark at the logo's left edge
+            width: { xs: 44, sm: 'auto' },
             objectFit: 'cover',
             objectPosition: 'left',
             mr: 1,
