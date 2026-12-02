@@ -49,18 +49,20 @@ function renderPanel({
     upstream: fakeAPI('upstream', puts.upstream),
   }
   const onUploaded = vi.fn<(tracks: unknown[], api: APIInterface) => void>()
+  const onCancel = vi.fn()
   const view = render(
     <UploadPanel
       onUploaded={onUploaded}
       apiMode={apiMode}
       apiFor={mode => apis[mode]}
       selfHostedServer={selfHostedServer}
+      onCancel={onCancel}
     />,
   )
   const input = screen
     .getByTestId('UploadPanel')
     .querySelector<HTMLInputElement>('input[type="file"]')!
-  return { ...view, puts, apis, onUploaded, input }
+  return { ...view, puts, apis, onUploaded, onCancel, input }
 }
 
 describe('UploadPanel mode toggle', () => {
@@ -145,6 +147,21 @@ describe('UploadPanel mode toggle', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
 
     expect(onUploaded).not.toHaveBeenCalled()
+  })
+})
+
+describe('UploadPanel actions', () => {
+  it('puts Cancel beside the button that loads the staged files', async () => {
+    const { input, puts, onCancel } = renderPanel()
+    await userEvent.upload(input, [fakeFile('graph.gbz.db')])
+
+    const load = screen.getByRole('button', { name: 'Load files' })
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    expect(load.parentElement).toBe(cancel.parentElement)
+
+    await userEvent.click(cancel)
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(puts.local).not.toHaveBeenCalled()
   })
 })
 

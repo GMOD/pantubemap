@@ -371,7 +371,7 @@ const uploadCustomFiles = async (modeTestId?: string) => {
   }
   await stageFile('graph.vg')
   await userEvent.click(
-    within(screen.getByTestId('UploadPanel')).getByRole('button', {
+    screen.getByRole('button', {
       name: /upload & use/i,
     }),
   )
@@ -578,7 +578,7 @@ describe('the Open dialog', () => {
     })
 
     await openCustomFiles()
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => {
       expect(screen.queryByTestId('UploadPanel')).not.toBeInTheDocument()
     })
@@ -602,7 +602,7 @@ describe('the Open dialog', () => {
     await openCustomFiles()
     await userEvent.click(screen.getByTestId('mode-upstream'))
     await userEvent.click(screen.getByTestId('mode-local'))
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => {
       expect(screen.queryByTestId('UploadPanel')).not.toBeInTheDocument()
     })

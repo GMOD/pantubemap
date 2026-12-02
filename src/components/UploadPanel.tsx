@@ -2,6 +2,8 @@ import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 import Button from '@mui/material/Button'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
 import { config } from '../config-global.mjs'
 import {
   defaultTrackColors,
@@ -33,6 +35,7 @@ interface UploadPanelProps {
   apiFor: (mode: APIMode) => APIInterface
   // Offer the self-hosted backend alongside the in-browser reader and vgteam's
   selfHostedServer?: boolean
+  onCancel: () => void
 }
 
 let uploadBatches = 0
@@ -131,6 +134,7 @@ export const UploadPanel = ({
   apiMode,
   apiFor,
   selfHostedServer = false,
+  onCancel,
 }: UploadPanelProps) => {
   const [mode, setMode] = useState(apiMode)
   const [files, setFiles] = useState<StagedFile[]>([])
@@ -218,91 +222,93 @@ export const UploadPanel = ({
   }
 
   return (
-    <div data-testid="UploadPanel">
-      <UploadModeToggle
-        mode={mode}
-        selfHostedServer={selfHostedServer}
-        onChange={chooseMode}
-        // A running upload sends its files to this backend and hands back
-        // names only this backend knows.
-        disabled={uploading}
-      />
+    <>
+      <DialogContent data-testid="UploadPanel">
+        <UploadModeToggle
+          mode={mode}
+          selfHostedServer={selfHostedServer}
+          onChange={chooseMode}
+          // A running upload sends its files to this backend and hands back
+          // names only this backend knows.
+          disabled={uploading}
+        />
 
-      <div
-        onDrop={e => {
-          onDrop(e)
-        }}
-        onDragOver={e => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => {
-          setDragging(false)
-        }}
-        onClick={() => {
-          inputRef.current?.click()
-        }}
-        onKeyDown={e => {
-          if (e.key === 'Enter' || e.key === ' ') {
+        <div
+          onDrop={e => {
+            onDrop(e)
+          }}
+          onDragOver={e => {
             e.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => {
+            setDragging(false)
+          }}
+          onClick={() => {
             inputRef.current?.click()
-          }
-        }}
-        role="button"
-        tabIndex={0}
-        style={{
-          border: `2px dashed ${dragging ? '#4a90e2' : '#aaa'}`,
-          background: dragging ? '#eef5ff' : '#fafafa',
-          borderRadius: 6,
-          padding: 16,
-          textAlign: 'center',
-          cursor: 'pointer',
-          marginBottom: 8,
-          color: '#555',
-        }}
-      >
-        <div style={{ fontWeight: 500 }}>
-          Drop files here or click to choose
+          }}
+          onKeyDown={e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              inputRef.current?.click()
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          style={{
+            border: `2px dashed ${dragging ? '#4a90e2' : '#aaa'}`,
+            background: dragging ? '#eef5ff' : '#fafafa',
+            borderRadius: 6,
+            padding: 16,
+            textAlign: 'center',
+            cursor: 'pointer',
+            marginBottom: 8,
+            color: '#555',
+          }}
+        >
+          <div style={{ fontWeight: 500 }}>
+            Drop files here or click to choose
+          </div>
+          <div style={{ fontSize: 11, marginTop: 4, color: '#888' }}>
+            {isLocal
+              ? 'Graph: .gbz.db (+ .haplotype-index.db), or .walks.gz + .idx   •   Reads: .sorted.gam + .sorted.gam.gai'
+              : `Graph: ${GRAPH_EXTS.join(' ')}   •   Reads: ${READ_EXTS.join(' ')}   •   Index: ${INDEX_EXTS.join(' ')} (ignored)`}
+          </div>
         </div>
-        <div style={{ fontSize: 11, marginTop: 4, color: '#888' }}>
-          {isLocal
-            ? 'Graph: .gbz.db (+ .haplotype-index.db), or .walks.gz + .idx   •   Reads: .sorted.gam + .sorted.gam.gai'
-            : `Graph: ${GRAPH_EXTS.join(' ')}   •   Reads: ${READ_EXTS.join(' ')}   •   Index: ${INDEX_EXTS.join(' ')} (ignored)`}
-        </div>
-      </div>
 
-      <input
-        ref={inputRef}
-        type="file"
-        multiple
-        style={{ display: 'none' }}
-        accept={isLocal ? LOCAL_ACCEPT : SERVER_ACCEPT}
-        onChange={e => {
-          if (e.target.files) {
-            addFiles(e.target.files)
-          }
-          e.target.value = ''
-        }}
-      />
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          style={{ display: 'none' }}
+          accept={isLocal ? LOCAL_ACCEPT : SERVER_ACCEPT}
+          onChange={e => {
+            if (e.target.files) {
+              addFiles(e.target.files)
+            }
+            e.target.value = ''
+          }}
+        />
 
-      <StagedFileList
-        files={files}
-        isLocal={isLocal}
-        onChangeType={changeType}
-        onRemove={removeFile}
-      />
+        <StagedFileList
+          files={files}
+          isLocal={isLocal}
+          onChangeType={changeType}
+          onRemove={removeFile}
+        />
 
-      {error ? (
-        <div style={{ color: '#c00', marginBottom: 8 }}>{error}</div>
-      ) : null}
-
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-        }}
-      >
+        {error ? (
+          <div style={{ color: '#c00', marginBottom: 8 }}>{error}</div>
+        ) : null}
+      </DialogContent>
+      <DialogActions>
+        <Button
+          onClick={() => {
+            onCancel()
+          }}
+        >
+          Cancel
+        </Button>
         <Button
           variant="contained"
           onClick={() => {
@@ -322,7 +328,7 @@ export const UploadPanel = ({
               ? 'Load files'
               : 'Upload & use'}
         </Button>
-      </div>
-    </div>
+      </DialogActions>
+    </>
   )
 }
