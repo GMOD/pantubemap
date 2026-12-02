@@ -12,7 +12,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { start } from './server.mjs'
+import { runProcessLines, start } from './server.mjs'
 import { find_vg, vg_available } from './vg.ts'
 
 const HAS_VG = vg_available()
@@ -587,6 +587,38 @@ describe('the server process', () => {
     } finally {
       fs.rmSync(workDir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('running a process for its lines', () => {
+  it('passes each line of output on', async () => {
+    const lines = []
+    await runProcessLines(
+      'printf',
+      ['a\\nb'],
+      line => {
+        lines.push(line)
+      },
+      new AbortController().signal,
+    )
+    expect(lines).toEqual(['a', 'b'])
+  })
+
+  it('rejects when the process is killed by a signal', async () => {
+    await expect(
+      runProcessLines(
+        'sh',
+        ['-c', 'kill -9 $$'],
+        () => {},
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow(/sh -c kill -9 \$\$ failed/)
+  })
+
+  it('rejects naming the time limit when the request times out', async () => {
+    await expect(
+      runProcessLines('sleep', ['5'], () => {}, AbortSignal.timeout(50)),
+    ).rejects.toThrow(/ran past the .* second limit on a request/)
   })
 })
 

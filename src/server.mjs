@@ -1533,44 +1533,30 @@ api.get('/getFilenames', (req, res) => {
   res.json(result)
 })
 
-// Spawn a vg process and collect stdout lines. Resolves when the process exits
-// successfully, rejects (VgExecutionError) on non-zero exit.
-function runProcessLines(cmd, args, onLine, signal) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { signal })
-    let stderr = ''
-    child.stderr.on('data', d => {
-      const s = d.toString()
-      stderr += s
-      console.log(`${cmd} ${args[0]} stderr: ${s}`)
-    })
-    const reader = rl.createInterface({ input: child.stdout })
-    reader.on('line', onLine)
-    let code = null
-    let readerDone = false
-    const finish = () => {
-      if (code === null || !readerDone) return
-      if (code !== 0) {
-        const detail = stderr.trim() ? `: ${stderr.trim()}` : ''
-        reject(new VgExecutionError(`${cmd} ${args.join(' ')} failed${detail}`))
-      } else {
-        resolve()
-      }
-    }
-    child.on('error', reject)
-    child.on('close', c => {
-      code = c
-      finish()
-    })
-    reader.on('close', () => {
-      readerDone = true
-      finish()
-    })
+// Spawn a process and pass each line of its stdout to onLine. Rejects naming
+// the command when it fails, is killed, or is stopped by `signal`.
+export async function runProcessLines(cmd, args, onLine, signal) {
+  const child = spawn(cmd, args, {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    signal,
   })
-}
-
-function runVgLines(args, onLine, signal) {
-  return runProcessLines(find_vg(), args, onLine, signal)
+  let stderr = ''
+  child.stderr.on('data', d => {
+    const s = d.toString()
+    stderr += s
+    console.log(`${cmd} ${args[0]} stderr: ${s}`)
+  })
+  rl.createInterface({ input: child.stdout }).on('line', onLine)
+  const { error, code } = await childExit(child)
+  if (error !== undefined || code !== 0) {
+    const command = `${cmd} ${args.join(' ')}`
+    const detail = stderr.trim() ? `: ${stderr.trim()}` : ''
+    throw new VgExecutionError(
+      signal.reason?.name === 'TimeoutError'
+        ? `${command} ran past the ${config.requestTimeout} second limit on a request`
+        : `${command} failed${detail}`,
+    )
+  }
 }
 
 api.post(
@@ -1615,7 +1601,8 @@ api.post(
       const lengthLines = []
       const cyclicNames = new Set()
       await Promise.all([
-        runVgLines(
+        runProcessLines(
+          find_vg(),
           ['paths', '-E', '-x', graphFile],
           line => {
             lengthLines.push(line)
@@ -1623,7 +1610,8 @@ api.post(
           signal,
         ),
         // vg paths -C outputs: name\tdirected-(a)cyclic\tundirected-(a)cyclic
-        runVgLines(
+        runProcessLines(
+          find_vg(),
           ['paths', '-C', '-x', graphFile],
           line => {
             if (line && !line.startsWith('_')) {
