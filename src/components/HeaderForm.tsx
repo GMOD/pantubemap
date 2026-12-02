@@ -267,13 +267,14 @@ function HeaderForm({
   // changes, but stays cached across re-renders within the same dataset.
   const readTrackForCounts = tracks.find(t => t.trackType === 'read')
   const readFile = readTrackForCounts?.trackFile
-  const getReadCountsPerPath = APIInterface.getReadCountsPerPath
   const { data: readCountsData } = useSWR(
-    graphFile !== undefined && readFile !== undefined && getReadCountsPerPath
+    graphFile !== undefined &&
+      readFile !== undefined &&
+      APIInterface.getReadCountsPerPath !== undefined
       ? (['headerForm.readCounts', apiMode, graphFile, readFile] as const)
       : null,
     ([, , graph, read]: readonly [string, string, string, string]) =>
-      getReadCountsPerPath!(graph, read, null),
+      APIInterface.getReadCountsPerPath?.(graph, read, null),
   )
   const readCounts: Record<string, number> | undefined = readCountsData?.counts
 

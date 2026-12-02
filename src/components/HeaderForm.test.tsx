@@ -500,6 +500,28 @@ describe('keyboard shortcuts', () => {
   })
 })
 
+it('counts reads per path with an API whose method reads its own fields', async () => {
+  renderForm({
+    viewTarget: {
+      region: 'x:100-200',
+      tracks: [...TRACKS, { trackType: 'read', trackFile: 'reads.gam' }],
+    },
+    api: fakeAPI({
+      getPathInfo: () =>
+        Promise.resolve({
+          pathInfo: [{ name: 'x', length: 1000, cyclic: false }],
+        }),
+      getReadCountsPerPath(this: APIInterface) {
+        return Promise.resolve({ counts: { x: this.mode.length } })
+      },
+    }),
+  })
+
+  expect(
+    await screen.findByRole('columnheader', { name: 'Reads' }),
+  ).toBeVisible()
+})
+
 describe('pending fetches', () => {
   it('names each control that is still waiting on its fetch', async () => {
     renderForm({
