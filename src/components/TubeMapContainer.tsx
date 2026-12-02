@@ -208,6 +208,11 @@ function LargeRegionNotice({
   )
 }
 
+function readsNamed(reads: InputTrack[], names: string[]) {
+  const wanted = new Set(names)
+  return reads.filter(read => read.name !== undefined && wanted.has(read.name))
+}
+
 function counted(count: number, noun: string) {
   return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
 }
@@ -259,10 +264,12 @@ function customLimitText(limit: number | null) {
 
 function ReadRenderLimitBanner({
   totalReads,
+  filtered,
   limit,
   onChange,
 }: {
   totalReads: number
+  filtered: boolean
   limit: number | null
   onChange: (limit: number | null) => void
 }) {
@@ -306,7 +313,7 @@ function ReadRenderLimitBanner({
       <span>
         <strong>
           Showing {shown.toLocaleString()} of {totalReads.toLocaleString()}{' '}
-          reads
+          {filtered ? 'filtered reads' : 'reads'}
         </strong>
         {capped ? ', subsampled to keep the browser responsive' : ''}
       </span>
@@ -676,14 +683,22 @@ function TubeMapContainer({
     READ_LIMIT_PRESETS[0],
     readRenderLimit ?? Infinity,
   )
-  // The coarsened view collapses reads to one band per edge, so the per-read
-  // cap doesn't apply. The compiler memoizes the subsample on these three
-  // values alone, so a View menu change keeps the array and the layout cache.
+  // The filter picks before the cap, so a filtered read is never one the
+  // subsample dropped. The coarsened view collapses reads to one band per
+  // edge, so the per-read cap doesn't apply. The compiler memoizes the
+  // subsample on these values alone, so a View menu change keeps the array and
+  // the layout cache.
   const { coarsenedReadView } = shownVisOptions
-  const shownReads =
-    reads !== undefined && readRenderLimit !== null && !coarsenedReadView
-      ? subsampleReads(reads, readRenderLimit)
+  const filteredReads =
+    reads !== undefined && focusReadNames !== null
+      ? readsNamed(reads, focusReadNames)
       : reads
+  const shownReads =
+    filteredReads !== undefined &&
+    readRenderLimit !== null &&
+    !coarsenedReadView
+      ? subsampleReads(filteredReads, readRenderLimit)
+      : filteredReads
 
   return (
     <div id="tubeMapContainer" style={{ position: 'relative' }}>
@@ -849,12 +864,13 @@ function TubeMapContainer({
       {foldRefused !== undefined ? (
         <FoldRefusedNotice reason={foldRefused} />
       ) : null}
-      {reads !== undefined &&
-      reads.length > readBannerThreshold &&
+      {filteredReads !== undefined &&
+      filteredReads.length > readBannerThreshold &&
       !coarsenedReadView &&
       !graphTooLarge ? (
         <ReadRenderLimitBanner
-          totalReads={reads.length}
+          totalReads={filteredReads.length}
+          filtered={focusReadNames !== null}
           limit={readRenderLimit}
           onChange={limit => {
             onReadRenderLimitChange(limit)

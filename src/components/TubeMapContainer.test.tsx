@@ -419,6 +419,46 @@ describe('TubeMapContainer', () => {
     ).toBeInTheDocument()
   })
 
+  it('draws a filtered read even where the subsample would drop it, and drops the banner', async () => {
+    renderContainer({ data: makeData(150) })
+    expect(subsampleReads(makeData(150).reads, 100)).not.toContainEqual(
+      makeRead(2),
+    )
+
+    act(() => {
+      mocks.menus.read?.({ readName: 'read2', x: 20, y: 20 })
+    })
+    await userEvent.click(
+      screen.getByRole('menuitem', { name: 'Show only this read' }),
+    )
+
+    expect(mocks.drawnReads.at(-1)).toEqual([makeRead(2)])
+    expect(screen.queryByText(/Showing 100 of 150/)).not.toBeInTheDocument()
+    expect(screen.getByText('Showing only')).toBeInTheDocument()
+  })
+
+  it('counts the filtered reads when the filter is past the cap', async () => {
+    renderContainer({ data: makeData(150), readRenderLimit: 1 })
+
+    act(() => {
+      mocks.menus.node?.({ nodeName: '1', readNames: [], x: 20, y: 20 })
+    })
+    await userEvent.click(
+      screen.getByRole('menuitem', { name: 'Add this node to node set' }),
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Add reads through all' }),
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Show only these' }),
+    )
+
+    expect(
+      screen.getByText(/Showing 1 of 2 filtered reads/),
+    ).toBeInTheDocument()
+    expect(mocks.drawnReads.at(-1)).toHaveLength(1)
+  })
+
   it('closes an open context menu on Escape without also closing the legend', async () => {
     const closeLegend = vi.fn()
     function LegendShortcut() {
