@@ -89,10 +89,9 @@ and fetches nothing.
 
 `GRCh38#chr1:72298000-72349000` unfolded is 1,906 nodes. Banded and with
 logarithmic node widths, which is how the app offers to draw a window this size,
-it is 113,712 px wide. The strip is that whole drawing squeezed to the page, and
-under it is its first 2,000 px:
+it is 113,712 px wide, and the app shows the start of it:
 
-![The chr1 window unfolded: the whole drawing as a strip, and its first 2,000 px](images/fold-chr1-before.png)
+![The chr1 window unfolded, in the app](images/fold-chr1-before.png)
 
 At 1 kb the same window is 9 nodes and 6 tubes, as in the screenshot above: a
 45.5 kb deletion on 306 of the 464 haplotypes, and an insertion of 8.9 to 9.5 kb
@@ -104,7 +103,7 @@ make the loop: the orange tube passes under the block, turns, runs back through
 it against the reference, its chevrons pointing left, turns again and carries
 on. The block is five times as wide as its 3.2 kb flanks, as it is long.
 
-![The chr16 window unfolded](images/fold-chr16-before.png)
+![The chr16 window unfolded, in the app](images/fold-chr16-before.png)
 
 ![The chr16 window folded at 1 kb, in the app: the tube loops back through the inverted block](images/fold-variants-chr16.png)
 

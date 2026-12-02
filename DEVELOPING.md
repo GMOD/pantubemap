@@ -123,6 +123,11 @@ pnpm screenshots tabix     # only the screenshots whose file name holds that wor
 Commit the PNGs they rewrite. Adding a figure to the docs means adding it to one
 of these scripts, never committing an image made by hand.
 
+Show the app whole, chrome and all, rather than a crop of it, and draw a
+headless figure whole over a window narrow enough to fit the page. The only
+crops are the README's three figures of what a tube map is, and the haplotype
+facet stacks in headless-rendering.md, which are dozens of panels tall.
+
 **Screenshots of the app** come from `scripts/screenshot-ui.mjs`. It starts
 `pnpm start` on free ports, or uses the one at `APP_PORT`, and drives the system
 Chrome with Puppeteer. Each shot is a record in its `allShots`: the link it
@@ -140,12 +145,11 @@ Puppeteer's own Chrome download is switched off in `pnpm-workspace.yaml`, so
 ([headless-rendering.md](docs/headless-rendering.md)) and rasterized with
 `rsvg-convert` and ImageMagick:
 
-| Script                          | Figures                                                  |
-| ------------------------------- | -------------------------------------------------------- |
-| `scripts/make-cli-samples.sh`   | `docs/tubemap-cli-samples/`                              |
-| `scripts/make-facet-figures.sh` | `facets-*.png` in headless-rendering.md                  |
-| `scripts/make-fold-figures.sh`  | the unfolded strips in views.md, the folded chr16 figure |
-| `scripts/make-doc-figures.sh`   | the chr20 crops, the gallery and the GSTM1 deletion      |
+| Script                          | Figures                                                |
+| ------------------------------- | ------------------------------------------------------ |
+| `scripts/make-cli-samples.sh`   | `docs/tubemap-cli-samples/`                            |
+| `scripts/make-facet-figures.sh` | `facets-*.png` in headless-rendering.md                |
+| `scripts/make-doc-figures.sh`   | the chr20 repeat, the folded chr16 window, the gallery |
 
 All of them need `pngquant`, and the HPRC figures need the network.
 

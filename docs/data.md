@@ -816,11 +816,11 @@ region would have fit; and the vgteam server refuses a region wider than its
 `maxRegionBp` (2 Mb by default, see [request limits](#request-limits)).
 
 A coarsened window wide enough to hold a structural variant is still far wider
-than a page, so a figure of one is best cropped to its breakpoints. Across the
-30 kb window `GRCh38#chr1:109675000-109705000`, about 70% of the HPRC v2.1
-haplotypes skip GSTM1, the common 18 kb deletion. The dark band leaves the
-reference near 109,683,900, where a paler band of the haplotypes that keep the
-gene carries on through it:
+than a page, so look at it one breakpoint at a time. Across the 30 kb window
+`GRCh38#chr1:109675000-109705000`, about 70% of the HPRC v2.1 haplotypes skip
+GSTM1, the common 18 kb deletion. The dark band leaves the reference near
+109,683,900, where a paler band of the haplotypes that keep the gene carries on
+through it:
 
 ![Start of the GSTM1 deletion](images/hprc-v2.1-gstm1-deletion-start.png)
 
@@ -828,16 +828,8 @@ The same band rejoins near 109,702,400:
 
 ![End of the GSTM1 deletion](images/hprc-v2.1-gstm1-deletion-end.png)
 
-The whole window lays out 93,753 by 244 units even with compressed node widths.
-Both crops come from one render, reframed by its viewBox since `rsvg-convert`
-cannot rasterize anything that wide; `scripts/make-doc-figures.sh` redraws them
-from:
-
-```bash
-pnpm tubemap-cli --source 'HPRC v2.1 whole genome (gbz-base, URL-hosted)' \
-                 --region 'GRCh38#chr1:109675000-109705000' \
-                 --coarsened --compressed --out gstm1.svg
-```
+The whole window lays out 93,753 by 244 units even with compressed node widths,
+so each figure is a 400 bp window around one breakpoint.
 
 The cap resets with each new region, and `pnpm tubemap-cli` ignores it.
 

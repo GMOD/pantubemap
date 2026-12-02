@@ -1,9 +1,8 @@
 #!/bin/sh
-# Regenerate the tubemap-cli figures that docs/headless-rendering.md and
-# docs/data.md show with no script of their own: the chr20 crops, the gallery's
-# banded layers and the GSTM1 deletion. Run from the repo root; needs
-# rsvg-convert, ImageMagick and pngquant, and the network for the hosted HPRC
-# v2.1 graphs.
+# Regenerate the tubemap-cli figures in docs/headless-rendering.md that have no
+# script of their own: the chr20 microsatellite, the chr16 inversion folded,
+# and the gallery's banded layers. Run from the repo root; needs rsvg-convert,
+# ImageMagick and pngquant, and the network for the hosted HPRC v2.1 graphs.
 set -e
 
 out=docs/images
@@ -16,19 +15,13 @@ shrink() {
   pngquant --force --strip --quality 80-98 --output "$1" "$1"
 }
 
-# The chr20 microsatellite, banded: one render, cropped over the allele
-# staircase and where the haplotypes come back into register
+# The chr20 microsatellite, banded, over a window narrow enough to draw whole
 pnpm --silent tubemap-cli \
   --source 'HPRC v2.1 chr20 with bases (gfa-to-tabix walks, URL-hosted)' \
-  --region 'GRCh38#chr20:48000600-48001000' --coarsened --context 100 \
-  --out "$work/str.svg"
-rsvg-convert -z 1 "$work/str.svg" -o "$work/str.png"
-magick "$work/str.png" -crop 2824x374+895+0 +repage -background white -flatten \
-  "$out/hprc-v2.1-chr20-str.png"
-magick "$work/str.png" -crop 1239x374+8478+0 +repage -background white \
-  -flatten "$out/hprc-v2.1-chr20-register.png"
+  --region 'GRCh38#chr20:48000640-48000720' --context 0 --coarsened \
+  --compressed --out "$work/str.svg"
+rsvg-convert -b white "$work/str.svg" -o "$out/hprc-v2.1-chr20-str.png"
 shrink "$out/hprc-v2.1-chr20-str.png"
-shrink "$out/hprc-v2.1-chr20-register.png"
 
 # The gallery: banded haplotypes over one sample's reads, per read and banded
 chr5() {
@@ -68,15 +61,10 @@ magick "$work/t1.png" "$work/reads.png" -size 1200x2 xc:'#ccc' "$work/t2.png" \
   "$work/bands.png" -append +repage -depth 8 "$out/layers-reads-vs-bands.png"
 shrink "$out/layers-reads-vs-bands.png"
 
-# The GSTM1 deletion: a window too wide to rasterize whole, so each crop is the
-# one render reframed by its viewBox
+# The chr16 inversion folded at 1 kb
 pnpm --silent tubemap-cli \
-  --source 'HPRC v2.1 whole genome (gbz-base, URL-hosted)' \
-  --region 'GRCh38#chr1:109675000-109705000' --coarsened --compressed \
-  --out "$work/gstm1.svg"
-for crop in start:52000 end:83900; do
-  sed "0,/viewBox=\"[^\"]*\"/s//viewBox=\"${crop#*:} -20 3700 245\"/" \
-    "$work/gstm1.svg" |
-    rsvg-convert -b white -o "$out/hprc-v2.1-gstm1-deletion-${crop%%:*}.png"
-  shrink "$out/hprc-v2.1-gstm1-deletion-${crop%%:*}.png"
-done
+  --url '?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr16:75204000-75225000' \
+  --legend --fold-variants 1000 --out "$work/folded.svg"
+rsvg-convert -w 2000 -b white "$work/folded.svg" \
+  -o "$out/fold-chr16-folded.png"
+shrink "$out/fold-chr16-folded.png"

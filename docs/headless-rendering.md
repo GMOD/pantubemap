@@ -54,9 +54,7 @@ so a figure of a narrow window comes out far wider from the walk file.
 ([what a narrower context leaves out](data.md#reading-gfa-to-tabix-walk-files)),
 and the figures on this page drawn from a walk file pass it. The chr20 figures
 below come from a hosted chr20 walk file written with `--sequences`, since the
-whole-genome one has no bases to label the repeat's nodes with. The GSTM1 figure
-is still drawn from the `.gbz.db`: the walk file lays that window out a third
-wider, with the deletion's far end off the crop.
+whole-genome one has no bases to label the repeat's nodes with.
 
 ## Rendering a link
 
@@ -143,7 +141,7 @@ panel it appears in. `none` turns it off.
 
 The figures below draw `exampleData/hprc-chrM-3samples.sorted.gam`, reads
 simulated from the chrM haplotypes of three HPRC samples (no bundled alignment
-file carries more than one read group or sample), over the first 650 bp of
+file carries more than one read group or sample), over `GRCh38#chrM:140-160` of
 `hprc-chrM.GRCh38.walks.gz` with the haplotypes banded.
 `scripts/make-facet-fixture.sh` rebuilds the reads and
 `scripts/make-facet-figures.sh` the figures.
@@ -211,8 +209,8 @@ sample a band at 50% is a heterozygous allele and one at 100% homozygous. The
 legend says so when the panels band different totals.
 
 The three figures below draw real HPRC haplotypes from the bundled graphs, and
-`scripts/make-facet-figures.sh` regenerates them. Each crops a stack too tall to
-print whole.
+`scripts/make-facet-figures.sh` regenerates them. A stack of one panel per
+sample is too tall to print whole, so each shows its first or last panels.
 
 MICB-KIR3DL1 at `GRCh38#chr6:31500700-31500949`, the first seven of 45 sample
 panels, each haplotype in its own color and the reference in grey. Where both of
@@ -314,12 +312,16 @@ solid color soup: 464 haplotypes read as noise, not signal. `--coarsened` (see
 [View options](#view-options) above) fixes both: with no reads loaded, it
 aggregates every haplotype but the reference into one band per node-to-node edge
 instead, each shaded by its share of the haplotypes, so the figure comes out
-11784 by 373. `scripts/make-doc-figures.sh` takes two crops of it, one over the
-allele staircase and one where the haplotypes come back into register:
+11784 by 373. Narrowed to the 80 bp of the repeat, with `--context 0` and
+`--compressed`, the whole figure fits a page:
+
+```bash
+pnpm tubemap-cli --source 'HPRC v2.1 chr20 with bases (gfa-to-tabix walks, URL-hosted)' \
+                 --region 'GRCh38#chr20:48000640-48000720' --context 0 \
+                 --coarsened --compressed --out str.svg
+```
 
 ![The chr20 microsatellite, drawn headlessly](images/hprc-v2.1-chr20-str.png)
-
-![The same haplotypes back in register, ~260 bp right](images/hprc-v2.1-chr20-register.png)
 
 A local track file is staged as an upload rather than fetched, so the bundled
 sources render the same way with no network at all.
@@ -374,7 +376,7 @@ done
 ```
 
 `scripts/make-doc-figures.sh` turns these SVGs into the PNGs here, with the
-crops, titles and `pngquant` pass that the blocks leave out.
+titles and `pngquant` pass that the blocks leave out.
 
 ## Sample output
 

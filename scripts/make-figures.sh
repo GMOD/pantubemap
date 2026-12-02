@@ -5,6 +5,5 @@
 set -e
 sh scripts/make-cli-samples.sh
 sh scripts/make-facet-figures.sh
-sh scripts/make-fold-figures.sh
 sh scripts/make-doc-figures.sh
 node scripts/screenshot-ui.mjs

@@ -3,13 +3,11 @@
 # rsvg-convert, ImageMagick and pngquant.
 #
 # The read facets draw exampleData/hprc-chrM-3samples.sorted.gam (see
-# scripts/make-facet-fixture.sh), each figure the left end of the faceted map
-# at natural scale, where chrM 146 and 152 split the samples, so the panel
-# labels and the legend come along. The haplotype facets draw the real HPRC
-# haplotypes in exampleData/micb-kir3dl1.GRCh38.walks.gz and
-# hprc-chrM.GRCh38.walks.gz, cropped to the first or last panels of a stack too
-# tall to print whole. Every cut keeps 100 bp of context, so each window is
-# framed as narrowly as these figures were first drawn.
+# scripts/make-facet-fixture.sh) whole, over the 20 bp around chrM 146 and 152
+# where the samples split. The haplotype facets draw the real HPRC haplotypes
+# in exampleData/micb-kir3dl1.GRCh38.walks.gz and hprc-chrM.GRCh38.walks.gz,
+# one panel per sample in a stack dozens of panels tall, so those figures show
+# its first or last panels.
 set -e
 
 out=docs/images
@@ -22,11 +20,11 @@ render() {
   shift
   pnpm --silent tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
     --reads exampleData/hprc-chrM-3samples.sorted.gam \
-    --region 'GRCh38#chrM:245-255' --context 100 --banded-haplotypes \
+    --region 'GRCh38#chrM:140-160' --context 0 --banded-haplotypes \
     --ignore-strand --legend "$@" --out "$work/$name.svg"
-  rsvg-convert "$work/$name.svg" -o "$work/$name.png"
-  magick "$work/$name.png" -crop 2600x2400+0+0 +repage -resize 2000x \
-    -background white -flatten "$out/$name.png"
+  rsvg-convert -b white "$work/$name.svg" -o "$work/$name.png"
+  pngquant --force --strip --quality 80-98 --output "$out/$name.png" \
+    "$work/$name.png"
 }
 
 render facets-by-sample --facet-by sample_name

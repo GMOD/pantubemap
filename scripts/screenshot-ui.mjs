@@ -88,6 +88,14 @@ const allShots = [
     query: `${CHRM}&vis=coarsenedHaplotypeView,ignoreStrand&facet=sample_name`,
   },
   {
+    out: 'fold-chr1-before.png',
+    query: `${V21_WALKS}&region=${CHR1_DELETION}&vis=coarsenedHaplotypeView,compressedView`,
+  },
+  {
+    out: 'fold-chr16-before.png',
+    query: `${V21_WALKS}&region=${CHR16_INVERSION}&vis=coarsenedHaplotypeView,compressedView`,
+  },
+  {
     out: 'fold-variants-chr1.png',
     query: `${V21_WALKS}&region=${CHR1_DELETION}&fold=1000`,
     until: foldLabelled,
@@ -102,6 +110,14 @@ const allShots = [
     query: `${V21_WALKS}&region=${CHR16_INVERSION}&fold=1000`,
     until: foldLabelled,
     then: [clickViewMenu],
+  },
+  {
+    out: 'hprc-v2.1-gstm1-deletion-start.png',
+    query: `?name=${V21}&region=GRCh38%23chr1:109683700-109684100&vis=coarsenedReadView,compressedView`,
+  },
+  {
+    out: 'hprc-v2.1-gstm1-deletion-end.png',
+    query: `?name=${V21}&region=GRCh38%23chr1:109702200-109702600&vis=coarsenedReadView,compressedView`,
   },
   {
     // 73,282 node visits, so the app refuses the window rather than freezing
@@ -228,7 +244,10 @@ for (const {
   })
   // `#local` keeps config-client from pointing the app at the express backend
   // in dev (see DEVELOPING.md); only the Examples menu shot wants it there
-  await page.goto(`${APP}/${query}${local ? '#local' : ''}`)
+  await page.goto(`${APP}/${query}${local ? '#local' : ''}`, {
+    waitUntil: 'domcontentloaded',
+    timeout: 180000,
+  })
   // The HPRC shots wait on hosted files over range requests
   await page.waitForFunction(until, { timeout: 180000, polling: 250 })
   await sleep(1500)
