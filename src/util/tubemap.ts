@@ -676,6 +676,7 @@ export function getRenderedColoring(): RenderedColoring {
 // notification, and a re-render that hands TubeMap new props draws again.
 const coloringSubscribers = new Set<() => void>()
 let coloringSnapshot = getRenderedColoring()
+let coloringSnapshotJSON = JSON.stringify(coloringSnapshot)
 
 export function getRenderedColoringSnapshot(): RenderedColoring {
   return coloringSnapshot
@@ -690,8 +691,10 @@ export function subscribeRenderedColoring(cb: () => void): () => void {
 
 function emitRenderedColoring(): void {
   const coloring = getRenderedColoring()
-  if (JSON.stringify(coloring) !== JSON.stringify(coloringSnapshot)) {
+  const json = JSON.stringify(coloring)
+  if (json !== coloringSnapshotJSON) {
     coloringSnapshot = coloring
+    coloringSnapshotJSON = json
     for (const cb of coloringSubscribers) cb()
   }
 }
