@@ -51,11 +51,11 @@ darker the more haplotypes take it.
 **chrM at base level.** 42 HPRC haplotypes banded under the GRCh38 reference,
 each SNP and indel a bubble labelled with its bases.
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:245-255&context=100&vis=coarsenedHaplotypeView,ignoreStrand&facet=sample_name"><img src="docs/images/gallery-facets.png" alt="chrM reads faceted by sample"></a>
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:245-255&context=100&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name"><img src="docs/images/gallery-facets.png" alt="chrM reads faceted by sample"></a>
 
-**Faceted by sample.** The same window with one panel per sample's reads, on
-shared node positions, so an allele one sample takes and the others skip lines
-up down the stack.
+**Faceted by sample.** The same window with one panel per sample's reads,
+banded like the haplotypes, on shared node positions, so an allele one sample's
+reads take and the others skip lines up down the stack.
 
 ## Docs
 

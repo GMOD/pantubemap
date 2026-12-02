@@ -98,7 +98,7 @@ const allShots = [
   }),
   gallery(
     'gallery-facets.png',
-    `${CHRM}&vis=coarsenedHaplotypeView,ignoreStrand&facet=sample_name`,
+    `${CHRM}&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name`,
   ),
   gallery(
     'gallery-chr5-reads.png',
