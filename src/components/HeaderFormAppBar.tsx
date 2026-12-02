@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
 import Toolbar from '@mui/material/Toolbar'
-import Typography from '@mui/material/Typography'
 import type {
   AvailableTrack,
   FileType,
@@ -107,27 +106,6 @@ export function HeaderFormAppBar({
           {visMenus}
         </Box>
         <Box sx={{ flexGrow: 1 }} />
-        <Typography
-          variant="body2"
-          component="a"
-          href="https://github.com/cmdcolin/haplotubemap"
-          target="_blank"
-          rel="noopener noreferrer"
-          sx={{
-            textDecoration: 'none',
-            mr: 2,
-            fontWeight: 900,
-            background:
-              'linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #c77dff, #ff6b6b)',
-            backgroundClip: 'text',
-            WebkitBackgroundClip: 'text',
-            color: 'transparent',
-            display: { xs: 'none', md: 'inline-block' },
-            whiteSpace: 'nowrap',
-          }}
-        >
-          ✨ MemPanG26 edition! ✨
-        </Typography>
         <HelpButton file="./help/help.md" />
       </Toolbar>
     </AppBar>

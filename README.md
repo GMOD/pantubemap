@@ -2,7 +2,7 @@
 
 <img src="public/logo-on-light.svg" alt="haplotubemap" height="48">
 
-Formerly seqTubeMaps, the MemPanG26 edition. Fork of
+Formerly seqTubeMaps. Fork of
 [vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap): pangenome
 graphs and reads drawn as tube maps, in the browser. Adds in-browser reading of
 [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) walk files, uploads, and a
