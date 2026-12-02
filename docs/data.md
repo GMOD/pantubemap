@@ -615,11 +615,12 @@ internally when given tabix-based index files.
 #### Using tabix-based index files in the sequenceTubeMap
 
 Put the three files and their `.tbi` indexes in the server's data directory,
-then add them as mounted tracks under **File → Manage tracks…**:
+then add each one under **File → Manage tracks…** from the **Server file** list,
+which groups the files by the type they can be read as:
 
-- the `pos.bed.gz` index as a _graph_ track
-- the `nodes.tsv.gz` index as a _node_ track
-- the `haps.gaf.gz` index as a _haplotype_ track
+- the `pos.bed.gz` index under _graph_
+- the `nodes.tsv.gz` index under _node_
+- the `haps.gaf.gz` index under _haplotype_
 
 Once they are mounted, query any region on any haplotype in the form
 _HAPNAME_CONTIG:START-END_. Here the HPRC chrM graph, indexed by
@@ -632,8 +633,8 @@ are added as _read_ tracks:
 
 ![Manage tracks with the three index files and a GAF of reads](images/tabix-index-tracks.png)
 
-Each track can take one of the palettes or a color of its own, from the gear
-beside it:
+Each track can take one of the palettes or a solid color of its own, from its
+**Colors** column in Manage tracks:
 
 ![The reads drawn in a color picked for their track](images/tabix-index-reads-color.png)
 

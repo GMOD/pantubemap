@@ -1,9 +1,8 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SWRConfig } from 'swr'
 import '../config-client.js'
-import { config } from '../config-global.mjs'
-import { actAsync, selectMuiOption } from '../testUtils.ts'
+import { actAsync } from '../testUtils.ts'
 import HeaderForm from './HeaderForm.tsx'
 import type { APIInterface } from '../api/APIInterface.ts'
 import type { RegionInfo, Tracks, ViewTarget } from '../Types.ts'
@@ -404,7 +403,9 @@ describe('Manage tracks', () => {
     ).not.toBeInTheDocument()
     await openManageTracks()
 
-    await userEvent.click(screen.getByTestId('delete-button-component0'))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove graph.vg' }),
+    )
     await closeManageTracks()
 
     expect(screen.getByRole('button', { name: 'Simplify' })).toBeInTheDocument()
@@ -415,9 +416,12 @@ describe('Manage tracks', () => {
     const { setCurrentViewTarget } = renderForm()
     await openManageTracks()
 
-    await userEvent.click(screen.getByTestId('settings-button-component0'))
-    await userEvent.click(screen.getAllByLabelText('reds')[0]!)
-    await userEvent.click(screen.getByTestId('PopupDialogCloseButton'))
+    await userEvent.click(
+      screen.getByRole('combobox', {
+        name: 'Palette for Reference path of graph.vg',
+      }),
+    )
+    await userEvent.click(screen.getByRole('option', { name: 'Reds' }))
     await closeManageTracks()
     await userEvent.click(screen.getByRole('button', { name: 'Go' }))
 
@@ -432,30 +436,6 @@ describe('Manage tracks', () => {
       },
     ])
   })
-})
-
-it('says inside Manage tracks when an upload is over the size limit', async () => {
-  const putFile = vi.fn(() => Promise.resolve('uploaded'))
-  renderForm({ api: fakeAPI({ putFile }) })
-  await userEvent.click(screen.getByTestId('fileMenuButton'))
-  await userEvent.click(screen.getByTestId('manageTracks'))
-  const picker = screen.getByTestId('TrackPicker')
-  await selectMuiOption(
-    within(picker).getByTestId('picker-type-select-component0'),
-    'upload',
-  )
-  const big = new File(['x'], 'big.vg')
-  Object.defineProperty(big, 'size', { value: config.MAXUPLOADSIZE + 1 })
-
-  await userEvent.upload(
-    within(picker).getByLabelText('Upload a track file'),
-    big,
-  )
-
-  expect(
-    await within(picker).findByText(/big\.vg is larger than the 5 MB/),
-  ).toBeInTheDocument()
-  expect(putFile).not.toHaveBeenCalled()
 })
 
 it('shows every live error at once', async () => {

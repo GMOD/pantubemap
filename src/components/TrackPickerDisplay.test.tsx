@@ -1,177 +1,146 @@
-import { render, fireEvent, screen, within } from '@testing-library/react'
-import { TrackPickerDisplay } from './TrackPickerDisplay.tsx'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import '../config-client.js'
-import { config } from '../config-global.mjs'
+import { TrackPickerDisplay } from './TrackPickerDisplay.tsx'
 import { defaultTrackColors } from '../common.ts'
-import { selectMuiOption } from '../testUtils.ts'
 import type { AvailableTrack, Tracks } from '../Types.ts'
 
-function openAutocomplete(container: HTMLElement) {
-  const input = within(container).getByRole('combobox')
-  input.focus()
-  fireEvent.keyDown(input, { key: 'ArrowDown' })
+const TRACKS: Tracks = [
+  {
+    trackFile: 'dir/fileA1.vg',
+    trackType: 'graph',
+    trackColorSettings: { mainPalette: '#000000', auxPalette: 'greys' },
+  },
+  { trackFile: 'upload-7', trackDisplayName: 'mine.gam', trackType: 'read' },
+]
+
+const AVAILABLE: AvailableTrack[] = [
+  { trackFile: 'dir/fileA1.vg', trackType: 'graph' },
+  { trackFile: 'fileB1.gbwt', trackType: 'haplotype' },
+  { trackFile: 'fileC1.xg', trackType: 'graph' },
+  { trackFile: 'upload-7', trackType: 'read', trackIsImplied: true },
+]
+
+function renderPicker(
+  props: Partial<Parameters<typeof TrackPickerDisplay>[0]> = {},
+) {
+  const onChange = vi.fn()
+  render(
+    <TrackPickerDisplay
+      tracks={TRACKS}
+      availableTracks={AVAILABLE}
+      onChange={onChange}
+      {...props}
+    />,
+  )
+  return onChange
+}
+
+function rowNamed(name: string) {
+  const row = screen.getByRole('cell', { name }).closest('tr')
+  if (row === null) {
+    throw new Error(`no row for ${name}`)
+  }
+  return row
 }
 
 describe('TrackPickerDisplay', () => {
-  const tracks: Tracks = [
-    config.defaultTrackProps,
-    config.defaultTrackProps,
-    config.defaultTrackProps,
-  ]
-  const availableTracks: AvailableTrack[] = [
-    { trackFile: 'fileA1.vg', trackType: 'graph' },
-    { trackFile: 'fileA2.gbwt', trackType: 'haplotype' },
-    { trackFile: 'fileB1.gbwt', trackType: 'haplotype' },
-    { trackFile: 'fileB2.gam', trackType: 'read' },
-    { trackFile: 'fileC1.xg', trackType: 'graph' },
-  ]
+  it('lists each loaded file with its type under titled columns', () => {
+    renderPicker()
 
-  it('should render without errors', () => {
-    const fakeOnChange = vi.fn()
-    const { queryByTestId } = render(
-      <TrackPickerDisplay
-        apiMode="server"
-        tracks={tracks}
-        availableTracks={availableTracks}
-        onChange={fakeOnChange}
-        handleFileUpload={vi.fn()}
-      />,
+    expect(
+      screen.getByRole('heading', { name: 'Manage tracks' }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map(h => h.textContent)).toEqual(
+      ['Name', 'Type', 'Colors', ''],
     )
-
-    expect(queryByTestId('file-type-select-component0')).toBeTruthy()
-    expect(queryByTestId('file-type-select-component1')).toBeTruthy()
-    expect(queryByTestId('file-select-component0')).toBeTruthy()
-    expect(queryByTestId('settings-button-component0')).toBeTruthy()
-    expect(queryByTestId('delete-button-component0')).toBeTruthy()
-    expect(queryByTestId('track-add-button-component')).toBeTruthy()
+    expect(within(rowNamed('fileA1.vg')).getByText('graph')).toBeTruthy()
+    expect(within(rowNamed('mine.gam')).getByText('read')).toBeTruthy()
   })
 
-  it('should add track items when the add button is pressed', () => {
-    const fakeOnChange = vi.fn()
-    const { getByTestId, queryByTestId } = render(
-      <TrackPickerDisplay
-        apiMode="server"
-        tracks={tracks}
-        availableTracks={availableTracks}
-        onChange={fakeOnChange}
-        handleFileUpload={vi.fn()}
-      />,
-    )
+  it("shows a track without stored colors its type's default palettes", () => {
+    renderPicker()
 
-    expect(queryByTestId('file-type-select-component3')).toBeFalsy()
-
-    const addButtonComponent = getByTestId('track-add-button-component')
-    fireEvent.click(addButtonComponent)
-
-    expect(queryByTestId('file-type-select-component3')).toBeTruthy()
-    expect(queryByTestId('file-select-component3')).toBeTruthy()
-    expect(queryByTestId('settings-button-component3')).toBeTruthy()
-
-    fireEvent.click(addButtonComponent)
-
-    expect(queryByTestId('file-type-select-component4')).toBeTruthy()
-    expect(queryByTestId('file-select-component4')).toBeTruthy()
-    expect(queryByTestId('settings-button-component4')).toBeTruthy()
+    expect(
+      screen.getByRole('combobox', {
+        name: 'Palette for Forward reads of mine.gam',
+      }),
+    ).toHaveTextContent('Reds')
   })
 
-  it('should call onChange when all files are selected', async () => {
-    const fakeOnChange = vi.fn()
-    const { getByTestId, rerender } = render(
-      <TrackPickerDisplay
-        apiMode="server"
-        tracks={tracks}
-        availableTracks={availableTracks}
-        onChange={fakeOnChange}
-        handleFileUpload={vi.fn()}
-      />,
+  it('recolors one track and keeps the rest', async () => {
+    const onChange = renderPicker()
+
+    fireEvent.mouseDown(
+      screen.getByRole('combobox', {
+        name: 'Palette for Other paths of fileA1.vg',
+      }),
     )
+    fireEvent.click(await screen.findByRole('option', { name: 'Blues' }))
 
-    expect(fakeOnChange).toHaveBeenCalledTimes(0)
-
-    openAutocomplete(getByTestId('file-select-component0'))
-    fireEvent.click(await screen.findByRole('option', { name: 'fileA1.vg' }))
-
-    expect(fakeOnChange).toHaveBeenCalledTimes(0)
-
-    await selectMuiOption(
-      getByTestId('file-type-select-component1'),
-      'haplotype',
-    )
-
-    openAutocomplete(getByTestId('file-select-component1'))
-    fireEvent.click(await screen.findByRole('option', { name: 'fileB1.gbwt' }))
-
-    expect(fakeOnChange).toHaveBeenCalledTimes(0)
-
-    openAutocomplete(getByTestId('file-select-component2'))
-    fireEvent.click(await screen.findByRole('option', { name: 'fileC1.xg' }))
-
-    const newTracks = structuredClone(tracks)
-
-    newTracks[0]!.trackFile = 'fileA1.vg'
-    newTracks[0]!.trackType = 'graph'
-    newTracks[0]!.trackColorSettings = defaultTrackColors('graph')
-    newTracks[1]!.trackFile = 'fileB1.gbwt'
-    newTracks[1]!.trackType = 'haplotype'
-    newTracks[1]!.trackColorSettings = defaultTrackColors('haplotype')
-    newTracks[2]!.trackFile = 'fileC1.xg'
-    newTracks[2]!.trackType = 'graph'
-    newTracks[2]!.trackColorSettings = defaultTrackColors('graph')
-
-    expect(fakeOnChange).toHaveBeenCalledTimes(1)
-
-    const addButtonComponent = getByTestId('track-add-button-component')
-    fireEvent.click(addButtonComponent)
-
-    newTracks[3] = config.defaultTrackProps
-    rerender(
-      <TrackPickerDisplay
-        apiMode="server"
-        tracks={newTracks}
-        availableTracks={availableTracks}
-        onChange={fakeOnChange}
-        handleFileUpload={vi.fn()}
-      />,
-    )
-
-    await selectMuiOption(getByTestId('file-type-select-component3'), 'read')
-
-    openAutocomplete(getByTestId('file-select-component3'))
-    fireEvent.click(await screen.findByRole('option', { name: 'fileB2.gam' }))
-
-    newTracks[3] = {
-      trackFile: 'fileB2.gam',
-      trackType: 'read',
-      trackColorSettings: {
-        mainPalette: 'reds',
-        auxPalette: 'blues',
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([
+      {
+        ...TRACKS[0],
+        trackColorSettings: { mainPalette: '#000000', auxPalette: 'blues' },
       },
-    }
-
-    expect(fakeOnChange).toHaveBeenCalledTimes(2)
-    expect(fakeOnChange).toHaveBeenCalledWith(newTracks)
+      TRACKS[1],
+    ])
   })
 
-  it('should delete a trackitem when the delete button is pressed', () => {
-    const fakeOnChange = vi.fn()
-    const { getByTestId, queryByTestId } = render(
-      <TrackPickerDisplay
-        apiMode="server"
-        tracks={tracks}
-        availableTracks={availableTracks}
-        onChange={fakeOnChange}
-        handleFileUpload={vi.fn()}
-      />,
+  it('removes a track', () => {
+    const onChange = renderPicker()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove fileA1.vg' }))
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([TRACKS[1]])
+  })
+
+  it('says when no tracks are loaded', () => {
+    renderPicker({ tracks: [] })
+
+    expect(screen.getByText('No tracks loaded')).toBeInTheDocument()
+  })
+
+  it('adds a server file that is not loaded yet, in its default colors', async () => {
+    const onChange = renderPicker()
+    const input = screen.getByRole('combobox', { name: 'Add a server file' })
+    input.focus()
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+
+    const listbox = await screen.findByRole('listbox')
+    expect(
+      within(listbox)
+        .getAllByRole('option')
+        .map(o => o.textContent),
+    ).toEqual(['fileC1.xg', 'fileB1.gbwt'])
+
+    fireEvent.click(
+      within(listbox).getByRole('option', { name: 'fileB1.gbwt' }),
     )
 
-    // After deleting index 0, remaining tracks shift: original [0,1,2] -> [1,2] -> rendered as [0,1]
-    fireEvent.click(getByTestId('delete-button-component0'))
-    expect(queryByTestId('file-type-select-component2')).toBeFalsy()
-    expect(queryByTestId('file-select-component2')).toBeFalsy()
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([
+      ...TRACKS,
+      {
+        trackFile: 'fileB1.gbwt',
+        trackType: 'haplotype',
+        trackColorSettings: defaultTrackColors('haplotype'),
+      },
+    ])
+  })
 
-    // After deleting index 1 (the last remaining), only one track left
-    fireEvent.click(getByTestId('delete-button-component1'))
-    expect(queryByTestId('file-type-select-component1')).toBeFalsy()
-    expect(queryByTestId('file-select-component1')).toBeFalsy()
+  it('offers no server file picker when every server file is loaded', () => {
+    renderPicker({ availableTracks: AVAILABLE.slice(0, 1) })
+
+    expect(
+      screen.queryByRole('combobox', { name: 'Add a server file' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('offers Add files… only when it can open the Open dialog', () => {
+    const onAddFiles = vi.fn()
+    renderPicker({ onAddFiles })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add files…' }))
+
+    expect(onAddFiles).toHaveBeenCalledOnce()
   })
 })

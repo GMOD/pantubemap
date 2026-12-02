@@ -1,108 +1,112 @@
 import type { APIMode } from '../api/APIInterface.ts'
-import { useState } from 'react'
 import Box from '@mui/material/Box'
-import { TrackList } from './TrackList.tsx'
-import { TrackAddButton } from './TrackAddButton.tsx'
-import { trackListsEqual } from './headerFormUtils.ts'
-import '../config-client.js'
-import { config } from '../config-global.mjs'
-import type { AvailableTrack, FileType, Track, Tracks } from '../Types.ts'
-
-// Sentinel for deletions in the pending change set.
-const DELETED = Symbol('deleted')
-type TrackChange = Track | typeof DELETED
-type TrackChanges = Record<string, TrackChange>
+import Button from '@mui/material/Button'
+import DialogTitle from '@mui/material/DialogTitle'
+import Table from '@mui/material/Table'
+import TableBody from '@mui/material/TableBody'
+import TableCell from '@mui/material/TableCell'
+import TableHead from '@mui/material/TableHead'
+import TableRow from '@mui/material/TableRow'
+import { defaultTrackColors } from '../common.ts'
+import type { AvailableTrack, FileType, Tracks } from '../Types.ts'
+import { TrackFilePicker } from './TrackFilePicker.tsx'
+import { TrackListItem } from './TrackListItem.tsx'
 
 interface TrackPickerDisplayProps {
   tracks: Tracks
   availableTracks: AvailableTrack[]
   onChange: (newTracks: Tracks) => void
-  handleFileUpload: (
+  // Opens the Open dialog; without it there is no "Add files…" button
+  onAddFiles?: () => void
+  // Still passed by FileMenu; uploads now go through the Open dialog
+  handleFileUpload?: (
     fileType: FileType,
     file: File,
   ) => Promise<string | undefined>
-  apiMode: APIMode
+  apiMode?: APIMode
 }
 
-function applyChanges(base: Tracks, changes: TrackChanges): Tracks {
-  const result: Tracks = base
-    .map((track, i) => {
-      const change = changes[i]
-      if (change === undefined) return track
-      if (change === DELETED) return undefined
-      return change
-    })
-    .filter((t): t is Track => t !== undefined)
-  for (let i = base.length; ; i++) {
-    const change = changes[i]
-    if (change === undefined) break
-    if (change !== DELETED) result.push(change)
-  }
-  return result
-}
-
-const allFilesSet = (tracks: Tracks) =>
-  tracks.every(t => t.trackFile !== undefined)
-
-export const TrackPickerDisplay = ({
+export function TrackPickerDisplay({
   tracks,
   availableTracks,
   onChange,
-  handleFileUpload,
-  apiMode,
-}: TrackPickerDisplayProps) => {
-  // Pending edits layered on top of the parent's tracks. We only flush to
-  // the parent once every entry has a file selected, so users can stage a
-  // half-configured row without dirtying upstream state.
-  const [pending, setPending] = useState<TrackChanges>({})
-
-  const applied = applyChanges(tracks, pending)
-  const nextTrackID = applied.length
-
-  const stage = (extra: TrackChanges) => {
-    const merged = { ...pending, ...extra }
-    const next = applyChanges(tracks, merged)
-    if (allFilesSet(next) && !trackListsEqual(next, tracks)) {
-      onChange(next)
-      setPending({})
-    } else {
-      setPending(merged)
-    }
-  }
-
-  const addTrackItem = () => {
-    stage({ [nextTrackID]: { ...config.defaultTrackProps } })
-  }
-
-  const isEmpty = applied.length === 0
-
+  onAddFiles,
+}: TrackPickerDisplayProps) {
+  const serverFiles = availableTracks.filter(
+    file =>
+      !file.trackIsImplied &&
+      file.trackFile !== undefined &&
+      !tracks.some(
+        t => t.trackType === file.trackType && t.trackFile === file.trackFile,
+      ),
+  )
   return (
-    <Box sx={{ minWidth: { sm: 500 } }}>
-      <Box>
-        <TrackList
-          tracks={applied}
-          availableTracks={availableTracks}
-          onChange={(trackID, newTrack) => {
-            stage({ [trackID]: newTrack })
-          }}
-          onDelete={trackID => {
-            stage({ [trackID]: DELETED })
-          }}
-          handleFileUpload={handleFileUpload}
-          apiMode={apiMode}
-        />
-      </Box>
-      {isEmpty && (
-        <Box sx={{ padding: '12px 16px', color: '#666', fontStyle: 'italic' }}>
-          No tracks configured. Click the + button below to add a track.
-        </Box>
-      )}
-      <Box>
-        <TrackAddButton
-          onChange={() => {
-            addTrackItem()
-          }}
-        />
+    <Box sx={{ minWidth: { sm: 480 } }}>
+      <DialogTitle sx={{ p: 0, pr: 8, mb: 2 }}>Manage tracks</DialogTitle>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableCell>Name</TableCell>
+            <TableCell>Type</TableCell>
+            <TableCell>Colors</TableCell>
+            <TableCell padding="checkbox" />
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {tracks.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={4} sx={{ color: 'text.secondary' }}>
+                No tracks loaded
+              </TableCell>
+            </TableRow>
+          ) : (
+            tracks.map((track, i) => (
+              <TrackListItem
+                key={i}
+                track={track}
+                onChange={changed => {
+                  onChange(tracks.map((t, j) => (j === i ? changed : t)))
+                }}
+                onDelete={() => {
+                  onChange(tracks.filter((_, j) => j !== i))
+                }}
+              />
+            ))
+          )}
+        </TableBody>
+      </Table>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, mt: 3 }}>
+        {onAddFiles ? (
+          <Button
+            variant="outlined"
+            onClick={() => {
+              onAddFiles()
+            }}
+          >
+            Add files…
+          </Button>
+        ) : null}
+        {serverFiles.length > 0 ? (
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', gap: 2 }}
+            title="A file in the server's data directory"
+          >
+            Server file
+            <TrackFilePicker
+              files={serverFiles}
+              onPick={file => {
+                onChange([
+                  ...tracks,
+                  {
+                    trackType: file.trackType,
+                    trackFile: file.trackFile,
+                    trackColorSettings: defaultTrackColors(file.trackType),
+                  },
+                ])
+              }}
+            />
+          </Box>
+        ) : null}
       </Box>
     </Box>
   )

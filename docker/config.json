@@ -165,13 +165,6 @@
     "mainPalette": "reds",
     "auxPalette": "blues"
   },
-  "defaultTrackProps": {
-    "trackType": "graph",
-    "trackColorSettings": {
-      "mainPalette": "#000000",
-      "auxPalette": "greys"
-    }
-  },
   "fileTypeToExtensions": {
     "graph": ".xg,.vg,.hg,.pg,.gbz,.gbz.db,.db",
     "haplotype": ".gbwt,.gbz,.gbz.db",
@@ -179,6 +172,5 @@
     "translation": ".tsv,.trans"
   },
   "MAXUPLOADSIZE": 5242880,
-  "pickerTypeOptions": ["mounted", "upload"],
   "fileExpirationTime": 86400
 }

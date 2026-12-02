@@ -1,133 +1,54 @@
-import type { APIMode } from '../api/APIInterface.ts'
-import Box from '@mui/material/Box'
-import { TrackFilePicker } from './TrackFilePicker.tsx'
-import { TrackTypeDropdown } from './TrackTypeDropdown.tsx'
-import { TrackDeleteButton } from './TrackDeleteButton.tsx'
-import { TrackSettingsButton } from './TrackSettingsButton.tsx'
-import { useState } from 'react'
+import IconButton from '@mui/material/IconButton'
+import TableCell from '@mui/material/TableCell'
+import TableRow from '@mui/material/TableRow'
 import { defaultTrackColors } from '../common.ts'
-import '../config-client.js'
-import { config } from '../config-global.mjs'
-import type { AvailableTrack, FileType, PickerType, Track } from '../Types.ts'
+import type { Track } from '../Types.ts'
+import { Icon } from './Icon.tsx'
+import { faTrashCan } from './icons.ts'
+import { TrackColors } from './TrackColors.tsx'
 
 interface TrackListItemProps {
-  trackProps: Track
-  availableTracks: AvailableTrack[]
-  onChange: (trackID: number, newProps: Track) => void
-  onDelete: (trackID: number) => void
-  trackID: number
-  handleFileUpload: (
-    fileType: FileType,
-    file: File,
-  ) => Promise<string | undefined>
-  apiMode: APIMode
+  track: Track
+  onChange: (track: Track) => void
+  onDelete: () => void
 }
 
-const TRACK_TYPE_OPTIONS: FileType[] = [
-  'graph',
-  'haplotype',
-  'read',
-  'node',
-  'translation',
-]
-
-export const TrackListItem = ({
-  trackProps,
-  availableTracks,
+export function TrackListItem({
+  track,
   onChange,
   onDelete,
-  trackID,
-  handleFileUpload,
-  apiMode,
-}: TrackListItemProps) => {
-  const [pickerType, setPickerType] = useState<PickerType>('mounted')
-
-  const trackName =
-    trackProps.trackDisplayName ??
-    trackProps.trackFile?.split('/').at(-1) ??
-    `new ${trackProps.trackType} track`
-
-  const trackColorSettings =
-    trackProps.trackColorSettings ?? defaultTrackColors(trackProps.trackType)
-
-  const updateTrack = (changes: Partial<Track>) => {
-    onChange(trackID, { ...trackProps, ...changes })
-  }
-
+}: TrackListItemProps) {
+  const name =
+    track.trackDisplayName ??
+    track.trackFile?.split('/').at(-1) ??
+    `(unset ${track.trackType})`
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'flex-start',
-        gap: 1,
-        width: 900,
-        // Clears the dialog's close button
-        mr: '15px',
-        maxWidth: 'calc(100% - 15px)',
-        mt: 0.5,
-      }}
-    >
-      <Box sx={{ width: { xs: 120, sm: 140 } }} data-track-field="type">
-        <TrackTypeDropdown
-          value={trackProps.trackType}
-          label={`Track type of ${trackName}`}
-          onChange={newType => {
-            updateTrack({
-              trackType: newType,
-              trackFile: undefined,
-              trackColorSettings: defaultTrackColors(newType),
-            })
+    <TableRow>
+      <TableCell title={track.trackFile}>{name}</TableCell>
+      <TableCell>{track.trackType}</TableCell>
+      <TableCell>
+        <TrackColors
+          fileType={track.trackType}
+          trackName={name}
+          colors={
+            track.trackColorSettings ?? defaultTrackColors(track.trackType)
+          }
+          onChange={trackColorSettings => {
+            onChange({ ...track, trackColorSettings })
           }}
-          testID={`file-type-select-component${trackID}`}
-          options={TRACK_TYPE_OPTIONS}
         />
-      </Box>
-      <Box sx={{ width: { xs: 120, sm: 140 } }} data-track-field="source">
-        <TrackTypeDropdown
-          value={pickerType}
-          label={`File source of ${trackName}`}
-          onChange={v => {
-            setPickerType(v)
-          }}
-          testID={`picker-type-select-component${trackID}`}
-          options={config.pickerTypeOptions}
-        />
-      </Box>
-      <Box sx={{ flexGrow: 1, minWidth: 240 }}>
-        <TrackFilePicker
-          tracks={availableTracks}
-          fileType={trackProps.trackType}
-          value={trackProps.trackFile}
-          pickerType={pickerType}
-          apiMode={apiMode}
-          handleInputChange={trackFile => {
-            updateTrack({ trackFile })
-          }}
-          testID={`file-select-component${trackID}`}
-          handleFileUpload={handleFileUpload}
-        />
-      </Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <TrackSettingsButton
-          fileType={trackProps.trackType}
-          trackColorSettings={trackColorSettings}
-          setTrackColorSetting={(key, value) => {
-            updateTrack({
-              trackColorSettings: { ...trackColorSettings, [key]: value },
-            })
-          }}
-          label={trackName}
-          testID={`settings-button-component${trackID}`}
-        />
-        <TrackDeleteButton
-          aria-label={`Delete ${trackName}`}
+      </TableCell>
+      <TableCell padding="checkbox">
+        <IconButton
+          aria-label={`Remove ${name}`}
+          title="Remove track"
           onClick={() => {
-            onDelete(trackID)
+            onDelete()
           }}
-          testID={`delete-button-component${trackID}`}
-        />
-      </Box>
-    </Box>
+        >
+          <Icon icon={faTrashCan} />
+        </IconButton>
+      </TableCell>
+    </TableRow>
   )
 }

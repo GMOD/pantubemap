@@ -197,8 +197,6 @@ export interface FilenamesResponse {
   error?: string
 }
 
-export type PickerType = 'mounted' | 'upload'
-
 export interface TubeMapConfig {
   BACKEND_URL: string | false
   DATA_SOURCES: ViewTarget[]
@@ -214,10 +212,8 @@ export interface TubeMapConfig {
   defaultGraphColorPalette: ColorScheme
   defaultHaplotypeColorPalette: ColorScheme
   defaultReadColorPalette: ColorScheme
-  defaultTrackProps: Track
   fileTypeToExtensions: Partial<Record<FileType, string>>
   MAXUPLOADSIZE: number
-  pickerTypeOptions: PickerType[]
   fileExpirationTime: number
   serverBindAddress?: string
   serverPort?: number

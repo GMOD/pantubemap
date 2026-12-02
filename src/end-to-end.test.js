@@ -20,7 +20,7 @@ const HAS_VG = vg_available()
 import { render, fireEvent, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.tsx'
-import { actAsync, selectMuiOption } from './testUtils.ts'
+import { actAsync } from './testUtils.ts'
 
 const getRegionInput = () => {
   // Helper function to select the Region input box
@@ -361,9 +361,11 @@ async function openEmptyTrackList() {
   await actAsync(() => {
     fireEvent.click(screen.getByTestId('manageTracks'))
   })
-  while (screen.queryByTestId('delete-button-component0')) {
+  const removeButtons = () =>
+    screen.queryAllByRole('button', { name: /^Remove / })
+  while (removeButtons().length > 0) {
     await actAsync(() => {
-      fireEvent.click(screen.getByTestId('delete-button-component0'))
+      fireEvent.click(removeButtons()[0])
     })
   }
 }
@@ -374,20 +376,14 @@ it('can retrieve the list of mounted graph files', async () => {
 
   await openEmptyTrackList()
 
-  // add a new track
-  await waitFor(() => {
-    fireEvent.click(screen.queryByTestId('track-add-button-component'))
-  })
-
   // We shouldn't see the option before we open the dropdown
   expect(screen.queryByText('cactus.vg.xg')).not.toBeInTheDocument()
 
-  // Make sure the right entry eventually shows up (since we could be racing
-  // the initial load from the component mounting)
+  // The picker shows once the server's file list arrives, which can race the
+  // initial load
   await waitFor(() => {
-    // try to select a graph file
     fireEvent.keyDown(
-      screen.queryByTestId('file-select-component0').firstChild,
+      screen.getByRole('combobox', { name: 'Add a server file' }),
       { key: 'ArrowDown' },
     )
   })
@@ -401,23 +397,15 @@ it.skipIf(!HAS_VG)(
   async () => {
     await waitForLoadEnd()
 
-    await openEmptyTrackList()
-
-    // add a new track
-    await waitFor(() => {
-      fireEvent.click(screen.queryByTestId('track-add-button-component'))
+    await actAsync(() => {
+      fireEvent.click(screen.getByTestId('fileMenuButton'))
     })
-
-    // select the upload option from the picker type dropdown
-    await waitFor(() => screen.queryByTestId('picker-type-select-component0'))
-    await selectMuiOption(
-      screen.queryByTestId('picker-type-select-component0'),
-      'upload',
-    )
-
-    await waitFor(() => screen.queryByTestId('file-select-component0'))
-
-    const fileUploader = screen.queryByTestId('file-select-component0')
+    await actAsync(() => {
+      fireEvent.click(screen.getByTestId('openCustomFiles'))
+    })
+    const fileUploader = screen
+      .getByTestId('UploadPanel')
+      .querySelector('input[type="file"]')
 
     // We need to make sure we make a jsdom File (which is a jsdom Blob), and not
     // a Node Blob, for our test file. Otherwise it doesn't work with jsdom's
@@ -435,26 +423,18 @@ it.skipIf(!HAS_VG)(
 
     await act(async () => {
       await userEvent.upload(fileUploader, file)
-
-      // make sure the file is in the upload component
-      expect(fileUploader.files.length).toBe(1)
-      expect(fileUploader.files[0]).toStrictEqual(file)
+    })
+    await actAsync(() => {
+      fireEvent.click(screen.getByRole('button', { name: /upload & use/i }))
     })
 
-    // Wait for upload to finish. The spinner may appear and disappear very
-    // quickly on a warm server, so we just wait for it to be gone (upload done
-    // or errored). We already verified the file was set on the input inside
-    // act, so if the spinner is absent the upload has completed.
+    // The Open dialog closes once the upload is done
     await waitFor(
       () => {
-        expect(
-          document.getElementsByClassName('upload-in-progress').length,
-        ).toBe(0)
+        expect(screen.queryByTestId('UploadPanel')).not.toBeInTheDocument()
       },
       { timeout: 30000 },
     )
-    // exit the track picker
-    fireEvent.click(screen.queryByTestId('TrackPickerCloseButton'))
 
     // try to compute the svg
     const autocomplete = screen.getByTestId('autocomplete')
