@@ -20,7 +20,7 @@ export type { LegendRow } from './scales.ts'
 
 // Looser than Types' ColorScheme, since a legend describing a render has to
 // take whatever that render was given.
-export type LegendScheme = Scheme
+type LegendScheme = Scheme
 
 export interface LegendSection {
   // The track this describes: its file, or the display name an upload carried.

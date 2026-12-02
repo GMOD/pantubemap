@@ -70,7 +70,7 @@ export function firstGraphTrack(tracks: Tracks): Track | null {
 // accidentally mix freshly-set state (e.g. just-changed region) with closure
 // reads of state that hasn't re-rendered yet. Returns a complete ViewTarget
 // with the simplify flag normalized against the resolved track set.
-export interface ViewTargetInputs {
+interface ViewTargetInputs {
   tracks: Tracks
   bedFile: string | undefined
   name: string | undefined
@@ -225,7 +225,7 @@ function sameTrackSource(a: Track, b: Track) {
 
 // Tracks that draw the same thing. A track without color settings takes its
 // type's default palettes, as the renderer does.
-export function tracksEqual(a: Track, b: Track) {
+function tracksEqual(a: Track, b: Track) {
   return (
     sameTrackSource(a, b) &&
     colorsOf(a).mainPalette === colorsOf(b).mainPalette &&

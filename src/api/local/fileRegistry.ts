@@ -23,7 +23,7 @@ export function isUploadId(trackFile: string): boolean {
   return /^\d+$/.test(trackFile)
 }
 
-export interface AddResult {
+interface AddResult {
   // The id assigned to this upload — `String(index)` matching the existing
   // GBZBaseAPI scheme so external consumers see no behavior change.
   id: string

@@ -4,12 +4,12 @@
 // Varints encode each 7 bits in a byte, low bits first, with the MSB set
 // while more bytes follow. We cap at 10 bytes (max for 64-bit values).
 
-export interface VarintResult {
+interface VarintResult {
   value: number
   offset: number
 }
 
-export interface BigVarintResult {
+interface BigVarintResult {
   value: bigint
   offset: number
 }

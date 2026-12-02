@@ -6,7 +6,7 @@ import {
 import { interpolateOranges, interpolatePurples, rgb } from 'd3'
 import type { ColorHex, ColorPaletteName } from '../Types.ts'
 
-export const greys: readonly ColorHex[] = [
+const greys: readonly ColorHex[] = [
   '#d9d9d9',
   '#bdbdbd',
   '#969696',
@@ -17,7 +17,7 @@ export const greys: readonly ColorHex[] = [
 ]
 
 // Greys but with a special color for the first thing.
-export const ygreys: readonly ColorHex[] = [
+const ygreys: readonly ColorHex[] = [
   '#9467bd',
   '#d9d9d9',
   '#bdbdbd',
@@ -29,7 +29,7 @@ export const ygreys: readonly ColorHex[] = [
 ]
 
 // d3 category10, with grey replaced by teal (grey is indistinct from read backgrounds)
-export const plainColors: readonly ColorHex[] = [
+const plainColors: readonly ColorHex[] = [
   '#1f77b4',
   '#ff7f0e',
   '#2ca02c',
@@ -43,7 +43,7 @@ export const plainColors: readonly ColorHex[] = [
 ]
 
 // d3 category10, lighter, with grey replaced by light teal
-export const lightColors: readonly ColorHex[] = [
+const lightColors: readonly ColorHex[] = [
   '#ABCCE3',
   '#FFCFA5',
   '#B0DBB0',
@@ -91,7 +91,7 @@ export function haplotypeShareRamp(reverse = false): ColorHex[] {
 
 // "sequential" palettes are gradations along a single hue; "categorical"
 // palettes are sets of distinguishable colors with no implied ordering.
-export type PaletteKind = 'sequential' | 'categorical'
+type PaletteKind = 'sequential' | 'categorical'
 
 export interface PaletteInfo {
   name: ColorPaletteName

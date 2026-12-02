@@ -181,7 +181,7 @@ function forEachChild(element: Element, visit: (child: Element) => void): void {
   }
 }
 
-export interface SvgMeasurement {
+interface SvgMeasurement {
   // Null when the subtree drew nothing measurable.
   box: Box | null
   // Elements carrying a coordinate that isn't a finite number. Always zero for

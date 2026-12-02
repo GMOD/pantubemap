@@ -165,7 +165,7 @@ export function parseChunkedData(
   }
 }
 
-export interface ExampleResult {
+interface ExampleResult {
   nodes: InputNode[]
   tracks: InputTrack[]
   reads: InputTrack[]

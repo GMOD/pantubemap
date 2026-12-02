@@ -270,7 +270,7 @@ const MAX_NODE_REGION = 10000
 // reference at the limit, before it has read a haplotype or built a byte of
 // JSON. On HPRC v2.1 a 500 kb window is 18,832 nodes and 221 MB of JSON, so
 // this sits where a confirmed load is still something the browser survives.
-export const SUBGRAPH_NODE_LIMIT = 50_000
+const SUBGRAPH_NODE_LIMIT = 50_000
 
 // gbz-base says how far along the reference it got when the limit tripped,
 // which bounds what would fit, with a margin for the context past the window.

@@ -82,8 +82,6 @@ export type { InputNode, InputTrack, Mismatch } from '@jbrowse/tubemap-core'
 
 export type InputRegion = (number | null)[]
 
-export type ColorScheme = Scheme
-
 export interface ReadGroup {
   color: string
   reads: Set<string>
@@ -119,7 +117,7 @@ interface TubeMapConfig {
   ignoreStrand: boolean
   colorReadsByMappingQuality: boolean
   alphaReadsByMappingQuality: boolean
-  colorSchemes: Record<number, ColorScheme>
+  colorSchemes: Record<number, Scheme>
   coloredNodes: string[]
   mappingQualityCutoff: number
   nodeIntervalThreshold: number
@@ -133,7 +131,7 @@ interface TubeMapConfig {
   otherReadsColor: string
 }
 
-export interface CreateParams {
+interface CreateParams {
   svgID: string
   nodes: InputNode[]
   tracks: InputTrack[]
@@ -289,7 +287,7 @@ let coarsened: Coarsenings = {}
 // What the last draw placed, projected for the legend, and the scheme each
 // source's tracks were colored with
 let drawn: DrawnTrack[] = []
-let drawnSchemes = new Map<number, ColorScheme>()
+let drawnSchemes = new Map<number, Scheme>()
 
 interface Paint {
   color: string
@@ -398,7 +396,7 @@ export function changeAllTracksVisibility(value: boolean): void {
 // React subscription for the per-track visibility panel. tubemap.ts owns
 // the track list (and visibility state) and emits a fresh snapshot after
 // every redraw; TrackVisibilityPanel renders from it without poking the DOM.
-export interface TrackVisibilityItem {
+interface TrackVisibilityItem {
   id: number
   name: string
   color: string
@@ -509,7 +507,7 @@ export function setAlphaReadsByMappingQualityFlag(value: boolean): void {
 
 export function setColorSet(
   fileID: number | string,
-  newColor: ColorScheme,
+  newColor: Scheme,
 ): void {
   config.colorSchemes[Number(fileID)] = newColor
 }
@@ -635,10 +633,10 @@ export function setFacetBy(value: FacetBy | null | undefined): void {
   config.facetBy = value ?? null
 }
 
-export interface RenderedColoring extends Coloring {
+interface RenderedColoring extends Coloring {
   // Indexed by source track: what the UI set, else the default the draw fell
   // back to, with holes only where a track drew nothing.
-  colorSchemes: ColorScheme[]
+  colorSchemes: Scheme[]
   readGroups: { name?: string; color: string }[]
   otherReadsColor: string
   ignoreStrand: boolean
@@ -660,7 +658,7 @@ function currentColoring(): Coloring {
 // picture rather than whatever props the component asking happens to hold, and
 // this config is what the picture was drawn from.
 export function getRenderedColoring(): RenderedColoring {
-  const colorSchemes: ColorScheme[] = []
+  const colorSchemes: Scheme[] = []
   for (const [id, scheme] of Object.entries(config.colorSchemes)) {
     colorSchemes[Number(id)] = scheme
   }
@@ -1275,7 +1273,7 @@ export function zoomBy(zoomFactor: number): void {
 // The scheme for a track's source file: whatever the UI last set, else the
 // type-appropriate default. Computed rather than cached into config.colorSchemes
 // so coloring stays a pure read of config.
-function colorSchemeFor(track: ColorableTrack): ColorScheme {
+function colorSchemeFor(track: ColorableTrack): Scheme {
   return (
     config.colorSchemes[track.sourceTrackID] ??
     defaultTrackColors(track.type ?? 'haplotype')
@@ -1466,7 +1464,7 @@ function nodeSingleClick(
 }
 
 // Count the number of distinct reads that visit the given node object.
-export interface NodeReadAttachments {
+interface NodeReadAttachments {
   incomingReads: [number, number][]
   outgoingReads: [number, number][]
   internalReads: number[]
@@ -1494,13 +1492,13 @@ function numReadsVisitNode(node: NodeReadAttachments): number {
   return countReads.size
 }
 
-export interface ReadCoverageInfo {
+interface ReadCoverageInfo {
   sequenceNew?: { mismatches: Mismatch[] }[]
   firstNodeOffset?: number
   finalNodeCoverLength?: number
 }
 
-export interface NodeCoverageInfo extends NodeReadAttachments {
+interface NodeCoverageInfo extends NodeReadAttachments {
   sequenceLength: number
 }
 
@@ -1923,7 +1921,7 @@ function drawDirectionMarks(
 //  in a larger interval. If the nodes are spaced further apart (based on the threshold) then those nodes would form a
 //  separate interval. If the distance between the nodes is equal to the threshold, then the nodes would be grouped together
 //  in a larger interval
-export type Interval = readonly [number, number]
+type Interval = readonly [number, number]
 
 export function axisIntervals(
   nodePixelCoordinates: readonly Interval[],
@@ -2644,7 +2642,7 @@ function nodeRightClick(this: SVGElement, event: MouseEvent, node: Node): void {
 }
 
 // extract info about nodes from vg-json
-export interface ExtractedVgNode {
+interface ExtractedVgNode {
   name: string
   sequenceLength: number
   seq?: string
@@ -2666,7 +2664,7 @@ export function vgExtractNodes(
   return result
 }
 
-export interface ExtractedVgTrack {
+interface ExtractedVgTrack {
   id: number
   sequence: string[]
   isCompletelyReverse: boolean
@@ -2790,7 +2788,7 @@ function append_cigar_operation(
 // Pull out reads from a server response into tube map internal format.
 // Use myTracks, and idOffset to compute IDs for each read.
 // Assign each read the given sourceTrackID.
-export interface ExtractedVgRead {
+interface ExtractedVgRead {
   id: number
   sourceTrackID: number
   sequence: string[]

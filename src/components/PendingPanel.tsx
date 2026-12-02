@@ -45,7 +45,7 @@ const CHIP_REMOVE_STYLE: CSSProperties = {
   color: '#666',
 }
 
-export type PendingPanelVariant = 'read' | 'node' | 'filter'
+type PendingPanelVariant = 'read' | 'node' | 'filter'
 
 const VARIANT_STYLE: Record<PendingPanelVariant, CSSProperties> = {
   read: { background: '#e7f3ff', borderColor: '#bcdcff' },
@@ -53,7 +53,7 @@ const VARIANT_STYLE: Record<PendingPanelVariant, CSSProperties> = {
   filter: { background: '#fff3cd', borderColor: '#ffeeba' },
 }
 
-export interface PendingPanelAction {
+interface PendingPanelAction {
   label: string
   hint?: string
   onClick: () => void

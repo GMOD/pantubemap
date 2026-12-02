@@ -11,7 +11,7 @@ export const WIRE_LEN = 2
 const WIRE_I64 = 1
 const WIRE_I32 = 5
 
-export interface FieldHeader {
+interface FieldHeader {
   fieldNumber: number
   wireType: number
   offset: number
