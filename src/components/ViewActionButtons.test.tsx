@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import DataPositionFormRow from './DataPositionFormRow.tsx'
+import ViewActionButtons from './ViewActionButtons.tsx'
 import * as tubeMap from '../util/tubemap.ts'
 import type { Tracks, ViewTarget } from '../Types.ts'
 
@@ -34,7 +34,7 @@ function captureDownload() {
 
 function renderRow(legendTracks: Tracks | undefined) {
   render(
-    <DataPositionFormRow
+    <ViewActionButtons
       handleGoButton={() => {}}
       currentViewTarget={VIEW_TARGET}
       viewTargetHasChange={false}

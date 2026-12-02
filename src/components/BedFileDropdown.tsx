@@ -38,6 +38,7 @@ export function BedFileDropdown({
         <TextField
           {...params}
           placeholder="None"
+          size="small"
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, id: inputId },

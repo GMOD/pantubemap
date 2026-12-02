@@ -20,7 +20,7 @@ import { config } from '../config-global.mjs'
 import type { APIInterface } from '../api/APIInterface.ts'
 import { errorMessage, toError } from '../util/error.ts'
 import { truncateMiddle } from '../util/text.ts'
-import DataPositionFormRow from './DataPositionFormRow.tsx'
+import ViewActionButtons from './ViewActionButtons.tsx'
 import ExampleSelectButtons from './ExampleSelectButtons.tsx'
 import { RegionInput } from './RegionInput.tsx'
 import PathsPanel from './PathsPanel.tsx'
@@ -819,7 +819,7 @@ function HeaderForm({
                   }}
                 />
               </Box>
-              <DataPositionFormRow
+              <ViewActionButtons
                 handleGoButton={() => {
                   handleGoButton()
                 }}

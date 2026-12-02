@@ -41,7 +41,7 @@ export function HelpDialog({
       {'label' in trigger ? (
         <Button
           variant="text"
-          sx={{ fontSize: '0.8em', p: 0, ml: 1, minWidth: 0 }}
+          sx={{ fontSize: '0.8em', p: 0, minWidth: 0 }}
           onClick={openDialog}
         >
           {trigger.label}

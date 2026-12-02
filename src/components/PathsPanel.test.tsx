@@ -124,7 +124,18 @@ it('marks the paths whose size or coverage will bite', () => {
   expect(within(rowFor('huge')).queryByText('heavy')).not.toBeInTheDocument()
 })
 
-it('counts the paths beside the title', () => {
+it('counts the paths in the toggle, which says whether the list is open', () => {
   renderPanel({ paths: [{ name: 'only', length: 10, cyclic: false }] })
-  expect(screen.getByText('(1)')).toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Paths in this graph (1)' }),
+  ).toHaveAttribute('aria-expanded', 'true')
+})
+
+it('offers no Load or Copy for a path whose length is unknown', () => {
+  renderPanel({ paths: [{ name: 'unsized', length: null, cyclic: false }] })
+  const row = rowFor('unsized')
+  expect(within(row).queryByRole('button', { name: 'Load' })).toBeNull()
+  expect(
+    within(row).queryByRole('button', { name: 'Copy to region' }),
+  ).toBeNull()
 })

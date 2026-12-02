@@ -11,7 +11,7 @@ import type { Tracks, ViewTarget } from '../Types.ts'
 
 const ZOOM_FACTOR = 2.0
 
-interface DataPositionFormRowProps {
+interface ViewActionButtonsProps {
   handleGoButton: () => void
   // Passed through to CopyLink, which uses it to tell one copied view from
   // the next.
@@ -25,14 +25,14 @@ interface DataPositionFormRowProps {
   legendTracks: Tracks | undefined
 }
 
-function DataPositionFormRow({
+function ViewActionButtons({
   handleGoButton,
   currentViewTarget,
   viewTargetHasChange,
   canGo,
   loading,
   legendTracks,
-}: DataPositionFormRowProps) {
+}: ViewActionButtonsProps) {
   const goDisabled = !canGo || !viewTargetHasChange || loading
   const goTitle = loading
     ? 'Loading the current view…'
@@ -97,4 +97,4 @@ function DataPositionFormRow({
   )
 }
 
-export default DataPositionFormRow
+export default ViewActionButtons
