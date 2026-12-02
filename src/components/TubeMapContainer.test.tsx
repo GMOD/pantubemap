@@ -35,12 +35,20 @@ const mocks = vi.hoisted(() => {
     menus,
     coloring: { colorSchemes: [], drawn: [] },
     drawnReads: [] as (InputTrack[] | null | undefined)[],
+    drawnVisOptions: [] as unknown[],
   }
 })
 
 vi.mock('./TubeMap.tsx', () => ({
-  default: ({ reads }: { reads?: InputTrack[] | null }) => {
+  default: ({
+    reads,
+    visOptions,
+  }: {
+    reads?: InputTrack[] | null
+    visOptions: unknown
+  }) => {
     mocks.drawnReads.push(reads)
+    mocks.drawnVisOptions.push(visOptions)
     return <div data-testid="tubeMap" />
   },
 }))
@@ -607,6 +615,17 @@ describe('TubeMapContainer, with variants folded', () => {
     })
 
     expect(screen.getByTestId('foldNotice')).not.toHaveTextContent('hidden')
+  })
+
+  it('keeps the drawing options when something beside the map changes', () => {
+    const { rerenderWith } = renderContainer({
+      data: foldTubeMapData(foldableData(), 1000),
+    })
+    const first = mocks.drawnVisOptions.at(-1)
+
+    rerenderWith({ legendVisible: true })
+
+    expect(mocks.drawnVisOptions.at(-1)).toBe(first)
   })
 
   it('gives the reason a graph was not folded, and draws it with its reads', () => {

@@ -443,7 +443,6 @@ function TubeMapContainer({
     foldRefused,
     hiddenReads = 0,
   } = data ?? {}
-  const shownVisOptions = foldedVisOptions(visOptions, fold !== undefined)
 
   // Everything the user staged for the region they were looking at (read
   // groups, the pending read/node sets, the read filter and the render cap)
@@ -687,6 +686,9 @@ function TubeMapContainer({
 
   // What arrived is drawable unless the walks through it are too many, and
   // then only until the user says to draw it anyway.
+  // After the last hook, where the compiler can keep its identity: the map
+  // redraws whenever it changes
+  const shownVisOptions = foldedVisOptions(visOptions, fold !== undefined)
   const nodeVisits = tracks === undefined ? 0 : graphNodeVisits(tracks)
   const readCount = reads?.length ?? 0
   const renderLimit = graphRenderLimit(shownVisOptions, readCount)
