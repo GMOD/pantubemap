@@ -1577,18 +1577,7 @@ api.post(
   withDataDirectoriesInUse(async (req, res, next) => {
     console.log('received request for pathInfo')
     const graphFile = req.body.graphFile
-
-    if (!isAllowedPath(graphFile)) {
-      throw new BadRequestError(
-        'Path to Graph file not allowed: ' + req.body.graphFile,
-      )
-    }
-    if (!endsWithExtensions(graphFile, GRAPH_EXTENSIONS)) {
-      throw new BadRequestError(
-        'Path to Graph file does not end in valid extension: ' +
-          req.body.graphFile,
-      )
-    }
+    assertGraphFile(graphFile)
 
     const signal = requestSignal(res)
     try {

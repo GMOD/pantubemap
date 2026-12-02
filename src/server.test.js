@@ -536,6 +536,16 @@ describe.skipIf(!HAS_VG)('chunking a graph', () => {
   )
 })
 
+describe('path info', () => {
+  it('refuses a request without a graph file as a bad request', async () => {
+    for (const graphFile of [undefined, 42, ['exampleData/cactus.vg.xg']]) {
+      const { status, body } = await post('getPathInfo', { graphFile })
+      expect(status).toBe(400)
+      expect(body.error).toMatch(/Graph file does not end in valid extension/)
+    }
+  })
+})
+
 describe('upload limits', () => {
   it('refuses a file over MAXUPLOADSIZE as too large', async () => {
     const form = new FormData()
