@@ -194,14 +194,12 @@ describe('doc demo links', () => {
     )
   })
 
-  it('carries the coarsened view on the GSTM1 figure link', () => {
+  it('carries the banded view on the chr5 reads figure link', () => {
     expect(
-      urlParamsToVisOptions(
-        linksByImage.get('hprc-v2.1-gstm1-deletion-start.png')!,
-      ),
+      urlParamsToVisOptions(linksByImage.get('gallery-chr5-reads.png')!),
     ).toEqual({
       compressedView: true,
-      coarsenedReadView: true,
+      coarsenedHaplotypeView: true,
     })
   })
 })

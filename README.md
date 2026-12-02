@@ -22,20 +22,40 @@ et al.
 
 ## Gallery
 
-<table>
-<tr>
-<td width="50%"><a href="https://cmdcolin.github.io/haplotubemap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&vis=compressedView"><img src="docs/images/brca1-reads.png" alt="BRCA1 reads"></a><br>GAM reads over the snp1kg BRCA1 graph</td>
-<td width="50%"><a href="https://cmdcolin.github.io/haplotubemap/?name=HPRC%20v2.1%20whole%20genome%20(gbz-base%2C%20URL-hosted)&region=GRCh38%23chr1:109683700-109684100&vis=coarsenedReadView,compressedView"><img src="docs/images/hprc-v2.1-gstm1-deletion-start.png" alt="The GSTM1 deletion across HPRC v2.1"></a><br>623 HPRC haplotypes banded where the GSTM1 deletion starts</td>
-</tr>
-<tr>
-<td><a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr16:75204000-75225000&fold=1000"><img src="docs/images/fold-variants-chr16.png" alt="A folded 16.6 kb inversion"></a><br>Variants under 1 kb folded away, leaving a chr16 inversion</td>
-<td><a href="docs/views.md#facets"><img src="docs/images/facets-by-sample-app.png" alt="Reads faceted by sample"></a><br>chrM reads faceted by sample, over banded haplotypes</td>
-</tr>
-<tr>
-<td><a href="docs/headless-rendering.md#gallery"><img src="docs/images/layers-banded-haplotypes.png" alt="Banded haplotypes over reads"></a><br>Banded haplotypes over reads, drawn with no browser</td>
-<td><a href="docs/data.md#using-tabix-based-index-files-in-the-sequencetubemap"><img src="docs/images/tabix-index-reads-color.png" alt="Reads in a picked color over tabix indexes"></a><br>Reads in a picked color, from a self-hosted tabix index</td>
-</tr>
-</table>
+Each figure opens its view in the live demo.
+
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr1:196745000-196850000&fold=1000"><img src="docs/images/gallery-cfhr.png" alt="The CFHR3–CFHR1 deletion across HPRC v2.1"></a>
+
+The CFHR3–CFHR1 deletion, tied to a lower risk of age-related macular
+degeneration, on 139 of the HPRC v2.1 haplotypes. Variants under 1 kb are folded
+into the reference, so 105 kb and 7,217 nodes draw as 11.
+
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chrX:154320000-154420000&fold=1000"><img src="docs/images/gallery-flna.png" alt="The FLNA / EMD inversion on Xq28"></a>
+
+The FLNA / EMD inversion on Xq28: 190 haplotypes run back through the 37.6 kb
+block between its inverted repeats, marked with left-pointing chevrons.
+
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr6:31980000-32050000&fold=1000"><img src="docs/images/gallery-c4.png" alt="C4 in the MHC"></a>
+
+C4 in the MHC, where haplotypes differ by whole 32.7 kb copies of the C4 module
+and by the 6.4 kb HERV insertion inside the gene.
+
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView"><img src="docs/images/gallery-chr5-reads.png" alt="Reads over banded haplotypes at chr5"></a>
+
+One sample's reads, red forward and blue reverse, under the 19 other haplotypes
+of a small HPRC chr5 graph, banded by edge: the darker a band, the more
+haplotypes take it.
+
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz&region=GRCh38%23chrM:245-255&context=100&vis=coarsenedHaplotypeView"><img src="docs/images/gallery-chrm-banded.png" alt="chrM haplotypes at base level"></a>
+
+chrM at base level: 42 HPRC haplotypes banded under the GRCh38 reference, each
+SNP and indel a bubble labelled with its bases.
+
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:245-255&context=100&vis=coarsenedHaplotypeView,ignoreStrand&facet=sample_name"><img src="docs/images/gallery-facets.png" alt="chrM reads faceted by sample"></a>
+
+The same window faceted by sample, one panel per sample's reads on shared node
+positions, so an allele one sample takes and the others skip lines up down the
+stack.
 
 ## Docs
 
