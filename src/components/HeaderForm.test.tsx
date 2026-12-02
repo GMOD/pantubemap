@@ -237,6 +237,34 @@ describe('a BED chunk still loading', () => {
     expect(lastRegion(setCurrentViewTarget)).toEqual('ref:1-100')
   })
 
+  it('is dropped when the user types another region', async () => {
+    const { setCurrentViewTarget, requests } = renderChunkedForm()
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }))
+    await userEvent.clear(regionInput())
+    await userEvent.type(regionInput(), 'y:10-20')
+
+    await actAsync(() => {
+      requests[0]!.answer()
+    })
+
+    expect(requests[0]!.signal?.aborted).toBe(true)
+    expect(setCurrentViewTarget).not.toHaveBeenCalled()
+    expect(regionInput().value).toEqual('y:10-20')
+  })
+
+  it('is dropped when the user shifts the region', async () => {
+    const { setCurrentViewTarget, requests } = renderChunkedForm()
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }))
+    await userEvent.click(screen.getByTestId('shiftRegionRight'))
+
+    await actAsync(() => {
+      requests[0]!.answer()
+    })
+
+    expect(requests[0]!.signal?.aborted).toBe(true)
+    expect(lastRegion(setCurrentViewTarget)).toEqual('x:550-650')
+  })
+
   it('is dropped when a view arrives from outside the form', async () => {
     const { setCurrentViewTarget, reseed, requests } = renderChunkedForm()
     await userEvent.click(await screen.findByRole('button', { name: 'Next' }))

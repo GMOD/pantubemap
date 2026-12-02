@@ -349,9 +349,10 @@ function HeaderForm({
 
   // Per-invocation AbortController for getChunkTracks (event-driven, not
   // SWR-cached). A late answer would commit the view it was fetched for, so
-  // anything that moves the form off that view aborts it: another region
-  // change, a data source or an upload, and a view or backend arriving from
-  // outside the form. Assigned only outside render.
+  // anything that moves the form off that view aborts it: any region change
+  // (typed, stepped, shifted or copied from a path), a data source or an
+  // upload, and a view or backend arriving from outside the form. Assigned
+  // only outside render.
   const chunkTracksAbortRef = useRef<AbortController | null>(null)
 
   function abortChunkTracks() {
@@ -422,6 +423,7 @@ function HeaderForm({
   async function handleRegionChange(
     coords: string,
   ): Promise<{ region: string; tracks: Tracks } | null> {
+    abortChunkTracks()
     setChosenRegion(coords)
     setManualError(null)
 
@@ -441,7 +443,6 @@ function HeaderForm({
     const chunk = coordsToMetaData[coords]?.chunk ?? null
 
     if (!newTracks && isSet(bedFile) && chunk) {
-      abortChunkTracks()
       const controller = new AbortController()
       chunkTracksAbortRef.current = controller
       try {
@@ -873,6 +874,7 @@ function HeaderForm({
               void changeRegionAndGo(pathRegion)
             }}
             onCopyToRegion={pathRegion => {
+              abortChunkTracks()
               setChosenRegion(pathRegion)
             }}
           />
