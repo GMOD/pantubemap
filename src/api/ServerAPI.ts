@@ -1,3 +1,4 @@
+import { isRecord } from '../util/isRecord.ts'
 import { fetchAndParse } from '../fetchAndParse.ts'
 import type { APIInterface, ChunkedDataResponse } from './APIInterface.ts'
 import type {
@@ -12,10 +13,6 @@ import type {
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
 const RECONNECT_DELAY_MS = 1000
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
 
 function stringField(body: unknown, key: string): string | undefined {
   if (isRecord(body) && typeof body[key] === 'string') {

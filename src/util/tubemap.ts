@@ -12,8 +12,14 @@ import {
   readEncodingFrom,
 } from './encoding.ts'
 import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
-import { branchSummary, memberNames, type FoldView } from './foldVariants.ts'
-import type { Scheme } from './scales.ts'
+import {
+  branchSummary,
+  memberNames,
+  plural,
+  type FoldView,
+} from './foldVariants.ts'
+import { capitalize, type Scheme } from './scales.ts'
+import { FONT } from './svgLegend.ts'
 import { formatTrackDisplayName } from './trackName.ts'
 import {
   clampedXCoordinateOfBaseWithinNode,
@@ -47,6 +53,7 @@ import type {
   InputNode,
   InputTrack,
   Mismatch,
+  NodeWidthOption,
   Node,
   ReadSequenceEntry,
   TopologyOptions,
@@ -108,7 +115,7 @@ export type InfoAttribute = [string, string | number | null | undefined]
 interface TubeMapConfig {
   mergeNodesFlag: boolean
   transparentNodesFlag: boolean
-  nodeWidthOption: 'normal' | 'compressed' | 'small' | 'fixed'
+  nodeWidthOption: NodeWidthOption
   showNodeLabels: boolean
   showReads: boolean
   showSoftClips: boolean
@@ -198,12 +205,6 @@ type SvgGroupSelection = d3.Selection<
   HTMLElement,
   unknown
 >
-
-// Font stack we will use in the SVG
-// We start with Courier New because it exists a lot more places than
-// "Courier", and because tools like Inkscape can't interpret the text properly
-// if they don't have the first font named here.
-const fonts = '"Courier New", "Courier", "Lucida Console", monospace'
 
 // ---------------------------------------------------------------------------
 // Module state, in three groups: the inputs from create(), the per-render
@@ -505,10 +506,7 @@ export function setAlphaReadsByMappingQualityFlag(value: boolean): void {
   config.alphaReadsByMappingQuality = value
 }
 
-export function setColorSet(
-  fileID: number | string,
-  newColor: Scheme,
-): void {
+export function setColorSet(fileID: number | string, newColor: Scheme): void {
   config.colorSchemes[Number(fileID)] = newColor
 }
 
@@ -519,9 +517,7 @@ export function setColorSet(
   - small: Node lengths are computed based on the sequence length / 100, and the sequences aren't displayed
   - fixed: Node lengths are set to 1 base unit, and the sequences aren't displayed
  */
-export function setNodeWidthOption(
-  value: 'normal' | 'compressed' | 'small' | 'fixed',
-): void {
+export function setNodeWidthOption(value: NodeWidthOption): void {
   config.nodeWidthOption = value
 }
 
@@ -700,7 +696,7 @@ function emitRenderedColoring(): void {
   }
 }
 
-// The sequence is drawn in `fonts`, which is monospace, so one character's
+// The sequence is drawn in `FONT`, which is monospace, so one character's
 // width sizes every node under nodeWidthOption 'normal'.
 function measureCharWidth(): number {
   const probe = svg
@@ -709,7 +705,7 @@ function measureCharWidth(): number {
     .attr('y', 100)
     .attr('id', 'dummytext')
     .text('A')
-    .attr('font-family', fonts)
+    .attr('font-family', FONT)
     .attr('font-size', '14px')
     .attr('fill', 'black')
     .style('pointer-events', 'none')
@@ -860,24 +856,18 @@ const READ_FACET_NOUNS: Record<ReadFacetBy, string> = {
   sample_name: 'sample',
 }
 
-function counted(count: number, noun: string): string {
-  return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
-}
-
 function facetLabel(facet: Facet, panel: FacetPanel): string {
   if (facet.by === 'haplotype_sample') {
     if ('reads' in facet) {
-      return `Reads · ${counted(panel.readCount, 'read')}`
+      return `Reads · ${plural(panel.readCount, 'read')}`
     }
     const name = facet.key === null ? 'No PanSN sample' : `Sample ${facet.key}`
-    return `${name} · ${counted(panel.haplotypeCount, 'haplotype')}`
+    return `${name} · ${plural(panel.haplotypeCount, 'haplotype')}`
   }
   const noun = READ_FACET_NOUNS[facet.by]
   const name =
-    facet.key === null
-      ? `No ${noun}`
-      : `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${facet.key}`
-  return `${name} · ${counted(panel.readCount, 'read')}`
+    facet.key === null ? `No ${noun}` : `${capitalize(noun)} ${facet.key}`
+  return `${name} · ${plural(panel.readCount, 'read')}`
 }
 
 // Where a panel label's baseline starts; the zoom counter-scales it from here
@@ -1583,7 +1573,7 @@ function drawLabels(dNodes: Node[], target: AnySelection): void {
       .attr('x', d => d.x - 4)
       .attr('y', d => d.y + 4)
       .text(d => d.seq)
-      .attr('font-family', fonts)
+      .attr('font-family', FONT)
       .attr('font-size', '14px')
       .attr('fill', 'black')
       .style('pointer-events', 'none')
@@ -1646,7 +1636,7 @@ function drawNodeLabels(dNodes: Node[], target: AnySelection): void {
     .attr('x', 0)
     .attr('y', 0)
     .attr('text-anchor', 'middle')
-    .attr('font-family', fonts)
+    .attr('font-family', FONT)
     .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
     .attr('font-weight', 'bold')
     .attr('fill', 'black')
@@ -1831,7 +1821,7 @@ function drawLabelBox(
       .attr('x', 0)
       .attr('y', NODE_LABEL_PADDING + (i + 0.8) * BRANCH_LABEL_LINE_HEIGHT)
       .attr('text-anchor', 'middle')
-      .attr('font-family', fonts)
+      .attr('font-family', FONT)
       .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
       .attr('font-weight', i === 0 ? 'bold' : 'normal')
       .attr('fill', 'black')
@@ -2193,7 +2183,7 @@ function drawRulerMarking(
     .attr('x', xCoordinate)
     .attr('y', imageBounds.minY - 18)
     .text(`${sequencePosition}`)
-    .attr('font-family', fonts)
+    .attr('font-family', FONT)
     .attr('font-size', '12px')
     .attr('fill', 'black')
     .style('pointer-events', 'none')
@@ -2993,7 +2983,7 @@ function drawInsertion(
     .attr('x', x)
     .attr('y', y)
     .text('*')
-    .attr('font-family', fonts)
+    .attr('font-family', FONT)
     .attr('font-size', '12px')
     .attr('fill', 'black')
     .attr('nodeY', nodeY)
@@ -3014,7 +3004,7 @@ function drawSubstitution(
     .attr('x', x1)
     .attr('y', y)
     .text(seq ?? null)
-    .attr('font-family', fonts)
+    .attr('font-family', FONT)
     .attr('font-size', '12px')
     .attr('fill', 'black')
     .attr('nodeY', nodeY)

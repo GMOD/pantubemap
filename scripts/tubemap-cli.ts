@@ -393,8 +393,6 @@ const REPO_ROOT = path.resolve(
   '..',
 )
 
-const isUrl = (file: string) => /^https?:\/\//.test(file)
-
 function localFilePath(file: string): string {
   return path.resolve(REPO_ROOT, file)
 }
@@ -421,13 +419,14 @@ async function fileFromPath(localPath: string): Promise<File> {
 async function stageTracks(api: GBZBaseAPI, tracks: Tracks): Promise<Tracks> {
   const { SIBLING_INDEX_SUFFIXES } =
     await import('../src/api/local/fileRegistry.ts')
+  const { isValidURL } = await import('../src/common.ts')
   const staged: Tracks = []
   for (const track of tracks) {
     // A companion haplotype index is staged the same way, since the API reads
     // it exactly like the database. The browser resolves a config-relative
     // path against the page; there is no page here.
     const companion =
-      track.haplotypeIndexFile && !isUrl(track.haplotypeIndexFile)
+      track.haplotypeIndexFile && !isValidURL(track.haplotypeIndexFile)
         ? {
             haplotypeIndexFile: await api.putFile(
               track.trackType,
@@ -436,7 +435,7 @@ async function stageTracks(api: GBZBaseAPI, tracks: Tracks): Promise<Tracks> {
             ),
           }
         : {}
-    if (track.trackFile && !isUrl(track.trackFile)) {
+    if (track.trackFile && !isValidURL(track.trackFile)) {
       const localPath = localFilePath(track.trackFile)
       const id = await api.putFile(
         track.trackType,
@@ -538,12 +537,6 @@ async function viewTargetForUrl(
   return prepareViewTarget(api, target, regionOverride, 'the link')
 }
 
-// Files named on the command line resolve against the working directory, as
-// any CLI's do, rather than the repo root config.json paths resolve against.
-function cliFile(file: string) {
-  return isUrl(file) ? file : path.resolve(file)
-}
-
 async function viewTargetForGraph(
   api: GBZBaseAPI,
   graph: string,
@@ -552,11 +545,14 @@ async function viewTargetForGraph(
   if (args.region === undefined) {
     throw new Error('--graph needs --region')
   }
+  const { isValidURL, urlPath } = await import('../src/common.ts')
+  // Files named on the command line resolve against the working directory, as
+  // any CLI's do, rather than the repo root config.json paths resolve against.
+  const cliFile = (file: string) =>
+    isValidURL(file) ? file : path.resolve(file)
   // The in-browser backend reads no other alignment format, and a GAF fails
   // deep in the GAM decoder as a gzip header error.
-  const notGam = args.reads.find(
-    file => !(isUrl(file) ? new URL(file).pathname : file).endsWith('.gam'),
-  )
+  const notGam = args.reads.find(file => !urlPath(file).endsWith('.gam'))
   if (notGam !== undefined) {
     throw new Error(`--reads takes .gam files, not ${notGam}`)
   }

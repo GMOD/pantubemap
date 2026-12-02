@@ -1,3 +1,4 @@
+import type { APIMode } from '../api/APIInterface.ts'
 import Box from '@mui/material/Box'
 import { TrackFilePicker } from './TrackFilePicker.tsx'
 import { TrackTypeDropdown } from './TrackTypeDropdown.tsx'
@@ -19,7 +20,7 @@ interface TrackListItemProps {
     fileType: FileType,
     file: File,
   ) => Promise<string | undefined>
-  apiMode: 'local' | 'server' | 'upstream'
+  apiMode: APIMode
 }
 
 const TRACK_TYPE_OPTIONS: FileType[] = [

@@ -1,3 +1,4 @@
+import type { APIMode } from '../api/APIInterface.ts'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
@@ -14,7 +15,7 @@ interface UploadDialogProps {
     fileType: FileType,
     file: File,
   ) => Promise<string | undefined>
-  apiMode: 'local' | 'server' | 'upstream'
+  apiMode: APIMode
   selfHostedServer?: boolean
   onDestChange?: (mode: string) => void
 }

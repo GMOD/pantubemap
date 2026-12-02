@@ -1,3 +1,4 @@
+import type { APIMode } from '../api/APIInterface.ts'
 import { useState } from 'react'
 import MenuItem from '@mui/material/MenuItem'
 import type { AvailableTrack, FileType, Track, Tracks } from '../Types.ts'
@@ -16,7 +17,7 @@ interface FileMenuProps {
     file: File,
   ) => Promise<string | undefined>
   onUploaded: (tracks: Track[]) => void
-  apiMode: 'local' | 'server' | 'upstream'
+  apiMode: APIMode
   selfHostedServer: boolean
   onDestChange: (mode: string) => void
 }

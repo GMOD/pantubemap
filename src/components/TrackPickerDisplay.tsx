@@ -1,3 +1,4 @@
+import type { APIMode } from '../api/APIInterface.ts'
 import { useState } from 'react'
 import Box from '@mui/material/Box'
 import { TrackList } from './TrackList.tsx'
@@ -20,7 +21,7 @@ interface TrackPickerDisplayProps {
     fileType: FileType,
     file: File,
   ) => Promise<string | undefined>
-  apiMode: 'local' | 'server' | 'upstream'
+  apiMode: APIMode
 }
 
 function applyChanges(base: Tracks, changes: TrackChanges): Tracks {

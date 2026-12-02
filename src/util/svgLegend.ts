@@ -10,7 +10,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 // Courier New advances 0.6em per character, so a monospace stack is what lets
 // the panel size itself without a layout engine to ask. tubemap.ts draws its
 // own labels in the same stack.
-const FONT = '"Courier New", "Courier", "Lucida Console", monospace'
+export const FONT = '"Courier New", "Courier", "Lucida Console", monospace'
 const CHAR_WIDTH = 0.6
 const FONT_SIZE = 12
 const LINE = 16

@@ -1,3 +1,4 @@
+import type { APIMode } from '../api/APIInterface.ts'
 import { useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 import Button from '@mui/material/Button'
@@ -32,7 +33,7 @@ interface UploadPanelProps {
     file: File,
     batch?: string,
   ) => Promise<string | undefined>
-  apiMode?: 'local' | 'server' | 'upstream'
+  apiMode?: APIMode
   // Offer the self-hosted backend alongside the in-browser reader and vgteam's
   selfHostedServer?: boolean
   // Switches the app's backend, so uploads go where the toggle points

@@ -4,6 +4,7 @@ import { isUploadId } from '../api/local/fileRegistry.ts'
 import {
   convertRegionToRangeRegion,
   isLocalGraphFilename,
+  isValidURL,
   isWalksFilename,
   parseRegion,
 } from '../common.ts'
@@ -15,7 +16,7 @@ export const BANDAGEJS_URL = 'https://jbrowse.org/demos/bandagejs/'
 // when relative track files are paths on a vg server that BandageJS can't
 // reach.
 function hostedUrl(file: string, baseURI: string | undefined) {
-  return /^https?:\/\//i.test(file)
+  return isValidURL(file)
     ? file
     : baseURI === undefined || isUploadId(file)
       ? undefined

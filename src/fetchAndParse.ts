@@ -1,6 +1,4 @@
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+import { isRecord } from './util/isRecord.ts'
 
 function parseJson(text: string): Record<string, unknown> | undefined {
   try {

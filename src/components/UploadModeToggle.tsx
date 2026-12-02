@@ -1,8 +1,7 @@
+import type { APIMode } from '../api/APIInterface.ts'
 import type { ReactNode } from 'react'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-
-type APIMode = 'local' | 'server' | 'upstream'
 
 interface UploadModeToggleProps {
   apiMode: APIMode

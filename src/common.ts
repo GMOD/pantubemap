@@ -184,7 +184,7 @@ export function isLocalGraphFilename(name: string): boolean {
 
 // The path of an absolute URL, or `name` itself for anything else: a relative
 // path, or an uploaded file's name, which may contain `#` or `?`.
-function urlPath(name: string): string {
+export function urlPath(name: string): string {
   try {
     return new URL(name).pathname
   } catch {

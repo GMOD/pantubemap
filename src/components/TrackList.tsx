@@ -1,3 +1,4 @@
+import type { APIMode } from '../api/APIInterface.ts'
 import { TrackListItem } from './TrackListItem.tsx'
 import type { AvailableTrack, FileType, Track, Tracks } from '../Types.ts'
 
@@ -10,7 +11,7 @@ interface TrackListProps {
     fileType: FileType,
     file: File,
   ) => Promise<string | undefined>
-  apiMode: 'local' | 'server' | 'upstream'
+  apiMode: APIMode
 }
 
 export const TrackList = ({

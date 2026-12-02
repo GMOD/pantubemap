@@ -23,8 +23,10 @@ export interface ChunkedDataResponse {
 
 // Contract implemented by LocalAPI and ServerAPI. All methods take an optional
 // AbortSignal that cancels the underlying request.
+export type APIMode = 'local' | 'server' | 'upstream'
+
 export interface APIInterface {
-  readonly mode: 'local' | 'server' | 'upstream'
+  readonly mode: APIMode
 
   getChunkedData(
     viewTarget: ViewTarget,

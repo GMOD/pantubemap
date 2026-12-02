@@ -10,7 +10,7 @@
 // scale, independent of the window (or --width/--height) it came from.
 
 import type { LegendSection } from './legend.ts'
-import { measureSvgContent } from './svgBounds.ts'
+import { measureSvgContent, type Box } from './svgBounds.ts'
 import { legendGroup } from './svgLegend.ts'
 
 // Breathing room around the cropped drawing so edge strokes and the outermost
@@ -113,13 +113,6 @@ function undoViewportState(svg: Element, saved: SavedAttribute[]): void {
   )) {
     borrowAttribute(saved, layer, 'style', null)
   }
-}
-
-interface Box {
-  x: number
-  y: number
-  width: number
-  height: number
 }
 
 function viewBox({ x, y, width, height }: Box): string {

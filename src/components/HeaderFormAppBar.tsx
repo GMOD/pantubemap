@@ -1,3 +1,4 @@
+import type { APIMode } from '../api/APIInterface.ts'
 import type { ReactNode } from 'react'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
@@ -29,7 +30,7 @@ interface HeaderFormAppBarProps {
     file: File,
   ) => Promise<string | undefined>
   onUploaded: (tracks: Track[]) => void
-  apiMode: 'local' | 'server' | 'upstream'
+  apiMode: APIMode
   selfHostedServer: boolean
   onDestChange: (mode: string) => void
   // Menus owned by the app (the visualization options), rendered after the

@@ -62,7 +62,7 @@ export interface ReadGroupColor {
   color: string
 }
 
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 // The palette named when a scheme leaves one unset, as paletteColors falls back
 const FALLBACK_PALETTE = 'greys'

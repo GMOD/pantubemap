@@ -1,3 +1,4 @@
+import type { APIMode } from '../api/APIInterface.ts'
 import { useRef, useState } from 'react'
 import Autocomplete from '@mui/material/Autocomplete'
 import TextField from '@mui/material/TextField'
@@ -18,7 +19,7 @@ interface TrackFilePickerProps {
   value?: string
   handleInputChange: (newValue: string | undefined) => void
   pickerType?: 'mounted' | 'upload'
-  apiMode: 'local' | 'server' | 'upstream'
+  apiMode: APIMode
   testID?: string
   handleFileUpload: (
     fileType: FileType,

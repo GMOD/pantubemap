@@ -38,7 +38,7 @@ export function memberNames({ names }: Pick<FoldedTrackFields, 'names'>) {
     : names.join(', ')
 }
 
-function plural(count: number, noun: string) {
+export function plural(count: number, noun: string) {
   return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`
 }
 

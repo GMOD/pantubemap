@@ -5,6 +5,7 @@ import {
   VIS_OPTION_FLAGS,
   type StoredVisOptions,
 } from './util/visOptions.ts'
+import { isRecord } from './util/isRecord.ts'
 import { foldThresholdFrom } from './util/foldVariants.ts'
 import {
   DEFAULT_AVAILABLE_COLORS,
@@ -15,7 +16,6 @@ import {
   type Tracks,
   type ViewTarget,
 } from './Types.ts'
-import { isRecord } from './components/persistedState.ts'
 
 // `bed` is deliberately absent: a BED goes in `bedFile`, never in `tracks`,
 // and defaultTrackColors() throws for it, so accepting it here let a crafted
