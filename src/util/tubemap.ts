@@ -1068,26 +1068,36 @@ function alignSVG(preserveViewport: boolean): () => void {
   let pendingTransform: string | null = null
   let pendingK = 1
   let rafHandle: number | null = null
+  // Selected at the first flush, which comes once the drawing is complete
+  function selectZoomDependents() {
+    return {
+      nodeLabels: drawing.selectAll<SVGGElement, Node>('.node-label-group'),
+      facetLabels: drawing.selectAll<SVGGElement, FacetLabelAnchor>(
+        '.facet-label-group',
+      ),
+      detailLayers: drawing.selectAll<SVGGElement, unknown>(
+        'g.mismatches-layer, g.sequence-labels-layer',
+      ),
+    }
+  }
+  let zoomDependents: ReturnType<typeof selectZoomDependents> | undefined
   function flushTransform(): void {
     rafHandle = null
     if (pendingTransform !== null) {
       drawing.attr('transform', pendingTransform)
+      zoomDependents ??= selectZoomDependents()
       // Counter-scale node labels so they stay at constant visual size when zoomed out
       // Cap counter-scale so labels don't grow unboundedly when zoomed far out
       const labelScale = Math.min(1 / pendingK, 4)
-      drawing
-        .selectAll<SVGGElement, Node>('.node-label-group')
-        .attr('transform', d => {
-          const { cx, cy } = nodeLabelAnchor(d)
-          return `translate(${cx},${cy}) scale(${labelScale})`
-        })
+      zoomDependents.nodeLabels.attr('transform', d => {
+        const { cx, cy } = nodeLabelAnchor(d)
+        return `translate(${cx},${cy}) scale(${labelScale})`
+      })
       const facetLabelScale = Math.min(1 / pendingK, FACET_LABEL_MAX_SCALE)
-      drawing
-        .selectAll<SVGGElement, FacetLabelAnchor>('.facet-label-group')
-        .attr(
-          'transform',
-          ({ x, y }) => `translate(${x},${y}) scale(${facetLabelScale})`,
-        )
+      zoomDependents.facetLabels.attr(
+        'transform',
+        ({ x, y }) => `translate(${x},${y}) scale(${facetLabelScale})`,
+      )
       // Hide per-base detail (mismatches, sequence text) when the zoom is too
       // far out for the glyphs to be readable. Only touch the styles when
       // crossing the threshold so we're not writing attrs every frame. This is
@@ -1097,11 +1107,7 @@ function alignSVG(preserveViewport: boolean): () => void {
       if (shouldHide !== detailHidden) {
         detailHidden = shouldHide
         const display = shouldHide ? 'none' : ''
-        drawing
-          .selectAll<SVGGElement, unknown>(
-            'g.mismatches-layer, g.sequence-labels-layer',
-          )
-          .style('display', display)
+        zoomDependents.detailLayers.style('display', display)
         debugLog(
           `detail layers ${shouldHide ? 'hidden' : 'shown'} (zoom k=${pendingK.toFixed(2)}, threshold=${MISMATCH_HIDE_BELOW_K})`,
         )

@@ -443,6 +443,26 @@ describe('tubemap.create — node labels', () => {
       expect(Number(rect?.getAttribute('height'))).toBeGreaterThan(0)
     }
   })
+
+  it('counter-scales every label to the zoom after a zoom', async () => {
+    tubeMap.setShowNodeLabels(true)
+    const { nodes, tracks } = dataForExample('1')
+    const svg = render(nodes, tracks)
+    tubeMap.zoomBy(0.5)
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    const k = Number(
+      /scale\(([\d.e-]+)\)/.exec(
+        svg.querySelector(':scope > g')?.getAttribute('transform') ?? '',
+      )?.[1],
+    )
+    const groups = [...svg.querySelectorAll('.node-label-group')]
+    expect(groups).toHaveLength(nodes.length)
+    for (const group of groups) {
+      expect(group.getAttribute('transform')).toMatch(
+        new RegExp(`scale\\(${Math.min(1 / k, 4)}\\)$`),
+      )
+    }
+  })
 })
 
 describe('tubemap.create — track visibility', () => {
