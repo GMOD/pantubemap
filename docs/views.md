@@ -98,9 +98,9 @@ and fetches nothing.
   window: 85% of its width, less 70 px for each node's gap, over the bp of every
   folded node, in whole bases per px and never under one. Compressed view
   switches to logarithmic widths, as it does unfolded.
-- **Chevrons point the way a tube runs** along each straight run, so the pass
-  back through an inverted block points left under a reference that points
-  right. Only a folded map has them.
+- **Chevrons mark a tube running backward**: the pass back through an inverted
+  block carries left-pointing chevrons, and every tube running forward is left
+  plain. Only a folded map has them.
 
 ### Two windows
 
@@ -117,8 +117,8 @@ on 129.
 `GRCh38#chr16:75204000-75225000` unfolded is 1,655 nodes and 85,596 px. Folded
 at 1 kb it is three nodes, and the 439 haplotypes that carry a 16.6 kb inversion
 make the loop: the orange tube passes under the block, turns, runs back through
-it against the reference, its chevrons pointing left, turns again and carries
-on. The block is five times as wide as its 3.2 kb flanks, as it is long.
+it against the reference, marked with left-pointing chevrons, turns again and
+carries on. The block is five times as wide as its 3.2 kb flanks, as it is long.
 
 ![The chr16 window unfolded, in the app](images/fold-chr16-before.png)
 
@@ -164,7 +164,7 @@ the threshold.
   lists first.
 - **The scale is set when the map is drawn**, from the window's width then.
   Resizing the window does not change it until the map is drawn again.
-- **Curves carry no chevrons**, only the straight runs between them.
+- **Curves carry no chevrons**, only the straight backward runs between them.
 - **A tube is one color along its length.** It is not paler where it passes a
   node without reading it, as `@jbrowse/graph-fold`'s own pictures draw it: the
   app shades a tube inside every node box alike.

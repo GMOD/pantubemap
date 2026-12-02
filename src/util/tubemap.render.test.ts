@@ -1816,19 +1816,30 @@ describe('tubemap.create — folded variants', () => {
     )
   }
 
-  it('points chevrons the way each run travels, back along the pass through an inverted block', () => {
+  it('marks only the pass back through an inverted block, with left-pointing chevrons', () => {
     const data = invertedExample()
     const svg = renderFolded(data)
-    const block = svg.querySelector<SVGPathElement>(
-      'g.node path[data-node="b"]',
-    )!
     const marks = [...svg.querySelectorAll('.direction-mark')]
-    const reversed = marks.filter(mark => mark.classList.contains('reverse'))
 
     expect(data.fold?.branches).toMatchObject([{ kind: 'inversion' }])
-    expect(block).not.toBeNull()
-    expect(reversed.length).toBeGreaterThan(0)
-    expect(marks.length).toBeGreaterThan(reversed.length)
+    expect(marks.length).toBeGreaterThan(0)
+    expect(
+      marks.every(mark => {
+        const [tail, tip] = [
+          ...mark.getAttribute('d')!.matchAll(/[ML](-?[\d.]+)/g),
+        ].map(match => Number(match[1]))
+        return tip! < tail!
+      }),
+    ).toBe(true)
+  })
+
+  it('marks no direction on a folded map with no inversion', () => {
+    const data = foldedExample()
+
+    expect(data.fold?.branches.some(b => b.kind === 'inversion')).toBe(false)
+    expect(renderFolded(data).querySelectorAll('.direction-mark')).toHaveLength(
+      0,
+    )
   })
 
   it('marks no direction on an unfolded map', () => {

@@ -1845,20 +1845,20 @@ export function chevrons({
   }).join(' ')
 }
 
-// Every run of a folded tube says which way it travels, so the pass back
-// through an inverted block reads as one
+// Only a run travelling backward is marked, so the pass back through an
+// inverted block stands out against tubes that all run forward
 function drawDirectionMarks(
   rectangles: TrackRectangle[],
   group: SvgGroupSelection,
 ): void {
   group
     .selectAll('directionMarks')
-    .data(rectangles.filter(rect => rect.type !== 'read'))
+    .data(
+      rectangles.filter(rect => rect.type !== 'read' && rect.reverse === true),
+    )
     .enter()
     .append('path')
-    .attr('class', rect =>
-      rect.reverse === true ? 'direction-mark reverse' : 'direction-mark',
-    )
+    .attr('class', 'direction-mark')
     .attr('d', chevrons)
     .attr('fill', 'none')
     .attr('stroke', 'white')
