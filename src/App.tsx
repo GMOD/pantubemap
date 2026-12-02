@@ -172,29 +172,18 @@ const defaultViewTarget: ViewTarget = urlViewTarget
 const startsInBrowser =
   !hasSelfHostedServer || isLocalCompatibleDataSource(defaultViewTarget)
 
-// A vg server rejects .gbz.db graphs, so switching to one never falls back to
-// a view that only the in-browser reader can open.
-const serverDefaultViewTarget: ViewTarget = isLocalCompatibleDataSource(
-  defaultViewTarget,
-)
-  ? normalizeViewTarget(
-      config.DATA_SOURCES.find(
-        (ds: ViewTarget) => !isLocalCompatibleDataSource(ds),
-      ) ?? EMPTY_VIEW_TARGET,
-    )
-  : defaultViewTarget
-
 // View menu settings named by the URL win over the stored preference, so a
 // shared link shows the view its author was looking at.
 const urlVisOptions = urlParamsToVisOptions(document.location)
 
 interface AppProps {
   apiUrl?: string
-  // Lets tests drive the app with a stub backend instead of the real APIs.
-  api?: APIInterface
+  // Lets tests drive the app with stub backends instead of the real APIs; it
+  // starts on the first.
+  apis?: APIInterface[]
 }
 
-function App({ apiUrl = defaultApiUrl, api }: AppProps) {
+function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   const [dataOrigin, setDataOrigin] = useState<string>(dataOriginTypes.API)
   const [viewTarget, setViewTarget] = useState<ViewTarget>(defaultViewTarget)
   const [legendVisible, setLegendVisible] = useState(
@@ -219,7 +208,8 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
     }),
   )
   const [apiInterface, setApiInterface] = useState<APIInterface>(
-    () => api ?? (startsInBrowser ? sharedLocalAPI() : new ServerAPI(apiUrl)),
+    () =>
+      apis?.[0] ?? (startsInBrowser ? sharedLocalAPI() : new ServerAPI(apiUrl)),
   )
   // What the header form re-seeds from when the view changed from outside it
   // (Back/Forward, or a switch of backend). Identity is the signal, so one
@@ -294,39 +284,16 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
       ? undefined
       : foldTubeMapData(unfolded, storedVisOptions.foldVariantsBp)
 
-  // Which backend each mode talks to, and the view target to fall back to
-  // when switching to it.
-  const apiModes: Record<
-    APIMode,
-    { create: () => APIInterface; viewTarget: ViewTarget }
-  > = {
-    local: {
-      create: sharedLocalAPI,
-      viewTarget: localDefaultViewTarget,
-    },
-    server: {
-      create: () => new ServerAPI(apiUrl),
-      viewTarget: serverDefaultViewTarget,
-    },
-    upstream: {
-      create: () => new ServerAPI(UPSTREAM_API_URL, 'upstream'),
-      viewTarget: serverDefaultViewTarget,
-    },
+  const apiModes: Record<APIMode, () => APIInterface> = {
+    local: sharedLocalAPI,
+    server: () => new ServerAPI(apiUrl),
+    upstream: () => new ServerAPI(UPSTREAM_API_URL, 'upstream'),
   }
 
-  const setAPIMode = (mode: APIMode) => {
-    if (mode !== apiInterface.mode) {
-      const { create, viewTarget: modeViewTarget } = apiModes[mode]
-      // A copy, so the form sees a new seed even when switching back to a
-      // backend whose view it was seeded from before.
-      const target = { ...modeViewTarget }
-      setApiInterface(create())
-      setDataOrigin(dataOriginTypes.API)
-      setViewTarget(target)
-      // The previous backend's files mean nothing to this one.
-      setSeedViewTarget(target)
-    }
-  }
+  const apiFor = (mode: APIMode) =>
+    mode === apiInterface.mode
+      ? apiInterface
+      : (apis?.find(a => a.mode === mode) ?? apiModes[mode]())
 
   const viewHistory = useViewHistory({
     viewTarget,
@@ -335,7 +302,7 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
     onRestore: (restored, restoredVisOptions, restoredMode) => {
       const target = normalizeViewTarget(restored)
       if (restoredMode !== undefined && restoredMode !== apiInterface.mode) {
-        setApiInterface(apiModes[restoredMode].create())
+        setApiInterface(apiFor(restoredMode))
       }
       setViewTarget(target)
       setDataOrigin(dataOriginTypes.API)
@@ -438,7 +405,8 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
         goBack={viewHistory.back}
         goForward={viewHistory.forward}
         APIInterface={apiInterface}
-        onAPIMode={setAPIMode}
+        apiFor={apiFor}
+        onAPIChange={setApiInterface}
         selfHostedServer={hasSelfHostedServer}
         loading={isValidating}
         legendTracks={legendVisible ? legendTracks : undefined}

@@ -4,9 +4,9 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 
 interface UploadModeToggleProps {
-  apiMode: APIMode
+  mode: APIMode
   selfHostedServer: boolean
-  onDestChange: (mode: APIMode) => void
+  onChange: (mode: APIMode) => void
   disabled: boolean
 }
 
@@ -48,20 +48,20 @@ const descriptions: Record<APIMode, ReactNode> = {
 }
 
 export function UploadModeToggle({
-  apiMode,
+  mode,
   selfHostedServer,
-  onDestChange,
+  onChange,
   disabled,
 }: UploadModeToggleProps) {
   return (
     <div style={{ marginBottom: 10 }}>
       <ToggleButtonGroup
-        value={apiMode}
+        value={mode}
         exclusive
         disabled={disabled}
         onChange={(_e, val: APIMode | null) => {
           if (val !== null) {
-            onDestChange(val)
+            onChange(val)
           }
         }}
         aria-label="Where files are read"
@@ -80,7 +80,7 @@ export function UploadModeToggle({
         )}
       </ToggleButtonGroup>
       <div style={{ fontSize: 12, color: '#555', marginTop: 6 }}>
-        {descriptions[apiMode]}
+        {descriptions[mode]}
       </div>
     </div>
   )

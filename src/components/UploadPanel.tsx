@@ -1,5 +1,5 @@
-import type { APIMode } from '../api/APIInterface.ts'
-import { useRef, useState } from 'react'
+import type { APIInterface, APIMode } from '../api/APIInterface.ts'
+import { useEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 import Button from '@mui/material/Button'
 import { config } from '../config-global.mjs'
@@ -27,17 +27,12 @@ import { StagedFileList, type StagedFile } from './StagedFileList.tsx'
 interface UploadPanelProps {
   // Tracks have `trackDisplayName` set to the original filename, since the
   // `trackFile` field for LocalAPI uploads is an opaque numeric registry id.
-  onUploaded: (tracks: Track[]) => void
-  handleFileUpload: (
-    fileType: FileType,
-    file: File,
-    batch?: string,
-  ) => Promise<string | undefined>
-  apiMode?: APIMode
+  onUploaded: (tracks: Track[], api: APIInterface) => void
+  // The app's backend, which the toggle starts on
+  apiMode: APIMode
+  apiFor: (mode: APIMode) => APIInterface
   // Offer the self-hosted backend alongside the in-browser reader and vgteam's
   selfHostedServer?: boolean
-  // Switches the app's backend, so uploads go where the toggle points
-  onDestChange?: (mode: APIMode) => void
 }
 
 let uploadBatches = 0
@@ -50,8 +45,9 @@ function nextUploadBatch() {
 async function uploadStaged(
   files: StagedFile[],
   isLocal: boolean,
-  handleFileUpload: UploadPanelProps['handleFileUpload'],
+  api: APIInterface,
   batch: string,
+  signal: AbortSignal,
 ) {
   const uploaded: {
     name: string
@@ -64,10 +60,8 @@ async function uploadStaged(
     // gamsort — uploading the index separately would be rejected as a read
     // file it can't sort.
     if (type && (isLocal || !isIndex)) {
-      const id = await handleFileUpload(type, file, batch)
-      if (id !== undefined) {
-        uploaded.push({ name: file.name, type, isIndex, id })
-      }
+      const id = await api.putFile(type, file, signal, batch)
+      uploaded.push({ name: file.name, type, isIndex, id })
     }
   }
   const haplotypeIndexes = uploaded.filter(u =>
@@ -134,30 +128,36 @@ function screenFiles(files: File[], isLocal: boolean) {
 
 export const UploadPanel = ({
   onUploaded,
-  handleFileUpload,
-  apiMode = 'local',
+  apiMode,
+  apiFor,
   selfHostedServer = false,
-  onDestChange,
 }: UploadPanelProps) => {
+  const [mode, setMode] = useState(apiMode)
   const [files, setFiles] = useState<StagedFile[]>([])
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const isLocal = apiMode === 'local'
+  const uploadRef = useRef<AbortController | null>(null)
 
-  // Flipping the local/server toggle changes which files are accepted, so
-  // drop the staged ones the new mode would have turned away. Adjust state
-  // during render rather than in an effect — see
-  // https://react.dev/learn/you-might-not-need-an-effect.
-  const [lastApiMode, setLastApiMode] = useState(apiMode)
-  if (apiMode !== lastApiMode) {
-    setLastApiMode(apiMode)
+  useEffect(
+    () => () => {
+      uploadRef.current?.abort()
+    },
+    [],
+  )
+
+  const isLocal = mode === 'local'
+
+  // Each mode takes different files, so a switch drops the staged ones the
+  // new mode would have turned away.
+  const chooseMode = (next: APIMode) => {
     const screened = screenFiles(
       files.map(f => f.file),
-      isLocal,
+      next === 'local',
     )
+    setMode(next)
     setFiles(files.filter(f => screened.accepted.includes(f.file)))
     setError(screened.error)
   }
@@ -178,6 +178,9 @@ export const UploadPanel = ({
 
   const upload = async () => {
     if (files.length > 0) {
+      const controller = new AbortController()
+      uploadRef.current = controller
+      const api = apiFor(mode)
       setUploading(true)
       setError(null)
       // Names alone can't tell a regenerated file dropped again from the index
@@ -185,20 +188,23 @@ export const UploadPanel = ({
       const result = await uploadStaged(
         files,
         isLocal,
-        handleFileUpload,
+        api,
         nextUploadBatch(),
+        controller.signal,
       ).then(
         tracks => ({ tracks }),
         (e: unknown) => ({ error: errorMessage(e) }),
       )
-      setUploading(false)
-      if ('error' in result) {
-        setError(result.error)
-      } else if (result.tracks.length === 0) {
-        setError('No files could be uploaded. Check file types.')
-      } else {
-        onUploaded(result.tracks)
-        setFiles([])
+      if (!controller.signal.aborted) {
+        setUploading(false)
+        if ('error' in result) {
+          setError(result.error)
+        } else if (result.tracks.length === 0) {
+          setError('No files could be uploaded. Check file types.')
+        } else {
+          onUploaded(result.tracks, api)
+          setFiles([])
+        }
       }
     }
   }
@@ -213,16 +219,14 @@ export const UploadPanel = ({
 
   return (
     <div data-testid="UploadPanel">
-      {onDestChange ? (
-        <UploadModeToggle
-          apiMode={apiMode}
-          selfHostedServer={selfHostedServer}
-          onDestChange={onDestChange}
-          // A running upload sends its files to this backend and hands back
-          // names only this backend knows.
-          disabled={uploading}
-        />
-      ) : null}
+      <UploadModeToggle
+        mode={mode}
+        selfHostedServer={selfHostedServer}
+        onChange={chooseMode}
+        // A running upload sends its files to this backend and hands back
+        // names only this backend knows.
+        disabled={uploading}
+      />
 
       <div
         onDrop={e => {

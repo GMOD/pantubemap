@@ -66,7 +66,8 @@ function renderForm(options: RenderOptions = {}) {
         goBack={options.goBack}
         goForward={undefined}
         APIInterface={api}
-        onAPIMode={() => {}}
+        apiFor={() => api}
+        onAPIChange={() => {}}
         selfHostedServer
         loading={options.loading ?? false}
         onEscape={options.onEscape ?? (() => {})}

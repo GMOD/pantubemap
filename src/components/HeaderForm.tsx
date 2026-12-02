@@ -89,7 +89,9 @@ interface HeaderFormProps {
   goBack: (() => void) | undefined
   goForward: (() => void) | undefined
   APIInterface: APIInterface
-  onAPIMode: (mode: APIMode) => void
+  // The backend for a mode, without switching to it
+  apiFor: (mode: APIMode) => APIInterface
+  onAPIChange: (api: APIInterface) => void
   selfHostedServer: boolean
   // Whether the committed view is currently being fetched, so the Go button
   // can say so.
@@ -147,7 +149,8 @@ function HeaderForm({
   goBack,
   goForward,
   APIInterface,
-  onAPIMode,
+  apiFor,
+  onAPIChange,
   selfHostedServer,
   loading,
   onEscape,
@@ -674,12 +677,17 @@ function HeaderForm({
         availableTracks={availableTracks}
         onTracksChange={handleInputChange}
         handleFileUpload={handleFileUpload}
-        onUploaded={uploadedTracks => {
+        onUploaded={(uploadedTracks, api) => {
+          if (api === APIInterface) {
+            void refetchFilenames()
+          } else {
+            onAPIChange(api)
+          }
           loadUploadedTracks(uploadedTracks)
         }}
         apiMode={apiMode}
+        apiFor={apiFor}
         selfHostedServer={selfHostedServer}
-        onDestChange={onAPIMode}
         visMenus={visMenus}
       />
       <Box sx={{ px: 2 }}>

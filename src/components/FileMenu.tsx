@@ -1,4 +1,4 @@
-import type { APIMode } from '../api/APIInterface.ts'
+import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 import { useState } from 'react'
 import MenuItem from '@mui/material/MenuItem'
 import type { AvailableTrack, FileType, Track, Tracks } from '../Types.ts'
@@ -16,10 +16,10 @@ interface FileMenuProps {
     fileType: FileType,
     file: File,
   ) => Promise<string | undefined>
-  onUploaded: (tracks: Track[]) => void
+  onUploaded: (tracks: Track[], api: APIInterface) => void
   apiMode: APIMode
+  apiFor: (mode: APIMode) => APIInterface
   selfHostedServer: boolean
-  onDestChange: (mode: APIMode) => void
 }
 
 export function FileMenu({
@@ -30,8 +30,8 @@ export function FileMenu({
   handleFileUpload,
   onUploaded,
   apiMode,
+  apiFor,
   selfHostedServer,
-  onDestChange,
 }: FileMenuProps) {
   const [tracksDialogOpen, setTracksDialogOpen] = useState(false)
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false)
@@ -86,10 +86,9 @@ export function FileMenu({
           setUploadDialogOpen(false)
         }}
         onUploaded={onUploaded}
-        handleFileUpload={handleFileUpload}
         apiMode={apiMode}
+        apiFor={apiFor}
         selfHostedServer={selfHostedServer}
-        onDestChange={onDestChange}
       />
     </>
   )

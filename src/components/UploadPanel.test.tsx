@@ -3,23 +3,69 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { UploadPanel } from './UploadPanel.tsx'
-import type { FileType } from '../Types.ts'
+import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 
 function fakeFile(name: string, content = 'data') {
   return new File([content], name, { type: 'application/octet-stream' })
 }
 
+function fakeAPI(
+  mode: APIMode,
+  putFile: APIInterface['putFile'],
+): APIInterface {
+  return {
+    mode,
+    getChunkedData: () => Promise.resolve({}),
+    getFilenames: () => Promise.resolve({ files: [], bedFiles: [] }),
+    subscribeToFilenameChanges: () => {},
+    putFile,
+    getBedRegions: () => Promise.resolve({}),
+    getPathInfo: () => Promise.resolve({ pathInfo: [] }),
+    getChunkTracks: () => Promise.resolve({}),
+  }
+}
+
+const putByName = () =>
+  vi.fn<APIInterface['putFile']>((_type, file) => Promise.resolve(file.name))
+
+function renderPanel({
+  apiMode = 'local',
+  selfHostedServer = false,
+  put = putByName(),
+}: {
+  apiMode?: APIMode
+  selfHostedServer?: boolean
+  put?: ReturnType<typeof putByName>
+} = {}) {
+  const puts = {
+    local: putByName(),
+    server: putByName(),
+    upstream: putByName(),
+  }
+  puts[apiMode] = put
+  const apis = {
+    local: fakeAPI('local', puts.local),
+    server: fakeAPI('server', puts.server),
+    upstream: fakeAPI('upstream', puts.upstream),
+  }
+  const onUploaded = vi.fn<(tracks: unknown[], api: APIInterface) => void>()
+  const view = render(
+    <UploadPanel
+      onUploaded={onUploaded}
+      apiMode={apiMode}
+      apiFor={mode => apis[mode]}
+      selfHostedServer={selfHostedServer}
+    />,
+  )
+  const input = screen
+    .getByTestId('UploadPanel')
+    .querySelector<HTMLInputElement>('input[type="file"]')!
+  return { ...view, puts, apis, onUploaded, input }
+}
+
 describe('UploadPanel mode toggle', () => {
-  it('highlights the active mode', () => {
-    render(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={vi.fn()}
-        apiMode="upstream"
-        selfHostedServer={false}
-        onDestChange={vi.fn()}
-      />,
-    )
+  it('starts on the app’s backend', () => {
+    renderPanel({ apiMode: 'upstream' })
 
     expect(screen.getByTestId('mode-upstream')).toHaveAttribute(
       'aria-pressed',
@@ -31,111 +77,85 @@ describe('UploadPanel mode toggle', () => {
     )
   })
 
-  it('switches to the mode clicked', async () => {
-    const onDestChange = vi.fn()
-    render(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={vi.fn()}
-        apiMode="upstream"
-        selfHostedServer={false}
-        onDestChange={onDestChange}
-      />,
-    )
+  it('switches to the mode clicked without telling the app', async () => {
+    const { onUploaded } = renderPanel({ apiMode: 'upstream' })
 
     await userEvent.click(screen.getByTestId('mode-local'))
-    expect(onDestChange).toHaveBeenCalledWith('local')
+
+    expect(screen.getByTestId('mode-local')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(onUploaded).not.toHaveBeenCalled()
   })
 
-  it('offers the self-hosted server only when one is configured', async () => {
-    const onDestChange = vi.fn()
-    const { rerender } = render(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={vi.fn()}
-        apiMode="local"
-        selfHostedServer={false}
-        onDestChange={onDestChange}
-      />,
-    )
+  it('offers the self-hosted server only when one is configured', () => {
+    const { unmount } = renderPanel()
     expect(screen.queryByTestId('mode-server')).toBeNull()
+    unmount()
 
-    rerender(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={vi.fn()}
-        apiMode="local"
-        selfHostedServer
-        onDestChange={onDestChange}
-      />,
-    )
-    await userEvent.click(screen.getByTestId('mode-server'))
-    expect(onDestChange).toHaveBeenCalledWith('server')
+    renderPanel({ selfHostedServer: true })
+    expect(screen.getByTestId('mode-server')).toBeInTheDocument()
   })
 
   it('holds the mode still while an upload runs', async () => {
-    const onDestChange = vi.fn()
-    render(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={() => new Promise(() => {})}
-        apiMode="upstream"
-        selfHostedServer={false}
-        onDestChange={onDestChange}
-      />,
-    )
-    const input = screen
-      .getByTestId('UploadPanel')
-      .querySelector<HTMLInputElement>('input[type="file"]')!
+    const { input } = renderPanel({
+      apiMode: 'upstream',
+      put: vi.fn<APIInterface['putFile']>(() => new Promise(() => {})),
+    })
     await userEvent.upload(input, [fakeFile('graph.xg')])
 
     fireEvent.click(screen.getByRole('button', { name: /upload & use/i }))
 
     expect(await screen.findByTestId('mode-local')).toBeDisabled()
-    expect(onDestChange).not.toHaveBeenCalled()
   })
 
-  it('omits the toggle when no onDestChange is provided', () => {
-    render(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={vi.fn()}
-        apiMode="upstream"
-      />,
-    )
-    expect(screen.queryByTestId('mode-upstream')).toBeNull()
-    expect(screen.queryByTestId('mode-local')).toBeNull()
+  it('uploads through the backend chosen and hands that backend over', async () => {
+    const { input, puts, apis, onUploaded } = renderPanel({ apiMode: 'local' })
+
+    await userEvent.click(screen.getByTestId('mode-upstream'))
+    await userEvent.upload(input, [fakeFile('graph.xg')])
+    fireEvent.click(screen.getByRole('button', { name: /upload & use/i }))
+
+    await waitFor(() => {
+      expect(onUploaded).toHaveBeenCalled()
+    })
+    expect(puts.upstream).toHaveBeenCalledTimes(1)
+    expect(puts.local).not.toHaveBeenCalled()
+    expect(onUploaded.mock.calls[0]![1]).toBe(apis.upstream)
+  })
+
+  it('reports nothing for an upload still running when the panel goes away', async () => {
+    let finish = (_id: string) => {}
+    const { input, onUploaded, unmount } = renderPanel({
+      apiMode: 'upstream',
+      put: vi.fn<APIInterface['putFile']>(
+        () =>
+          new Promise(resolve => {
+            finish = resolve
+          }),
+      ),
+    })
+    await userEvent.upload(input, [fakeFile('graph.xg')])
+    fireEvent.click(screen.getByRole('button', { name: /upload & use/i }))
+    await screen.findByRole('button', { name: /uploading/i })
+
+    unmount()
+    finish('graph.xg')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(onUploaded).not.toHaveBeenCalled()
   })
 })
 
 describe('UploadPanel server-mode .gam.gai handling', () => {
   it('uploads .gam but silently skips its sibling .gam.gai in server mode', async () => {
-    const uploaded: { type: FileType; name: string }[] = []
-    const handleFileUpload = vi.fn((type: FileType, file: File) => {
-      uploaded.push({ type, name: file.name })
-      return Promise.resolve(file.name)
-    })
-    const onUploaded = vi.fn()
+    const { input, puts, onUploaded } = renderPanel({ apiMode: 'upstream' })
 
-    render(
-      <UploadPanel
-        onUploaded={onUploaded}
-        handleFileUpload={handleFileUpload}
-        apiMode="upstream"
-        selfHostedServer={false}
-        onDestChange={vi.fn()}
-      />,
-    )
-
-    const input = screen
-      .getByTestId('UploadPanel')
-      .querySelector<HTMLInputElement>('input[type="file"]')!
-    expect(input).not.toBeNull()
-
-    const gam = fakeFile('reads.sorted.gam')
-    const gai = fakeFile('reads.sorted.gam.gai')
-
-    await userEvent.upload(input, [gam, gai])
+    await userEvent.upload(input, [
+      fakeFile('reads.sorted.gam'),
+      fakeFile('reads.sorted.gam.gai'),
+    ])
 
     // Both files appear in the staged list — the .gai is shown but marked.
     expect(screen.getByText('reads.sorted.gam')).toBeTruthy()
@@ -148,8 +168,12 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
       expect(onUploaded).toHaveBeenCalled()
     })
 
-    expect(handleFileUpload).toHaveBeenCalledTimes(1)
-    expect(uploaded).toEqual([{ type: 'read', name: 'reads.sorted.gam' }])
+    expect(
+      puts.upstream.mock.calls.map(([type, file]) => ({
+        type,
+        name: file.name,
+      })),
+    ).toEqual([{ type: 'read', name: 'reads.sorted.gam' }])
 
     const tracks = onUploaded.mock.calls[0]![0] as { trackFile: string }[]
     expect(tracks).toHaveLength(1)
@@ -157,28 +181,7 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
   })
 
   it('uploads .gam.gai alongside .gam in local mode (sibling lookup)', async () => {
-    const uploaded: { type: FileType; name: string }[] = []
-    const handleFileUpload = vi.fn(
-      (type: FileType, file: File, _batch?: string) => {
-        uploaded.push({ type, name: file.name })
-        return Promise.resolve(file.name)
-      },
-    )
-    const onUploaded = vi.fn()
-
-    render(
-      <UploadPanel
-        onUploaded={onUploaded}
-        handleFileUpload={handleFileUpload}
-        apiMode="local"
-        selfHostedServer={false}
-        onDestChange={vi.fn()}
-      />,
-    )
-
-    const input = screen
-      .getByTestId('UploadPanel')
-      .querySelector<HTMLInputElement>('input[type="file"]')!
+    const { input, puts, onUploaded } = renderPanel({ apiMode: 'local' })
 
     await userEvent.upload(input, [
       fakeFile('reads.sorted.gam'),
@@ -193,14 +196,12 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
       expect(onUploaded).toHaveBeenCalled()
     })
 
-    expect(handleFileUpload).toHaveBeenCalledTimes(2)
-    expect(uploaded.map(u => u.name).toSorted()).toEqual([
-      'reads.sorted.gam',
-      'reads.sorted.gam.gai',
-    ])
+    expect(
+      puts.local.mock.calls.map(([, file]) => file.name).toSorted(),
+    ).toEqual(['reads.sorted.gam', 'reads.sorted.gam.gai'])
     // One click is one batch, which is what pairs the index with this copy of
     // the file rather than another dropped under the same name.
-    const [first, second] = handleFileUpload.mock.calls.map(call => call[2])
+    const [first, second] = puts.local.mock.calls.map(call => call[3])
     expect(first).toBeDefined()
     expect(second).toBe(first)
 
@@ -211,24 +212,10 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
   })
 
   it('accepts .xg / .vg / .gbz graphs in server mode', async () => {
-    const handleFileUpload = vi.fn((_type: FileType, file: File) =>
-      Promise.resolve(file.name),
-    )
-    const onUploaded = vi.fn()
-
-    render(
-      <UploadPanel
-        onUploaded={onUploaded}
-        handleFileUpload={handleFileUpload}
-        apiMode="server"
-        selfHostedServer
-        onDestChange={vi.fn()}
-      />,
-    )
-
-    const input = screen
-      .getByTestId('UploadPanel')
-      .querySelector<HTMLInputElement>('input[type="file"]')!
+    const { input, puts, onUploaded } = renderPanel({
+      apiMode: 'server',
+      selfHostedServer: true,
+    })
 
     await userEvent.upload(input, [
       fakeFile('graph.xg'),
@@ -242,10 +229,10 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
       expect(onUploaded).toHaveBeenCalled()
     })
 
-    expect(handleFileUpload).toHaveBeenCalledTimes(3)
+    expect(puts.server).toHaveBeenCalledTimes(3)
     const tracks = onUploaded.mock.calls[0]![0] as {
       trackFile: string
-      trackType: FileType
+      trackType: string
     }[]
     expect(tracks.map(t => t.trackFile).toSorted()).toEqual([
       'alt.vg',
@@ -256,19 +243,7 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
   })
 
   it('rejects non-WASM-supported files in local mode with an error', async () => {
-    render(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={vi.fn()}
-        apiMode="local"
-        selfHostedServer={false}
-        onDestChange={vi.fn()}
-      />,
-    )
-
-    const input = screen
-      .getByTestId('UploadPanel')
-      .querySelector<HTMLInputElement>('input[type="file"]')!
+    const { input } = renderPanel({ apiMode: 'local' })
 
     // bypass the input's `accept` filter (which userEvent normally applies)
     // so we can verify the panel's own runtime filter rejects the .xg.
@@ -281,20 +256,7 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
   })
 
   it('rejects oversized files at stage time in server mode', async () => {
-    const handleFileUpload = vi.fn()
-    render(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={handleFileUpload}
-        apiMode="upstream"
-        selfHostedServer={false}
-        onDestChange={vi.fn()}
-      />,
-    )
-
-    const input = screen
-      .getByTestId('UploadPanel')
-      .querySelector<HTMLInputElement>('input[type="file"]')!
+    const { input, puts } = renderPanel({ apiMode: 'upstream' })
 
     // Build a "file" that reports a huge size without allocating bytes.
     const big = new File(['x'], 'big.gam', { type: 'application/octet-stream' })
@@ -304,25 +266,13 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
 
     expect(screen.getByText(/exceeds .* MB server limit/)).toBeTruthy()
     expect(screen.queryByText('big.gam')).toBeNull()
-    expect(handleFileUpload).not.toHaveBeenCalled()
+    expect(puts.upstream).not.toHaveBeenCalled()
   })
 })
 
 describe('UploadPanel mode flip', () => {
   it('drops the staged files the new mode cannot take and keeps the rest', async () => {
-    const { rerender } = render(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={vi.fn()}
-        apiMode="upstream"
-        selfHostedServer={false}
-        onDestChange={vi.fn()}
-      />,
-    )
-
-    const input = screen
-      .getByTestId('UploadPanel')
-      .querySelector<HTMLInputElement>('input[type="file"]')!
+    const { input } = renderPanel({ apiMode: 'upstream' })
 
     await userEvent.upload(input, [
       fakeFile('graph.xg'),
@@ -330,15 +280,7 @@ describe('UploadPanel mode flip', () => {
     ])
     expect(screen.getByText('graph.xg')).toBeTruthy()
 
-    rerender(
-      <UploadPanel
-        onUploaded={vi.fn()}
-        handleFileUpload={vi.fn()}
-        apiMode="local"
-        selfHostedServer={false}
-        onDestChange={vi.fn()}
-      />,
-    )
+    await userEvent.click(screen.getByTestId('mode-local'))
 
     expect(screen.queryByText('graph.xg')).toBeNull()
     expect(screen.getByText('graph.gbz.db')).toBeTruthy()

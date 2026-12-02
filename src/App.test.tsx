@@ -25,22 +25,15 @@ function fakeAPI(overrides: Partial<APIInterface> = {}): APIInterface {
 // SWR caches by key across renders; without a fresh provider per test, an
 // errored fetch in one test leaks into the next and the new fake is never
 // consulted. Each renderApp() call gets an isolated cache.
-const renderApp = (api: APIInterface = fakeAPI()) =>
+const renderApp = (api: APIInterface = fakeAPI(), ...others: APIInterface[]) =>
   render(
     <SWRConfig value={{ provider: () => new Map() }}>
-      <App api={api} />
+      <App apis={[api, ...others]} />
     </SWRConfig>,
   )
 
 const getRegionInput = () =>
   screen.getByRole<HTMLInputElement>('combobox', { name: /Region/i })
-
-const switchBackend = async (modeTestId: string) => {
-  await userEvent.click(screen.getByTestId('fileMenuButton'))
-  await userEvent.click(screen.getByTestId('openCustomFiles'))
-  await userEvent.click(screen.getByTestId(modeTestId))
-  await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-}
 
 const pickDataSource = async (name: string) => {
   await userEvent.click(screen.getByTestId('examplesMenuButton'))
@@ -111,12 +104,14 @@ it('leaves a failed fetch failed when the window regains focus', async () => {
       }}
     >
       <App
-        api={fakeAPI({
-          getPathInfo: () => {
-            calls += 1
-            return Promise.reject(new Error('Mock Path Error'))
-          },
-        })}
+        apis={[
+          fakeAPI({
+            getPathInfo: () => {
+              calls += 1
+              return Promise.reject(new Error('Mock Path Error'))
+            },
+          }),
+        ]}
       />
     </SWRConfig>,
   )
@@ -143,21 +138,6 @@ it('allows the data source to be changed', async () => {
     screen.getByRole('menuitem', { name: 'vg "small" example' }),
   )
   expect(getRegionInput().value).toEqual('x:1-100')
-})
-
-it('re-seeds the form when the backend is switched', async () => {
-  renderApp()
-  expect(getRegionInput().value).toEqual('17:1-100')
-
-  await userEvent.click(screen.getByTestId('examplesMenuButton'))
-  await userEvent.click(screen.getByRole('menuitem', { name: 'cactus' }))
-  expect(getRegionInput().value).toEqual('ref:1-100')
-
-  await switchBackend('mode-upstream')
-
-  await waitFor(() => {
-    expect(getRegionInput().value).toEqual('17:1-100')
-  })
 })
 
 it('allows the start to be cleared', async () => {
@@ -210,7 +190,7 @@ it('starts from the view options in the URL', async () => {
   const { default: UrlApp } = await import('./App.tsx')
   render(
     <SWRConfig value={{ provider: () => new Map() }}>
-      <UrlApp api={fakeAPI()} />
+      <UrlApp apis={[fakeAPI()]} />
     </SWRConfig>,
   )
 
@@ -230,7 +210,7 @@ it.each([
   const { default: UrlApp } = await import('./App.tsx')
   render(
     <SWRConfig value={{ provider: () => new Map() }}>
-      <UrlApp api={fakeAPI()} />
+      <UrlApp apis={[fakeAPI()]} />
     </SWRConfig>,
   )
 
@@ -252,7 +232,7 @@ it('links a hosted graph to BandageJS from the View menu', async () => {
   const { default: UrlApp } = await import('./App.tsx')
   render(
     <SWRConfig value={{ provider: () => new Map() }}>
-      <UrlApp api={fakeAPI()} />
+      <UrlApp apis={[fakeAPI()]} />
     </SWRConfig>,
   )
 
@@ -384,8 +364,11 @@ const stageFile = async (name: string) => {
 
 // What leaves the app with no view: new files are loaded, and no region in
 // them is picked yet.
-const uploadCustomFiles = async () => {
+const uploadCustomFiles = async (modeTestId?: string) => {
   await openCustomFiles()
+  if (modeTestId !== undefined) {
+    await userEvent.click(screen.getByTestId(modeTestId))
+  }
   await stageFile('graph.vg')
   await userEvent.click(
     within(screen.getByTestId('UploadPanel')).getByRole('button', {
@@ -506,21 +489,18 @@ describe('the address bar', () => {
   })
 
   it('switches back to the backend a view was read through', async () => {
-    renderApp()
+    renderApp(fakeAPI(), fakeAPI({ mode: 'upstream' }))
     await pickDataSource('cactus')
     await pickDataSource('vg "small" example')
     await waitFor(() => {
       expect(getRegionInput().value).toEqual('x:1-100')
     })
-    await switchBackend('mode-upstream')
-    await waitFor(() => {
-      expect(getRegionInput().value).toEqual('17:1-100')
-    })
+    await uploadCustomFiles('mode-upstream')
 
     await userEvent.click(screen.getByTestId('regionHistoryBack'))
 
     await waitFor(() => {
-      expect(getRegionInput().value).toEqual('ref:1-100')
+      expect(getRegionInput().value).toEqual('x:1-100')
     })
     await userEvent.click(screen.getByTestId('fileMenuButton'))
     await userEvent.click(screen.getByTestId('openCustomFiles'))
@@ -609,6 +589,54 @@ describe('the Open dialog', () => {
     expect(screen.getByRole('button', { name: 'Go' })).toHaveAttribute(
       'title',
       'No changes to apply; view is up to date.',
+    )
+  })
+
+  it('leaves the backend and the view alone when a mode is picked and the dialog closed', async () => {
+    renderApp()
+    await pickDataSource('cactus')
+    await waitFor(() => {
+      expect(window.location.search).toContain('region=ref:1-100')
+    })
+
+    await openCustomFiles()
+    await userEvent.click(screen.getByTestId('mode-upstream'))
+    await userEvent.click(screen.getByTestId('mode-local'))
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => {
+      expect(screen.queryByTestId('UploadPanel')).not.toBeInTheDocument()
+    })
+
+    expect(getRegionInput().value).toEqual('ref:1-100')
+    expect(window.location.search).toContain('region=ref:1-100')
+    await openCustomFiles()
+    expect(screen.getByTestId('mode-server')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('loads files through the backend picked in the dialog', async () => {
+    const serverPut = vi.fn<APIInterface['putFile']>(() =>
+      Promise.resolve('on server'),
+    )
+    const upstreamPut = vi.fn<APIInterface['putFile']>(() =>
+      Promise.resolve('upstream'),
+    )
+    renderApp(
+      fakeAPI({ putFile: serverPut }),
+      fakeAPI({ mode: 'upstream', putFile: upstreamPut }),
+    )
+
+    await uploadCustomFiles('mode-upstream')
+
+    expect(upstreamPut).toHaveBeenCalledTimes(1)
+    expect(serverPut).not.toHaveBeenCalled()
+    expect(await screen.findByText(/Nothing loaded/)).toBeInTheDocument()
+    await openCustomFiles()
+    expect(screen.getByTestId('mode-upstream')).toHaveAttribute(
+      'aria-pressed',
+      'true',
     )
   })
 
@@ -724,7 +752,7 @@ describe('wide regions', () => {
     const asked: string[] = []
     render(
       <SWRConfig value={{ provider: () => new Map() }}>
-        <UrlApp api={recordingAPI(asked)} />
+        <UrlApp apis={[recordingAPI(asked)]} />
       </SWRConfig>,
     )
 

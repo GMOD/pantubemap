@@ -1,4 +1,4 @@
-import type { APIMode } from '../api/APIInterface.ts'
+import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 import type { ReactNode } from 'react'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
@@ -28,10 +28,10 @@ interface HeaderFormAppBarProps {
     fileType: FileType,
     file: File,
   ) => Promise<string | undefined>
-  onUploaded: (tracks: Track[]) => void
+  onUploaded: (tracks: Track[], api: APIInterface) => void
   apiMode: APIMode
+  apiFor: (mode: APIMode) => APIInterface
   selfHostedServer: boolean
-  onDestChange: (mode: APIMode) => void
   // Menus owned by the app (the visualization options), rendered after the
   // form's own menus.
   visMenus: ReactNode
@@ -50,8 +50,8 @@ export function HeaderFormAppBar({
   handleFileUpload,
   onUploaded,
   apiMode,
+  apiFor,
   selfHostedServer,
-  onDestChange,
   visMenus,
 }: HeaderFormAppBarProps) {
   return (
@@ -93,8 +93,8 @@ export function HeaderFormAppBar({
             handleFileUpload={handleFileUpload}
             onUploaded={onUploaded}
             apiMode={apiMode}
+            apiFor={apiFor}
             selfHostedServer={selfHostedServer}
-            onDestChange={onDestChange}
           />
           <ExamplesMenu
             visibleDataSources={visibleDataSources}
