@@ -11,6 +11,7 @@ import {
   TubeMapError,
   BadRequestError,
   InternalServerError,
+  PayloadTooLargeError,
   VgExecutionError,
 } from './errors.mjs'
 
@@ -156,9 +157,24 @@ const storage = multer.diskStorage({
 })
 const limits = {
   files: 1, // allow only 1 file per request
-  fileSize: 1024 * 1024 * 5, // 5 MB (max file size)
+  fileSize: config.MAXUPLOADSIZE,
 }
 const upload = multer({ storage, limits })
+
+// multer's errors carry no HTTP status, so give them theirs.
+function uploadTrackFile(req, res, next) {
+  upload.single('trackFile')(req, res, err => {
+    next(
+      err instanceof multer.MulterError
+        ? err.code === 'LIMIT_FILE_SIZE'
+          ? new PayloadTooLargeError(
+              `Uploaded files are limited to ${config.MAXUPLOADSIZE.toLocaleString()} bytes`,
+            )
+          : new BadRequestError(`Upload refused: ${err.message}`)
+        : err,
+    )
+  })
+}
 
 // deletes expired files given a directory, recursively calls itself for nested directories
 // expired files are files not accessed for a certain amount of time
@@ -266,38 +282,34 @@ api.use((req, res, next) => {
 })
 
 // Store files uploaded from trackFilePicker via multer
-api.post(
-  '/trackFileSubmission',
-  upload.single('trackFile'),
-  async (req, res) => {
-    console.log('/trackFileSubmission')
-    console.log(req.file)
-    // The expired-file sweep only deletes files unread for a day, and these
-    // are new, so this doesn't count as using the data directories.
+api.post('/trackFileSubmission', uploadTrackFile, async (req, res) => {
+  console.log('/trackFileSubmission')
+  console.log(req.file)
+  // The expired-file sweep only deletes files unread for a day, and these
+  // are new, so this doesn't count as using the data directories.
 
-    if (req.file === undefined) {
-      throw new BadRequestError('No trackFile was uploaded with the request')
-    }
-    if (!Object.hasOwn(config.fileTypeToExtensions, req.body.fileType)) {
-      // multer has already written the file, so don't leave it behind.
+  if (req.file === undefined) {
+    throw new BadRequestError('No trackFile was uploaded with the request')
+  }
+  if (!Object.hasOwn(config.fileTypeToExtensions, req.body.fileType)) {
+    // multer has already written the file, so don't leave it behind.
+    await fs.promises.rm(req.file.path, { force: true })
+    throw new BadRequestError(`Unknown file type: ${req.body.fileType}`)
+  }
+
+  if (req.body.fileType === fileTypes.READ) {
+    // Only .gam can be sorted and indexed here. Anything else has already
+    // been written to disk by multer, so clear it before rejecting.
+    const rejection = readUploadRejection(req.file.path)
+    if (rejection !== null) {
       await fs.promises.rm(req.file.path, { force: true })
-      throw new BadRequestError(`Unknown file type: ${req.body.fileType}`)
+      throw new BadRequestError(rejection)
     }
-
-    if (req.body.fileType === fileTypes.READ) {
-      // Only .gam can be sorted and indexed here. Anything else has already
-      // been written to disk by multer, so clear it before rejecting.
-      const rejection = readUploadRejection(req.file.path)
-      if (rejection !== null) {
-        await fs.promises.rm(req.file.path, { force: true })
-        throw new BadRequestError(rejection)
-      }
-      await indexGamSorted(req, res)
-    } else {
-      res.json({ path: path.relative('.', req.file.path) })
-    }
-  },
-)
+    await indexGamSorted(req, res)
+  } else {
+    res.json({ path: path.relative('.', req.file.path) })
+  }
+})
 
 // Why an uploaded read file can't be used, or null when it can. A mounted
 // .gaf.gz that is already tabix-indexed works fine as a track; it is only the

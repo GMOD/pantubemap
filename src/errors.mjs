@@ -16,6 +16,13 @@ export class BadRequestError extends TubeMapError {
   }
 }
 
+export class PayloadTooLargeError extends TubeMapError {
+  constructor(message) {
+    super(message)
+    this.status = 413
+  }
+}
+
 // We can throw this error to make Express respond with an internal server
 // error message
 export class InternalServerError extends TubeMapError {

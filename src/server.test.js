@@ -536,6 +536,37 @@ describe.skipIf(!HAS_VG)('chunking a graph', () => {
   )
 })
 
+describe('upload limits', () => {
+  it('refuses a file over MAXUPLOADSIZE as too large', async () => {
+    const form = new FormData()
+    form.append('fileType', 'graph')
+    form.append(
+      'trackFile',
+      new Blob([new Uint8Array(serverConfig.MAXUPLOADSIZE + 1)]),
+      'big.xg',
+    )
+    const response = await fetch(
+      `${serverState.getApiUrl()}/trackFileSubmission`,
+      { method: 'POST', body: form },
+    )
+    const body = await response.json()
+    expect(response.status).toBe(413)
+    expect(body.error).toMatch(/limited to 5,242,880 bytes/)
+  })
+
+  it('refuses a second file as a bad request', async () => {
+    const form = new FormData()
+    form.append('fileType', 'graph')
+    form.append('trackFile', new Blob(['a']), 'a.xg')
+    form.append('trackFile', new Blob(['b']), 'b.xg')
+    const response = await fetch(
+      `${serverState.getApiUrl()}/trackFileSubmission`,
+      { method: 'POST', body: form },
+    )
+    expect(response.status).toBe(400)
+  })
+})
+
 describe.skipIf(!HAS_VG)('uploads', () => {
   it('sorts and indexes an uploaded GAM', async () => {
     const form = new FormData()
