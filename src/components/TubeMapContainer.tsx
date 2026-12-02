@@ -16,7 +16,7 @@ import * as tubeMap from '../util/tubemap.ts'
 import { PopUpInfoDialog, type InfoAttribute } from './PopUpInfoDialog.tsx'
 import ReadContextMenu from './ReadContextMenu.tsx'
 import NodeContextMenu from './NodeContextMenu.tsx'
-import PendingPanel from './PendingPanel.tsx'
+import { CardRow, ClearButton, NameChips, RowCard } from './CardRows.tsx'
 import DownloadProgressPanel from './DownloadProgressPanel.tsx'
 import ReadGroupsPanel, { type ReadGroup } from './ReadGroupsPanel.tsx'
 import AbridgedWalksPanel from './AbridgedWalksPanel.tsx'
@@ -207,7 +207,6 @@ function LargeRegionNotice({
     </Alert>
   )
 }
-
 
 function counted(count: number, noun: string) {
   return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
@@ -651,42 +650,12 @@ function TubeMapContainer({
   )
 
   const activeGroup = readGroups.find(g => g.id === activeGroupId) ?? null
-  const pendingReadActions = [
-    {
-      label: `Filter to these ${pendingReadSet.length} read${pendingReadSet.length === 1 ? '' : 's'}`,
-      hint: 'Hide every other read; show only these.',
-      onClick: () => {
-        setFocusReadNames(pendingReadSet)
-        setPendingReadSet([])
-      },
-    },
-    {
-      label: 'Save as group',
-      hint: "Color these reads distinctly. Other reads stay visible but use the 'Other' color.",
-      onClick: () => {
-        saveSetAsNewGroup()
-      },
-    },
-    ...(activeGroup
-      ? [
-          {
-            label: `Add to "${activeGroup.name}"`,
-            hint: `Merge these reads into the active group "${activeGroup.name}".`,
-            onClick: () => {
-              addNamesToActiveGroup(pendingReadSet)
-              setPendingReadSet([])
-            },
-          },
-        ]
-      : []),
-    {
-      label: 'Clear set',
-      hint: 'Discard the staged reads without filtering or grouping.',
-      onClick: () => {
-        setPendingReadSet([])
-      },
-    },
-  ]
+  const hasSelection =
+    pendingNodeSet.length > 0 ||
+    pendingReadSet.length > 0 ||
+    readGroups.length > 0 ||
+    focusReadNames !== null
+  const hasAbridged = abridged.length > 0 || expanded.length > 0
 
   // What arrived is drawable unless the walks through it are too many, and
   // then only until the user says to draw it anyway.
@@ -726,94 +695,149 @@ function TubeMapContainer({
           setInfoDialogContent(undefined)
         }}
       />
-      {pendingNodeSet.length > 0 ? (
-        <PendingPanel
-          variant="node"
-          title={`Node set (${pendingNodeSet.length}):`}
-          titleHint="Nodes you've selected; use the actions below to stage reads that travel through them."
-          items={pendingNodeSet}
-          onRemove={nodeName => {
-            setPendingNodeSet(prev => prev.filter(n => n !== nodeName))
+      {hasSelection || hasAbridged ? (
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'flex-start',
+            gap: 2,
+            m: '0 20px 8px',
           }}
-          actions={[
-            {
-              label: `Add reads through all ${pendingNodeSet.length} node${pendingNodeSet.length === 1 ? '' : 's'} (intersection)`,
-              hint: 'Only reads whose path visits every node in this set.',
-              onClick: () => {
-                addReadsThroughNodeSet('all')
-              },
-            },
-            {
-              label: 'Add reads through any (union)',
-              hint: 'Any read whose path visits at least one node in this set.',
-              onClick: () => {
-                addReadsThroughNodeSet('any')
-              },
-            },
-            {
-              label: 'Clear node set',
-              onClick: () => {
-                setPendingNodeSet([])
-              },
-            },
-          ]}
-        />
-      ) : null}
-      {pendingReadSet.length > 0 ? (
-        <PendingPanel
-          variant="read"
-          title={`Read set (${pendingReadSet.length}):`}
-          titleHint="Reads staged for an action: filter to only these, save as a color group, or merge into the active group."
-          items={pendingReadSet}
-          onRemove={name => {
-            setPendingReadSet(prev => prev.filter(n => n !== name))
-          }}
-          actions={pendingReadActions}
-        />
-      ) : null}
-      {readGroups.length > 0 ? (
-        <ReadGroupsPanel
-          groups={readGroups}
-          activeGroupId={activeGroupId}
-          otherReadsColor={otherReadsColor}
-          onSetActive={id => {
-            setActiveGroupId(id)
-          }}
-          onRename={(id, name) => {
-            renameGroup(id, name)
-          }}
-          onRecolor={(id, color) => {
-            recolorGroup(id, color)
-          }}
-          onDelete={id => {
-            deleteGroup(id)
-          }}
-          onRecolorOther={color => {
-            setOtherReadsColor(color)
-          }}
-        />
-      ) : null}
-      {abridged.length > 0 || expanded.length > 0 ? (
-        <AbridgedWalksPanel
-          abridged={abridged}
-          expanded={expanded}
-          onExpandedChange={onExpandedChange}
-        />
-      ) : null}
-      {focusReadNames ? (
-        <PendingPanel
-          variant="filter"
-          title={`Showing ${focusReadNames.length} read${focusReadNames.length === 1 ? '' : 's'}:`}
-          items={focusReadNames}
-          actions={[
-            {
-              label: 'Clear filter',
-              onClick: () => {
-                setFocusReadNames(null)
-              },
-            },
-          ]}
-        />
+        >
+          {hasSelection ? (
+            <RowCard label="Selection">
+              {pendingNodeSet.length > 0 ? (
+                <CardRow
+                  label="Node set"
+                  hint="Nodes added from their right-click menu, to gather the reads that pass through them into the read set"
+                >
+                  <NameChips
+                    names={pendingNodeSet}
+                    onRemove={nodeName => {
+                      setPendingNodeSet(prev =>
+                        prev.filter(n => n !== nodeName),
+                      )
+                    }}
+                  />
+                  <Button
+                    variant="outlined"
+                    title="Add the reads that pass through every node in the set to the read set"
+                    onClick={() => {
+                      addReadsThroughNodeSet('all')
+                    }}
+                  >
+                    Add reads through all
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    title="Add the reads that pass through any node in the set to the read set"
+                    onClick={() => {
+                      addReadsThroughNodeSet('any')
+                    }}
+                  >
+                    Add reads through any
+                  </Button>
+                  <ClearButton
+                    what="node set"
+                    onClick={() => {
+                      setPendingNodeSet([])
+                    }}
+                  />
+                </CardRow>
+              ) : null}
+              {pendingReadSet.length > 0 ? (
+                <CardRow
+                  label="Read set"
+                  hint="Reads added from a right-click menu, to show on their own or color as a group"
+                >
+                  <NameChips
+                    names={pendingReadSet}
+                    onRemove={name => {
+                      setPendingReadSet(prev => prev.filter(n => n !== name))
+                    }}
+                  />
+                  <Button
+                    variant="outlined"
+                    title="Hide every other read"
+                    onClick={() => {
+                      setFocusReadNames(pendingReadSet)
+                      setPendingReadSet([])
+                    }}
+                  >
+                    Show only these
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    title="Color these reads with a palette of their own"
+                    onClick={() => {
+                      saveSetAsNewGroup()
+                    }}
+                  >
+                    Save as group
+                  </Button>
+                  {activeGroup ? (
+                    <Button
+                      variant="outlined"
+                      onClick={() => {
+                        addNamesToActiveGroup(pendingReadSet)
+                        setPendingReadSet([])
+                      }}
+                    >
+                      Add to "{activeGroup.name}"
+                    </Button>
+                  ) : null}
+                  <ClearButton
+                    what="read set"
+                    onClick={() => {
+                      setPendingReadSet([])
+                    }}
+                  />
+                </CardRow>
+              ) : null}
+              {readGroups.length > 0 ? (
+                <ReadGroupsPanel
+                  groups={readGroups}
+                  activeGroupId={activeGroupId}
+                  otherReadsColor={otherReadsColor}
+                  onSetActive={id => {
+                    setActiveGroupId(id)
+                  }}
+                  onRename={(id, name) => {
+                    renameGroup(id, name)
+                  }}
+                  onRecolor={(id, color) => {
+                    recolorGroup(id, color)
+                  }}
+                  onDelete={id => {
+                    deleteGroup(id)
+                  }}
+                  onRecolorOther={color => {
+                    setOtherReadsColor(color)
+                  }}
+                />
+              ) : null}
+              {focusReadNames ? (
+                <CardRow label="Showing only" hint="Every other read is hidden">
+                  <NameChips names={focusReadNames} />
+                  <ClearButton
+                    what="filter"
+                    onClick={() => {
+                      setFocusReadNames(null)
+                    }}
+                  />
+                </CardRow>
+              ) : null}
+            </RowCard>
+          ) : null}
+          {hasAbridged ? (
+            <AbridgedWalksPanel
+              abridged={abridged}
+              expanded={expanded}
+              onExpandedChange={onExpandedChange}
+            />
+          ) : null}
+        </Box>
       ) : null}
       {fold !== undefined && !graphTooLarge ? (
         <FoldNotice

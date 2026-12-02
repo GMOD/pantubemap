@@ -380,13 +380,17 @@ describe('TubeMapContainer', () => {
       within(menu).getByRole('menuitem', { name: 'Add to set' }),
     )
 
-    expect(screen.getByText('Read set (1):')).toBeInTheDocument()
+    const selection = screen.getByRole('region', { name: 'Selection' })
+    expect(within(selection).getByText('Read set')).toBeInTheDocument()
+    expect(
+      within(selection).getByRole('button', { name: 'read1' }),
+    ).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /Save as group/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save as group' }))
 
-    expect(screen.getByText('Read coloring')).toBeInTheDocument()
+    expect(within(selection).getByText('Groups')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Group 1')).toBeInTheDocument()
-    expect(screen.queryByText('Read set (1):')).not.toBeInTheDocument()
+    expect(within(selection).queryByText('Read set')).not.toBeInTheDocument()
   })
 
   it('stages every read through a node from the node context menu', async () => {
@@ -406,7 +410,13 @@ describe('TubeMapContainer', () => {
       }),
     )
 
-    expect(screen.getByText('Read set (2):')).toBeInTheDocument()
+    const selection = screen.getByRole('region', { name: 'Selection' })
+    expect(
+      within(selection).getByRole('button', { name: 'read1' }),
+    ).toBeInTheDocument()
+    expect(
+      within(selection).getByRole('button', { name: 'read2' }),
+    ).toBeInTheDocument()
   })
 
   it('closes an open context menu on Escape without also closing the legend', async () => {
@@ -438,14 +448,14 @@ describe('TubeMapContainer', () => {
       mocks.menus.read?.({ readName: 'read1', x: 20, y: 20 })
     })
     await userEvent.click(screen.getByRole('menuitem', { name: 'Add to set' }))
-    expect(screen.getByText('Read set (1):')).toBeInTheDocument()
+    expect(screen.getByText('Read set')).toBeInTheDocument()
 
     rerenderWith({
       data: makeData(3),
       viewTarget: { ...VIEW_TARGET, region: 'x:200-300' },
     })
 
-    expect(screen.queryByText('Read set (1):')).not.toBeInTheDocument()
+    expect(screen.queryByText('Read set')).not.toBeInTheDocument()
   })
 
   it('offers a retry for a failed fetch', async () => {
@@ -534,7 +544,9 @@ describe('TubeMapContainer', () => {
 
       expect(screen.queryByText(/Abridged walks/)).not.toBeInTheDocument()
       await userEvent.click(
-        screen.getByRole('button', { name: 'Abridge A#1#c again' }),
+        within(screen.getByRole('button', { name: 'A#1' })).getByTestId(
+          'CancelIcon',
+        ),
       )
       expect(onExpandedChange).toHaveBeenCalledWith(['B#2#c'])
     })
