@@ -216,11 +216,13 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
       return stored === undefined ? DEFAULT_READ_RENDER_LIMIT : stored
     },
   )
-  const [visOptions, setVisOptions] = useState<VisOptions>(() => ({
-    ...(readStored(VIS_OPTIONS_KEY, validateVisOptions) ?? DEFAULT_VIS_OPTIONS),
-    ...urlVisOptions,
-    colorSchemes: getColorSchemesFromTracks(defaultViewTarget.tracks),
-  }))
+  const [storedVisOptions, setStoredVisOptions] = useState<StoredVisOptions>(
+    () => ({
+      ...(readStored(VIS_OPTIONS_KEY, validateVisOptions) ??
+        DEFAULT_VIS_OPTIONS),
+      ...urlVisOptions,
+    }),
+  )
   const [apiInterface, setApiInterface] = useState<APIInterface>(
     () => api ?? (startsInBrowser ? sharedLocalAPI() : new ServerAPI(apiUrl)),
   )
@@ -269,7 +271,7 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
             apiInterface.mode,
             fetchTargetFor(
               expand.length > 0 ? { ...viewTarget, expand } : viewTarget,
-              visOptions,
+              storedVisOptions,
             ),
           ]
       : ['tubeMap.example', dataOrigin]
@@ -295,7 +297,7 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
   const data =
     unfolded === undefined
       ? undefined
-      : foldTubeMapData(unfolded, visOptions.foldVariantsBp)
+      : foldTubeMapData(unfolded, storedVisOptions.foldVariantsBp)
 
   // Which backend each mode talks to, and the view target to fall back to
   // when switching to it.
@@ -329,10 +331,6 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
       setApiInterface(create())
       setDataOrigin(dataOriginTypes.API)
       setViewTarget(target)
-      setVisOptions(v => ({
-        ...v,
-        colorSchemes: getColorSchemesFromTracks(target.tracks),
-      }))
       // The previous backend's files mean nothing to this one.
       setSeedViewTarget(target)
     }
@@ -340,7 +338,7 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
 
   const viewHistory = useViewHistory({
     viewTarget,
-    visOptions,
+    visOptions: storedVisOptions,
     apiMode: apiInterface.mode,
     onRestore: (restored, restoredVisOptions, restoredMode) => {
       const target = normalizeViewTarget(restored)
@@ -352,12 +350,11 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
       // An entry that holds a view names every setting that differs from the
       // defaults, so a setting it leaves out is a default. One with no view
       // names none, and the settings on screen stay.
-      setVisOptions(v => ({
-        ...(target.tracks.length > 0
+      setStoredVisOptions(v =>
+        target.tracks.length > 0
           ? { ...DEFAULT_VIS_OPTIONS, ...restoredVisOptions }
-          : v),
-        colorSchemes: getColorSchemesFromTracks(target.tracks),
-      }))
+          : v,
+      )
       setSeedViewTarget(target)
     },
   })
@@ -378,33 +375,31 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
       }
       setViewTarget(newViewTarget)
       setDataOrigin(dataOriginTypes.API)
-      setVisOptions(v => ({
-        ...v,
-        colorSchemes: getColorSchemesFromTracks(newViewTarget.tracks),
-      }))
     }
   }
 
-  const updateVisOptions = (next: VisOptions) => {
-    setVisOptions(next)
-    const { colorSchemes, ...stored } = next
-    writeStored(VIS_OPTIONS_KEY, stored)
+  const updateVisOptions = (next: StoredVisOptions) => {
+    setStoredVisOptions(next)
+    writeStored(VIS_OPTIONS_KEY, next)
   }
 
   const toggleVisOptionFlag = (flagName: VisOptionFlag) => {
-    updateVisOptions({ ...visOptions, [flagName]: !visOptions[flagName] })
+    updateVisOptions({
+      ...storedVisOptions,
+      [flagName]: !storedVisOptions[flagName],
+    })
   }
 
   const handleMappingQualityCutoffChange = (value: number) => {
-    updateVisOptions({ ...visOptions, mappingQualityCutoff: value })
+    updateVisOptions({ ...storedVisOptions, mappingQualityCutoff: value })
   }
 
   const handleFacetByChange = (value: FacetBy | null) => {
-    updateVisOptions({ ...visOptions, facetBy: value })
+    updateVisOptions({ ...storedVisOptions, facetBy: value })
   }
 
   const handleFoldVariantsChange = (value: number) => {
-    updateVisOptions({ ...visOptions, foldVariantsBp: value })
+    updateVisOptions({ ...storedVisOptions, foldVariantsBp: value })
   }
 
   const setLegend = (visible: boolean) => {
@@ -417,11 +412,8 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
     writeStored(READ_RENDER_LIMIT_KEY, limit)
   }
 
-  // The demo datasets carry no tracks to take colors from, so they name their
-  // own rather than inherit whatever the last loaded data source left behind.
   const showExample = (origin: string) => {
     setDataOrigin(origin)
-    setVisOptions(v => ({ ...v, colorSchemes: exampleColorSchemes(origin) }))
   }
 
   // What the color key describes: the loaded tracks, or the stand-ins a demo
@@ -431,6 +423,18 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
     dataOrigin === dataOriginTypes.API
       ? viewTarget.tracks
       : exampleTracks((data?.reads.length ?? 0) > 0)
+
+  // The demo datasets carry no tracks to take colors from, so they name their
+  // own rather than inherit whatever the last loaded data source left behind.
+  // Built after the last hook, where the compiler can keep its identity: the
+  // map redraws whenever it changes.
+  const visOptions: VisOptions = {
+    ...storedVisOptions,
+    colorSchemes:
+      dataOrigin === dataOriginTypes.API
+        ? getColorSchemesFromTracks(viewTarget.tracks)
+        : exampleColorSchemes(dataOrigin),
+  }
 
   return (
     <div>
@@ -505,7 +509,7 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
           }}
           onCoarsen={() => {
             updateVisOptions({
-              ...visOptions,
+              ...storedVisOptions,
               showReads: true,
               coarsenedReadView: true,
             })

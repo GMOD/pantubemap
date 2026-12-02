@@ -12,7 +12,7 @@ import {
 } from './urlViewTarget.ts'
 import type { APIInterface } from './api/APIInterface.ts'
 import type { StoredVisOptions } from './util/visOptions.ts'
-import type { ViewTarget, VisOptions } from './Types.ts'
+import type { ViewTarget } from './Types.ts'
 
 // No view: nothing to fetch, nothing to draw, and nothing to put in a link.
 export const EMPTY_VIEW_TARGET: ViewTarget = { tracks: [], region: '' }
@@ -73,10 +73,7 @@ function writeViewToUrl(
 
 interface ViewHistoryOptions {
   viewTarget: ViewTarget
-  // The whole thing, colorSchemes and all: stripping them out here rather
-  // than at the call site keeps the object identity that decides when this
-  // rewrites the address bar.
-  visOptions: VisOptions
+  visOptions: StoredVisOptions
   apiMode: APIMode
   // Back or Forward moved to another entry. The view it describes is parsed
   // out of the params the same way the initial one is, along with the View
@@ -108,8 +105,7 @@ export function useViewHistory({
   // view as well as every later one, so this belongs in an effect rather than
   // in the commit path.
   useEffect(() => {
-    const { colorSchemes, ...stored } = visOptions
-    writeViewToUrl(viewTarget, stored, { ...position, mode: apiMode })
+    writeViewToUrl(viewTarget, visOptions, { ...position, mode: apiMode })
   }, [viewTarget, visOptions, position, apiMode])
 
   useEffect(() => {

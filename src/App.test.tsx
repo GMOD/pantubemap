@@ -308,6 +308,21 @@ async function drawSyntheticExample() {
   })
 }
 
+it('hides the legend without redrawing the map', async () => {
+  renderApp()
+  await drawSyntheticExample()
+  const drawing = document.querySelector('#svg > *')
+
+  await userEvent.click(screen.getByTestId('viewMenuButton'))
+  await userEvent.click(screen.getByTestId('legendToggleMenuItem'))
+  await waitFor(() => {
+    expect(screen.queryByText('Color legend')).not.toBeInTheDocument()
+  })
+
+  expect(drawing).not.toBeNull()
+  expect(drawing?.isConnected).toBe(true)
+})
+
 describe('remembered preferences', () => {
   beforeEach(() => {
     localStorage.clear()
