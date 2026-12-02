@@ -34,9 +34,6 @@ const V21_WALKS = `?tracks=graph:${encodeURIComponent(
 )}&colors=greys/plainColors`
 const CHR1_DELETION = 'GRCh38%23chr1:72298000-72349000'
 const CHR16_INVERSION = 'GRCh38%23chr16:75204000-75225000'
-const CHR20 = encodeURIComponent(
-  'HPRC v2.1 chr20 with bases (gfa-to-tabix walks, URL-hosted)',
-)
 const BRCA1 = encodeURIComponent('snp1kg-BRCA1 (gfa-to-tabix walks)')
 const CHRM = `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:245-255&context=100`
 
@@ -68,20 +65,12 @@ function concept(name) {
 }
 
 const allShots = [
-  {
-    out: 'hprc-v2.1-chr20-app.png',
-    query: `?name=${CHR20}&region=GRCh38%23chr20:48000600-48001000&vis=coarsenedHaplotypeView,compressedView&context=100`,
-  },
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },
   { out: 'example3.png', query: concept('inversion'), detail: '#svg' },
   {
     out: 'brca1-reads.png',
     query: `?name=${BRCA1}&region=17:1-1000&vis=compressedView`,
-  },
-  {
-    out: 'brca1-reads-coarsened.png',
-    query: `?name=${BRCA1}&region=17:1-1000&vis=compressedView,coarsenedReadView`,
   },
   {
     out: 'facets-by-sample-app.png',
