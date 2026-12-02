@@ -165,6 +165,31 @@ describe('UploadPanel actions', () => {
   })
 })
 
+describe('UploadPanel staged list', () => {
+  it('retypes a staged file from its menu and drops it with its × button', async () => {
+    const { input, puts } = renderPanel({ apiMode: 'upstream' })
+    await userEvent.upload(input, [fakeFile('graph.xg'), fakeFile('reads.gam')])
+
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'type for graph.xg' }),
+    )
+    await userEvent.click(screen.getByRole('option', { name: 'haplotype' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove reads.gam' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: /upload & use/i }))
+
+    await waitFor(() => {
+      expect(puts.upstream).toHaveBeenCalledTimes(1)
+    })
+    const [type, file] = puts.upstream.mock.calls[0]!
+    expect({ type, name: file.name }).toEqual({
+      type: 'haplotype',
+      name: 'graph.xg',
+    })
+  })
+})
+
 describe('UploadPanel server-mode .gam.gai handling', () => {
   it('uploads .gam but silently skips its sibling .gam.gai in server mode', async () => {
     const { input, puts, onUploaded } = renderPanel({ apiMode: 'upstream' })

@@ -1,5 +1,9 @@
-import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
+import MenuItem from '@mui/material/MenuItem'
+import Select from '@mui/material/Select'
 import type { FileType } from '../Types.ts'
+import { Icon } from './Icon.tsx'
+import { faX } from './icons.ts'
 
 const STAGED_TYPES = [
   'graph',
@@ -26,10 +30,7 @@ export function StagedFileList({
   onChangeType,
   onRemove,
 }: StagedFileListProps) {
-  if (files.length === 0) {
-    return null
-  }
-  return (
+  return files.length === 0 ? null : (
     <ul
       style={{
         listStyle: 'none',
@@ -47,7 +48,7 @@ export function StagedFileList({
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            padding: '4px 0',
+            padding: '2px 0',
             borderBottom: '1px solid #eee',
           }}
         >
@@ -61,20 +62,10 @@ export function StagedFileList({
               </span>
             ) : null}
           </span>
-          {f.isIndex ? (
-            <span
-              style={{
-                fontSize: 12,
-                color: '#888',
-                minWidth: 80,
-                textAlign: 'right',
-              }}
-            >
-              index
-            </span>
-          ) : (
-            <select
+          {f.isIndex ? null : (
+            <Select
               value={f.type ?? ''}
+              displayEmpty
               onChange={e => {
                 const picked = STAGED_TYPES.find(
                   type => type === e.target.value,
@@ -83,27 +74,28 @@ export function StagedFileList({
                   onChangeType(i, picked)
                 }
               }}
-              style={{ fontSize: 12 }}
-              aria-label={`type for ${f.file.name}`}
+              inputProps={{ 'aria-label': `type for ${f.file.name}` }}
+              sx={{ minWidth: 100 }}
             >
-              <option value="" disabled>
+              <MenuItem value="" disabled>
                 (skip)
-              </option>
+              </MenuItem>
               {STAGED_TYPES.map(type => (
-                <option key={type} value={type}>
+                <MenuItem key={type} value={type}>
                   {type}
-                </option>
+                </MenuItem>
               ))}
-            </select>
+            </Select>
           )}
-          <Button
-            variant="text"
+          <IconButton
+            aria-label={`Remove ${f.file.name}`}
+            title="Remove"
             onClick={() => {
               onRemove(i)
             }}
           >
-            remove
-          </Button>
+            <Icon icon={faX} size="xs" />
+          </IconButton>
         </li>
       ))}
     </ul>
