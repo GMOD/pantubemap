@@ -11,6 +11,8 @@ export const dataOriginTypes = {
   EXAMPLE_9: 'example 9',
 } as const
 
+export type DataOrigin = (typeof dataOriginTypes)[keyof typeof dataOriginTypes]
+
 export const syntheticExamples = [
   { origin: dataOriginTypes.EXAMPLE_1, label: 'Indels and polymorphisms only' },
   { origin: dataOriginTypes.EXAMPLE_2, label: 'Inversions' },
@@ -23,6 +25,6 @@ export const syntheticExamples = [
   { origin: dataOriginTypes.EXAMPLE_9, label: 'Multiple nodes cycle 2' },
 ]
 
-export function isSyntheticExample(value: string) {
-  return syntheticExamples.some(example => example.origin === value)
+export function syntheticExampleOrigin(value: string) {
+  return syntheticExamples.find(example => example.origin === value)?.origin
 }

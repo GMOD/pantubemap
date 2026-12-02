@@ -21,7 +21,7 @@ import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 import { errorMessage, toError } from '../util/error.ts'
 import { truncateMiddle } from '../util/text.ts'
 import ViewActionButtons from './ViewActionButtons.tsx'
-import { isSyntheticExample } from '../enums.ts'
+import { syntheticExampleOrigin, type DataOrigin } from '../enums.ts'
 import { RegionInput } from './RegionInput.tsx'
 import PathsPanel from './PathsPanel.tsx'
 import { BedFileDropdown } from './BedFileDropdown.tsx'
@@ -34,21 +34,20 @@ import {
   convertRegionToRangeRegion,
   isValidRegion,
   isLocalCompatibleDataSource,
-  isEmpty,
   parseRegion,
   stringifyRangeRegion,
   type RangeRegion,
 } from '../common.ts'
 import {
+  bedRegionRows,
   dataTypes,
   determineRegionIndex,
   discoverDataSources,
   firstGraphTrack,
   isSet,
   makeAvailableTrackSet,
-  makeViewTarget,
+  normalizeViewTarget,
   regionDescByCoords,
-  regionStringFromRegionIndex,
   trackListWithImplied,
   trackSourcesEqual,
   viewTargetsEqual,
@@ -57,7 +56,6 @@ import type {
   FilenamesResponse,
   PathInfo,
   RegionInfo,
-  Track,
   Tracks,
   ViewTarget,
 } from '../Types.ts'
@@ -65,7 +63,7 @@ import type {
 const DATA_SOURCES = config.DATA_SOURCES
 
 interface HeaderFormProps {
-  showExample: (origin: string) => void
+  showExample: (origin: DataOrigin) => void
   // The tracks a saved figure's color key describes, or undefined when the
   // legend is hidden.
   legendTracks: Tracks | undefined
@@ -104,11 +102,6 @@ const REGION_ZOOM_FACTOR = 2
 
 // Factor the canvas zooms by for the +/- shortcuts, matching the zoom buttons.
 const CANVAS_ZOOM_FACTOR = 2
-
-interface CoordsMetaData {
-  tracks: Track[] | null
-  chunk: string
-}
 
 // A dataset with a BED file but no preset region gets its region from the
 // first BED entry, which only arrives once the BED fetch resolves. Modelling
@@ -239,11 +232,8 @@ function HeaderForm({
     ([, , bed]: readonly [string, string, string]) =>
       APIInterface.getBedRegions(bed),
   )
-  const regionInfo: RegionInfo = bedRegionsData?.bedRegions ?? {}
-  const firstBedRegion = regionInfo.chr?.length
-    ? regionStringFromRegionIndex(0, regionInfo)
-    : undefined
-  const region = chosenRegion ?? firstBedRegion ?? ''
+  const bedRegions = bedRegionRows(bedRegionsData?.bedRegions ?? {})
+  const region = chosenRegion ?? bedRegions[0]?.region ?? ''
 
   const graphTrack = firstGraphTrack(tracks)
   // Ask whenever we have a graph track that isn't a synthetic example.
@@ -348,7 +338,7 @@ function HeaderForm({
     ),
   ]
 
-  const desc = regionDescByCoords(region, regionInfo)
+  const desc = regionDescByCoords(region, bedRegions)
 
   // Subscribe to server-pushed filename changes; revalidate the SWR cache on
   // each notification.
@@ -381,11 +371,8 @@ function HeaderForm({
     [seedViewTarget, APIInterface],
   )
 
-  function buildViewTarget(overrides?: {
-    region?: string
-    tracks?: Tracks
-  }): ViewTarget {
-    return makeViewTarget({
+  function buildViewTarget(overrides?: { region?: string; tracks?: Tracks }) {
+    return normalizeViewTarget({
       tracks: overrides?.tracks ?? tracks,
       bedFile,
       name,
@@ -442,20 +429,9 @@ function HeaderForm({
     setChosenRegion(coords)
     setManualError(null)
 
-    const coordsToMetaData: Record<string, CoordsMetaData> = {}
-    if (!isEmpty(regionInfo) && regionInfo.chr) {
-      const { chr, start, end, tracks: rTracks, chunk: rChunk } = regionInfo
-      chr.forEach((path, index) => {
-        const pathWithRegion = `${path}:${start![index]}-${end![index]}`
-        coordsToMetaData[pathWithRegion] = {
-          tracks: rTracks?.[index] ?? null,
-          chunk: rChunk?.[index] ?? '',
-        }
-      })
-    }
-
-    let newTracks = coordsToMetaData[coords]?.tracks ?? null
-    const chunk = coordsToMetaData[coords]?.chunk ?? null
+    const bedRegion = bedRegions.findLast(row => row.region === coords)
+    let newTracks = bedRegion?.tracks ?? null
+    const chunk = bedRegion?.chunk ?? null
 
     if (!newTracks && isSet(bedFile) && chunk) {
       const controller = new AbortController()
@@ -505,9 +481,10 @@ function HeaderForm({
   }
 
   async function jumpRegion(offset: -1 | 1) {
-    const target = (determineRegionIndex(region, regionInfo) ?? 0) + offset
-    if (target >= 0 && target < (regionInfo.chr?.length ?? 0)) {
-      await changeRegionAndGo(regionStringFromRegionIndex(target, regionInfo))
+    const target =
+      bedRegions[(determineRegionIndex(region, bedRegions) ?? 0) + offset]
+    if (target) {
+      await changeRegionAndGo(target.region)
     }
   }
 
@@ -566,10 +543,11 @@ function HeaderForm({
     // "Loaded N files: …" message can't persist across dataset switches.
     setRecentlyUploaded([])
 
-    if (isSyntheticExample(value)) {
+    const exampleOrigin = syntheticExampleOrigin(value)
+    if (exampleOrigin !== undefined) {
       setDataType(dataTypes.EXAMPLES)
-      setName(value)
-      showExample(value)
+      setName(exampleOrigin)
+      showExample(exampleOrigin)
     } else {
       const ds = allDataSources.find(d => d.name === value)
       if (ds) {
@@ -583,7 +561,7 @@ function HeaderForm({
           ds.tracks.length > 0
         ) {
           setCurrentViewTarget(
-            makeViewTarget({
+            normalizeViewTarget({
               tracks: ds.tracks,
               bedFile: ds.bedFile,
               name: ds.name,
@@ -601,8 +579,8 @@ function HeaderForm({
 
   const customFilesFlag = dataType === dataTypes.CUSTOM_FILES
   const examplesFlag = dataType === dataTypes.EXAMPLES
-  const regionIndex = determineRegionIndex(region, regionInfo) ?? 0
-  const bedRegionCount = regionInfo.chr?.length ?? 0
+  const regionIndex = determineRegionIndex(region, bedRegions) ?? 0
+  const bedRegionCount = bedRegions.length
   const regionUsable = isValidRegion(region)
   const hasBedRegions = bedRegionCount > 0
   const canShiftRegion = regionUsable && !examplesFlag
@@ -657,17 +635,19 @@ function HeaderForm({
         tracks={tracks}
         availableTracks={availableTracks}
         onTracksChange={handleInputChange}
-        onUploaded={(uploadedTracks, api) => {
-          if (api === APIInterface) {
-            void refetchFilenames()
-          } else {
-            onAPIChange(api)
-          }
-          loadUploadedTracks(uploadedTracks)
+        upload={{
+          onUploaded: (uploadedTracks, api) => {
+            if (api === APIInterface) {
+              void refetchFilenames()
+            } else {
+              onAPIChange(api)
+            }
+            loadUploadedTracks(uploadedTracks)
+          },
+          apiMode,
+          apiFor,
+          selfHostedServer,
         }}
-        apiMode={apiMode}
-        apiFor={apiFor}
-        selfHostedServer={selfHostedServer}
         visMenus={visMenus}
       />
       <Box sx={{ px: 2 }}>
@@ -811,7 +791,7 @@ function HeaderForm({
             <>
               <Box sx={{ flex: '0 1 400px', minWidth: 260 }}>
                 <RegionInput
-                  regionInfo={regionInfo}
+                  bedRegions={bedRegions}
                   inputRef={regionInputRef}
                   handleRegionChange={coords => {
                     void handleRegionChange(coords)

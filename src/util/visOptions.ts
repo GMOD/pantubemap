@@ -6,7 +6,7 @@
 import { FACET_FIELDS, type FacetBy } from '@jbrowse/tubemap-core'
 import * as tubeMap from './tubemap.ts'
 import type { ReadGroup as TubeMapReadGroup } from './tubemap.ts'
-import { dataOriginTypes } from '../enums.ts'
+import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 import type {
   ColorScheme,
   ViewTarget,
@@ -136,7 +136,7 @@ const EXAMPLE_READS: ColorScheme = {
   auxPalette: 'blues',
 }
 
-const EXAMPLE_GRAPH_SCHEMES: Record<string, ColorScheme> = {
+const EXAMPLE_GRAPH_SCHEMES: Partial<Record<DataOrigin, ColorScheme>> = {
   [dataOriginTypes.EXAMPLE_6]: MUTED_GRAPH,
   [dataOriginTypes.EXAMPLE_7]: MUTED_GRAPH,
 }
@@ -146,7 +146,7 @@ const EXAMPLE_GRAPH_SCHEMES: Record<string, ColorScheme> = {
 // reverse alignments, and one palette for both strands would hide them.
 // Examples with no reads name the pair anyway, so the legend describes the
 // same colors the renderer would reach for.
-export function exampleColorSchemes(dataOrigin: string): ColorScheme[] {
+export function exampleColorSchemes(dataOrigin: DataOrigin): ColorScheme[] {
   return [EXAMPLE_GRAPH_SCHEMES[dataOrigin] ?? CATEGORICAL_GRAPH, EXAMPLE_READS]
 }
 

@@ -26,7 +26,7 @@ import {
 import { UploadModeToggle } from './UploadModeToggle.tsx'
 import { StagedFileList, type StagedFile } from './StagedFileList.tsx'
 
-interface UploadPanelProps {
+export interface UploadOptions {
   // Tracks have `trackDisplayName` set to the original filename, since the
   // `trackFile` field for LocalAPI uploads is an opaque numeric registry id.
   onUploaded: (tracks: Track[], api: APIInterface) => void
@@ -34,7 +34,11 @@ interface UploadPanelProps {
   apiMode: APIMode
   apiFor: (mode: APIMode) => APIInterface
   // Offer the self-hosted backend alongside the in-browser reader and vgteam's
-  selfHostedServer?: boolean
+  selfHostedServer: boolean
+}
+
+interface UploadPanelProps {
+  upload: UploadOptions
   onCancel: () => void
 }
 
@@ -137,10 +141,7 @@ function screenFiles(files: File[], isLocal: boolean) {
 }
 
 export const UploadPanel = ({
-  onUploaded,
-  apiMode,
-  apiFor,
-  selfHostedServer = false,
+  upload: { onUploaded, apiMode, apiFor, selfHostedServer },
   onCancel,
 }: UploadPanelProps) => {
   const [mode, setMode] = useState(apiMode)

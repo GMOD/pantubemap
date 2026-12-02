@@ -52,10 +52,12 @@ function renderPanel({
   const onCancel = vi.fn()
   const view = render(
     <UploadPanel
-      onUploaded={onUploaded}
-      apiMode={apiMode}
-      apiFor={mode => apis[mode]}
-      selfHostedServer={selfHostedServer}
+      upload={{
+        onUploaded,
+        apiMode,
+        apiFor: mode => apis[mode],
+        selfHostedServer,
+      }}
       onCancel={onCancel}
     />,
   )

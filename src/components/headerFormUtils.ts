@@ -66,37 +66,30 @@ export function firstGraphTrack(tracks: Tracks): Track | null {
   return tracks.find(t => t.trackType === 'graph') ?? null
 }
 
-// Inputs for building a ViewTarget. All fields are explicit so callers can't
-// accidentally mix freshly-set state (e.g. just-changed region) with closure
-// reads of state that hasn't re-rendered yet. Returns a complete ViewTarget
-// with the simplify flag normalized against the resolved track set.
-interface ViewTargetInputs {
-  tracks: Tracks
-  bedFile: string | undefined
-  name: string | undefined
-  region: string
-  dataType: string
-  simplify: boolean
-  removeSequences: boolean
-  context?: number
-}
-
 // `vg simplify` cannot run over reads, so a view with a read track is never
 // simplified, whatever it asks for.
-export function simplifyApplies(tracks: Tracks, simplify: boolean | undefined) {
+function simplifyApplies(tracks: Tracks, simplify: boolean | undefined) {
   return (simplify ?? false) && !tracks.some(t => t.trackType === 'read')
 }
 
-export function makeViewTarget(inputs: ViewTargetInputs): ViewTarget {
+// Every view the form builds or App holds passes through here. A link or
+// config entry leaves out a flag that is off, where the form writes false, so
+// spell both flags out: otherwise the same view compares unequal and hashes to
+// a new SWR key. SWR also hashes an explicitly-undefined field differently
+// from a missing one, so drop those.
+export function normalizeViewTarget(target: ViewTarget): ViewTarget {
   return {
-    tracks: inputs.tracks,
-    bedFile: inputs.bedFile,
-    name: inputs.name,
-    region: inputs.region,
-    dataType: inputs.dataType,
-    simplify: simplifyApplies(inputs.tracks, inputs.simplify),
-    removeSequences: inputs.removeSequences,
-    ...(inputs.context !== undefined && { context: inputs.context }),
+    region: target.region,
+    tracks: target.tracks,
+    ...(target.bedFile !== undefined && { bedFile: target.bedFile }),
+    ...(target.name !== undefined && { name: target.name }),
+    ...(target.dataType !== undefined && { dataType: target.dataType }),
+    simplify: simplifyApplies(target.tracks, target.simplify),
+    removeSequences: target.removeSequences ?? false,
+    ...(target.context !== undefined && { context: target.context }),
+    ...(target.skipAutoLoad !== undefined && {
+      skipAutoLoad: target.skipAutoLoad,
+    }),
   }
 }
 
@@ -263,48 +256,65 @@ export function viewTargetsEqual(
   )
 }
 
-// Returns the region index (in regionInfo) matching a region string, or null.
-export const determineRegionIndex = (
-  regionString: string,
-  regionInfo: RegionInfo,
-): number | null => {
-  let parsed
+export interface BedRegion {
+  region: string
+  chr: string
+  start: string
+  end: string
+  desc: string
+  // URL or directory of the line's pre-extracted chunk, or ''
+  chunk: string
+  tracks: Track[] | null
+}
+
+export function bedRegionRows({
+  chr = [],
+  start = [],
+  end = [],
+  desc = [],
+  chunk = [],
+  tracks = [],
+}: RegionInfo): BedRegion[] {
+  return chr.map((contig, i) => {
+    const regionStart = start[i] ?? ''
+    const regionEnd = end[i] ?? ''
+    return {
+      region: `${contig}:${regionStart}-${regionEnd}`,
+      chr: contig,
+      start: regionStart,
+      end: regionEnd,
+      desc: desc[i] ?? '',
+      chunk: chunk[i] ?? '',
+      tracks: tracks[i] ?? null,
+    }
+  })
+}
+
+function rangeRegionOf(region: string) {
   try {
-    parsed = convertRegionToRangeRegion(parseRegion(regionString))
+    return convertRegionToRangeRegion(parseRegion(region))
   } catch {
-    return null
+    return undefined
   }
-  const chr = regionInfo.chr
-  if (chr) {
-    for (let i = 0; i < chr.length; i++) {
-      if (
-        parseInt(regionInfo.start![i]!) === parsed.start &&
-        parseInt(regionInfo.end![i]!) === parsed.end &&
-        chr[i] === parsed.contig
-      ) {
-        return i
-      }
-    }
-  }
-  return null
 }
 
-// Reconstructs a region string from an index into regionInfo.
-export const regionStringFromRegionIndex = (
-  regionIndex: number,
-  regionInfo: RegionInfo,
-): string => {
-  return `${regionInfo.chr![regionIndex]}:${regionInfo.start![regionIndex]}-${regionInfo.end![regionIndex]}`
+export function determineRegionIndex(
+  regionString: string,
+  bedRegions: BedRegion[],
+) {
+  const parsed = rangeRegionOf(regionString)
+  const index =
+    parsed === undefined
+      ? -1
+      : bedRegions.findIndex(
+          row =>
+            parseInt(row.start) === parsed.start &&
+            parseInt(row.end) === parsed.end &&
+            row.chr === parsed.contig,
+        )
+  return index === -1 ? null : index
 }
 
-export function regionDescByCoords(coords: string, ri: RegionInfo) {
-  const chr = ri.chr
-  if (chr) {
-    for (let i = 0; i < chr.length; i++) {
-      if (coords === regionStringFromRegionIndex(i, ri)) {
-        return ri.desc?.[i] ?? null
-      }
-    }
-  }
-  return null
+export function regionDescByCoords(coords: string, bedRegions: BedRegion[]) {
+  return bedRegions.find(row => row.region === coords)?.desc ?? null
 }

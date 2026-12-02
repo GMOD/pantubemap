@@ -9,7 +9,7 @@ import type {
   VgRead,
 } from '../util/tubemap.ts'
 import type { APIInterface, ChunkedDataResponse } from '../api/APIInterface.ts'
-import { dataOriginTypes } from '../enums.ts'
+import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 import { errorMessage, isAbortError } from '../util/error.ts'
 import type { FoldView } from '../util/foldVariants.ts'
 import type { AbridgedWalk, Tracks, ViewTarget } from '../Types.ts'
@@ -185,7 +185,7 @@ type ReadsKey =
   | 'cycle2Reads'
 
 // Static (no read alignments) examples → which prebuilt tracks they show.
-const STATIC_EXAMPLE_TRACKS: Record<string, TrackKey> = {
+const STATIC_EXAMPLE_TRACKS: Partial<Record<DataOrigin, TrackKey>> = {
   [dataOriginTypes.EXAMPLE_1]: 'inputTracks1',
   [dataOriginTypes.EXAMPLE_2]: 'inputTracks2',
   [dataOriginTypes.EXAMPLE_3]: 'inputTracks3',
@@ -194,7 +194,9 @@ const STATIC_EXAMPLE_TRACKS: Record<string, TrackKey> = {
 }
 
 // Alignment-rendering examples → the graph + reads pair to render.
-const READ_EXAMPLES: Record<string, { graph: GraphKey; reads: ReadsKey }> = {
+const READ_EXAMPLES: Partial<
+  Record<DataOrigin, { graph: GraphKey; reads: ReadsKey }>
+> = {
   [dataOriginTypes.EXAMPLE_6]: { graph: 'k3138', reads: 'demoReads' },
   [dataOriginTypes.EXAMPLE_7]: {
     graph: 'reverseAlignmentGraph',
@@ -205,7 +207,7 @@ const READ_EXAMPLES: Record<string, { graph: GraphKey; reads: ReadsKey }> = {
 }
 
 export function computeExampleData(
-  dataOrigin: string,
+  dataOrigin: DataOrigin,
   data: DemoData,
 ): ExampleResult {
   const staticKey = STATIC_EXAMPLE_TRACKS[dataOrigin]
@@ -232,7 +234,7 @@ export function computeExampleData(
 // part of the key so switching backends can't serve another backend's data.
 export type FetchKey =
   | readonly ['tubeMap.api', APIInterface['mode'], ViewTarget]
-  | readonly ['tubeMap.example', string]
+  | readonly ['tubeMap.example', DataOrigin]
 
 // The page draws one tube map, so a new fetch means the view the previous one
 // was for is gone: stop its range requests and GAM reads rather than let them

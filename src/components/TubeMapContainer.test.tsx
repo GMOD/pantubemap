@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import TubeMapContainer from './TubeMapContainer.tsx'
+import { dataOriginTypes } from '../enums.ts'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 import { subsampleReads } from '../util/array.ts'
 import { foldTubeMapData, type TubeMapData } from './tubeMapData.ts'
@@ -144,7 +145,7 @@ interface RenderOptions {
 function renderContainer(options: RenderOptions = {}) {
   const props = {
     viewTarget: options.viewTarget ?? VIEW_TARGET,
-    dataOrigin: 'API',
+    dataOrigin: dataOriginTypes.API,
     visOptions: options.visOptions ?? VIS_OPTIONS,
     data: options.data,
     error: options.error,

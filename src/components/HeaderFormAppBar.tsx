@@ -1,12 +1,12 @@
-import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 import type { ReactNode } from 'react'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
 import Toolbar from '@mui/material/Toolbar'
-import type { AvailableTrack, Track, Tracks, ViewTarget } from '../Types.ts'
+import type { AvailableTrack, Tracks, ViewTarget } from '../Types.ts'
 import { HelpButton } from './HelpButton.tsx'
 import { ExamplesMenu } from './ExamplesMenu.tsx'
 import { FileMenu } from './FileMenu.tsx'
+import type { UploadOptions } from './UploadPanel.tsx'
 
 interface HeaderFormAppBarProps {
   visibleDataSources: ViewTarget[]
@@ -18,10 +18,7 @@ interface HeaderFormAppBarProps {
   tracks: Tracks
   availableTracks: AvailableTrack[]
   onTracksChange: (tracks: Tracks) => void
-  onUploaded: (tracks: Track[], api: APIInterface) => void
-  apiMode: APIMode
-  apiFor: (mode: APIMode) => APIInterface
-  selfHostedServer: boolean
+  upload: UploadOptions
   // Menus owned by the app (the visualization options), rendered after the
   // form's own menus.
   visMenus: ReactNode
@@ -37,10 +34,7 @@ export function HeaderFormAppBar({
   tracks,
   availableTracks,
   onTracksChange,
-  onUploaded,
-  apiMode,
-  apiFor,
-  selfHostedServer,
+  upload,
   visMenus,
 }: HeaderFormAppBarProps) {
   return (
@@ -79,10 +73,7 @@ export function HeaderFormAppBar({
             tracks={tracks}
             availableTracks={availableTracks}
             onTracksChange={onTracksChange}
-            onUploaded={onUploaded}
-            apiMode={apiMode}
-            apiFor={apiFor}
-            selfHostedServer={selfHostedServer}
+            upload={upload}
           />
           <ExamplesMenu
             visibleDataSources={visibleDataSources}

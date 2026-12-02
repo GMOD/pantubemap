@@ -3,90 +3,99 @@
 import '../config-client.js'
 import { defaultTrackColors } from '../common.ts'
 import {
+  bedRegionRows,
   determineRegionIndex,
-  makeViewTarget,
-  regionStringFromRegionIndex,
+  normalizeViewTarget,
   viewTargetsEqual,
 } from './headerFormUtils.ts'
 import type { Track, Tracks, ViewTarget } from '../Types.ts'
 
-// test for determineRegionIndex and regionStringFromRegionIndex
-describe('determine regionIndex and corresponding region strings for various region inputs', () => {
-  // TEST #1
-  it('determine regionIndex and regionString for smaller regionInfo lists', () => {
-    const regionInfo = {
+describe('bedRegionRows', () => {
+  it('zips the parallel BED columns into one row per line', () => {
+    const tracks = [{ trackType: 'graph' as const, trackFile: 'g.gbz.db' }]
+    expect(
+      bedRegionRows({
+        chr: ['ref', '17'],
+        start: ['1000', '2000'],
+        end: ['2000', '3000'],
+        desc: ['first', 'second'],
+        chunk: ['', 'chunk-1'],
+        tracks: [null, tracks],
+      }),
+    ).toEqual([
+      {
+        region: 'ref:1000-2000',
+        chr: 'ref',
+        start: '1000',
+        end: '2000',
+        desc: 'first',
+        chunk: '',
+        tracks: null,
+      },
+      {
+        region: '17:2000-3000',
+        chr: '17',
+        start: '2000',
+        end: '3000',
+        desc: 'second',
+        chunk: 'chunk-1',
+        tracks,
+      },
+    ])
+  })
+
+  it('has no rows for a backend that reads no BED', () => {
+    expect(bedRegionRows({})).toEqual([])
+  })
+})
+
+describe('determineRegionIndex', () => {
+  it('finds a region among a few BED lines', () => {
+    const rows = bedRegionRows({
       chr: ['ref', 'ref'],
       start: ['1000', '2000'],
       end: ['2000', '3000'],
       desc: ['17_1_100', 'ref_2000_3000'],
       chunk: ['', ''],
       tracks: [null, null],
-    }
-    const regionString = 'ref:2000-3000'
-    const regionIndex = determineRegionIndex(regionString, regionInfo)
+    })
+    const regionIndex = determineRegionIndex('ref:2000-3000', rows)
     expect(regionIndex).toBe(1)
-    expect(regionStringFromRegionIndex(regionIndex!, regionInfo)).toBe(
-      'ref:2000-3000',
-    )
+    expect(rows[1]?.region).toBe('ref:2000-3000')
   })
-  // TEST #2
-  it('determine regionIndex and regionString for larger regionInfo lists', () => {
-    const regionInfo = {
-      chr: ['17', 'ref', '17', 'ref', '17', 'ref'],
-      start: ['100', '200', '2000', '3000', '4000', '5000'],
-      end: ['200', '300', '3000', '4000', '5000', '6000'],
-      desc: [
-        '17_100_200',
-        '17_200_300',
-        'ref_2000_3000',
-        'ref_3000_4000',
-        'ref_4000_5000',
-        'ref_5000_6000',
-      ],
-      chunk: ['', '', '', '', '', '', ''],
-      tracks: [null, null, null, null, null, null],
-    }
-    const regionString = '17:4000-5000'
-    const regionIndex = determineRegionIndex(regionString, regionInfo)
+
+  const manyRows = bedRegionRows({
+    chr: ['17', 'ref', '17', 'ref', '17', 'ref'],
+    start: ['100', '200', '2000', '3000', '4000', '5000'],
+    end: ['200', '300', '3000', '4000', '5000', '6000'],
+    desc: [
+      '17_100_200',
+      '17_200_300',
+      'ref_2000_3000',
+      'ref_3000_4000',
+      'ref_4000_5000',
+      'ref_5000_6000',
+    ],
+    chunk: ['', '', '', '', '', ''],
+    tracks: [null, null, null, null, null, null],
+  })
+
+  it('finds a region among many BED lines', () => {
+    const regionIndex = determineRegionIndex('17:4000-5000', manyRows)
     expect(regionIndex).toBe(4)
-    expect(regionStringFromRegionIndex(regionIndex!, regionInfo)).toBe(
-      '17:4000-5000',
-    )
+    expect(manyRows[4]?.region).toBe('17:4000-5000')
   })
-  // TEST #3
-  it('determine regionIndex to be null for input of region not found in regionInfo', () => {
-    const regionInfo = {
-      chr: ['17', 'ref', '17', 'ref', '17', 'ref'],
-      start: ['100', '200', '2000', '3000', '4000', '5000'],
-      end: ['200', '300', '3000', '4000', '5000', '6000'],
-      desc: [
-        '17_100_200',
-        '17_200_300',
-        'ref_2000_3000',
-        'ref_3000_4000',
-        'ref_4000_5000',
-        'ref_5000_6000',
-      ],
-      chunk: ['', '', '', '', '', '', ''],
-      tracks: [null, null, null, null, null, null],
-    }
-    const regionString = '17:5000-7000'
-    const regionIndex = determineRegionIndex(regionString, regionInfo)
-    expect(regionIndex).toBe(null)
+
+  it('is null for a region no BED line names', () => {
+    expect(determineRegionIndex('17:5000-7000', manyRows)).toBe(null)
   })
-  // TEST #4
-  it('determine regionIndex and regionString to be null given empty regionInfo', () => {
-    const regionInfo = {
-      chr: [],
-      start: [],
-      end: [],
-      desc: [],
-      chunk: [],
-      tracks: [],
-    }
-    const regionString = '17:5000-7000'
-    const regionIndex = determineRegionIndex(regionString, regionInfo)
-    expect(regionIndex).toBe(null)
+
+  it('is null with no BED lines', () => {
+    expect(determineRegionIndex('17:5000-7000', [])).toBe(null)
+  })
+
+  it('is null for a malformed region', () => {
+    expect(determineRegionIndex('not a region', manyRows)).toBe(null)
   })
 })
 
@@ -95,11 +104,11 @@ describe('determine regionIndex and corresponding region strings for various reg
 // PathsPanel must build the view target with the freshly-supplied region —
 // reading region from React state would still see the empty initial value
 // because setRegion's update hasn't applied yet.
-describe('makeViewTarget — fresh values are honored', () => {
+describe('normalizeViewTarget — fresh values are honored', () => {
   const graphTracks: Tracks = [{ trackType: 'graph', trackFile: 'x.vg.xg' }]
 
   it('emits the explicit region even when prior state had none', () => {
-    const vt = makeViewTarget({
+    const vt = normalizeViewTarget({
       tracks: graphTracks,
       bedFile: undefined,
       name: 'x',
@@ -117,7 +126,7 @@ describe('makeViewTarget — fresh values are honored', () => {
       ...graphTracks,
       { trackType: 'read', trackFile: 'reads.gam' },
     ]
-    const vt = makeViewTarget({
+    const vt = normalizeViewTarget({
       tracks: tracksWithReads,
       bedFile: undefined,
       name: 'x',
@@ -139,18 +148,18 @@ describe('makeViewTarget — fresh values are honored', () => {
       simplify: false,
       removeSequences: false,
     }
-    expect(makeViewTarget({ ...inputs, context: 100 }).context).toBe(100)
-    expect(makeViewTarget(inputs)).not.toHaveProperty('context')
+    expect(normalizeViewTarget({ ...inputs, context: 100 }).context).toBe(100)
+    expect(normalizeViewTarget(inputs)).not.toHaveProperty('context')
     expect(
       viewTargetsEqual(
-        makeViewTarget(inputs),
-        makeViewTarget({ ...inputs, context: 100 }),
+        normalizeViewTarget(inputs),
+        normalizeViewTarget({ ...inputs, context: 100 }),
       ),
     ).toBe(false)
   })
 
   it('keeps simplify on for graph-only track sets', () => {
-    const vt = makeViewTarget({
+    const vt = normalizeViewTarget({
       tracks: graphTracks,
       bedFile: undefined,
       name: 'x',
@@ -160,6 +169,22 @@ describe('makeViewTarget — fresh values are honored', () => {
       removeSequences: false,
     })
     expect(vt.simplify).toBe(true)
+  })
+
+  it('spells out the flags a link leaves off and drops undefined fields', () => {
+    expect(
+      normalizeViewTarget({
+        tracks: graphTracks,
+        region: 'x:0-1000',
+        bedFile: undefined,
+        name: undefined,
+      }),
+    ).toStrictEqual({
+      tracks: graphTracks,
+      region: 'x:0-1000',
+      simplify: false,
+      removeSequences: false,
+    })
   })
 })
 

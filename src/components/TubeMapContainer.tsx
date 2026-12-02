@@ -36,7 +36,7 @@ import { foldedVisOptions } from '../util/visOptions.ts'
 import { bpLabel } from '@jbrowse/graph-fold'
 import type { FoldView } from '../util/foldVariants.ts'
 import { errorMessage } from '../util/error.ts'
-import { dataOriginTypes } from '../enums.ts'
+import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 
 const GROUP_PALETTE_CYCLE: ColorPaletteName[] = [
   'reds',
@@ -357,7 +357,7 @@ interface NodeContextMenuState {
 
 interface TubeMapContainerProps {
   viewTarget: ViewTarget
-  dataOrigin: string
+  dataOrigin: DataOrigin
   visOptions: VisOptions
   // The fetch lives in App (see its useSWR call) so the Go button can show
   // that a load is in flight and the previous region can stay on screen while

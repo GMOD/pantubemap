@@ -6,8 +6,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Box from '@mui/material/Box'
 import { HelpButton } from './HelpButton.tsx'
 import '../config-client.js'
-import { isEmpty } from '../common.ts'
-import type { RegionInfo } from '../Types.ts'
+import type { BedRegion } from './headerFormUtils.ts'
 
 interface RegionOption {
   label: string
@@ -16,7 +15,7 @@ interface RegionOption {
 
 interface RegionInputProps {
   region: string
-  regionInfo: RegionInfo
+  bedRegions: BedRegion[]
   handleRegionChange: (region: string) => void
   onSubmit?: () => void
   // Lets the app's "/" shortcut put the cursor in this field.
@@ -27,39 +26,18 @@ interface RegionInputProps {
 // Responsible for selecting the path/chr and segment of data to look at
 export const RegionInput = ({
   region,
-  regionInfo,
+  bedRegions,
   handleRegionChange,
   onSubmit,
   inputRef,
 }: RegionInputProps) => {
   const [popupOpen, setPopupOpen] = useState(false)
-  const pathsWithRegion: RegionOption[] = []
-
-  const regionToDesc = new Map<string, string>()
-
-  if (
-    !isEmpty(regionInfo) &&
-    regionInfo.chr &&
-    regionInfo.start &&
-    regionInfo.end &&
-    regionInfo.desc
-  ) {
-    const { chr, start, end, desc } = regionInfo
-    for (const [index, path] of chr.entries()) {
-      const pathWithRegion = `${path}:${start[index]}-${end[index]}`
-      pathsWithRegion.push({
-        label: `${pathWithRegion} ${desc[index]}`,
-        value: pathWithRegion,
-      })
-      regionToDesc.set(pathWithRegion, desc[index]!)
-    }
-  }
-
-  let descLabel = 'Region'
-  const matched = regionToDesc.get(region)
-  if (matched) {
-    descLabel = matched
-  }
+  const pathsWithRegion: RegionOption[] = bedRegions.map(row => ({
+    label: `${row.region} ${row.desc}`,
+    value: row.region,
+  }))
+  const descLabel =
+    bedRegions.findLast(row => row.region === region)?.desc || 'Region'
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>

@@ -218,9 +218,8 @@ it('leaves the BED unset rather than naming a placeholder when None is picked', 
   await userEvent.click(screen.getAllByRole('option')[0]!)
   await userEvent.click(screen.getByRole('button', { name: 'Go' }))
 
-  expect(setCurrentViewTarget).toHaveBeenLastCalledWith(
-    expect.objectContaining({ bedFile: undefined }),
-  )
+  expect(setCurrentViewTarget).toHaveBeenCalled()
+  expect(setCurrentViewTarget.mock.lastCall?.[0].bedFile).toBeUndefined()
 })
 
 describe('a BED chunk still loading', () => {

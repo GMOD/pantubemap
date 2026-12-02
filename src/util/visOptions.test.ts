@@ -38,7 +38,7 @@ describe('exampleColorSchemes', () => {
   })
 
   it('falls back rather than leaving a render with no scheme at all', () => {
-    expect(exampleColorSchemes('not an example')[0]).toEqual(
+    expect(exampleColorSchemes(dataOriginTypes.API)[0]).toEqual(
       exampleColorSchemes(dataOriginTypes.EXAMPLE_1)[0],
     )
   })
