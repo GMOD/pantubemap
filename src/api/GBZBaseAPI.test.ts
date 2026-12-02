@@ -38,6 +38,26 @@ it('can have a file uploaded', async () => {
   expect(uploadName).toBeTruthy()
 })
 
+it('opens a graph uploaded after a query for it failed', async () => {
+  const api = new GBZBaseAPI()
+  const viewTarget: ViewTarget = {
+    dataType: 'mounted files',
+    tracks: [{ trackFile: '0', trackType: 'graph' }],
+    region: 'x:1-10',
+  }
+  await expect(api.getChunkedData(viewTarget, null)).rejects.toThrow(
+    /Uploaded file 0 does not exist/,
+  )
+  const id = await api.putFile(
+    'graph',
+    fixtureFile('exampleData/x.gbz.db', 'x.gbz.db'),
+    null,
+  )
+  expect(id).toBe('0')
+  const view = await api.getChunkedData(viewTarget, null)
+  expect(view.graph?.node.length).toBeGreaterThan(0)
+})
+
 describe('when a file is uploaded', () => {
   let uploadName: string | null = null
   const api = new GBZBaseAPI()

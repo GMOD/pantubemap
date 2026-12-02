@@ -565,40 +565,51 @@ export class GBZBaseAPI implements APIInterface {
     const key = this.fileKey(trackFile)
     let opened = this.graphs.get(key)
     if (!opened) {
-      const indexFile = this.haplotypeIndexes.get(key)
-      opened = (async () => {
-        const source = this.byteSource(trackFile)
-        try {
-          return await GBZBase.open({
-            source,
-            ...(indexFile !== undefined && {
-              haplotypeIndex: this.byteSource(indexFile),
-            }),
-          })
-        } catch (e) {
+      const opening = this.openGraphDatabase(
+        trackFile,
+        this.haplotypeIndexes.get(key),
+      )
+      this.graphs.set(key, opening)
+      opening.catch(() => {
+        if (this.graphs.get(key) === opening) {
           this.graphs.delete(key)
-          if (e instanceof SchemaVersionError) {
-            const found = e.found === undefined ? 'unreadable' : `"${e.found}"`
-            throw new Error(
-              `"${trackFile}" is a gbz-base database, but its schema version is ${found} and this app reads "${SCHEMA_VERSION}". Rebuild it with a gbz-base release that writes that version, or update this app to a reader that understands yours.`,
-              { cause: e },
-            )
-          } else {
-            const withIndex =
-              indexFile === undefined
-                ? ''
-                : ` with companion haplotype index "${indexFile}"`
-            throw new Error(
-              `Could not open "${trackFile}"${withIndex} as a gbz-base database: ${errorMessage(e)}\n` +
-                'The in-browser backend reads .gbz.db and gfa-to-tabix .walks.gz files; .vg, .xg and .gbz are not supported.',
-              { cause: e },
-            )
-          }
         }
-      })()
-      this.graphs.set(key, opened)
+      })
+      opened = opening
     }
     return opened
+  }
+
+  private async openGraphDatabase(
+    trackFile: string,
+    indexFile: string | undefined,
+  ) {
+    try {
+      return await GBZBase.open({
+        source: this.byteSource(trackFile),
+        ...(indexFile !== undefined && {
+          haplotypeIndex: this.byteSource(indexFile),
+        }),
+      })
+    } catch (e) {
+      if (e instanceof SchemaVersionError) {
+        const found = e.found === undefined ? 'unreadable' : `"${e.found}"`
+        throw new Error(
+          `"${trackFile}" is a gbz-base database, but its schema version is ${found} and this app reads "${SCHEMA_VERSION}". Rebuild it with a gbz-base release that writes that version, or update this app to a reader that understands yours.`,
+          { cause: e },
+        )
+      } else {
+        const withIndex =
+          indexFile === undefined
+            ? ''
+            : ` with companion haplotype index "${indexFile}"`
+        throw new Error(
+          `Could not open "${trackFile}"${withIndex} as a gbz-base database: ${errorMessage(e)}\n` +
+            'The in-browser backend reads .gbz.db and gfa-to-tabix .walks.gz files; .vg, .xg and .gbz are not supported.',
+          { cause: e },
+        )
+      }
+    }
   }
 
   // For uploaded files `graphFile` is a numeric registry id like "0", so the
