@@ -111,11 +111,13 @@ export const RegionInput = ({
           )}
         />
       </Tooltip>
-      <HelpButton
-        file="./help/help.md"
-        label="Region format help"
-        section="region-format"
-      />
+      <Box sx={{ color: 'action.active' }}>
+        <HelpButton
+          file="./help/help.md"
+          label="Region format help"
+          section="region-format"
+        />
+      </Box>
     </Box>
   )
 }
