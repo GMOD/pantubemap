@@ -329,7 +329,8 @@ export function releaseDomBindings(): void {
   hoverTooltip?.remove()
   hoverTooltip = undefined
   // The highlighted elements are about to be removed along with the old SVG.
-  highlightedTrack = null
+  highlightedTrack = []
+  shapesByTrack = new Map()
 }
 
 // The tracks array of the most recent create() call. Reference equality with
@@ -2328,6 +2329,7 @@ function appendTrackRectangles(
     .attr('trackName', d => d.name ?? null)
     .attr('class', d => `track${d.id}`)
     .attr('color', colorOf)
+    .each(rememberTrackShape)
     .on('mouseover', trackMouseOver)
     .on('mousemove', trackMouseMove)
     .on('mouseout', trackMouseOut)
@@ -2384,6 +2386,7 @@ function drawTrackCurves(
     .attr('trackName', d => d.name ?? null)
     .attr('class', d => `track${d.id}`)
     .attr('color', colorOf)
+    .each(rememberTrackShape)
     .on('mouseover', trackMouseOver)
     .on('mousemove', trackMouseMove)
     .on('mouseout', trackMouseOut)
@@ -2408,6 +2411,7 @@ function appendTrackCorners(
     .attr('trackName', d => d.name ?? null)
     .attr('class', d => `track${d.id}`)
     .attr('color', colorOf)
+    .each(rememberTrackShape)
     .on('mouseover', trackMouseOver)
     .on('mousemove', trackMouseMove)
     .on('mouseout', trackMouseOut)
@@ -2477,22 +2481,27 @@ function positionHoverTooltip(event: MouseEvent): void {
   el.style.top = `${Math.max(0, y)}px`
 }
 
-// The elements making up the track currently under the cursor, remembered so
-// mouseout can restore them without re-running the class selector over an SVG
-// that may hold hundreds of thousands of elements.
-let highlightedTrack: d3.Selection<
-  d3.BaseType,
-  unknown,
-  HTMLElement,
-  unknown
-> | null = null
+// Every element drawn for each track, so a hover finds them without a selector
+// over an SVG that may hold hundreds of thousands of elements
+let shapesByTrack = new Map<number, Element[]>()
+
+function rememberTrackShape(this: Element, shape: { id: number }): void {
+  const shapes = shapesByTrack.get(shape.id)
+  if (shapes === undefined) {
+    shapesByTrack.set(shape.id, [this])
+  } else {
+    shapes.push(this)
+  }
+}
+
+// The elements making up the track currently under the cursor
+let highlightedTrack: Element[] = []
 
 function clearTrackHighlight(): void {
-  highlightedTrack?.each(function restoreFill() {
-    const element = d3.select(this)
-    element.style('fill', element.attr('color'))
+  d3.selectAll(highlightedTrack).style('fill', function restoreFill() {
+    return this.getAttribute('color')
   })
-  highlightedTrack = null
+  highlightedTrack = []
 }
 
 // Highlight track on mouseover and show the hover tooltip.
@@ -2503,11 +2512,11 @@ function trackMouseOver(this: SVGElement, event: MouseEvent): void {
   // is over a curved section of a read.
   // Clearing first also covers the Firefox case where mouseout never arrives.
   clearTrackHighlight()
-  highlightedTrack = d3.selectAll(`.track${trackID}`)
-  highlightedTrack.style('fill', 'url(#patternA)')
+  const id = Number(trackID)
+  highlightedTrack = shapesByTrack.get(id) ?? []
+  d3.selectAll(highlightedTrack).style('fill', 'url(#patternA)')
 
   const el = ensureHoverTooltip()
-  const id = Number(trackID)
   if (isCoarsenedId(id)) {
     const meta = coarsenedEdgeMeta.get(id)
     el.textContent = meta?.label ?? ''
