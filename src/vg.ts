@@ -1,60 +1,16 @@
 import { config } from './config-global.mjs'
-import { InternalServerError } from './errors.mjs'
-
-import fs from 'fs'
-import path from 'path'
-
-let foundVg: string | undefined
+import { findExecutable, isRunnableFile } from './findExecutable.ts'
 
 /// Return the command string to execute to run vg.
 /// Checks config.vgPath.
 /// An entry of "" in config.vgPath means to check PATH.
 export function find_vg() {
-  if (foundVg !== undefined) {
-    // Cache the answer and don't re-check all the time.
-    // Nobody should be deleting vg.
-    return foundVg
-  }
-  for (let prefix of config.vgPath) {
-    if (prefix === '') {
-      // Empty string has special meaning of "use PATH".
-      console.log('Check for vg on PATH')
-      const onPath = findOnPath('vg')
-      if (onPath === undefined) {
-        continue
-      }
-      foundVg = onPath
-      console.log('Found vg at:', foundVg)
-      return foundVg
-    }
-    if (prefix.length > 0 && !prefix.endsWith('/')) {
-      // Add trailing slash
-      prefix = prefix + '/'
-    }
-    const vg_filename = prefix + 'vg'
-    console.log('Check for vg at:', vg_filename)
-    if (fs.existsSync(vg_filename)) {
-      if (!fs.statSync(vg_filename).isFile()) {
-        // This is a directory or something, not a binary we can run.
-        continue
-      }
-      try {
-        // Pretend we will execute it
-        fs.accessSync(vg_filename, fs.constants.X_OK)
-      } catch {
-        // Not executable
-        continue
-      }
-      // If we get here it is executable.
-      foundVg = vg_filename
-      console.log('Found vg at:', foundVg)
-      return foundVg
-    }
-  }
-  // If we get here we don't see vg at all.
-  throw new InternalServerError(
-    'The vg command was not found. Install vg to use the Sequence Tube Map: https://github.com/vgteam/vg?tab=readme-ov-file#installation',
-  )
+  return findExecutable('vg', config.vgPath, {
+    emptyMeansPath: true,
+    accepts: isRunnableFile,
+    notFound:
+      'The vg command was not found. Install vg to use the Sequence Tube Map: https://github.com/vgteam/vg?tab=readme-ov-file#installation',
+  })
 }
 
 /// Return whether vg can be found, without throwing. For tests that need the
@@ -66,19 +22,4 @@ export function vg_available() {
   } catch {
     return false
   }
-}
-
-function findOnPath(name: string) {
-  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
-    const candidate = path.join(dir, name)
-    try {
-      fs.accessSync(candidate, fs.constants.X_OK)
-      if (fs.statSync(candidate).isFile()) {
-        return candidate
-      }
-    } catch {
-      // not in this directory
-    }
-  }
-  return undefined
 }

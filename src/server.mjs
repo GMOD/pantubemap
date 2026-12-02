@@ -7,6 +7,7 @@
 import './config-server.mjs'
 import { config } from './config-global.mjs'
 import { find_vg } from './vg.ts'
+import { findExecutable } from './findExecutable.ts'
 import {
   TubeMapError,
   BadRequestError,
@@ -49,34 +50,13 @@ import { createHash, randomUUID } from 'node:crypto'
 /// An entry of "" in config.chunkixPath means to check current working
 ///      directory '.' (better to avoid this and specify a path though).
 function find_chunkix() {
-  if (find_chunkix.found_chunkix !== null) {
-    // Cache the answer and don't re-check all the time.
-    // Nobody should be deleting it.
-    return find_chunkix.found_chunkix
-  }
-  for (let prefix of config.chunkixPath) {
-    if (prefix === '') {
-      // Add trailing slash
-      prefix = './'
-    }
-    if (prefix.length > 0 && !prefix.endsWith('/')) {
-      // Add trailing slash
-      prefix = prefix + '/'
-    }
-    const chunkix_filename = prefix + 'chunkix.py'
-    console.log('Check for chunkix.py at:', chunkix_filename)
-    if (fs.existsSync(chunkix_filename)) {
-      find_chunkix.found_chunkix = chunkix_filename
-      console.log('Found chunkix at:', find_chunkix.found_chunkix)
-      return find_chunkix.found_chunkix
-    }
-  }
-  // If we get here we don't see chunkix at all.
-  throw new InternalServerError(
-    'The chunkix.py script was not found. Check that chunkixPath is correct in the config',
-  )
+  return findExecutable('chunkix.py', config.chunkixPath, {
+    emptyMeansPath: false,
+    accepts: fs.existsSync,
+    notFound:
+      'The chunkix.py script was not found. Check that chunkixPath is correct in the config',
+  })
 }
-find_chunkix.found_chunkix = null
 
 const MOUNTED_DATA_PATH = config.dataPath
 const INTERNAL_DATA_PATH = config.internalDataPath
@@ -389,52 +369,26 @@ function assertGraphFile(graphFile) {
   }
 }
 
-// INPUT: (track {files: }, string)
-// OUTPUT: string
-// returns the file name of the specified type in that track
-// returns falsy value if file type is not found
-function getFileFromType(track, type) {
-  if (track.trackType === type) {
-    return track.trackFile
-  }
-  return 'none'
+// The 'none' older clients send for a file they lack means no file.
+function absentIfNone(file) {
+  return file === 'none' ? undefined : file
 }
 
-// Given a collection of tracks (each of which may have a files array with
-// items with a type and a name), generate the filenames for the first file of
-// the given type for each track with such a file.
-//
-// This is a fancy ES6 generator.
-function* eachFileOfType(tracks, type) {
-  for (const key in tracks) {
-    const file = getFileFromType(tracks[key], type)
-    if (file && file !== 'none') {
-      yield file
-    }
-  }
+function withoutNoneFiles(tracks) {
+  return (
+    tracks &&
+    Object.values(tracks).map(track => ({
+      ...track,
+      trackFile: absentIfNone(track.trackFile),
+    }))
+  )
 }
 
-// Get the first files of the given type from all the given tracks.
-function getFilesOfType(tracks, type) {
-  const results = []
-  for (const file of eachFileOfType(tracks, type)) {
-    results.push(file)
-  }
-  return results
-}
-
-// Get the first file from the first track with a file of the given type, or
-// undefined if no such track exists.
-function getFirstFileOfType(tracks, type) {
-  for (const file of eachFileOfType(tracks, type)) {
-    return file
-  }
-  return undefined
-}
-
-// Returns an array of the first gam file of every track with a gam file
-function getGams(tracks) {
-  return getFilesOfType(tracks, fileTypes.READ)
+// The file of every track of the given type that has one, in track order.
+function filesOfType(tracks, type) {
+  return Object.values(tracks ?? {})
+    .filter(track => track.trackType === type && track.trackFile)
+    .map(track => track.trackFile)
 }
 
 // Parse a vg --gfa-trans translation file into a node-ID-to-display-name map.
@@ -627,6 +581,174 @@ function removeNodeSequencesInPlace(graph) {
   })
 }
 
+function parseRequestRegion(region) {
+  try {
+    return parseRegion(region)
+  } catch (e) {
+    throw new BadRequestError(
+      'Wrong query: ' +
+        e.message +
+        ' See the Help (?) button above for the expected region format.',
+    )
+  }
+}
+
+// A track for a file the request also named keeps the request's colors.
+function keepRequestedColors(fetchedTracks, requestedTracks) {
+  const fileToColor = new Map()
+  for (const track of Object.values(requestedTracks)) {
+    fileToColor.set(track.trackFile, track.trackColorSettings)
+  }
+  for (const track of fetchedTracks) {
+    if (fileToColor.has(track.trackFile)) {
+      track.trackColorSettings = fileToColor.get(track.trackFile)
+    }
+  }
+}
+
+// A BED region with a pre-fetched chunk can list its own tracks in
+// tracks.json, which replace the requested ones. The request may have gone
+// out before the client fetched that list.
+async function findBedChunk(req, parsedRegion) {
+  const bedFile = absentIfNone(req.body.bedFile)
+  const chunk = bedFile
+    ? await getChunkName(bedFile, parsedRegion, req.abortSignal)
+    : ''
+  const chunkPath =
+    chunk === '' ? '' : await getChunkPath(bedFile, chunk, req.abortSignal)
+  const fetchedTracks = chunkPath === '' ? null : readChunkTracks(chunkPath)
+  if (fetchedTracks) {
+    keepRequestedColors(fetchedTracks, req.body.tracks)
+    console.log('Using new fetched tracks', JSON.stringify(fetchedTracks))
+    req.body.tracks = fetchedTracks
+  }
+  return { chunk, chunkPath }
+}
+
+// A region vg has to cut is bounded; a pre-fetched chunk is whatever size
+// its author cut.
+function assertRegionCuttable(region, parsedRegion, chunk) {
+  const spanBp = regionSpanBp(parsedRegion)
+  const maxRegionBp = config.maxRegionBp ?? 2_000_000
+  if (chunk === '' && spanBp !== undefined && spanBp > maxRegionBp) {
+    throw new BadRequestError(
+      `Region ${region} spans ${spanBp.toLocaleString()} bp, more than the ${maxRegionBp.toLocaleString()} bp this server cuts for one request (maxRegionBp in config.json).`,
+    )
+  }
+}
+
+function resolveTrackFiles(tracks) {
+  const [graphFile] = filesOfType(tracks, fileTypes.GRAPH)
+  const [gbwtFile] = filesOfType(tracks, fileTypes.HAPLOTYPE)
+  const [nodeFile] = filesOfType(tracks, fileTypes.NODE)
+  const [translationFile] = filesOfType(tracks, fileTypes.TRANSLATION)
+  const gamFiles = filesOfType(tracks, fileTypes.READ)
+  return { graphFile, gbwtFile, nodeFile, translationFile, gamFiles }
+}
+
+async function readNameMap(translationFile) {
+  if (translationFile === undefined) {
+    return {}
+  } else {
+    if (isAllowedPath(translationFile)) {
+      return await parseGFATranslation(translationFile)
+    } else {
+      throw new BadRequestError(
+        'Translation file path not allowed: ' + translationFile,
+      )
+    }
+  }
+}
+
+// The client sends simplify = true to simplify the view.
+function simplifyRequested(body) {
+  if (body.simplify) {
+    if (readsExist(body.tracks)) {
+      throw new BadRequestError('Simplify cannot be used on read tracks.')
+    }
+    return true
+  } else {
+    return false
+  }
+}
+
+async function viewPrefetchedChunk(req, chunkPath) {
+  req.chunkDir = chunkPath
+  const chunkGraph = `${chunkPath}/chunk.vg`
+  return await runPipeline(
+    req,
+    req.simplify
+      ? [vgStage(['simplify', chunkGraph]), vgViewGraphStage('-')]
+      : [vgViewGraphStage(chunkGraph)],
+  )
+}
+
+// Cut the region out of the graph into a scratch directory the request
+// removes when it is done.
+async function cutChunk(req, files, parsedRegion, rangeRegion, tabix) {
+  assertGraphFile(files.graphFile)
+  const dir = path.join(SCRATCH_DATA_PATH, `tmp-${randomUUID()}`)
+  const stages = tabix
+    ? [chunkixStage(req, dir, files, rangeRegion)]
+    : [
+        vgStage(vgChunkArgs(req, dir, files, parsedRegion, rangeRegion)),
+        ...(req.simplify ? [vgStage(['simplify', '-'])] : []),
+        vgViewGraphStage('-'),
+      ]
+  await fs.promises.mkdir(dir)
+  req.scratchDir = req.chunkDir = dir
+  console.time(`chunk-${req.reqId}`)
+  const graphJSON = await runPipeline(req, stages)
+  console.timeEnd(`chunk-${req.reqId}`)
+  return graphJSON
+}
+
+async function readChunkGraph(
+  req,
+  graphJSON,
+  tabix,
+  parsedRegion,
+  rangeRegion,
+) {
+  if (tabix) {
+    // chunkix writes the graph to a file rather than to stdout.
+    setGraph(
+      req,
+      await fs.promises.readFile(`${req.chunkDir}/chunk.graph.json`, 'utf-8'),
+    )
+    req.region = [rangeRegion.start, rangeRegion.end]
+  } else {
+    setGraph(req, graphJSON)
+    req.region = responseRegion(rangeRegion)
+    req.graph.path = organizePathsTargetFirst(parsedRegion, req.graph.path)
+  }
+}
+
+async function chunkedDataResponse(req) {
+  await processAnnotationFile(req)
+  const gam = req.withGam ? await processGamFiles(req) : []
+  await processRegionFile(req)
+  const coloredNodes = await processNodeColorsFile(req)
+  return {
+    error: req.error,
+    graph: req.graph,
+    gam,
+    region: req.region,
+    coloredNodes,
+    nameMap: req.nameMap,
+  }
+}
+
+async function removeScratchDir(scratchDir) {
+  if (scratchDir !== undefined) {
+    await fs.promises
+      .rm(scratchDir, { recursive: true, force: true })
+      .catch(err => {
+        console.error('Could not remove chunk directory ' + scratchDir, err)
+      })
+  }
+}
+
 // Handle a chunked data (tube map view) request: cut the region out of the
 // graph (or view its pre-fetched chunk), gather its reads and annotations, and
 // answer with the lot.
@@ -640,71 +762,13 @@ async function getChunkedData(req, res) {
 
   req.abortSignal = requestSignal(res)
 
-  // This will have a conitg, start, end, or a contig, start, distance
-  let parsedRegion
-  try {
-    parsedRegion = parseRegion(req.body.region)
-  } catch (e) {
-    // Whatever went wrong in the parsing, it makes the request bad.
-    throw new BadRequestError(
-      'Wrong query: ' +
-        e.message +
-        ' See the Help (?) button above for the expected region format.',
-    )
-  }
+  const parsedRegion = parseRequestRegion(req.body.region)
+  const { chunk, chunkPath } = await findBedChunk(req, parsedRegion)
+  assertRegionCuttable(req.body.region, parsedRegion, chunk)
 
-  // A BED region with a pre-fetched chunk can list its own tracks in
-  // tracks.json, which replace the requested ones. The request may have gone
-  // out before the client fetched that list.
-  let chunkPath = ''
-  const chunk =
-    req.body.bedFile && req.body.bedFile !== 'none'
-      ? await getChunkName(req.body.bedFile, parsedRegion, req.abortSignal)
-      : ''
-  if (chunk !== '') {
-    chunkPath = await getChunkPath(req.body.bedFile, chunk, req.abortSignal)
-    const fetchedTracks = readChunkTracks(chunkPath)
-
-    if (fetchedTracks) {
-      // A track for a file the request also named keeps the request's colors.
-      const fileToColor = new Map()
-      for (const track of Object.values(req.body.tracks)) {
-        fileToColor.set(track.trackFile, track.trackColorSettings)
-      }
-      for (const track of fetchedTracks) {
-        if (fileToColor.has(track.trackFile)) {
-          track.trackColorSettings = fileToColor.get(track.trackFile)
-        }
-      }
-
-      console.log('Using new fetched tracks', JSON.stringify(fetchedTracks))
-      req.body.tracks = fetchedTracks
-    }
-  }
-
-  // A region vg has to cut is bounded; a pre-fetched chunk is whatever size
-  // its author cut.
-  const spanBp = regionSpanBp(parsedRegion)
-  const maxRegionBp = config.maxRegionBp ?? 2_000_000
-  if (chunk === '' && spanBp !== undefined && spanBp > maxRegionBp) {
-    throw new BadRequestError(
-      `Region ${req.body.region} spans ${spanBp.toLocaleString()} bp, more than the ${maxRegionBp.toLocaleString()} bp this server cuts for one request (maxRegionBp in config.json).`,
-    )
-  }
-
-  // We always have an graph file
-  const graphFile = getFirstFileOfType(req.body.tracks, fileTypes.GRAPH)
-  // We sometimes have a GBWT with haplotypes that override any in the graph file
-  const gbwtFile = getFirstFileOfType(req.body.tracks, fileTypes.HAPLOTYPE)
-  // We sometimes have a node tabix index
-  const nodeFile = getFirstFileOfType(req.body.tracks, fileTypes.NODE)
-  // We sometimes have a GFA translation file for recovering original segment names
-  const translationFile = getFirstFileOfType(
-    req.body.tracks,
-    fileTypes.TRANSLATION,
-  )
-  const gamFiles = getGams(req.body.tracks)
-
+  req.body.tracks = withoutNoneFiles(req.body.tracks)
+  const files = resolveTrackFiles(req.body.tracks)
+  const { graphFile, gbwtFile, nodeFile, translationFile, gamFiles } = files
   console.log('graphFile ', graphFile)
   console.log('gbwtFile ', gbwtFile)
   console.log('nodeFile ', nodeFile)
@@ -714,102 +778,25 @@ async function getChunkedData(req, res) {
   req.withGam = gamFiles.length > 0
   req.withGbwt = gbwtFile !== undefined
   req.withNode = nodeFile !== undefined
-
-  req.nameMap = {}
-  if (translationFile && translationFile !== 'none') {
-    if (!isAllowedPath(translationFile)) {
-      throw new BadRequestError(
-        'Translation file path not allowed: ' + translationFile,
-      )
-    }
-    req.nameMap = await parseGFATranslation(translationFile)
-  }
-
-  // client is going to send simplify = true if they want to simplify view
-  req.simplify = false
-  if (req.body.simplify) {
-    if (readsExist(req.body.tracks)) {
-      throw new BadRequestError('Simplify cannot be used on read tracks.')
-    }
-    req.simplify = true
-  }
-
-  // client is going to send removeSequences = true if they don't want sequences of nodes to be displayed
+  req.nameMap = await readNameMap(translationFile)
+  req.simplify = simplifyRequested(req.body)
   req.removeSequences = Boolean(req.body.removeSequences)
-
-  // We always need a range-version of the region, to fill in req.region, to
-  // generate the region part of the response with the range.
-  const rangeRegion = convertRegionToRangeRegion(parsedRegion)
-
   req.error = ''
-  // The per-request directory vg writes into, which is ours to remove.
-  let scratchDir = undefined
+
+  const rangeRegion = convertRegionToRangeRegion(parsedRegion)
   // Whether chunkix.py cuts the graph out of a tabix-indexed pangenome
   // (experimental), rather than vg.
   const tabix = chunkPath === '' && graphFile?.endsWith('.pos.bed.gz')
   try {
-    let graphJSON
-    if (chunkPath !== '') {
-      req.chunkDir = chunkPath
-      const chunkGraph = `${chunkPath}/chunk.vg`
-      graphJSON = await runPipeline(
-        req,
-        req.simplify
-          ? [vgStage(['simplify', chunkGraph]), vgViewGraphStage('-')]
-          : [vgViewGraphStage(chunkGraph)],
-      )
-    } else {
-      assertGraphFile(graphFile)
-      const dir = path.join(SCRATCH_DATA_PATH, `tmp-${randomUUID()}`)
-      const files = { graphFile, gbwtFile, nodeFile, gamFiles }
-      const stages = tabix
-        ? [chunkixStage(req, dir, files, rangeRegion)]
-        : [
-            vgStage(vgChunkArgs(req, dir, files, parsedRegion, rangeRegion)),
-            ...(req.simplify ? [vgStage(['simplify', '-'])] : []),
-            vgViewGraphStage('-'),
-          ]
-      await fs.promises.mkdir(dir)
-      scratchDir = req.chunkDir = dir
-      console.time(`chunk-${reqId}`)
-      graphJSON = await runPipeline(req, stages)
-      console.timeEnd(`chunk-${reqId}`)
-    }
-
-    if (tabix) {
-      // chunkix writes the graph to a file, with the path we reference first.
-      const graphFileJSON = `${req.chunkDir}/chunk.graph.json`
-      setGraph(req, await fs.promises.readFile(graphFileJSON, 'utf-8'))
-      req.region = [rangeRegion.start, rangeRegion.end]
-    } else {
-      setGraph(req, graphJSON)
-      req.region = responseRegion(rangeRegion)
-      req.graph.path = organizePathsTargetFirst(parsedRegion, req.graph.path)
-    }
-
-    await processAnnotationFile(req)
-    const gam = req.withGam ? await processGamFiles(req) : []
-    await processRegionFile(req)
-    const coloredNodes = await processNodeColorsFile(req)
-
-    res.json({
-      // TODO: Any standard error output will make an error response.
-      error: req.error,
-      graph: req.graph,
-      gam,
-      region: req.region,
-      coloredNodes,
-      nameMap: req.nameMap,
-    })
+    const graphJSON =
+      chunkPath === ''
+        ? await cutChunk(req, files, parsedRegion, rangeRegion, tabix)
+        : await viewPrefetchedChunk(req, chunkPath)
+    await readChunkGraph(req, graphJSON, tabix, parsedRegion, rangeRegion)
+    res.json(await chunkedDataResponse(req))
     console.timeEnd(`request-duration-${reqId}`)
   } finally {
-    if (scratchDir !== undefined) {
-      await fs.promises
-        .rm(scratchDir, { recursive: true, force: true })
-        .catch(err => {
-          console.error('Could not remove chunk directory ' + scratchDir, err)
-        })
-    }
+    await removeScratchDir(req.scratchDir)
   }
 }
 
@@ -1200,7 +1187,7 @@ async function readGamFile(req, gamFile) {
   if (gamFile.endsWith('.json')) {
     gamJSON = await fs.promises.readFile(gamFile, 'utf-8')
   } else if (gamFile.endsWith('.gaf')) {
-    const graphFile = getFirstFileOfType(req.body.tracks, fileTypes.GRAPH)
+    const [graphFile] = filesOfType(req.body.tracks, fileTypes.GRAPH)
     assertGraphFile(graphFile)
     gamJSON = await runPipeline(req, [
       vgStage(['convert', '-F', gamFile, graphFile]),
@@ -1247,7 +1234,7 @@ function gamNameToNumber(gamName) {
 // The reads in each of the chunk's read files, in track order.
 async function processGamFiles(req) {
   console.time(`processing gam files-${req.reqId}`)
-  const graphFile = getFirstFileOfType(req.body.tracks, fileTypes.GRAPH)
+  const [graphFile] = filesOfType(req.body.tracks, fileTypes.GRAPH)
   // chunkix writes JSON; vg chunk writes GAM or GAF.
   const tabix = graphFile?.endsWith('.pos.bed.gz')
   const gamFiles = []
@@ -1509,38 +1496,29 @@ api.get('/getFilenames', (req, res) => {
     folderManifests: {},
   }
 
-  if (isAllowedPath(MOUNTED_DATA_PATH)) {
-    // list files in folder
-    forEachFileUnder(MOUNTED_DATA_PATH, file => {
-      const clientPath = toClientPath(file)
-      if (endsWithExtensions(file, GRAPH_EXTENSIONS)) {
-        result.files.push({ trackFile: clientPath, trackType: 'graph' })
-      }
-      if (endsWithExtensions(file, HAPLOTYPE_EXTENSIONS)) {
-        result.files.push({ trackFile: clientPath, trackType: 'haplotype' })
-      }
-      if (file.endsWith('.sorted.gam')) {
-        result.files.push({ trackFile: clientPath, trackType: 'read' })
-      }
-      // We don't allow un-sorted-and-indexed plain GAF files here
-      if (file.endsWith('.gaf.gz')) {
-        result.files.push({ trackFile: clientPath, trackType: 'read' })
-      }
-      if (file.endsWith('.nodes.tsv.gz')) {
-        result.files.push({ trackFile: clientPath, trackType: 'node' })
-      }
-      if (file.endsWith('.bed')) {
-        result.bedFiles.push(clientPath)
-      }
-    })
-    result.folderManifests = readFolderManifests(MOUNTED_DATA_PATH)
-  } else {
-    // Somehow MOUNTED_DATA_PATH isn't one of our ALLOWED_DATA_DIRECTORIES (anymore?).
-    // Perhaps the server administrator has put a .. in it.
-    throw new InternalServerError(
-      'MOUNTED_DATA_PATH not allowed. Server is misconfigured.',
-    )
-  }
+  forEachFileUnder(MOUNTED_DATA_PATH, file => {
+    const clientPath = toClientPath(file)
+    if (endsWithExtensions(file, GRAPH_EXTENSIONS)) {
+      result.files.push({ trackFile: clientPath, trackType: 'graph' })
+    }
+    if (endsWithExtensions(file, HAPLOTYPE_EXTENSIONS)) {
+      result.files.push({ trackFile: clientPath, trackType: 'haplotype' })
+    }
+    if (file.endsWith('.sorted.gam')) {
+      result.files.push({ trackFile: clientPath, trackType: 'read' })
+    }
+    // We don't allow un-sorted-and-indexed plain GAF files here
+    if (file.endsWith('.gaf.gz')) {
+      result.files.push({ trackFile: clientPath, trackType: 'read' })
+    }
+    if (file.endsWith('.nodes.tsv.gz')) {
+      result.files.push({ trackFile: clientPath, trackType: 'node' })
+    }
+    if (file.endsWith('.bed')) {
+      result.bedFiles.push(clientPath)
+    }
+  })
+  result.folderManifests = readFolderManifests(MOUNTED_DATA_PATH)
 
   console.log(result)
   res.json(result)
