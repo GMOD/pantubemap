@@ -110,7 +110,15 @@ export interface NodeContextMenuState {
   y: number
 }
 
-export type InfoAttribute = [string, string | number | null | undefined]
+export type InfoAttribute = readonly [
+  label: string,
+  value: string | number | null | undefined,
+]
+
+export interface InfoContent {
+  title: string
+  attributes: InfoAttribute[]
+}
 
 interface TubeMapConfig {
   mergeNodesFlag: boolean
@@ -128,7 +136,7 @@ interface TubeMapConfig {
   coloredNodes: string[]
   mappingQualityCutoff: number
   nodeIntervalThreshold: number
-  showInfoCallback: (info: InfoAttribute[]) => void
+  showInfoCallback: (info: InfoContent) => void
   readContextMenuCallback: (menu: ReadContextMenuState | null) => void
   nodeContextMenuCallback: (menu: NodeContextMenuState | null) => void
   trackFollowCallback: (name: string) => void
@@ -259,8 +267,8 @@ const config: TubeMapConfig = {
   mappingQualityCutoff: 0,
   // How far apart can nodes be before making a break in the coordinate bar?
   nodeIntervalThreshold: 150,
-  showInfoCallback: function (info: InfoAttribute[]) {
-    alert(info)
+  showInfoCallback: function (info: InfoContent) {
+    alert(info.title)
   },
   readContextMenuCallback: function () {},
   nodeContextMenuCallback: function () {},
@@ -397,7 +405,7 @@ export function changeAllTracksVisibility(value: boolean): void {
 
 // React subscription for the per-track visibility panel. tubemap.ts owns
 // the track list (and visibility state) and emits a fresh snapshot after
-// every redraw; TrackVisibilityPanel renders from it without poking the DOM.
+// every redraw; PathVisibilityPanel renders from it without poking the DOM.
 interface TrackVisibilityItem {
   id: number
   name: string
@@ -536,7 +544,7 @@ export function setShowNodeLabels(value: boolean): void {
 // accept an array argument of track attribute pairs containing attribute name as a string and attribute value
 // as a string or number, to be displayed.
 export function setInfoCallback(
-  newCallback: (info: InfoAttribute[]) => void,
+  newCallback: (info: InfoContent) => void,
 ): void {
   config.showInfoCallback = newCallback
 }
@@ -1383,7 +1391,7 @@ function foldedNodeAttributes(name: string): InfoAttribute[] {
           ? []
           : [
               [
-                'Merged Nodes:',
+                'Merged nodes',
                 `${members.length.toLocaleString()} of the unfolded graph`,
               ] satisfies InfoAttribute,
             ]),
@@ -1391,7 +1399,7 @@ function foldedNodeAttributes(name: string): InfoAttribute[] {
           ? []
           : [
               [
-                'Reference Span:',
+                'Reference span',
                 node.refStart === node.refEnd
                   ? `at ${node.refStart.toLocaleString()}`
                   : `${node.refStart.toLocaleString()}-${node.refEnd.toLocaleString()} (${bpLabel(node.refEnd - node.refStart)})`,
@@ -1399,7 +1407,7 @@ function foldedNodeAttributes(name: string): InfoAttribute[] {
             ]),
         ...(branch === undefined
           ? []
-          : [['Variant:', branchSummary(branch)] satisfies InfoAttribute]),
+          : [['Variant', branchSummary(branch)] satisfies InfoAttribute]),
       ]
 }
 
@@ -1438,9 +1446,8 @@ function nodeSingleClick(_path: SVGElement, _event: MouseEvent, node: Node) {
     return
   }
   const nodeAttributes: InfoAttribute[] = [
-    ['Node ID:', currentNode.name + (currentNode.switched ? '(reversed)' : '')],
-    ['Node Length:', currentNode.sequenceLength + ' bases'],
-    ['Haplotypes:', currentNode.degree],
+    ['Length', currentNode.sequenceLength + ' bases'],
+    ['Haplotypes', currentNode.degree],
     ...foldedNodeAttributes(currentNode.name),
   ]
   // Once any layer is banded the reads a node holds include bands, and a band
@@ -1448,17 +1455,20 @@ function nodeSingleClick(_path: SVGElement, _event: MouseEvent, node: Node) {
   if (Object.keys(coarsened).length === 0) {
     nodeAttributes.push(
       [
-        'Aligned Reads:',
+        'Aligned reads',
         currentNode.incomingReads.length +
           currentNode.internalReads.length +
           currentNode.outgoingReads.length,
       ],
-      ['Total Visits:', numReadsVisitNode(currentNode)],
-      ['Coverage:', coverage(currentNode, layout.reads)],
+      ['Total visits', numReadsVisitNode(currentNode)],
+      ['Coverage', coverage(currentNode, layout.reads)],
     )
   }
 
-  config.showInfoCallback(nodeAttributes)
+  config.showInfoCallback({
+    title: `Node ${currentNode.name}${currentNode.switched ? ' (reversed)' : ''}`,
+    attributes: nodeAttributes,
+  })
 }
 
 // Count the number of distinct reads that visit the given node object.
@@ -2594,35 +2604,38 @@ function trackSingleClick(trackID: number) {
     console.error('Missing track: ', trackID)
     return
   }
-  const track_attributes: InfoAttribute[] = [['Name', current_track.name]]
   const tube = foldedTube(trackID)
-  if (tube !== undefined) {
-    track_attributes.splice(
-      0,
-      1,
-      ['Name', tube.label],
-      ['Folded', variationLabel(tube)],
-      ['Walks', memberNames(tube)],
-    )
-  }
+  const track_attributes: InfoAttribute[] =
+    tube === undefined
+      ? []
+      : [
+          ['Folded', variationLabel(tube)],
+          ['Walks', memberNames(tube)],
+        ]
   if (current_track.type === 'read') {
-    track_attributes.push(['Sample Name', current_track.sample_name])
+    track_attributes.push(['Sample', current_track.sample_name])
     track_attributes.push([
-      'Primary Alignment?',
+      'Alignment',
       current_track.is_secondary ? 'Secondary' : 'Primary',
     ])
-    track_attributes.push(['Read Group', current_track.read_group])
+    track_attributes.push(['Read group', current_track.read_group])
     track_attributes.push(['Score', current_track.score])
-    track_attributes.push(['CIGAR string', current_track.cigar_string])
-    track_attributes.push(['Mapping Quality', current_track.mapping_quality])
+    track_attributes.push(['CIGAR', current_track.cigar_string])
+    track_attributes.push(['Mapping quality', current_track.mapping_quality])
     // The layout may have flipped nodes, and the whole read, to draw it
     const inputRead = inputReads.find(read => read.id === trackID)
     track_attributes.push([
-      'Path Info',
+      'Path',
       getPathInfo((inputRead ?? current_track).sequence),
     ])
   }
-  config.showInfoCallback(track_attributes)
+  config.showInfoCallback({
+    title:
+      tube === undefined
+        ? `${current_track.type === 'read' ? 'Read' : 'Path'} ${current_track.name}`
+        : tube.label,
+    attributes: track_attributes,
+  })
 }
 
 // Right-click on a read fires the context-menu callback with its name and the

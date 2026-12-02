@@ -8,7 +8,7 @@ import * as tubeMap from './tubemap.ts'
 import { haplotypeShareColor } from './palettes.ts'
 import { legendSections } from './legend.ts'
 import { defaultTrackColors } from '../common.ts'
-import type { InfoAttribute, InputNode, InputTrack } from './tubemap.ts'
+import type { InfoContent, InputNode, InputTrack } from './tubemap.ts'
 import {
   computeExampleData,
   foldTubeMapData,
@@ -565,7 +565,7 @@ describe('tubemap.create — node click pops info dialog', () => {
   // The click handler on node <path> must be wired and must call the
   // info-dialog callback with the node's attributes.
   it('invokes setInfoCallback when a node <path> is clicked', () => {
-    const onInfo = vi.fn<(attrs: InfoAttribute[]) => void>()
+    const onInfo = vi.fn<(info: InfoContent) => void>()
     tubeMap.setInfoCallback(onInfo)
 
     const { nodes, tracks } = dataForExample('1')
@@ -578,9 +578,9 @@ describe('tubemap.create — node click pops info dialog', () => {
     )
 
     expect(onInfo).toHaveBeenCalledTimes(1)
-    const attrs = onInfo.mock.calls[0]?.[0] ?? []
-    // First row is always the Node ID label/value pair.
-    expect(attrs[0]?.[0]).toBe('Node ID:')
+    expect(onInfo.mock.calls[0]?.[0].title).toBe(
+      `Node ${nodePath?.getAttribute('data-node')}`,
+    )
   })
 })
 
@@ -657,15 +657,16 @@ describe('tubemap.create — reads', () => {
 
   // Read0 visits 60080785 in reverse, and the layout flips that node to draw it
   it("gives a read's path in its own orientation, not the layout's", () => {
-    const onInfo = vi.fn<(attrs: InfoAttribute[]) => void>()
+    const onInfo = vi.fn<(info: InfoContent) => void>()
     tubeMap.setInfoCallback(onInfo)
     const { nodes, tracks, reads } = dataForExample('7')
     const svg = render(nodes, tracks, reads)
     svg
       .querySelector(`[trackID="${reads[0]!.id}"]`)!
       .dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    expect(onInfo.mock.calls[0]?.[0]).toContainEqual([
-      'Path Info',
+    expect(onInfo.mock.calls[0]?.[0].title).toBe('Read Read0')
+    expect(onInfo.mock.calls[0]?.[0].attributes).toContainEqual([
+      'Path',
       '>60080786<60080785>60080783',
     ])
   })
@@ -995,17 +996,15 @@ describe('tubemap.create — coarsened view on haplotype-only data', () => {
   // The widest band gets the full 60-unit lane. A curve runs M x y … x
   // y+thickness Z, so its first and last points give how thick it is drawn.
   it('counts no bands as aligned reads in the node dialog', () => {
-    const onInfo = vi.fn<(attrs: InfoAttribute[]) => void>()
+    const onInfo = vi.fn<(info: InfoContent) => void>()
     tubeMap.setInfoCallback(onInfo)
     trackNames(tracks)
     document
       .querySelector('g.node path[data-node="2"]')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    expect(onInfo.mock.calls[0]?.[0].map(([label]) => label)).toEqual([
-      'Node ID:',
-      'Node Length:',
-      'Haplotypes:',
-    ])
+    expect(
+      onInfo.mock.calls[0]?.[0].attributes.map(([label]) => label),
+    ).toEqual(['Length', 'Haplotypes'])
   })
 
   it('opens no read menu on a band', () => {
@@ -1283,7 +1282,7 @@ describe('tubemap.create — facets', () => {
   })
 
   it("counts a clicked node's reads in its own panel", () => {
-    const onInfo = vi.fn<(attrs: InfoAttribute[]) => void>()
+    const onInfo = vi.fn<(info: InfoContent) => void>()
     tubeMap.setInfoCallback(onInfo)
     const svg = draw('read_group')
     const alignedReads = (g: SVGGElement) => {
@@ -1291,8 +1290,8 @@ describe('tubemap.create — facets', () => {
       g.querySelector('g.node path[data-node="1"]')!.dispatchEvent(
         new MouseEvent('click', { bubbles: true }),
       )
-      return onInfo.mock.calls[0]?.[0].find(
-        ([label]) => label === 'Aligned Reads:',
+      return onInfo.mock.calls[0]?.[0].attributes.find(
+        ([label]) => label === 'Aligned reads',
       )?.[1]
     }
     const [a, b] = facetGroups(svg)
@@ -1679,22 +1678,24 @@ describe('tubemap.create — folded variants', () => {
   })
 
   it('says how many nodes a merged node holds and where it lies', () => {
-    const onInfo = vi.fn<(attrs: InfoAttribute[]) => void>()
+    const onInfo = vi.fn<(info: InfoContent) => void>()
     tubeMap.setInfoCallback(onInfo)
     const svg = renderFolded()
     svg
       .querySelector('g.node path[data-node="ins:c:2000"]')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
-    expect(Object.fromEntries(onInfo.mock.calls[0]![0])).toMatchObject({
-      'Merged Nodes:': '2 of the unfolded graph',
-      'Reference Span:': 'at 4,001',
-      'Variant:': 'insertion about 2 kb (cluster of 2 alleles), 4 haplotypes',
+    expect(
+      Object.fromEntries(onInfo.mock.calls[0]?.[0].attributes ?? []),
+    ).toMatchObject({
+      'Merged nodes': '2 of the unfolded graph',
+      'Reference span': 'at 4,001',
+      Variant: 'insertion about 2 kb (cluster of 2 alleles), 4 haplotypes',
     })
   })
 
   it('says what a tube stands for on hover and on click', () => {
-    const onInfo = vi.fn<(attrs: InfoAttribute[]) => void>()
+    const onInfo = vi.fn<(info: InfoContent) => void>()
     tubeMap.setInfoCallback(onInfo)
     const svg = renderFolded()
     const tube = svg.querySelector('[trackID="2"]')!
@@ -1705,8 +1706,10 @@ describe('tubemap.create — folded variants', () => {
     )
 
     tube.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    expect(Object.fromEntries(onInfo.mock.calls[0]![0])).toEqual({
-      Name: '4 haplotypes',
+    expect(onInfo.mock.calls[0]?.[0].title).toBe('4 haplotypes')
+    expect(
+      Object.fromEntries(onInfo.mock.calls[0]?.[0].attributes ?? []),
+    ).toEqual({
       Folded: '4 haplotypes, 0 bp to 40 bp folded away in each',
       Walks: 'insA, insB',
     })

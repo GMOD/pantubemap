@@ -13,7 +13,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 
 import TubeMap from './TubeMap.tsx'
 import * as tubeMap from '../util/tubemap.ts'
-import { PopUpInfoDialog, type InfoAttribute } from './PopUpInfoDialog.tsx'
+import { PopUpInfoDialog } from './PopUpInfoDialog.tsx'
 import ReadContextMenu from './ReadContextMenu.tsx'
 import NodeContextMenu from './NodeContextMenu.tsx'
 import PendingPanel from './PendingPanel.tsx'
@@ -22,7 +22,7 @@ import ReadGroupsPanel, { type ReadGroup } from './ReadGroupsPanel.tsx'
 import AbridgedWalksPanel from './AbridgedWalksPanel.tsx'
 import Legend from './Legend.tsx'
 import type { TubeMapData } from './tubeMapData.ts'
-import type { InputTrack } from '../util/tubemap.ts'
+import type { InfoContent, InputTrack } from '../util/tubemap.ts'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 import type {
   ColorPaletteName,
@@ -411,9 +411,7 @@ function TubeMapContainer({
   expanded,
   onExpandedChange,
 }: TubeMapContainerProps) {
-  const [infoDialogContent, setInfoDialogContent] = useState<
-    InfoAttribute[] | undefined
-  >(undefined)
+  const [infoDialogContent, setInfoDialogContent] = useState<InfoContent>()
   const [readContextMenu, setReadContextMenu] =
     useState<ReadContextMenuState | null>(null)
   const [nodeContextMenu, setNodeContextMenu] =
@@ -478,8 +476,8 @@ function TubeMapContainer({
   })
 
   useEffect(() => {
-    tubeMap.setInfoCallback((text: InfoAttribute[]) => {
-      setInfoDialogContent(text)
+    tubeMap.setInfoCallback(content => {
+      setInfoDialogContent(content)
     })
     tubeMap.setReadContextMenuCallback((menu: ReadContextMenuState | null) => {
       setReadContextMenu(menu)
@@ -716,8 +714,7 @@ function TubeMapContainer({
     <div id="tubeMapContainer" style={{ position: 'relative' }}>
       {status}
       <PopUpInfoDialog
-        open={infoDialogContent !== undefined}
-        attributes={infoDialogContent}
+        content={infoDialogContent}
         close={() => {
           setInfoDialogContent(undefined)
         }}
