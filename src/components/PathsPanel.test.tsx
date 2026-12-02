@@ -60,34 +60,17 @@ it('copies a path into the region field without loading it', async () => {
   expect(onLoadPath).not.toHaveBeenCalled()
 })
 
-it('asks before loading a path big enough to freeze the browser', async () => {
-  const { onLoadPath } = renderPanel()
-
-  await userEvent.click(
-    within(rowFor('huge')).getByRole('button', { name: 'Load' }),
-  )
-
-  const dialog = screen.getByRole('dialog')
-  expect(dialog).toHaveTextContent('50,000 bp')
-  expect(onLoadPath).not.toHaveBeenCalled()
-
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-  expect(onLoadPath).not.toHaveBeenCalled()
-  // The dialog hides the table from the accessibility tree until it is gone.
-  await waitFor(() => {
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+it('loads a large path without a dialog of its own, leaving the map to ask', async () => {
+  const { onLoadPath } = renderPanel({
+    paths: [{ name: 'chr1', length: 248_956_422, cyclic: false }],
   })
 
   await userEvent.click(
-    within(rowFor('huge')).getByRole('button', { name: 'Load' }),
-  )
-  await userEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', {
-      name: 'Load anyway',
-    }),
+    within(rowFor('chr1')).getByRole('button', { name: 'Load' }),
   )
 
-  expect(onLoadPath).toHaveBeenCalledWith('huge:0-49999')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(onLoadPath).toHaveBeenCalledWith('chr1:0-248956421')
 })
 
 // A contig split into fragments arrives as one row per fragment under the same
@@ -115,11 +98,13 @@ it('tells fragments of one contig apart by their offset', async () => {
 })
 
 it('marks the paths whose size or coverage will bite', () => {
-  renderPanel({ readCounts: { short: 5000, huge: 1 } })
+  renderPanel({
+    paths: [...PATHS, { name: 'chr1', length: 248_956_422, cyclic: false }],
+    readCounts: { short: 5000, huge: 1 },
+  })
 
-  expect(
-    within(rowFor('huge')).getByText('slow to load whole path'),
-  ).toBeInTheDocument()
+  expect(within(rowFor('chr1')).getByText('large')).toBeInTheDocument()
+  expect(within(rowFor('huge')).queryByText('large')).not.toBeInTheDocument()
   expect(within(rowFor('short')).getByText('heavy')).toBeInTheDocument()
   expect(within(rowFor('huge')).queryByText('heavy')).not.toBeInTheDocument()
 })

@@ -1,15 +1,9 @@
-import { useState } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogTitle from '@mui/material/DialogTitle'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -19,7 +13,10 @@ import Typography from '@mui/material/Typography'
 import { Icon } from './Icon.tsx'
 import { faChevronDown, faChevronRight } from './icons.ts'
 import type { PathInfo } from '../Types.ts'
-import { DEFAULT_READ_RENDER_LIMIT } from './TubeMapContainer.tsx'
+import {
+  DEFAULT_READ_RENDER_LIMIT,
+  LARGE_REGION_BP,
+} from './TubeMapContainer.tsx'
 import { HelpDialog } from './HelpDialog.tsx'
 
 interface PathsPanelProps {
@@ -35,20 +32,10 @@ interface PathsPanelProps {
   onToggle: () => void
 }
 
-// Loading paths much longer than this freezes the browser for many seconds
-// (the tube-map layout pipeline is O(N) in nodes/bases). Warn before loading.
-const SLOW_PATH_THRESHOLD = 10_000
-
 const BADGE_SX = { fontSize: '0.7em', height: 16, ml: 0.5 }
 
 function regionFor(name: string, start: number, length: number) {
   return `${name}:${start}-${start + length - 1}`
-}
-
-interface SlowPath {
-  name: string
-  start: number
-  length: number
 }
 
 function PathsPanel({
@@ -59,17 +46,6 @@ function PathsPanel({
   isOpen,
   onToggle,
 }: PathsPanelProps) {
-  // The path a confirmation is being asked about, if any.
-  const [slowPath, setSlowPath] = useState<SlowPath | null>(null)
-
-  function handleLoad(name: string, start: number, length: number) {
-    if (length < SLOW_PATH_THRESHOLD) {
-      onLoadPath(regionFor(name, start, length))
-    } else {
-      setSlowPath({ name, start, length })
-    }
-  }
-
   return (
     <Card sx={{ mt: 1, width: 'fit-content', maxWidth: '100%' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', pr: 0.5 }}>
@@ -108,10 +84,9 @@ function PathsPanel({
             before loading.
           </p>
           <p>
-            Paths longer than {SLOW_PATH_THRESHOLD.toLocaleString()} bp are
-            marked <Chip label="slow to load whole path" color="warning" /> —
-            loading them can freeze the browser for several seconds, so you will
-            be asked to confirm before they render.
+            Paths longer than {LARGE_REGION_BP.toLocaleString()} bp are marked{' '}
+            <Chip label="large" color="warning" /> — loading one whole can hang
+            the browser, so the map asks before it fetches.
           </p>
           <p>
             For long paths it's usually faster to type a subrange directly into
@@ -141,7 +116,7 @@ function PathsPanel({
             </TableHead>
             <TableBody>
               {pathInfo.map(({ name, start = 0, length, cyclic }) => {
-                const slow = length !== null && length >= SLOW_PATH_THRESHOLD
+                const large = length !== null && length > LARGE_REGION_BP
                 const reads = readCounts?.[name] ?? 0
                 // Mirror the per-region read cap in TubeMapContainer: anything
                 // above the cap will render subsampled by default. Surface as
@@ -175,12 +150,12 @@ function PathsPanel({
                     </TableCell>
                     <TableCell>
                       {length !== null ? `${length.toLocaleString()} bp` : '—'}
-                      {slow && (
+                      {large && (
                         <Chip
-                          label="slow to load whole path"
+                          label="large"
                           color="warning"
                           sx={BADGE_SX}
-                          title="Loading this path may freeze the browser for several seconds"
+                          title="Loading the whole path asks first, since a window this wide can hang the browser"
                         />
                       )}
                     </TableCell>
@@ -213,7 +188,7 @@ function PathsPanel({
                           <Button
                             variant="contained"
                             onClick={() => {
-                              handleLoad(name, start, length)
+                              onLoadPath(regionFor(name, start, length))
                             }}
                           >
                             Load
@@ -228,47 +203,6 @@ function PathsPanel({
           </Table>
         </CardContent>
       </Collapse>
-      <Dialog
-        open={slowPath !== null}
-        onClose={() => {
-          setSlowPath(null)
-        }}
-        maxWidth="sm"
-      >
-        <DialogTitle>Load the whole path?</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Path "{slowPath?.name}" is {slowPath?.length.toLocaleString()} bp.
-            Rendering paths this large can freeze the browser for many seconds.
-          </DialogContentText>
-          <DialogContentText sx={{ mt: 2 }}>
-            Instead of loading the whole path, you can use "Copy to region" and
-            edit the range before loading.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => {
-              setSlowPath(null)
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            onClick={() => {
-              if (slowPath) {
-                onLoadPath(
-                  regionFor(slowPath.name, slowPath.start, slowPath.length),
-                )
-                setSlowPath(null)
-              }
-            }}
-          >
-            Load anyway
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Card>
   )
 }
