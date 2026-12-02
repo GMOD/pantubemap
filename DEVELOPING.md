@@ -69,10 +69,9 @@ use the `typescript` 7.0 package, so code has to compile under both.
 Five type-aware rules are switched off for `.mjs` and `.js`, and the config says
 why at the override: TypeScript infers those files narrowly enough that the
 rules misread live code as dead. `config.BACKEND_URL === false` really is how
-the gh-pages build selects the in-browser backend, and the "useless"
-`height = 900` default in `scripts/screenshot-ui.mjs` really does feed the one
-shot that omits `height`. Everything else in the type-aware set still applies
-there.
+the gh-pages build selects the in-browser backend, and the "useless" defaults in
+`scripts/screenshot-ui.mjs`'s shot records really do feed every shot that omits
+a field. Everything else in the type-aware set still applies there.
 
 `import/extensions` requires relative imports to spell out the file extension.
 Node's ESM resolver does not guess at one, and
@@ -112,25 +111,28 @@ it too.
 
 ## Figures in the docs
 
-A figure of a tube map comes from `pnpm tubemap-cli`
-([headless-rendering.md](docs/headless-rendering.md)). A figure of the
-_interface_ — the render cap's notice, the paths panel, the Examples menu —
-comes from `scripts/screenshot-ui.mjs`, which drives headless Chrome over the
-DevTools protocol and crops each shot to the element it is about:
+Every screenshot of the app, in the README and in `docs/`, comes from
+`scripts/screenshot-ui.mjs`. It drives the system Chrome with Puppeteer and
+takes each shot of the whole page, from the app bar to the bottom of the map,
+with the map's panel shrunk to what it draws. The README's three small figures
+of what a tube map is are the exception: each is cropped to the drawing, of a
+graph in `exampleData/concepts/`.
 
 ```
-pnpm start --port 5200 &                  # the backend is for the menu shot
-google-chrome --headless=new --remote-debugging-port=9222 about:blank &
+pnpm start --port 5200 &              # the backend is for the Examples menu shot
 node scripts/screenshot-ui.mjs        # overwrites the PNGs in docs/images/
 ```
 
 `node scripts/screenshot-ui.mjs fold-variants` takes only the shots whose file
-name holds that word. The folded and unfolded figures beside them come from
-`scripts/make-fold-figures.sh`.
+name holds that word. Set `PUPPETEER_EXECUTABLE_PATH` to use another browser:
+Puppeteer's own Chrome download is switched off in `pnpm-workspace.yaml`, so
+`pnpm install` fetches no browser. It needs `pngquant` to shrink the PNGs.
+Re-run it when a change moves any of that UI, and commit the PNGs it rewrites.
 
-It needs `magick` (ImageMagick) for the crop, and no browser-automation
-dependency: Node's own `fetch` and `WebSocket` are the whole driver. Re-run it
-when a change moves any of that UI, and commit the PNGs it rewrites.
+A figure of a tube map with no app around it comes from `pnpm tubemap-cli`
+([headless-rendering.md](docs/headless-rendering.md)): the gallery there, the
+facet figures from `scripts/make-facet-figures.sh`, and the unfolded strips in
+[views.md](docs/views.md#two-windows) from `scripts/make-fold-figures.sh`.
 
 ## Developing against a local tubemap-core
 

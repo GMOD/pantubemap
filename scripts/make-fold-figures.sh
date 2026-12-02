@@ -1,7 +1,7 @@
 #!/bin/sh
-# Regenerate docs/images/fold-*-before.png and fold-*-folded.png. Run from the
-# repo root; needs rsvg-convert, ImageMagick and pngquant, and the network for
-# the hosted HPRC v2.1 walk file.
+# Regenerate docs/images/fold-*-before.png and fold-*-folded.png, for
+# docs/views.md. Run from the repo root; needs rsvg-convert, ImageMagick and
+# pngquant, and the network for the hosted HPRC v2.1 walk file.
 #
 # Each window is drawn twice. Unfolded, as the app draws a window this size:
 # banded, with logarithmic node widths. That figure is too wide to print, so it

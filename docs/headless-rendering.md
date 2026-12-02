@@ -129,7 +129,7 @@ one tube per walk, whatever `--banded-haplotypes`, `--coarsened` and
 `--facet-by` say, with every node as wide as it is long at a scale that fits
 `--width`, or logarithmic under `--compressed`, and with no reads; the run says
 on stderr how many reads it left out, or why a graph was not folded. See
-[fold-variants.md](fold-variants.md).
+[views.md](views.md#folding-small-variants).
 
 `--facet-by read_group` (or `sample_name`) draws the graph once per read group
 or sample, stacked top to bottom under a label naming the group and its read
@@ -312,9 +312,8 @@ solid color soup: 464 haplotypes read as noise, not signal. `--coarsened` (see
 [View options](#view-options) above) fixes both: with no reads loaded, it
 aggregates every haplotype but the reference into one band per node-to-node edge
 instead, each shaded by its share of the haplotypes, so the figure comes out
-11784 by 373. The [README](../README.md)'s two chr20 figures are crops of it,
-one over the allele staircase and one where the haplotypes come back into
-register:
+11784 by 373. Two crops of it, one over the allele staircase and one where the
+haplotypes come back into register:
 
 ```bash
 rsvg-convert -z 1 str.svg -o str.png
@@ -323,6 +322,10 @@ magick str.png -crop 2824x374+895+0 +repage -background white -flatten \
 magick str.png -crop 1239x374+8478+0 +repage -background white -flatten \
   docs/images/hprc-v2.1-chr20-register.png
 ```
+
+![The chr20 microsatellite, drawn headlessly](images/hprc-v2.1-chr20-str.png)
+
+![The same haplotypes back in register, ~260 bp right](images/hprc-v2.1-chr20-register.png)
 
 A local track file is staged as an upload rather than fetched, so the bundled
 sources render the same way with no network at all.

@@ -142,8 +142,8 @@
       //
       // The first three infer too narrowly: `config.BACKEND_URL === false` is
       // how the gh-pages build selects the in-browser backend, and dropping
-      // the "useless" `height = 900` in screenshot-ui.mjs would break the one
-      // shot that omits `height`.
+      // a "useless" default in screenshot-ui.mjs's shot records would break
+      // every shot that omits that field.
       "files": ["**/*.mjs", "**/*.js"],
       "rules": {
         "typescript/no-unnecessary-condition": "off",

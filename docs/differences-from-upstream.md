@@ -67,7 +67,7 @@ Samples in [tubemap-cli-samples/](tubemap-cli-samples/). See
 - **Fold variants** — merges every variant under a threshold into the reference
   with `@jbrowse/graph-fold`, so a window of thousands of nodes draws as its
   structural variants, each labelled with its size and carriers. See
-  [fold-variants.md](fold-variants.md).
+  [views.md](views.md#folding-small-variants).
 - **Read strand colors** — forward reads red and reverse reads blue, as
   JBrowse's alignments track colors strands, from `@jbrowse/tubemap-core`'s read
   ramps so every tube map reader paints reads alike. Upstream has drawn forward

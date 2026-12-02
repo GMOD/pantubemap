@@ -167,7 +167,7 @@ holds only on/off flags.
 The threshold in bp under which variants are folded into the reference: `50`,
 `1000` or `10000`, the View menu's **Fold variants under** choices. `fold=1000`.
 `off`, `0`, or leaving it out, draws the graph as it is, and any other number is
-ignored. See [fold-variants.md](fold-variants.md).
+ignored. See [views.md](views.md#folding-small-variants).
 
 ### `dataType`
 
@@ -203,7 +203,7 @@ http://localhost:3000?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-100
 
 The README's figures link into the live demo this way;
 `src/urlViewTarget.test.ts` resolves those links against the real config, so
-renaming a data source fails a test rather than quietly breaking four links.
+renaming a data source fails a test rather than quietly breaking a link.
 
 **Custom files by URL:**
 

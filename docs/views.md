@@ -1,4 +1,27 @@
-# Folding small variants
+# Views
+
+The View menu's ways of drawing a window beyond the plain tube map: a panel per
+sample, small variants folded away, and the same window in a force-directed
+viewer. Each is carried by a link, so a view can be shared like any other
+([urlparams.md](urlparams.md)).
+
+## Facets
+
+**Facet by** splits one graph into a labelled panel per read sample or read
+group, or per haplotype sample from the haplotypes' PanSN names. Every panel
+shares node positions, so a branch one sample's reads take and the others skip
+lines up down the stack. A link carries it as `facet=sample_name`.
+
+![Reads faceted by sample over the HPRC chrM graph](images/facets-by-sample-app.png)
+
+Here HG02886's reads leave the reference for the C alleles at chrM 146 and 152
+while HG00438's and HG00735's stay on T, over the HPRC chrM graph with the other
+42 haplotypes banded. The reads are simulated from the three samples'
+haplotypes, since no bundled alignment file carries more than one sample.
+[Headless rendering](headless-rendering.md#view-options) has the CLI flags and
+more figures.
+
+## Folding small variants
 
 A window of a pangenome graph is mostly SNPs and short indels: 51 kb of HPRC
 v2.1 is 1,906 nodes, and the structural variants in it are a handful. The View
@@ -8,7 +31,7 @@ into the reference, so those few are what the map draws. The fold is
 
 ![The chr1 window folded at 1 kb, in the app](images/fold-variants-chr1.png)
 
-## Turning it on
+### Turning it on
 
 - **In the app:** View → **Fold variants under** → 50 bp, 1 kb or 10 kb. It is
   off by default and remembered with the other View settings.
@@ -19,7 +42,9 @@ into the reference, so those few are what the map draws. The fold is
 The threshold is a view setting, so changing it folds the graph already loaded
 and fetches nothing.
 
-## What is drawn
+![The View menu with Fold variants under set to 1 kb](images/fold-variants-menu.png)
+
+### What is drawn
 
 - **The reference is the backbone**, cut at every breakpoint a kept variant
   uses. Each piece between two cuts is one merged node.
@@ -60,7 +85,30 @@ and fetches nothing.
   back through an inverted block points left under a reference that points
   right. Only a folded map has them.
 
-## What a tube and a node stand for
+### Two windows
+
+`GRCh38#chr1:72298000-72349000` unfolded is 1,906 nodes. Banded and with
+logarithmic node widths, which is how the app offers to draw a window this size,
+it is 113,712 px wide. The strip is that whole drawing squeezed to the page, and
+under it is its first 2,000 px:
+
+![The chr1 window unfolded: the whole drawing as a strip, and its first 2,000 px](images/fold-chr1-before.png)
+
+At 1 kb the same window is 9 nodes and 6 tubes, as in the screenshot above: a
+45.5 kb deletion on 306 of the 464 haplotypes, and an insertion of 8.9 to 9.5 kb
+on 129.
+
+`GRCh38#chr16:75204000-75225000` unfolded is 1,655 nodes and 85,596 px. Folded
+at 1 kb it is three nodes, and the 439 haplotypes that carry a 16.6 kb inversion
+make the loop: the orange tube passes under the block, turns, runs back through
+it against the reference, its chevrons pointing left, turns again and carries
+on. The block is five times as wide as its 3.2 kb flanks, as it is long.
+
+![The chr16 window unfolded](images/fold-chr16-before.png)
+
+![The chr16 window folded at 1 kb, in the app: the tube loops back through the inverted block](images/fold-variants-chr16.png)
+
+### What a tube and a node stand for
 
 A folded tube is every haplotype that takes its route, and they are not
 identical. On `GRCh38#chr16:75204000-75225000` at 1 kb the looping tube is 439
@@ -77,7 +125,7 @@ the threshold.
 - **Clicking a node** adds to the info dialog how many nodes of the unfolded
   graph it holds, its span on the reference and the variant it is the box of.
 
-## Limits
+### Limits
 
 - **Reads are hidden.** A read maps to the nodes the fold merged away, and the
   layout stops on a read that visits a node it was not given. The notice above
@@ -110,9 +158,8 @@ the threshold.
 - **The node info dialog's Haplotypes row counts tubes**, as it counts distinct
   walks in an unfolded graph.
 
-## Regenerating the figures
+## Opening the window in BandageJS
 
-`scripts/make-fold-figures.sh` draws both README windows unfolded and folded
-with `pnpm tubemap-cli`, and `node scripts/screenshot-ui.mjs fold-variants`
-takes the app screenshots
-([DEVELOPING.md](../DEVELOPING.md#figures-in-the-docs)).
+**View → Open in BandageJS** opens the same window of a hosted walk file or
+`.gbz.db` in [BandageJS](https://jbrowse.org/demos/bandagejs/), a force-directed
+graph viewer.

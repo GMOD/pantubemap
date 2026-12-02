@@ -2,6 +2,7 @@ allowBuilds:
   bufferutil: true
   es5-ext: true
   esbuild: true
+  puppeteer: false
   utf-8-validate: true
 minimumReleaseAgeExclude:
   - '@gmod/gbz-base'
