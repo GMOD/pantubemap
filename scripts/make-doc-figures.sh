@@ -18,7 +18,7 @@ shrink() {
 # The chr20 microsatellite, banded, over a window narrow enough to draw whole
 pnpm --silent tubemap-cli \
   --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
-  --region 'GRCh38#chr20:48000640-48000720' --context 0 --coarsened \
+  --region 'GRCh38#chr20:48000640-48000720' --context 0 --banded-haplotypes \
   --compressed --out "$work/str.svg"
 rsvg-convert -b white "$work/str.svg" -o "$out/hprc-v2.1-chr20-str.png"
 shrink "$out/hprc-v2.1-chr20-str.png"

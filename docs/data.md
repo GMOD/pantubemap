@@ -796,11 +796,11 @@ variants under** ([views.md](views.md#folding-small-variants)) is counted after
 the fold: the 51 kb window in [views.md](views.md#two-windows) is 9 nodes and 35
 visits folded at 1 kb.
 
-**Coarsen** is the better answer on a graph with no reads loaded: the coarsened
-view draws one band per node-to-node edge instead of one ribbon per visit, so it
-gets a cap of 1,000,000 visits instead. Coarsened, the 10 kb row draws in 0.6 s
-and zooms at 30 ms a step; the 50 kb row draws in 1.3 s and zooms at 85 ms a
-step; the 150 kb row takes 4 s and 300 ms or more a step, so it stays refused.
+**Coarsen** is the better answer: it bands the haplotypes, one band per
+node-to-node edge instead of one ribbon per visit, so it gets a cap of 1,000,000
+visits instead. Coarsened, the 10 kb row draws in 0.6 s and zooms at 30 ms a
+step; the 50 kb row draws in 1.3 s and zooms at 85 ms a step; the 150 kb row
+takes 4 s and 300 ms or more a step, so it stays refused.
 
 ### How wide a region will load
 

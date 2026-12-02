@@ -70,12 +70,12 @@ const FLAG_OPTIONS: Record<
   coarsenedReadView: {
     flag: 'coarsened',
     value: true,
-    help: 'one band per node-to-node transition, not per read',
+    help: 'band the reads: one band per node-to-node transition, not per read',
   },
   coarsenedHaplotypeView: {
     flag: 'banded-haplotypes',
     value: true,
-    help: 'band the haplotypes even with reads on screen',
+    help: 'band the haplotypes beside the reference, one band per edge',
   },
   ignoreStrand: {
     flag: 'ignore-strand',

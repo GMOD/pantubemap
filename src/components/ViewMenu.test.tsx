@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ViewMenu } from './ViewMenu.tsx'
 import { DEFAULT_VIS_OPTIONS } from '../util/visOptions.ts'
+import type { VisOptions } from '../Types.ts'
 
 async function openMenu(folded: boolean, foldVariantsBp = 0) {
   const handleFoldVariantsChange = vi.fn<(value: number) => void>()
@@ -20,6 +21,7 @@ async function openMenu(folded: boolean, foldVariantsBp = 0) {
       handleFacetByChange={() => {}}
       handleFoldVariantsChange={handleFoldVariantsChange}
       folded={folded}
+      hasReads
       bandageJsViewTarget={undefined}
       trackFileBaseURI={undefined}
     />,
@@ -56,20 +58,23 @@ describe('the View menu, folding variants', () => {
     expect(onChange).toHaveBeenCalledWith(10_000)
   })
 
-  it('shows what a folded graph is drawn with, and locks it', async () => {
+  it('leaves out what a folded graph cannot use', async () => {
     await openMenu(true, 1000)
 
-    expect(item(/Compressed view/)).not.toHaveAttribute('aria-disabled')
     expect(checkbox(/Compressed view/)).not.toBeChecked()
-    expect(item(/Band haplotypes/)).toHaveAttribute('aria-disabled', 'true')
-    expect(checkbox(/Band haplotypes/)).not.toBeChecked()
-    expect(item(/Merge node chains/)).toHaveAttribute('aria-disabled', 'true')
+    expect(
+      screen.queryByRole('menuitem', { name: /Band haplotypes/ }),
+    ).toBeNull()
+    expect(
+      screen.queryByRole('menuitem', { name: /Merge node chains/ }),
+    ).toBeNull()
+    expect(screen.queryByTestId('facetBySelect')).toBeNull()
   })
 
   it('leaves them alone on a graph the fold refused', async () => {
     await openMenu(false, 1000)
 
-    expect(item(/Merge node chains/)).not.toHaveAttribute('aria-disabled')
+    expect(item(/Merge node chains/)).toBeInTheDocument()
     expect(checkbox(/Band haplotypes/)).toBeChecked()
   })
 })
@@ -95,4 +100,49 @@ it('opens a titled Path visibility dialog', async () => {
   expect(
     screen.getByRole('dialog', { name: 'Path visibility' }),
   ).toHaveTextContent('No paths')
+})
+
+describe('the Reads menu', () => {
+  function renderMenus(hasReads: boolean, options: Partial<VisOptions> = {}) {
+    render(
+      <ViewMenu
+        legendVisible={false}
+        toggleLegend={() => {}}
+        visOptions={{ ...DEFAULT_VIS_OPTIONS, ...options, colorSchemes: [] }}
+        toggleVisOptionFlag={() => {}}
+        handleMappingQualityCutoffChange={() => {}}
+        handleFacetByChange={() => {}}
+        handleFoldVariantsChange={() => {}}
+        folded={false}
+        hasReads={hasReads}
+        bandageJsViewTarget={undefined}
+        trackFileBaseURI={undefined}
+      />,
+    )
+  }
+
+  it('is left out of the app bar when no read track is loaded', () => {
+    renderMenus(false)
+    expect(screen.queryByTestId('readsMenuButton')).toBeNull()
+  })
+
+  it('offers only to show the reads while they are hidden', async () => {
+    renderMenus(true, { showReads: false })
+    await userEvent.click(screen.getByTestId('readsMenuButton'))
+    expect(
+      screen.getAllByRole('menuitem').map(entry => entry.textContent),
+    ).toEqual(['Show sequence reads'])
+  })
+
+  it('leaves out the per-read options while the reads are banded', async () => {
+    renderMenus(true, { coarsenedReadView: true })
+    await userEvent.click(screen.getByTestId('readsMenuButton'))
+    expect(
+      screen.getAllByRole('menuitem').map(entry => entry.textContent),
+    ).toEqual([
+      'Show sequence reads',
+      'Coarsened (Sankey) view',
+      'Ignore strand',
+    ])
+  })
 })

@@ -378,10 +378,14 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   // What the color key describes: the loaded tracks, or the stand-ins a demo
   // dataset gets. Both the panel on screen and a saved figure take it from
   // here, so they cannot disagree.
+  const hasReads =
+    dataOrigin === dataOriginTypes.API
+      ? viewTarget.tracks.some(track => track.trackType === 'read')
+      : (data?.reads.length ?? 0) > 0
   const legendTracks =
     dataOrigin === dataOriginTypes.API
       ? viewTarget.tracks
-      : exampleTracks((data?.reads.length ?? 0) > 0)
+      : exampleTracks(hasReads)
 
   // The demo datasets carry no tracks to take colors from, so they name their
   // own rather than inherit whatever the last loaded data source left behind.
@@ -426,6 +430,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
             handleFoldVariantsChange={handleFoldVariantsChange}
             folded={data?.fold !== undefined}
             compressedViewLocked={viewTarget.removeSequences}
+            hasReads={hasReads}
             bandageJsViewTarget={
               dataOrigin === dataOriginTypes.API ? viewTarget : undefined
             }
@@ -470,8 +475,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
           onCoarsen={() => {
             updateVisOptions({
               ...storedVisOptions,
-              showReads: true,
-              coarsenedReadView: true,
+              coarsenedHaplotypeView: true,
             })
           }}
           expanded={expand}

@@ -70,7 +70,7 @@ function concept(name) {
 const allShots = [
   {
     out: 'hprc-v2.1-chr20-app.png',
-    query: `?name=${CHR20}&region=GRCh38%23chr20:48000600-48001000&vis=coarsenedReadView,compressedView&context=100`,
+    query: `?name=${CHR20}&region=GRCh38%23chr20:48000600-48001000&vis=coarsenedHaplotypeView,compressedView&context=100`,
   },
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },

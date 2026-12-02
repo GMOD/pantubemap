@@ -31,18 +31,14 @@ const NodeContextMenu = ({
   const count = readNames.length
   const s = count === 1 ? '' : 's'
   const items: ContextMenuItem[] = [
-    {
-      label:
-        count === 0
-          ? 'No reads through this node'
-          : `Add ${count} read${s} through this node to read set`,
-      disabled: count === 0,
-      onClick: () => {
-        onAddReadsToSet(readNames)
-      },
-    },
     ...(count > 0
       ? [
+          {
+            label: `Add ${count} read${s} through this node to read set`,
+            onClick: () => {
+              onAddReadsToSet(readNames)
+            },
+          },
           ...(activeGroup
             ? [
                 {
@@ -61,15 +57,16 @@ const NodeContextMenu = ({
           },
         ]
       : []),
-    {
-      label: alreadyInNodeSet
-        ? 'Already in node set'
-        : 'Add this node to node set',
-      disabled: alreadyInNodeSet,
-      onClick: () => {
-        onAddNodeToNodeSet(nodeName)
-      },
-    },
+    ...(alreadyInNodeSet
+      ? []
+      : [
+          {
+            label: 'Add this node to node set',
+            onClick: () => {
+              onAddNodeToNodeSet(nodeName)
+            },
+          },
+        ]),
   ]
   return (
     <ContextMenu

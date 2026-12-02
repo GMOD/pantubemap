@@ -99,17 +99,10 @@ export function graphNodeVisits(tracks: InputTrack[]): number {
   return tracks.reduce((sum, track) => sum + track.sequence.length, 0)
 }
 
-// The layout bands the haplotypes when asked to outright, and under the
-// coarsened view when there are no reads for it to collapse instead.
 export function graphRenderLimit(
-  visOptions: Pick<
-    VisOptions,
-    'showReads' | 'coarsenedReadView' | 'coarsenedHaplotypeView'
-  >,
-  readCount: number,
-): number {
-  return visOptions.coarsenedHaplotypeView ||
-    (visOptions.showReads && visOptions.coarsenedReadView && readCount === 0)
+  visOptions: Pick<VisOptions, 'coarsenedHaplotypeView'>,
+) {
+  return visOptions.coarsenedHaplotypeView
     ? COARSENED_GRAPH_RENDER_LIMIT
     : GRAPH_RENDER_LIMIT
 }
@@ -688,12 +681,10 @@ function TubeMapContainer({
   // redraws whenever it changes
   const shownVisOptions = foldedVisOptions(visOptions, fold !== undefined)
   const nodeVisits = tracks === undefined ? 0 : graphNodeVisits(tracks)
-  const readCount = reads?.length ?? 0
-  const renderLimit = graphRenderLimit(shownVisOptions, readCount)
+  const renderLimit = graphRenderLimit(shownVisOptions)
   const graphTooLarge = nodeVisits > renderLimit && !drawLargeGraph
   const coarseningWouldDraw =
     renderLimit < COARSENED_GRAPH_RENDER_LIMIT &&
-    readCount === 0 &&
     nodeVisits <= COARSENED_GRAPH_RENDER_LIMIT
   // A cap set below the smallest preset still drops reads, so it still needs
   // the banner that says so.

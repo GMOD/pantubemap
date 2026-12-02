@@ -138,7 +138,7 @@ and group, and to the original sequenceTubeMap developers!
 _Claude Code AI was used during this work._
 
 [demo-chr20]:
-  https://cmdcolin.github.io/haplotubemap/?name=HPRC%20v2.1%20chr20%20with%20bases%20(gfa-to-tabix%20walks%2C%20URL-hosted)&region=GRCh38%23chr20:48000600-48001000&vis=coarsenedReadView,compressedView&context=100
+  https://cmdcolin.github.io/haplotubemap/?name=HPRC%20v2.1%20chr20%20with%20bases%20(gfa-to-tabix%20walks%2C%20URL-hosted)&region=GRCh38%23chr20:48000600-48001000&vis=coarsenedHaplotypeView,compressedView&context=100
 [demo-reads]:
   https://cmdcolin.github.io/haplotubemap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&vis=compressedView
 [demo-coarsened]:

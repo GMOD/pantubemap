@@ -249,15 +249,15 @@ it('links a hosted graph to BandageJS from the View menu', async () => {
   expect(params.get('ref')).toBe('GRCh38')
 })
 
-it('disables Open in BandageJS for a graph only the server can read', async () => {
+it('leaves Open in BandageJS out for a graph only the server can read', async () => {
   renderApp()
 
   await userEvent.click(screen.getByTestId('viewMenuButton'))
 
-  expect(screen.getByTestId('openInBandageJsMenuItem')).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
+  expect(screen.getByTestId('pathVisibilityMenuItem')).toBeInTheDocument()
+  expect(
+    screen.queryByTestId('openInBandageJsMenuItem'),
+  ).not.toBeInTheDocument()
 })
 
 it('puts the View menu settings in the address bar, and only the changed ones', async () => {

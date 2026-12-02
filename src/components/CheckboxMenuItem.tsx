@@ -7,27 +7,24 @@ export function CheckboxMenuItem({
   label,
   checked,
   onToggle,
-  disabled,
   testid,
   helpText,
 }: {
   label: string
   checked: boolean
   onToggle: () => void
-  disabled?: boolean
   testid?: string
   helpText?: string
 }) {
   return (
     <Tooltip
-      title={disabled ? '' : (helpText ?? '')}
+      title={helpText ?? ''}
       placement="right"
       enterDelay={400}
       describeChild
     >
       <MenuItem
         data-testid={testid}
-        disabled={disabled}
         onClick={() => {
           onToggle()
         }}
@@ -37,7 +34,6 @@ export function CheckboxMenuItem({
           edge="end"
           sx={{ p: 0, ml: 4 }}
           checked={checked}
-          disabled={disabled}
           tabIndex={-1}
           disableRipple
         />

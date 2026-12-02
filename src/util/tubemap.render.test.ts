@@ -889,7 +889,7 @@ describe('tubemap.create — coarsened view normalises orientation', () => {
 // collapse unless it also treats the haplotype tracks as coarsenable: this
 // pins down that fallback, which keeps the ruler-carrying reference track
 // drawn normally and bands only the rest.
-describe('tubemap.create — coarsened view on haplotype-only data', () => {
+describe('tubemap.create — banded haplotypes', () => {
   const nodes: InputNode[] = [
     { name: '1', seq: 'AAAA' },
     { name: '2', seq: 'CCCC' },
@@ -912,7 +912,7 @@ describe('tubemap.create — coarsened view on haplotype-only data', () => {
 
   afterEach(() => {
     tubeMap.setMergeNodesFlag(true)
-    tubeMap.setCoarsenedReadViewFlag(false)
+    tubeMap.setCoarsenedHaplotypeViewFlag(false)
     tubeMap.setMappingQualityCutoff(0)
   })
 
@@ -922,7 +922,7 @@ describe('tubemap.create — coarsened view on haplotype-only data', () => {
   ): string[] {
     setupSvg()
     tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedReadViewFlag(true)
+    tubeMap.setCoarsenedHaplotypeViewFlag(true)
     const svg = render(nodes, inputTracks, reads)
     return [
       ...new Set(
@@ -975,7 +975,7 @@ describe('tubemap.create — coarsened view on haplotype-only data', () => {
     ]
     setupSvg()
     tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedReadViewFlag(true)
+    tubeMap.setCoarsenedHaplotypeViewFlag(true)
     const svg = render(nodes, bubble)
     const colorOf = (name: string) =>
       svg.querySelector(`[trackName$="${name}"]`)?.getAttribute('color')
@@ -1021,7 +1021,7 @@ describe('tubemap.create — coarsened view on haplotype-only data', () => {
   it('draws each band a gap thinner than its lane', () => {
     setupSvg()
     tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedReadViewFlag(true)
+    tubeMap.setCoarsenedHaplotypeViewFlag(true)
     const svg = render(nodes, tracks)
     const widest = svg.querySelector('rect[trackName^="3 haplotypes"]')
     expect(Number(widest?.getAttribute('height'))).toBeCloseTo(59)
@@ -1040,7 +1040,20 @@ describe('tubemap.create — coarsened view on haplotype-only data', () => {
   // out of a graph that does have reads loaded. That must not read as "no
   // reads loaded" and fall back to bunching the haplotypes instead -- the
   // graph has reads, they're just all hidden right now.
-  it('does not bunch haplotypes just because every read got filtered out', () => {
+  it('leaves the haplotypes unbanded under the coarsened read view with no reads loaded', () => {
+    setupSvg()
+    tubeMap.setMergeNodesFlag(false)
+    tubeMap.setCoarsenedReadViewFlag(true)
+    const svg = render(nodes, tracks)
+    tubeMap.setCoarsenedReadViewFlag(false)
+    const names = [...svg.querySelectorAll('[trackName]')].map(el =>
+      el.getAttribute('trackName'),
+    )
+    expect(names).toContain('alt3')
+    expect(names.some(name => name?.includes('→'))).toBe(false)
+  })
+
+  it('leaves the haplotypes unbanded under the coarsened read view, even with every read filtered out', () => {
     tubeMap.setMappingQualityCutoff(100)
     const reads: InputTrack[] = [
       {
@@ -1052,7 +1065,18 @@ describe('tubemap.create — coarsened view on haplotype-only data', () => {
         mapping_quality: 0,
       },
     ]
-    const names = trackNames(tracks, reads)
+    setupSvg()
+    tubeMap.setMergeNodesFlag(false)
+    tubeMap.setCoarsenedReadViewFlag(true)
+    const svg = render(nodes, tracks, reads)
+    tubeMap.setCoarsenedReadViewFlag(false)
+    const names = [
+      ...new Set(
+        [...svg.querySelectorAll('[trackName]')].map(
+          el => el.getAttribute('trackName') ?? '',
+        ),
+      ),
+    ]
     expect(names.some(name => name.includes('→'))).toBe(false)
     expect(names).toContain('alt1')
     expect(names).toContain('alt2')

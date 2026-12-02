@@ -33,25 +33,27 @@ const ReadContextMenu = ({
         onFilter(readName)
       },
     },
-    {
-      label: alreadyInSet ? 'Already in set' : 'Add to set',
-      disabled: alreadyInSet,
-      onClick: () => {
-        onAddToSet(readName)
-      },
-    },
+    ...(alreadyInSet
+      ? []
+      : [
+          {
+            label: 'Add to set',
+            onClick: () => {
+              onAddToSet(readName)
+            },
+          },
+        ]),
+    ...(activeGroup && !alreadyInActiveGroup
+      ? [
+          {
+            label: `Add to "${activeGroup.name}"`,
+            onClick: () => {
+              onAddToActiveGroup(readName)
+            },
+          },
+        ]
+      : []),
   ]
-  if (activeGroup) {
-    items.push({
-      label: alreadyInActiveGroup
-        ? `Already in "${activeGroup.name}"`
-        : `Add to "${activeGroup.name}"`,
-      disabled: alreadyInActiveGroup,
-      onClick: () => {
-        onAddToActiveGroup(readName)
-      },
-    })
-  }
   return (
     <ContextMenu
       header={`Read: ${readName}`}

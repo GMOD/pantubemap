@@ -45,25 +45,21 @@ export const SimplifyButton = ({
         width="400px"
       >
         <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-          <FormControlLabel
-            labelPlacement="start"
-            label="Remove Small Variants"
-            title={
-              simplifyAvailable
-                ? undefined
-                : 'Needs the vg server backend; the in-browser reader cannot simplify a subgraph.'
-            }
-            sx={{ justifyContent: 'space-between', ml: 0 }}
-            control={
-              <Switch
-                checked={simplify && simplifyAvailable}
-                disabled={!simplifyAvailable}
-                onChange={() => {
-                  setSimplify(!simplify)
-                }}
-              />
-            }
-          />
+          {simplifyAvailable ? (
+            <FormControlLabel
+              labelPlacement="start"
+              label="Remove Small Variants"
+              sx={{ justifyContent: 'space-between', ml: 0 }}
+              control={
+                <Switch
+                  checked={simplify}
+                  onChange={() => {
+                    setSimplify(!simplify)
+                  }}
+                />
+              }
+            />
+          ) : null}
           <FormControlLabel
             labelPlacement="start"
             label="Remove Node Sequences"

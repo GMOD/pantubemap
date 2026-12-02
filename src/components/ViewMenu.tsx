@@ -77,6 +77,9 @@ interface ViewMenuProps {
   // not, whatever the setting
   folded: boolean
   compressedViewLocked?: boolean
+  // Whether a read track is loaded, without which the Reads menu has nothing
+  // to act on
+  hasReads: boolean
   bandageJsViewTarget: ViewTarget | undefined
   trackFileBaseURI: string | undefined
 }
@@ -91,12 +94,13 @@ export function ViewMenu({
   handleFoldVariantsChange,
   folded,
   compressedViewLocked,
+  hasReads,
   bandageJsViewTarget,
   trackFileBaseURI,
 }: ViewMenuProps) {
   const [visibilityDialogOpen, setVisibilityDialogOpen] = useState(false)
-  const readsDisabled = !visOptions.showReads
-  const perReadDisabled = readsDisabled || visOptions.coarsenedReadView
+  const readsShown = hasReads && visOptions.showReads
+  const perRead = readsShown && !visOptions.coarsenedReadView
   return (
     <>
       <AppBarMenu label="View" testid="viewMenuButton">
@@ -119,15 +123,16 @@ export function ViewMenu({
               }}
               helpText="Displays the numeric node ID on each graph node."
             />
-            <CheckboxMenuItem
-              label="Compressed view"
-              checked={visOptions.compressedView}
-              disabled={compressedViewLocked}
-              onToggle={() => {
-                toggleVisOptionFlag('compressedView')
-              }}
-              helpText="Uses a logarithmic scale for node width instead of a linear one, so very long nodes don't visually dominate short ones. Sequence bases are not rendered in this mode."
-            />
+            {compressedViewLocked ? null : (
+              <CheckboxMenuItem
+                label="Compressed view"
+                checked={visOptions.compressedView}
+                onToggle={() => {
+                  toggleVisOptionFlag('compressedView')
+                }}
+                helpText="Uses a logarithmic scale for node width instead of a linear one, so very long nodes don't visually dominate short ones. Sequence bases are not rendered in this mode."
+              />
+            )}
             <CheckboxMenuItem
               label="Fully transparent nodes"
               checked={visOptions.transparentNodes}
@@ -137,24 +142,26 @@ export function ViewMenu({
               helpText="Makes graph nodes fully transparent so only the colored read paths passing through them are visible, giving an unobstructed view of alignment patterns."
             />
             <ListSubheader>Graph</ListSubheader>
-            <CheckboxMenuItem
-              label="Merge node chains"
-              checked={visOptions.removeRedundantNodes}
-              disabled={folded}
-              onToggle={() => {
-                toggleVisOptionFlag('removeRedundantNodes')
-              }}
-              helpText="Merges consecutive nodes that only ever connect to each other with no branching, collapsing simple linear paths into single nodes for a cleaner layout."
-            />
-            <CheckboxMenuItem
-              label="Band haplotypes (Sankey)"
-              checked={visOptions.coarsenedHaplotypeView && !folded}
-              disabled={folded}
-              onToggle={() => {
-                toggleVisOptionFlag('coarsenedHaplotypeView')
-              }}
-              helpText="Aggregates the non-reference haplotypes into one band per node→node edge, shaded by the share of haplotypes that take it, while reads stay on screen beneath them. Reads → Coarsened (Sankey) view still decides whether those reads draw one by one or as bands."
-            />
+            {folded ? null : (
+              <>
+                <CheckboxMenuItem
+                  label="Merge node chains"
+                  checked={visOptions.removeRedundantNodes}
+                  onToggle={() => {
+                    toggleVisOptionFlag('removeRedundantNodes')
+                  }}
+                  helpText="Merges consecutive nodes that only ever connect to each other with no branching, collapsing simple linear paths into single nodes for a cleaner layout."
+                />
+                <CheckboxMenuItem
+                  label="Band haplotypes (Sankey)"
+                  checked={visOptions.coarsenedHaplotypeView}
+                  onToggle={() => {
+                    toggleVisOptionFlag('coarsenedHaplotypeView')
+                  }}
+                  helpText="Aggregates the non-reference haplotypes into one band per node→node edge, shaded by the share of haplotypes that take it, while reads stay on screen beneath them. Reads → Coarsened (Sankey) view still decides whether those reads draw one by one or as bands."
+                />
+              </>
+            )}
             <SelectMenuRow
               label="Fold variants under"
               labelId="foldVariantsLabel"
@@ -176,31 +183,32 @@ export function ViewMenu({
                 ))}
               </Select>
             </SelectMenuRow>
-            <SelectMenuRow
-              label="Facet by"
-              labelId="facetByLabel"
-              helpText="Draws the graph once per group, stacked top to bottom under one zoom. A read group or read sample panel holds every haplotype and that group's reads. A haplotype sample panel holds the reference and the haplotypes whose PanSN name (sample#haplotype#contig) names that sample, with any other haplotypes in a last panel and the reads in one of their own below. Every panel shares node positions, so the same node lines up down the stack."
-            >
-              <Select
-                {...SELECT_PROPS}
+            {folded ? null : (
+              <SelectMenuRow
+                label="Facet by"
                 labelId="facetByLabel"
-                disabled={folded}
-                value={folded ? 'none' : (visOptions.facetBy ?? 'none')}
-                onChange={e => {
-                  handleFacetByChange(facetByFrom(e.target.value) ?? null)
-                }}
-                data-testid="facetBySelect"
+                helpText="Draws the graph once per group, stacked top to bottom under one zoom. A read group or read sample panel holds every haplotype and that group's reads. A haplotype sample panel holds the reference and the haplotypes whose PanSN name (sample#haplotype#contig) names that sample, with any other haplotypes in a last panel and the reads in one of their own below. Every panel shares node positions, so the same node lines up down the stack."
               >
-                <MenuItem value="none">none</MenuItem>
-                <MenuItem value="read_group" disabled={readsDisabled}>
-                  read group
-                </MenuItem>
-                <MenuItem value="sample_name" disabled={readsDisabled}>
-                  read sample
-                </MenuItem>
-                <MenuItem value="haplotype_sample">haplotype sample</MenuItem>
-              </Select>
-            </SelectMenuRow>
+                <Select
+                  {...SELECT_PROPS}
+                  labelId="facetByLabel"
+                  value={visOptions.facetBy ?? 'none'}
+                  onChange={e => {
+                    handleFacetByChange(facetByFrom(e.target.value) ?? null)
+                  }}
+                  data-testid="facetBySelect"
+                >
+                  <MenuItem value="none">none</MenuItem>
+                  {readsShown ? (
+                    <MenuItem value="read_group">read group</MenuItem>
+                  ) : null}
+                  {readsShown ? (
+                    <MenuItem value="sample_name">read sample</MenuItem>
+                  ) : null}
+                  <MenuItem value="haplotype_sample">haplotype sample</MenuItem>
+                </Select>
+              </SelectMenuRow>
+            )}
             <Divider />
             <MenuItem
               data-testid="pathVisibilityMenuItem"
@@ -219,85 +227,89 @@ export function ViewMenu({
           </>
         )}
       </AppBarMenu>
-      <AppBarMenu label="Reads" testid="readsMenuButton">
-        {() => (
-          <>
-            <CheckboxMenuItem
-              label="Show sequence reads"
-              checked={visOptions.showReads}
-              onToggle={() => {
-                toggleVisOptionFlag('showReads')
-              }}
-            />
-            <CheckboxMenuItem
-              label="Coarsened (Sankey) view"
-              checked={visOptions.coarsenedReadView && !folded}
-              disabled={readsDisabled || folded}
-              onToggle={() => {
-                toggleVisOptionFlag('coarsenedReadView')
-              }}
-              helpText="Aggregates reads (or, on a graph with no reads loaded, the non-reference haplotypes) into one thick band per node→node edge, with band thickness proportional to how many traverse it. Trades per-read or per-haplotype detail for the ability to browse much higher-coverage or higher-haplotype-count regions."
-            />
-            <CheckboxMenuItem
-              label="Ignore strand"
-              checked={visOptions.ignoreStrand}
-              disabled={readsDisabled}
-              onToggle={() => {
-                toggleVisOptionFlag('ignoreStrand')
-              }}
-              helpText="Treat forward and reverse strands as equivalent. Normal reads stop being colored by their auxPalette for reverse, and the Sankey view merges (+A→+B) with (-B→-A) into one band."
-            />
-            <CheckboxMenuItem
-              label="Show soft clips"
-              checked={visOptions.showSoftClips}
-              disabled={perReadDisabled}
-              onToggle={() => {
-                toggleVisOptionFlag('showSoftClips')
-              }}
-              helpText="Renders the soft-clipped portions of reads — bases that were not aligned to the reference — as colored extensions beyond the aligned segment."
-            />
-            <CheckboxMenuItem
-              label="Color by mapping quality"
-              checked={visOptions.colorReadsByMappingQuality}
-              disabled={perReadDisabled}
-              onToggle={() => {
-                toggleVisOptionFlag('colorReadsByMappingQuality')
-              }}
-              helpText="Colors each read by its mapping quality (MAPQ) score. Higher scores (more confident placements) appear darker; lower scores appear lighter."
-            />
-            <CheckboxMenuItem
-              label="Transparency by mapping quality"
-              checked={visOptions.alphaReadsByMappingQuality}
-              disabled={perReadDisabled}
-              onToggle={() => {
-                toggleVisOptionFlag('alphaReadsByMappingQuality')
-              }}
-              helpText="Makes reads with lower mapping quality more transparent, so high-confidence alignments stand out visually."
-            />
-            <SelectMenuRow
-              label="Mapping quality cutoff"
-              labelId="mappingQualityCutoffLabel"
-              helpText="Hides reads whose mapping quality (MAPQ) score falls below this value (0–60). Higher values show only the most confidently placed reads."
-            >
-              <Select
-                {...SELECT_PROPS}
-                labelId="mappingQualityCutoffLabel"
-                disabled={perReadDisabled}
-                value={visOptions.mappingQualityCutoff}
-                onChange={e => {
-                  handleMappingQualityCutoffChange(Number(e.target.value))
+      {hasReads ? (
+        <AppBarMenu label="Reads" testid="readsMenuButton">
+          {() => (
+            <>
+              <CheckboxMenuItem
+                label="Show sequence reads"
+                checked={visOptions.showReads}
+                onToggle={() => {
+                  toggleVisOptionFlag('showReads')
                 }}
-              >
-                {MAPPING_QUALITY_VALUES.map(value => (
-                  <MenuItem value={value} key={value}>
-                    {value}
-                  </MenuItem>
-                ))}
-              </Select>
-            </SelectMenuRow>
-          </>
-        )}
-      </AppBarMenu>
+              />
+              {readsShown && !folded ? (
+                <CheckboxMenuItem
+                  label="Coarsened (Sankey) view"
+                  checked={visOptions.coarsenedReadView}
+                  onToggle={() => {
+                    toggleVisOptionFlag('coarsenedReadView')
+                  }}
+                  helpText="Aggregates the reads into one band per node→node edge, as thick as the number of reads that take it, trading per-read detail for regions of much higher coverage."
+                />
+              ) : null}
+              {readsShown ? (
+                <CheckboxMenuItem
+                  label="Ignore strand"
+                  checked={visOptions.ignoreStrand}
+                  onToggle={() => {
+                    toggleVisOptionFlag('ignoreStrand')
+                  }}
+                  helpText="Treat forward and reverse strands as equivalent. Normal reads stop being colored by their auxPalette for reverse, and the Sankey view merges (+A→+B) with (-B→-A) into one band."
+                />
+              ) : null}
+              {perRead ? (
+                <>
+                  <CheckboxMenuItem
+                    label="Show soft clips"
+                    checked={visOptions.showSoftClips}
+                    onToggle={() => {
+                      toggleVisOptionFlag('showSoftClips')
+                    }}
+                    helpText="Renders the soft-clipped portions of reads — bases that were not aligned to the reference — as colored extensions beyond the aligned segment."
+                  />
+                  <CheckboxMenuItem
+                    label="Color by mapping quality"
+                    checked={visOptions.colorReadsByMappingQuality}
+                    onToggle={() => {
+                      toggleVisOptionFlag('colorReadsByMappingQuality')
+                    }}
+                    helpText="Colors each read by its mapping quality (MAPQ) score. Higher scores (more confident placements) appear darker; lower scores appear lighter."
+                  />
+                  <CheckboxMenuItem
+                    label="Transparency by mapping quality"
+                    checked={visOptions.alphaReadsByMappingQuality}
+                    onToggle={() => {
+                      toggleVisOptionFlag('alphaReadsByMappingQuality')
+                    }}
+                    helpText="Makes reads with lower mapping quality more transparent, so high-confidence alignments stand out visually."
+                  />
+                  <SelectMenuRow
+                    label="Mapping quality cutoff"
+                    labelId="mappingQualityCutoffLabel"
+                    helpText="Hides reads whose mapping quality (MAPQ) score falls below this value (0–60). Higher values show only the most confidently placed reads."
+                  >
+                    <Select
+                      {...SELECT_PROPS}
+                      labelId="mappingQualityCutoffLabel"
+                      value={visOptions.mappingQualityCutoff}
+                      onChange={e => {
+                        handleMappingQualityCutoffChange(Number(e.target.value))
+                      }}
+                    >
+                      {MAPPING_QUALITY_VALUES.map(value => (
+                        <MenuItem value={value} key={value}>
+                          {value}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </SelectMenuRow>
+                </>
+              ) : null}
+            </>
+          )}
+        </AppBarMenu>
+      ) : null}
       <PopupDialog
         open={visibilityDialogOpen}
         close={() => {

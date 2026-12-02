@@ -16,24 +16,16 @@ export function OpenInBandageJsMenuItem({
     viewTarget === undefined
       ? undefined
       : bandageJsUrl(viewTarget, trackFileBaseURI)
-  return (
+  return url === undefined ? null : (
     <MenuItem
       component="a"
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      disabled={url === undefined}
       onClick={close}
       data-testid="openInBandageJsMenuItem"
     >
-      <ListItemText
-        primary="Open in BandageJS"
-        secondary={
-          url === undefined
-            ? 'Needs a hosted .gbz.db or walk-file graph'
-            : undefined
-        }
-      />
+      <ListItemText primary="Open in BandageJS" />
     </MenuItem>
   )
 }

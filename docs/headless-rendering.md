@@ -101,17 +101,15 @@ flag still moves is a band that runs against the reference, such as haplotypes
 through an inversion: it merges that band into the forward one and drops its
 purple.
 
-`--coarsened` on a graph with no reads loaded coarsens the haplotypes instead:
-the reference keeps its own lane (so the ruler still works), and every other
-haplotype collapses into one band per node-to-node edge, the same way reads do.
-A graph with hundreds of haplotypes otherwise draws as one lane per haplotype —
-solid color soup at that count — so this is the flag to reach for there too; see
-[Hosted graphs](#hosted-graphs) below for a worked example.
-
-`--banded-haplotypes` bands the haplotypes that way with reads loaded too, and
-stacks the reads under the bands: one by one, or banded as well under
-`--coarsened`. The legend keys the haplotype bands by their share and the reads
-by whatever colors them.
+`--banded-haplotypes` bands the haplotypes: the reference keeps its own lane (so
+the ruler still works), and every other haplotype collapses into one band per
+node-to-node edge, the same way `--coarsened` bands reads. A graph with hundreds
+of haplotypes otherwise draws as one lane per haplotype — solid color soup at
+that count — so this is the flag to reach for there; see
+[Hosted graphs](#hosted-graphs) below for a worked example. Reads stack under
+the bands: one by one, or banded as well under `--coarsened`, which only ever
+bands reads. The legend keys the haplotype bands by their share and the reads by
+whatever colors them.
 
 `--fold-variants N` merges every variant under N bp into the reference and
 labels the ones kept, as the View menu's **Fold variants under** does, though it
@@ -292,14 +290,14 @@ a figure over HPRC release 2.1 needs no local copy of the graph:
 
 ```bash
 pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
-                 --region 'GRCh38#chr20:48000600-48001000' --coarsened \
+                 --region 'GRCh38#chr20:48000600-48001000' --banded-haplotypes \
                  --context 100 --out str.svg
 ```
 
 That is 464 haplotypes on 240 distinct walks. Drawn at one lane per haplotype
 that comes out 13917 by 1594 units — too wide for a page, and at that many lanes
-solid color soup: 464 haplotypes read as noise, not signal. `--coarsened` (see
-[View options](#view-options) above) fixes both: with no reads loaded, it
+solid color soup: 464 haplotypes read as noise, not signal.
+`--banded-haplotypes` (see [View options](#view-options) above) fixes both: it
 aggregates every haplotype but the reference into one band per node-to-node edge
 instead, each shaded by its share of the haplotypes, so the figure comes out
 11784 by 373. Narrowed to the 80 bp of the repeat, with `--context 0` and
@@ -308,7 +306,7 @@ instead, each shaded by its share of the haplotypes, so the figure comes out
 ```bash
 pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
                  --region 'GRCh38#chr20:48000640-48000720' --context 0 \
-                 --coarsened --compressed --out str.svg
+                 --banded-haplotypes --compressed --out str.svg
 ```
 
 ![The chr20 microsatellite, drawn headlessly](images/hprc-v2.1-chr20-str.png)

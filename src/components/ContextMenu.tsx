@@ -4,7 +4,6 @@ import MenuItem from '@mui/material/MenuItem'
 
 export interface ContextMenuItem {
   label: string
-  disabled?: boolean
   onClick?: () => void
 }
 
@@ -48,11 +47,7 @@ export const ContextMenu = ({
       {header}
     </ListSubheader>
     {items.map(item => (
-      <MenuItem
-        key={item.label}
-        disabled={item.disabled}
-        onClick={item.onClick}
-      >
+      <MenuItem key={item.label} onClick={item.onClick}>
         {item.label}
       </MenuItem>
     ))}

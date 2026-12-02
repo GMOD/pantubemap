@@ -487,17 +487,19 @@ export function setCoarsenedHaplotypeViewFlag(value: boolean): void {
   config.coarsenedHaplotypeView = value
 }
 
-// Unset leaves the layers to coarsenedReadView
-function layersFromConfig(): Layer[] | undefined {
-  return config.coarsenedHaplotypeView
-    ? [
-        { data: 'haplotypes', stat: 'coarsen' },
-        {
-          data: 'reads',
-          ...(config.coarsenedReadView ? { stat: 'coarsen' as const } : {}),
-        },
-      ]
-    : undefined
+// Haplotypes band only under Band haplotypes and reads only under the
+// coarsened read view, whatever else the graph holds
+function layersFromConfig(): Layer[] {
+  return [
+    {
+      data: 'haplotypes',
+      ...(config.coarsenedHaplotypeView ? { stat: 'coarsen' as const } : {}),
+    },
+    {
+      data: 'reads',
+      ...(config.coarsenedReadView ? { stat: 'coarsen' as const } : {}),
+    },
+  ]
 }
 
 // Treat forward and reverse strands as equivalent. In normal mode this drops

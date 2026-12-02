@@ -320,7 +320,7 @@ describe('TubeMapContainer', () => {
     ).toBeInTheDocument()
   })
 
-  it('offers the coarsened view for a haplotype graph past the cap, and draws it there', async () => {
+  it('offers to band the haplotypes of a graph past the cap, and draws it banded', async () => {
     const walks = Array.from({ length: 40 }, (_, i) => makeWalk(i, 1000))
     const onCoarsen = vi.fn()
     const { rerenderWith } = renderContainer({
@@ -331,15 +331,17 @@ describe('TubeMapContainer', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Coarsen' }))
     expect(onCoarsen).toHaveBeenCalled()
 
-    rerenderWith({ visOptions: { ...VIS_OPTIONS, coarsenedReadView: true } })
+    rerenderWith({
+      visOptions: { ...VIS_OPTIONS, coarsenedHaplotypeView: true },
+    })
     expect(screen.getByTestId('tubeMap')).toBeInTheDocument()
   })
 
-  it('still refuses a window too wide even coarsened, without offering it', () => {
+  it('still refuses a window too wide even banded, without offering it', () => {
     const walks = Array.from({ length: 2 }, (_, i) => makeWalk(i, 600_000))
     renderContainer({
       data: makeData(0, walks),
-      visOptions: { ...VIS_OPTIONS, coarsenedReadView: true },
+      visOptions: { ...VIS_OPTIONS, coarsenedHaplotypeView: true },
     })
 
     expect(
@@ -350,21 +352,21 @@ describe('TubeMapContainer', () => {
     ).not.toBeInTheDocument()
   })
 
-  // With reads loaded the coarsened view collapses those, and the haplotypes
-  // still draw a ribbon per visit.
-  it('does not offer the coarsened view when reads are loaded', () => {
+  it('offers to band the haplotypes with reads loaded too', () => {
+    const walks = Array.from({ length: 40 }, (_, i) => makeWalk(i, 1000))
+    renderContainer({ data: makeData(5, walks) })
+
+    expect(screen.getByRole('button', { name: 'Coarsen' })).toBeInTheDocument()
+  })
+
+  it('draws without asking once the haplotypes are banded', () => {
     const walks = Array.from({ length: 40 }, (_, i) => makeWalk(i, 1000))
     renderContainer({
       data: makeData(5, walks),
-      visOptions: { ...VIS_OPTIONS, coarsenedReadView: true },
+      visOptions: { ...VIS_OPTIONS, coarsenedHaplotypeView: true },
     })
 
-    expect(
-      screen.getByRole('button', { name: 'Draw anyway' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Coarsen' }),
-    ).not.toBeInTheDocument()
+    expect(screen.getByTestId('tubeMap')).toBeInTheDocument()
   })
 
   it('stages a read from its context menu and saves it as a group', async () => {
