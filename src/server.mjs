@@ -1602,6 +1602,8 @@ api.post(
 
       const lengthLines = []
       const cyclicNames = new Set()
+      const otherFailed = new AbortController()
+      const pathsSignal = AbortSignal.any([signal, otherFailed.signal])
       await Promise.all([
         runProcessLines(
           find_vg(),
@@ -1609,7 +1611,7 @@ api.post(
           line => {
             lengthLines.push(line)
           },
-          signal,
+          pathsSignal,
         ),
         // vg paths -C outputs: name\tdirected-(a)cyclic\tundirected-(a)cyclic
         runProcessLines(
@@ -1626,9 +1628,12 @@ api.post(
               }
             }
           },
-          signal,
+          pathsSignal,
         ),
-      ])
+      ]).catch(err => {
+        otherFailed.abort()
+        throw err
+      })
       const pathInfo = lengthLines
         .filter(line => line !== '' && !line.startsWith('_'))
         .map(line => {

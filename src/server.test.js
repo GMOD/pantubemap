@@ -15,6 +15,12 @@ import { gzipSync } from 'node:zlib'
 import { runProcessLines, start } from './server.mjs'
 import { find_vg, vg_available } from './vg.ts'
 
+const standInVg = vi.hoisted(() => ({ path: undefined }))
+vi.mock('./vg.ts', async importOriginal => {
+  const vg = await importOriginal()
+  return { ...vg, find_vg: () => standInVg.path ?? vg.find_vg() }
+})
+
 const HAS_VG = vg_available()
 // chunkix.py and pgtabix.py run tabix and bgzip.
 const HAS_TABIX = spawnSync('tabix', ['--version']).status === 0
@@ -616,6 +622,53 @@ describe('path info', () => {
       expect(status).toBe(400)
       expect(body.error).toMatch(/Graph file does not end in valid extension/)
     }
+  })
+
+  function isRunning(pid) {
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  it('stops one vg paths when the other fails', async () => {
+    const dir = path.resolve(fs.mkdtempSync('tmp/test-'))
+    fixtureDirs.push(dir)
+    const started = path.join(dir, 'started')
+    const vg = path.join(dir, 'vg')
+    fs.writeFileSync(
+      vg,
+      [
+        '#!/bin/sh',
+        'if [ "$2" = -E ]; then',
+        `  echo $$ > ${started}.tmp && mv ${started}.tmp ${started}`,
+        '  exec sleep 30',
+        'fi',
+        `until [ -e ${started} ]; do sleep 0.01; done`,
+        "echo 'cannot read the graph' >&2",
+        'exit 1',
+      ].join('\n'),
+      { mode: 0o755 },
+    )
+    standInVg.path = vg
+    try {
+      const { status, body } = await post('getPathInfo', {
+        graphFile: 'exampleData/cactus.vg.xg',
+      })
+      expect(status).toBe(500)
+      expect(body.error).toMatch(/cannot read the graph/)
+    } finally {
+      standInVg.path = undefined
+    }
+    const pid = Number(fs.readFileSync(started, 'utf8'))
+    await vi.waitFor(
+      () => {
+        expect(isRunning(pid)).toBe(false)
+      },
+      { timeout: 1000, interval: 10 },
+    )
   })
 })
 
