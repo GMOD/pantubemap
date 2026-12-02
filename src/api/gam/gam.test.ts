@@ -94,7 +94,7 @@ describe('readGam', () => {
       'exampleData/cactus-NA12879.gam',
     ).arrayBuffer()
     const truncated = new Blob([whole.slice(0, 9000)])
-    await expect(readGam(truncated)).rejects.toThrow('truncated')
+    await expect(readGam(truncated)).rejects.toThrow('unexpected end of file')
   })
 })
 

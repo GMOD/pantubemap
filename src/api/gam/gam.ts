@@ -17,7 +17,6 @@
 //     read by HTTP range requests instead of being downloaded whole.
 
 import { unzip } from '@gmod/bgzf-filehandle'
-import { Inflate } from 'pako-esm2'
 import type { GenericFilehandle } from 'generic-filehandle2'
 import { decodeAlignment } from './alignment.ts'
 import { iterateMessages } from './messageStream.ts'
@@ -45,7 +44,7 @@ function isAlignmentTag(tag: string): boolean {
 
 export async function readGam(blob: Blob): Promise<VgRead[]> {
   const compressed = new Uint8Array(await blob.arrayBuffer())
-  const decompressed = await decompress(compressed)
+  const decompressed = await unzip(compressed)
   const out: VgRead[] = []
   for (const msg of iterateMessages(decompressed)) {
     if (isAlignmentTag(msg.tag)) {
@@ -62,7 +61,7 @@ export async function readGam(blob: Blob): Promise<VgRead[]> {
 // never used.
 export async function scanReadNodeIds(blob: Blob): Promise<bigint[][]> {
   const compressed = new Uint8Array(await blob.arrayBuffer())
-  const decompressed = await decompress(compressed)
+  const decompressed = await unzip(compressed)
   const reads: bigint[][] = []
   for (const msg of iterateMessages(decompressed)) {
     if (isAlignmentTag(msg.tag)) {
@@ -108,49 +107,6 @@ function collectNodeIds(buf: Uint8Array, depth: number, out: bigint[]): void {
       offset = skipField(buf, offset, header.wireType)
     }
   }
-}
-
-// `vg gamsort` writes BGZF; older .gam files are plain gzip, written as many
-// concatenated members. DecompressionStream, pako's ungzip and
-// bgzf-filehandle's plain-gzip fallback all stop after the first member, so
-// plain gzip is inflated one member at a time.
-async function decompress(buf: Uint8Array): Promise<Uint8Array> {
-  const isBgzf =
-    buf.length > 4 &&
-    buf[0] === 0x1f &&
-    buf[1] === 0x8b &&
-    (buf[3]! & 0x04) !== 0
-  if (isBgzf) {
-    return unzip(buf)
-  }
-  return decompressGzipMultiMember(buf)
-}
-
-function decompressGzipMultiMember(buf: Uint8Array): Uint8Array {
-  const members: Uint8Array[] = []
-  let offset = 0
-  while (offset < buf.length) {
-    const inflator = new Inflate({})
-    inflator.push(buf.subarray(offset), false)
-    if (inflator.err || !inflator.ended) {
-      throw new Error(
-        `gzip member at byte ${offset}: ${inflator.msg || 'truncated'}`,
-      )
-    }
-    const result: unknown = inflator.result
-    if (!(result instanceof Uint8Array)) {
-      throw new Error(`gzip member at byte ${offset} did not inflate to bytes`)
-    }
-    members.push(result)
-    offset = buf.length - (inflator.strm?.avail_in ?? 0)
-  }
-  const out = new Uint8Array(members.reduce((sum, m) => sum + m.length, 0))
-  let position = 0
-  for (const member of members) {
-    out.set(member, position)
-    position += member.length
-  }
-  return out
 }
 
 export interface RegionReadOptions {
@@ -348,7 +304,7 @@ async function inflateBlocks(
   let blockStart = 0
   while (blockStart < compressed.length) {
     const blockSize = maxBgzfBlock(compressed, blockStart)
-    const inflated = await decompress(
+    const inflated = await unzip(
       compressed.subarray(
         blockStart,
         Math.min(compressed.length, blockStart + blockSize),

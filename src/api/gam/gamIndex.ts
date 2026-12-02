@@ -25,7 +25,7 @@
 // covered ID range overlaps [minNode, maxNode], starting at or after the
 // first occupied window.
 
-import { ungzip } from 'pako-esm2'
+import { unzip } from '@gmod/bgzf-filehandle'
 import { readVarint32, readVarint64 } from './varint.ts'
 
 // Matches StreamIndexBase::WINDOW_SHIFT (see vg/src/stream_index.hpp).
@@ -66,11 +66,7 @@ export function loadGamIndex(blob: Blob): Promise<GamIndex> {
 async function parseIndexFile(blob: Blob): Promise<GamIndex> {
   const raw = new Uint8Array(await blob.arrayBuffer())
   // vg writes .gam.gai with protobuf's GzipOutputStream (raw gzip, not BGZF).
-  const body: unknown = ungzip(raw, {})
-  if (!(body instanceof Uint8Array)) {
-    throw new Error('GAM index did not inflate to bytes')
-  }
-  return parseIndexBody(body)
+  return parseIndexBody(await unzip(raw))
 }
 
 function parseIndexBody(buf: Uint8Array): GamIndex {
