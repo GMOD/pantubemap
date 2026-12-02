@@ -60,6 +60,7 @@ const VIEW_PARAM_KEYS = [
   'vis',
   'mapq',
   'facet',
+  'fold',
   'bedFile',
   'name',
   'dataType',
@@ -67,7 +68,11 @@ const VIEW_PARAM_KEYS = [
   'removeSequences',
   'context',
   'skipAutoLoad',
-]
+] as const
+
+type ViewParamKey = (typeof VIEW_PARAM_KEYS)[number]
+
+const viewParamKeys = new Set<string>(VIEW_PARAM_KEYS)
 
 function asString(value: unknown) {
   return typeof value === 'string' ? value : undefined
@@ -103,11 +108,11 @@ function encodeParam(value: string) {
   return encodeURIComponent(value).replace(/%3A/g, ':').replace(/%2F/g, '/')
 }
 
-function scalarParam(key: string, value: string) {
+function scalarParam(key: ViewParamKey, value: string) {
   return `${key}=${encodeParam(value)}`
 }
 
-function listParam(key: string, values: readonly string[]) {
+function listParam(key: ViewParamKey, values: readonly string[]) {
   return `${key}=${values.map(encodeParam).join(',')}`
 }
 
@@ -143,12 +148,12 @@ function parseUrlParams(url: string | Location) {
   ])
 }
 
-function readScalar(params: Map<string, string>, key: string) {
+function readScalar(params: Map<string, string>, key: ViewParamKey) {
   const raw = params.get(key)
   return raw === undefined ? undefined : decodeParam(raw)
 }
 
-function readList(params: Map<string, string>, key: string) {
+function readList(params: Map<string, string>, key: ViewParamKey) {
   const raw = params.get(key)
   return raw === undefined
     ? undefined
@@ -164,9 +169,7 @@ function withoutViewParams(raw: string) {
   return raw
     .split('&')
     .filter(part => part !== '')
-    .filter(
-      part => !VIEW_PARAM_KEYS.includes(decodeParam(part).split(/[=[]/)[0]!),
-    )
+    .filter(part => !viewParamKeys.has(decodeParam(part).split(/[=[]/)[0]!))
     .join('&')
 }
 

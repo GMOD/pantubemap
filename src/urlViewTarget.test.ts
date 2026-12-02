@@ -282,6 +282,43 @@ describe('queryWithoutView', () => {
   it('empties a query that is nothing but a view', () => {
     expect(queryWithoutView('?region=x:1-100&tracks=graph:x.vg')).toBe('')
   })
+
+  it('drops every param a view with every option set writes', () => {
+    const params = viewTargetToUrlParams(
+      {
+        region: 'x:1-100',
+        tracks: [
+          {
+            trackType: 'graph',
+            trackFile: 'x.vg',
+            trackColorSettings: { mainPalette: 'greys', auxPalette: 'ygreys' },
+          },
+        ],
+        bedFile: 'x.bed',
+        name: 'x',
+        dataType: 'built-in',
+        simplify: true,
+        removeSequences: true,
+        context: 50,
+      },
+      {
+        ...DEFAULT_VIS_OPTIONS,
+        compressedView: !DEFAULT_VIS_OPTIONS.compressedView,
+        mappingQualityCutoff: 10,
+        facetBy: 'sample_name',
+        foldVariantsBp: 1000,
+      },
+    )
+
+    expect(params).toContain('fold=1000')
+    expect(queryWithoutView(`?${params}&utm_source=email`)).toBe(
+      'utm_source=email',
+    )
+  })
+
+  it('drops a stale fold so a rewrite does not stack a second one', () => {
+    expect(queryWithoutView('?fold=1000')).toBe('')
+  })
 })
 
 describe('tracks short form', () => {
