@@ -171,16 +171,14 @@ describe('urlViewTarget vis options', () => {
 // work while that name is still in the config. Resolving them here turns a
 // rename into a failing test rather than dead links.
 describe('doc demo links', () => {
-  const linksByLabel = new Map(
-    ['README.md'].flatMap(file =>
-      [
-        ...readFileSync(file, 'utf8').matchAll(
-          /^\[(demo-[a-z0-9-]+)\]:\s+(\S+)$/gm,
-        ),
-      ].map(match => [match[1]!, match[2]!] as const),
-    ),
+  const linksByImage = new Map(
+    [
+      ...readFileSync('README.md', 'utf8').matchAll(
+        /<a href="(https:\/\/cmdcolin\.github\.io\/[^"]+)"><img src="docs\/images\/([^"]+)"/g,
+      ),
+    ].map(match => [match[2]!, match[1]!] as const),
   )
-  const links = [...linksByLabel.values()]
+  const links = [...linksByImage.values()]
 
   it('has links to check', () => {
     expect(links.length).toBeGreaterThan(0)
@@ -197,7 +195,11 @@ describe('doc demo links', () => {
   })
 
   it('carries the coarsened view on the GSTM1 figure link', () => {
-    expect(urlParamsToVisOptions(linksByLabel.get('demo-gstm1')!)).toEqual({
+    expect(
+      urlParamsToVisOptions(
+        linksByImage.get('hprc-v2.1-gstm1-deletion-start.png')!,
+      ),
+    ).toEqual({
       compressedView: true,
       coarsenedReadView: true,
     })
