@@ -100,5 +100,3 @@ export const TrackSettings = ({
     </Box>
   ) : null
 }
-
-export default TrackSettings

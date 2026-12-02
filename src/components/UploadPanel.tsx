@@ -295,5 +295,3 @@ export const UploadPanel = ({
     </div>
   )
 }
-
-export default UploadPanel

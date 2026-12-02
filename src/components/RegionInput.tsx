@@ -158,5 +158,3 @@ export const RegionInput = ({
     </Box>
   )
 }
-
-export default RegionInput

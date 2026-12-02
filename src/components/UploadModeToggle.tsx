@@ -86,5 +86,3 @@ export function UploadModeToggle({
     </div>
   )
 }
-
-export default UploadModeToggle

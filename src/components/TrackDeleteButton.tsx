@@ -26,5 +26,3 @@ export function TrackDeleteButton({
     </Button>
   )
 }
-
-export default TrackDeleteButton

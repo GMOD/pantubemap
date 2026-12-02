@@ -54,5 +54,3 @@ export const TrackSettingsButton = ({
     </>
   )
 }
-
-export default TrackSettingsButton

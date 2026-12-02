@@ -71,5 +71,3 @@ export function HelpDialog({
     </>
   )
 }
-
-export default HelpDialog

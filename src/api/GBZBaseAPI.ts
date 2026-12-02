@@ -1124,5 +1124,3 @@ export class GBZBaseAPI implements APIInterface {
     return { counts }
   }
 }
-
-export default GBZBaseAPI

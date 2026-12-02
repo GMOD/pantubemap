@@ -80,5 +80,3 @@ export const HelpButton = ({ file }: HelpButtonProps) => {
     </>
   )
 }
-
-export default HelpButton

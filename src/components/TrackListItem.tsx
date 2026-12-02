@@ -130,5 +130,3 @@ export const TrackListItem = ({
     </Box>
   )
 }
-
-export default TrackListItem

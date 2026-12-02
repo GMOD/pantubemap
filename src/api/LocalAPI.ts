@@ -195,5 +195,3 @@ export class LocalAPI implements APIInterface {
     )
   }
 }
-
-export default LocalAPI

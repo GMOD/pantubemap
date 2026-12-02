@@ -234,5 +234,3 @@ export class ServerAPI implements APIInterface {
     )
   }
 }
-
-export default ServerAPI

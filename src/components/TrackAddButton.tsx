@@ -26,5 +26,3 @@ export const TrackAddButton = ({
     </Button>
   )
 }
-
-export default TrackAddButton

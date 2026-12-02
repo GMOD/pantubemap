@@ -106,5 +106,3 @@ export const TrackPickerDisplay = ({
     </Box>
   )
 }
-
-export default TrackPickerDisplay

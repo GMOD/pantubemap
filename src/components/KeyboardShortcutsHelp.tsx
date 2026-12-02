@@ -40,5 +40,3 @@ export function KeyboardShortcutsHelp() {
     </HelpDialog>
   )
 }
-
-export default KeyboardShortcutsHelp

@@ -39,5 +39,3 @@ export function IconOnlyButton({
     </Button>
   )
 }
-
-export default IconOnlyButton

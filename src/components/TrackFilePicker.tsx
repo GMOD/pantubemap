@@ -169,5 +169,3 @@ export const TrackFilePicker = ({
     )
   }
 }
-
-export default TrackFilePicker

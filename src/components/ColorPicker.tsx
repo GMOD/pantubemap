@@ -58,5 +58,3 @@ export const ColorPicker = ({
     </>
   )
 }
-
-export default ColorPicker

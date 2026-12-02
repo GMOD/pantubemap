@@ -51,5 +51,3 @@ export function BedFileDropdown({
     />
   )
 }
-
-export default BedFileDropdown

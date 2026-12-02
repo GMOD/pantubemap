@@ -60,5 +60,3 @@ export const PopupDialog = ({
     </Dialog>
   )
 }
-
-export default PopupDialog

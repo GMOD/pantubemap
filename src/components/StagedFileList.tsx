@@ -109,5 +109,3 @@ export function StagedFileList({
     </ul>
   )
 }
-
-export default StagedFileList

@@ -32,5 +32,3 @@ export const PopUpInfoDialog = ({
     </div>
   )
 }
-
-export default PopUpInfoDialog

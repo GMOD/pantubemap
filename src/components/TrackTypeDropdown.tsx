@@ -39,5 +39,3 @@ export function TrackTypeDropdown<T extends string>({
     </div>
   )
 }
-
-export default TrackTypeDropdown

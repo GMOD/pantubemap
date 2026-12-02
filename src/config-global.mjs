@@ -29,5 +29,3 @@ export const config = new Proxy(initialConfig, {
     return Reflect.getOwnPropertyDescriptor(currentConfig(), prop)
   },
 })
-
-export default config
