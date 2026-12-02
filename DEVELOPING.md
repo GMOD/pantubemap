@@ -121,7 +121,9 @@ pnpm screenshots tabix     # only the screenshots whose file name holds that wor
 ```
 
 Commit the PNGs they rewrite. Adding a figure to the docs means adding it to one
-of these scripts, never committing an image made by hand.
+of these scripts, never committing an image made by hand. Coming back to the
+repo after a break, run `pnpm figures` first: the UI moves, and nothing fails
+when a screenshot goes stale.
 
 Show the app whole, chrome and all, rather than a crop of it, and draw a
 headless figure whole over a window narrow enough to fit the page. The only
