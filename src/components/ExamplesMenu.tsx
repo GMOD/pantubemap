@@ -1,7 +1,7 @@
-import Divider from '@mui/material/Divider'
 import MenuItem from '@mui/material/MenuItem'
 import ListSubheader from '@mui/material/ListSubheader'
 import { isLocalCompatibleDataSource } from '../common.ts'
+import { syntheticExamples } from '../enums.ts'
 import type { ViewTarget } from '../Types.ts'
 import { AppBarMenu } from './AppBarMenu.tsx'
 import { dataTypes } from './headerFormUtils.ts'
@@ -11,6 +11,7 @@ interface ExamplesMenuProps {
   discoveredDataSources: ViewTarget[]
   dataType: string
   name: string | undefined
+  // A data source's name, or a synthetic example's origin
   onSelect: (name: string) => void
 }
 
@@ -36,18 +37,20 @@ export function ExamplesMenu({
   return (
     <AppBarMenu label="Examples" testid="examplesMenuButton">
       {close => {
-        const item = (ds: ViewTarget) => (
+        const item = (key: string, label: string, selected: boolean) => (
           <MenuItem
-            key={ds.name}
-            selected={dataType === dataTypes.BUILT_IN && name === ds.name}
+            key={key}
+            selected={selected}
             onClick={() => {
-              onSelect(ds.name!)
+              onSelect(key)
               close()
             }}
           >
-            {ds.name}
+            {label}
           </MenuItem>
         )
+        const dataSourceItem = ({ name: dsName = '' }: ViewTarget) =>
+          item(dsName, dsName, dataType === dataTypes.BUILT_IN && name === dsName)
         return (
           <>
             {inBrowser.length > 0 && (
@@ -55,27 +58,25 @@ export function ExamplesMenu({
                 In-browser (.gbz.db, gfa-to-tabix walks)
               </ListSubheader>
             )}
-            {inBrowser.map(item)}
+            {inBrowser.map(dataSourceItem)}
             {serverOnly.length > 0 && (
               <ListSubheader key="serverHeading">
                 Needs a vg server (.xg, .vg, .gbz)
               </ListSubheader>
             )}
-            {serverOnly.map(item)}
+            {serverOnly.map(dataSourceItem)}
             {discoveredDataSources.length > 0 && (
               <ListSubheader key="discoveredHeading">Discovered</ListSubheader>
             )}
-            {discoveredDataSources.map(item)}
-            <Divider />
-            <MenuItem
-              selected={dataType === dataTypes.EXAMPLES}
-              onClick={() => {
-                onSelect(dataTypes.EXAMPLES)
-                close()
-              }}
-            >
-              Synthetic examples
-            </MenuItem>
+            {discoveredDataSources.map(dataSourceItem)}
+            <ListSubheader key="syntheticHeading">Synthetic</ListSubheader>
+            {syntheticExamples.map(({ origin, label }) =>
+              item(
+                origin,
+                label,
+                dataType === dataTypes.EXAMPLES && name === origin,
+              ),
+            )}
           </>
         )
       }}

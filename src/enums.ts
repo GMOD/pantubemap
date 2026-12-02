@@ -10,3 +10,19 @@ export const dataOriginTypes = {
   EXAMPLE_8: 'example 8',
   EXAMPLE_9: 'example 9',
 } as const
+
+export const syntheticExamples = [
+  { origin: dataOriginTypes.EXAMPLE_1, label: 'Indels and polymorphisms only' },
+  { origin: dataOriginTypes.EXAMPLE_2, label: 'Inversions' },
+  { origin: dataOriginTypes.EXAMPLE_3, label: 'Nested inversions' },
+  { origin: dataOriginTypes.EXAMPLE_4, label: 'Duplications' },
+  { origin: dataOriginTypes.EXAMPLE_5, label: 'Translocations' },
+  { origin: dataOriginTypes.EXAMPLE_6, label: 'Aligned reads' },
+  { origin: dataOriginTypes.EXAMPLE_7, label: 'Alignments to reverse nodes' },
+  { origin: dataOriginTypes.EXAMPLE_8, label: 'Multiple nodes cycle 1' },
+  { origin: dataOriginTypes.EXAMPLE_9, label: 'Multiple nodes cycle 2' },
+]
+
+export function isSyntheticExample(value: string) {
+  return syntheticExamples.some(example => example.origin === value)
+}

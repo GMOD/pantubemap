@@ -223,12 +223,7 @@ describe('When we wait for it to load', () => {
     })
   })
   it('draws an SVG for synthetic data example 1', async () => {
-    await selectExample('Synthetic examples')
-
-    await act(async () => {
-      const example1 = document.getElementById('example1')
-      await userEvent.click(example1)
-    })
+    await selectExample('Indels and polymorphisms only')
 
     // We're agnostic as to whether we will see a loader when rendering the
     // example data.

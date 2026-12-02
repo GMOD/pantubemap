@@ -300,9 +300,8 @@ it('puts the View menu settings in the address bar, and only the changed ones', 
 async function drawSyntheticExample() {
   await userEvent.click(screen.getByTestId('examplesMenuButton'))
   await userEvent.click(
-    screen.getByRole('menuitem', { name: 'Synthetic examples' }),
+    screen.getByRole('menuitem', { name: 'Inversions' }),
   )
-  await userEvent.click(screen.getByText('Inversions'))
   await waitFor(() => {
     expect(document.querySelector('#tubeMapSVG svg')).toBeTruthy()
   })
@@ -800,9 +799,8 @@ describe('leaving a view before it loads', () => {
     // overlay rather than the empty-state loader.
     await userEvent.click(screen.getByTestId('examplesMenuButton'))
     await userEvent.click(
-      screen.getByRole('menuitem', { name: 'Synthetic examples' }),
+      screen.getByRole('menuitem', { name: 'Inversions' }),
     )
-    await userEvent.click(screen.getByText('Inversions'))
     await waitFor(() => {
       expect(document.querySelector('#tubeMapSVG svg')).toBeTruthy()
     })

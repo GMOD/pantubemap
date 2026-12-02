@@ -21,7 +21,7 @@ import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 import { errorMessage, toError } from '../util/error.ts'
 import { truncateMiddle } from '../util/text.ts'
 import ViewActionButtons from './ViewActionButtons.tsx'
-import ExampleSelectButtons from './ExampleSelectButtons.tsx'
+import { isSyntheticExample } from '../enums.ts'
 import { RegionInput } from './RegionInput.tsx'
 import PathsPanel from './PathsPanel.tsx'
 import { BedFileDropdown } from './BedFileDropdown.tsx'
@@ -566,8 +566,10 @@ function HeaderForm({
     // "Loaded N files: …" message can't persist across dataset switches.
     setRecentlyUploaded([])
 
-    if (value === dataTypes.EXAMPLES) {
+    if (isSyntheticExample(value)) {
       setDataType(dataTypes.EXAMPLES)
+      setName(value)
+      showExample(value)
     } else {
       const ds = allDataSources.find(d => d.name === value)
       if (ds) {
@@ -891,7 +893,6 @@ function HeaderForm({
             }}
           />
         )}
-        {examplesFlag && <ExampleSelectButtons showExample={showExample} />}
         {desc ? (
           <Box sx={{ mt: 1 }}>
             <FormHelperText> {'Region Description: '} </FormHelperText>
