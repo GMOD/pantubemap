@@ -124,7 +124,7 @@ it('marks the paths whose size or coverage will bite', () => {
   expect(within(rowFor('huge')).queryByText('heavy')).not.toBeInTheDocument()
 })
 
-it('counts one path in the singular', () => {
+it('counts the paths beside the title', () => {
   renderPanel({ paths: [{ name: 'only', length: 10, cyclic: false }] })
-  expect(screen.getByText(/^1 path \(/)).toBeInTheDocument()
+  expect(screen.getByText('(1)')).toBeInTheDocument()
 })

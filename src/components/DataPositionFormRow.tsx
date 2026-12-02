@@ -1,5 +1,4 @@
 import { CopyLink } from './CopyLink.tsx'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import { Icon } from './Icon.tsx'
@@ -44,13 +43,7 @@ function DataPositionFormRow({
         : 'No changes to apply; view is up to date.'
 
   return (
-    <Box
-      component="form"
-      sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
-      onSubmit={e => {
-        e.preventDefault()
-      }}
-    >
+    <>
       <Button
         variant="contained"
         title={goTitle}
@@ -100,7 +93,7 @@ function DataPositionFormRow({
         Download Image
       </Button>
       <CopyLink currentViewTarget={currentViewTarget} />
-    </Box>
+    </>
   )
 }
 

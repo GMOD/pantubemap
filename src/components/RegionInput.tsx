@@ -98,6 +98,7 @@ export const RegionInput = ({
             <TextField
               {...params}
               label={'Region'}
+              size="small"
               name="Region Input"
               inputRef={inputRef}
               onKeyDown={e => {

@@ -10,10 +10,7 @@ const SHORTCUTS: [string, string][] = [
 
 export function KeyboardShortcutsHelp() {
   return (
-    <HelpDialog
-      title="Keyboard shortcuts"
-      trigger={{ label: 'Keyboard shortcuts' }}
-    >
+    <HelpDialog title="Keyboard shortcuts" trigger={{ label: 'Shortcuts' }}>
       <table style={{ borderCollapse: 'collapse' }}>
         <tbody>
           {SHORTCUTS.map(([keys, description]) => (

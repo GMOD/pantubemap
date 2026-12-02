@@ -284,7 +284,12 @@ function ReadRenderLimitBanner({
   return (
     <Alert
       severity={capped ? 'warning' : 'info'}
-      sx={{ margin: '0 20px 8px', padding: '0 12px', fontSize: 13 }}
+      sx={{
+        margin: '0 20px 8px',
+        padding: '0 12px',
+        fontSize: 13,
+        width: 'fit-content',
+      }}
     >
       <strong>
         Showing {shown.toLocaleString()} of {totalReads.toLocaleString()} reads

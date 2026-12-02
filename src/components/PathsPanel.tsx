@@ -3,7 +3,6 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
-import CardHeader from '@mui/material/CardHeader'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import Dialog from '@mui/material/Dialog'
@@ -72,77 +71,66 @@ function PathsPanel({
   }
 
   return (
-    <Card sx={{ mt: 1 }}>
-      <CardHeader
-        disableTypography
-        sx={{
-          p: 0,
-          '& .MuiCardHeader-action': { m: 0, alignSelf: 'center', pr: 1.5 },
-        }}
-        title={
-          <Button
-            variant="text"
-            color="inherit"
-            aria-expanded={isOpen}
-            onClick={() => {
-              onToggle()
-            }}
-            sx={{
-              width: '100%',
-              justifyContent: 'space-between',
-              textTransform: 'none',
-              userSelect: 'none',
-              px: 1.5,
-              py: 1,
-            }}
+    <Card sx={{ mt: 1, width: 'fit-content', maxWidth: '100%' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', pr: 0.5 }}>
+        <Button
+          variant="text"
+          color="inherit"
+          aria-expanded={isOpen}
+          onClick={() => {
+            onToggle()
+          }}
+          sx={{ textTransform: 'none', userSelect: 'none', px: 1.5 }}
+        >
+          <Icon
+            icon={isOpen ? faChevronDown : faChevronRight}
+            style={{ width: 12, marginRight: 8 }}
+          />
+          Paths in this graph
+          <Typography
+            component="span"
+            variant="caption"
+            color="text.secondary"
+            sx={{ ml: 1 }}
           >
-            <Box component="span">
-              <Icon
-                icon={isOpen ? faChevronDown : faChevronRight}
-                style={{ width: 12, marginRight: 8 }}
-              />
-              Paths in this graph
-            </Box>
-            <Typography variant="caption" color="text.secondary">
-              {pathInfo.length} path{pathInfo.length === 1 ? '' : 's'}{' '}
-              {isOpen ? '(click to collapse)' : '(click to expand)'}
-            </Typography>
-          </Button>
-        }
-        action={
-          <HelpDialog
-            title="Paths in this graph"
-            trigger={{ label: 'What is this?' }}
-          >
-            <p>
-              These are the named paths embedded in the pangenome graph file
-              (e.g. reference chromosomes or haplotypes stored in a GBZ/VG/XG
-              graph).
-            </p>
-            <p>
-              Click <strong>Load</strong> next to a path to navigate to its full
-              extent in the tube map, or <strong>Copy to region</strong> to put
-              the path into the Region field above so you can edit the range
-              before loading.
-            </p>
-            <p>
-              Paths longer than {SLOW_PATH_THRESHOLD.toLocaleString()} bp are
-              marked <Chip label="slow to load whole path" color="warning" /> —
-              loading them can freeze the browser for several seconds, so you
-              will be asked to confirm before they render.
-            </p>
-            <p>
-              For long paths it's usually faster to type a subrange directly
-              into the <strong>Region</strong> field above, using the syntax{' '}
-              <code>pathName:start-end</code> (e.g. <code>chr1:0-5000</code>),
-              instead of loading the entire path.
-            </p>
-          </HelpDialog>
-        }
-      />
+            ({pathInfo.length})
+          </Typography>
+        </Button>
+        <HelpDialog title="Paths in this graph">
+          <p>
+            These are the named paths embedded in the pangenome graph file (e.g.
+            reference chromosomes or haplotypes stored in a GBZ/VG/XG graph).
+          </p>
+          <p>
+            Click <strong>Load</strong> next to a path to navigate to its full
+            extent in the tube map, or <strong>Copy to region</strong> to put
+            the path into the Region field above so you can edit the range
+            before loading.
+          </p>
+          <p>
+            Paths longer than {SLOW_PATH_THRESHOLD.toLocaleString()} bp are
+            marked <Chip label="slow to load whole path" color="warning" /> —
+            loading them can freeze the browser for several seconds, so you will
+            be asked to confirm before they render.
+          </p>
+          <p>
+            For long paths it's usually faster to type a subrange directly into
+            the <strong>Region</strong> field above, using the syntax{' '}
+            <code>pathName:start-end</code> (e.g. <code>chr1:0-5000</code>),
+            instead of loading the entire path.
+          </p>
+        </HelpDialog>
+      </Box>
       <Collapse in={isOpen}>
-        <CardContent sx={{ maxHeight: '200px', overflowY: 'auto', p: 0 }}>
-          <Table>
+        <CardContent
+          sx={{
+            maxHeight: '200px',
+            overflowY: 'auto',
+            p: 0,
+            '&:last-child': { pb: 0 },
+          }}
+        >
+          <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell>Name</TableCell>
@@ -210,27 +198,30 @@ function PathsPanel({
                       </TableCell>
                     )}
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      <Button
-                        variant="outlined"
-                        color="secondary"
-                        sx={{ mr: 0.5 }}
-                        disabled={length === null}
-                        title="Copy region into the Region field above so you can edit the range before loading"
-                        onClick={() => {
-                          onCopyToRegion(regionFor(name, start, length!))
-                        }}
-                      >
-                        Copy to region
-                      </Button>
-                      <Button
-                        variant="contained"
-                        disabled={length === null}
-                        onClick={() => {
-                          handleLoad(name, start, length!)
-                        }}
-                      >
-                        Load
-                      </Button>
+                      {length !== null && (
+                        <>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            sx={{ mr: 0.5 }}
+                            title="Copy region into the Region field above so you can edit the range before loading"
+                            onClick={() => {
+                              onCopyToRegion(regionFor(name, start, length))
+                            }}
+                          >
+                            Copy to region
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="contained"
+                            onClick={() => {
+                              handleLoad(name, start, length)
+                            }}
+                          >
+                            Load
+                          </Button>
+                        </>
+                      )}
                     </TableCell>
                   </TableRow>
                 )

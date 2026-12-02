@@ -691,7 +691,7 @@ function HeaderForm({
         <Box
           sx={{
             display: 'flex',
-            alignItems: 'flex-start',
+            alignItems: 'center',
             flexWrap: 'wrap',
             gap: 1,
           }}
@@ -805,24 +805,47 @@ function HeaderForm({
             </Box>
           )}
           {!examplesFlag && (
-            <Box sx={{ flexGrow: 1, minWidth: 260 }}>
-              <RegionInput
-                regionInfo={regionInfo}
-                inputRef={regionInputRef}
-                handleRegionChange={coords => {
-                  void handleRegionChange(coords)
-                }}
-                region={region}
-                onSubmit={() => {
+            <>
+              <Box sx={{ flex: '0 1 400px', minWidth: 260 }}>
+                <RegionInput
+                  regionInfo={regionInfo}
+                  inputRef={regionInputRef}
+                  handleRegionChange={coords => {
+                    void handleRegionChange(coords)
+                  }}
+                  region={region}
+                  onSubmit={() => {
+                    handleGoButton()
+                  }}
+                />
+              </Box>
+              <DataPositionFormRow
+                handleGoButton={() => {
                   handleGoButton()
                 }}
+                currentViewTarget={currentViewTarget}
+                viewTargetHasChange={
+                  !viewTargetsEqual(buildViewTarget(), currentViewTarget)
+                }
+                canGo={regionUsable && tracks.length > 0}
+                loading={loading}
+                legendTracks={legendTracks}
               />
-            </Box>
-          )}
-          {!examplesFlag && (
-            <Box sx={{ alignSelf: 'center' }}>
+              {customFilesFlag && (
+                <SimplifyButton
+                  simplify={simplify}
+                  removeSequences={removeSequences}
+                  setSimplify={next => {
+                    setSimplify(next)
+                  }}
+                  setRemoveSequences={next => {
+                    setRemoveSequences(next)
+                  }}
+                  simplifyAvailable={apiMode !== 'local'}
+                />
+              )}
               <KeyboardShortcutsHelp />
-            </Box>
+            </>
           )}
         </Box>
         {recentlyUploaded.length > 0 && (
@@ -853,47 +876,7 @@ function HeaderForm({
             }}
           />
         )}
-        {examplesFlag ? (
-          <ExampleSelectButtons showExample={showExample} />
-        ) : (
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              gap: 1,
-              mt: 1,
-            }}
-          >
-            <DataPositionFormRow
-              handleGoButton={() => {
-                handleGoButton()
-              }}
-              currentViewTarget={currentViewTarget}
-              viewTargetHasChange={
-                !viewTargetsEqual(buildViewTarget(), currentViewTarget)
-              }
-              canGo={regionUsable && tracks.length > 0}
-              loading={loading}
-              legendTracks={legendTracks}
-            />
-            {customFilesFlag && (
-              <Box sx={{ flexShrink: 0 }}>
-                <SimplifyButton
-                  simplify={simplify}
-                  removeSequences={removeSequences}
-                  setSimplify={next => {
-                    setSimplify(next)
-                  }}
-                  setRemoveSequences={next => {
-                    setRemoveSequences(next)
-                  }}
-                  simplifyAvailable={apiMode !== 'local'}
-                />
-              </Box>
-            )}
-          </Box>
-        )}
+        {examplesFlag && <ExampleSelectButtons showExample={showExample} />}
         {desc ? (
           <Box sx={{ mt: 1 }}>
             <FormHelperText> {'Region Description: '} </FormHelperText>
