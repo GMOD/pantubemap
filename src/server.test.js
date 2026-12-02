@@ -472,6 +472,21 @@ describe('request limits', () => {
       serverConfig.maxRegionBp = maxRegionBp
     }
   })
+
+  it('holds a region to 2,000,000 bp when the config names no maxRegionBp', async () => {
+    const maxRegionBp = serverConfig.maxRegionBp
+    delete serverConfig.maxRegionBp
+    try {
+      const { status, body } = await post('getChunkedData', {
+        region: 'ref:1-3000001',
+        tracks: [CACTUS_GRAPH],
+      })
+      expect(status).toBe(400)
+      expect(body.error).toMatch(/more than the 2,000,000 bp this server cuts/)
+    } finally {
+      serverConfig.maxRegionBp = maxRegionBp
+    }
+  })
 })
 
 describe.skipIf(!HAS_VG)('chunking a graph', () => {

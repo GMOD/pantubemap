@@ -673,9 +673,10 @@ async function getChunkedData(req, res) {
   // A region vg has to cut is bounded; a pre-fetched chunk is whatever size
   // its author cut.
   const spanBp = regionSpanBp(parsedRegion)
-  if (chunk === '' && spanBp !== undefined && spanBp > config.maxRegionBp) {
+  const maxRegionBp = config.maxRegionBp ?? 2_000_000
+  if (chunk === '' && spanBp !== undefined && spanBp > maxRegionBp) {
     throw new BadRequestError(
-      `Region ${req.body.region} spans ${spanBp.toLocaleString()} bp, more than the ${config.maxRegionBp.toLocaleString()} bp this server cuts for one request (maxRegionBp in config.json).`,
+      `Region ${req.body.region} spans ${spanBp.toLocaleString()} bp, more than the ${maxRegionBp.toLocaleString()} bp this server cuts for one request (maxRegionBp in config.json).`,
     )
   }
 
