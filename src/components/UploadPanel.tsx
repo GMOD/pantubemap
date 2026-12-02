@@ -40,7 +40,66 @@ interface UploadPanelProps {
   onDestChange?: (mode: APIMode) => void
 }
 
-let nextUploadBatch = 0
+let uploadBatches = 0
+
+function nextUploadBatch() {
+  uploadBatches += 1
+  return String(uploadBatches)
+}
+
+async function uploadStaged(
+  files: StagedFile[],
+  isLocal: boolean,
+  handleFileUpload: UploadPanelProps['handleFileUpload'],
+  batch: string,
+) {
+  const uploaded: {
+    name: string
+    type: FileType
+    isIndex: boolean
+    id: string
+  }[] = []
+  for (const { file, type, isIndex } of files) {
+    // In server/upstream mode the server creates the .gai itself via vg
+    // gamsort — uploading the index separately would be rejected as a read
+    // file it can't sort.
+    if (type && (isLocal || !isIndex)) {
+      const id = await handleFileUpload(type, file, batch)
+      if (id !== undefined) {
+        uploaded.push({ name: file.name, type, isIndex, id })
+      }
+    }
+  }
+  const haplotypeIndexes = uploaded.filter(u =>
+    isHaplotypeIndexFilename(u.name),
+  )
+  const trackFiles = uploaded.filter(
+    u => !isHaplotypeIndexFilename(u.name) && !u.isIndex,
+  )
+  const graphs = trackFiles.filter(
+    u => u.type === 'graph' && isGbzDbFilename(u.name),
+  )
+  const pairs = pairHaplotypeIndexes(
+    graphs.map(g => g.name),
+    haplotypeIndexes.map(i => i.name),
+  )
+  const indexFileOf = new Map(
+    graphs.map((g, i) => {
+      const pair = pairs[i]
+      return [g, pair === undefined ? undefined : haplotypeIndexes[pair]?.id]
+    }),
+  )
+  return trackFiles.map(u => {
+    const haplotypeIndexFile = indexFileOf.get(u)
+    return {
+      trackFile: u.id,
+      trackDisplayName: u.name,
+      trackType: u.type,
+      trackColorSettings: defaultTrackColors(u.type),
+      ...(haplotypeIndexFile !== undefined && { haplotypeIndexFile }),
+    }
+  })
+}
 
 function stageFile(file: File): StagedFile {
   return {
@@ -118,62 +177,29 @@ export const UploadPanel = ({
   }
 
   const upload = async () => {
-    if (files.length === 0) {
-      return
-    }
-    setUploading(true)
-    setError(null)
-    // Names alone can't tell a regenerated file dropped again from the index
-    // dropped with it last time, so the files of one click share a batch.
-    const batch = String(nextUploadBatch++)
-    try {
-      const tracks: Track[] = []
-      const haplotypeIndexes: { name: string; id: string }[] = []
-      for (const { file, type, isIndex } of files) {
-        if (!type) {
-          continue
-        }
-        // In server/upstream mode the server creates the .gai itself via vg
-        // gamsort — uploading the index separately would be rejected as a
-        // read file it can't sort.
-        if (!isLocal && isIndex) {
-          continue
-        }
-        const uploadedName = await handleFileUpload(type, file, batch)
-        if (uploadedName !== undefined && isHaplotypeIndexFilename(file.name)) {
-          haplotypeIndexes.push({ name: file.name, id: uploadedName })
-        } else if (uploadedName !== undefined && !isIndex) {
-          tracks.push({
-            trackFile: uploadedName,
-            trackDisplayName: file.name,
-            trackType: type,
-            trackColorSettings: defaultTrackColors(type),
-          })
-        }
-      }
-      const graphs = tracks.filter(
-        t =>
-          t.trackType === 'graph' && isGbzDbFilename(t.trackDisplayName ?? ''),
+    if (files.length > 0) {
+      setUploading(true)
+      setError(null)
+      // Names alone can't tell a regenerated file dropped again from the index
+      // dropped with it last time, so the files of one click share a batch.
+      const result = await uploadStaged(
+        files,
+        isLocal,
+        handleFileUpload,
+        nextUploadBatch(),
+      ).then(
+        tracks => ({ tracks }),
+        (e: unknown) => ({ error: errorMessage(e) }),
       )
-      pairHaplotypeIndexes(
-        graphs.map(t => t.trackDisplayName ?? ''),
-        haplotypeIndexes.map(i => i.name),
-      ).forEach((index, i) => {
-        if (index !== undefined) {
-          graphs[i]!.haplotypeIndexFile = haplotypeIndexes[index]!.id
-        }
-      })
-      if (tracks.length === 0) {
+      setUploading(false)
+      if ('error' in result) {
+        setError(result.error)
+      } else if (result.tracks.length === 0) {
         setError('No files could be uploaded. Check file types.')
-        setUploading(false)
-        return
+      } else {
+        onUploaded(result.tracks)
+        setFiles([])
       }
-      onUploaded(tracks)
-      setFiles([])
-      setUploading(false)
-    } catch (e) {
-      setError(errorMessage(e))
-      setUploading(false)
     }
   }
 

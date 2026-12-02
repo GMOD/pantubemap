@@ -123,6 +123,22 @@ function presetRegion(region: string) {
   return region === '' ? undefined : region
 }
 
+// Outside the component, since the compiler can't compile one holding a
+// try/catch like this
+async function fetchChunkTracks(
+  api: APIInterface,
+  bedFile: string,
+  chunk: string,
+  signal: AbortSignal,
+) {
+  try {
+    const json = await api.getChunkTracks(bedFile, chunk, signal)
+    return { tracks: json.tracks ?? null }
+  } catch (error) {
+    return { error }
+  }
+}
+
 function HeaderForm({
   showExample,
   legendTracks,
@@ -444,24 +460,21 @@ function HeaderForm({
     if (!newTracks && isSet(bedFile) && chunk) {
       const controller = new AbortController()
       chunkTracksAbortRef.current = controller
-      try {
-        const json = await APIInterface.getChunkTracks(
-          bedFile,
-          chunk,
-          controller.signal,
-        )
-        if (controller.signal.aborted) {
-          return null
-        }
-        newTracks = json.tracks ?? null
-      } catch (e) {
-        if (controller.signal.aborted) {
-          return null
-        }
-        console.error('API getChunkTracks failed:', e)
-        setManualError(toError(e))
+      const fetched = await fetchChunkTracks(
+        APIInterface,
+        bedFile,
+        chunk,
+        controller.signal,
+      )
+      if (controller.signal.aborted) {
         return null
       }
+      if ('error' in fetched) {
+        console.error('API getChunkTracks failed:', fetched.error)
+        setManualError(toError(fetched.error))
+        return null
+      }
+      newTracks = fetched.tracks
     }
 
     if (newTracks) {

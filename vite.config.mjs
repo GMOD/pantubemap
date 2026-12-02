@@ -110,8 +110,12 @@ export default defineConfig({
     },
     react(),
     // @vitejs/plugin-react 6 transforms JSX with oxc and has no babel option,
-    // so the React Compiler has to be run as its own Babel pass.
-    await babel({ presets: [reactCompilerPreset()] }),
+    // so the React Compiler has to be run as its own Babel pass. A component
+    // it can't compile fails the build and the tests, rather than silently
+    // running unmemoized.
+    await babel({
+      presets: [reactCompilerPreset({ panicThreshold: 'all_errors' })],
+    }),
     copyExampleData(),
     serveGzipAsBytes(),
     startBackend(),
