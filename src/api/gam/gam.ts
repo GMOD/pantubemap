@@ -203,7 +203,6 @@ export async function readAlignmentsForRuns(
   maxNode: bigint,
   { visits, signal, blockStarts = [] }: RegionReadOptions = {},
 ): Promise<VgRead[]> {
-  const { size } = await source.stat()
   // Stops the fetches still running when the read ends early or the caller
   // aborts. AbortSignal.any would do, but it needs Safari 17.4.
   const done = new AbortController()
@@ -225,7 +224,6 @@ export async function readAlignmentsForRuns(
       while (fetched.length < Math.min(runs.length, i + window)) {
         const messages = messagesInRun(
           source,
-          size,
           runs[fetched.length]!,
           blockStarts,
           done.signal,
@@ -291,13 +289,12 @@ const MAX_BGZF_BLOCK = 0x10000
 
 async function messagesInRun(
   source: GenericFilehandle,
-  fileSize: number,
   run: IndexRun,
   blockStarts: readonly number[],
   signal: AbortSignal,
 ): Promise<TaggedMessage[]> {
   const startBlock = blockOfVO(run.start)
-  if (run.pastEnd <= run.start || startBlock >= fileSize) {
+  if (run.pastEnd <= run.start) {
     return []
   }
   // Fetch only the blocks this run spans, rather than the whole file: for a
@@ -308,7 +305,7 @@ async function messagesInRun(
   const endBlock = blockOfVO(run.pastEnd)
   const nextBlock = blockStarts.find(start => start > endBlock) ?? Infinity
   const compressed = await source.read(
-    Math.min(fileSize, nextBlock, endBlock + MAX_BGZF_BLOCK) - startBlock,
+    Math.min(nextBlock, endBlock + MAX_BGZF_BLOCK) - startBlock,
     startBlock,
     { signal },
   )

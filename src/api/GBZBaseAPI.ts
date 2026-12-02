@@ -379,7 +379,7 @@ export class GBZBaseAPI implements APIInterface {
   private filesByType = new Map<FileType, string[]>()
   // Cache of blobs fetched lazily from URLs. Only the whole-file paths use
   // it — an unindexed read track and the read-count scan; graph databases go
-  // through `openGraph` and indexed reads through `trackSource`.
+  // through `openGraph` and indexed reads through `byteSource`.
   private urlCache = new Map<string, Promise<Blob>>()
   // One open database per graph file, keyed by upload id or resolved URL.
   private graphs = new Map<string, Promise<GBZBase>>()
@@ -392,8 +392,6 @@ export class GBZBaseAPI implements APIInterface {
   private haplotypeIndexes = new Map<string, string>()
   // One open walk file set per graph file, keyed the same way.
   private walkGraphs = new Map<string, WalkFiles>()
-  // One seekable handle per read track file, keyed the same way.
-  private trackSources = new Map<string, GenericFilehandle>()
   // Base URL to resolve relative trackFile paths against. Required because
   // GBZBaseAPI typically runs in a Web Worker whose self.location points at
   // /static/js/Worker.ts, not the page; the host LocalAPI passes the page's
@@ -601,20 +599,6 @@ export class GBZBaseAPI implements APIInterface {
       this.graphs.set(key, opened)
     }
     return opened
-  }
-
-  // A seekable handle on a track file, for readers that use an index instead
-  // of consuming the file whole. Uploads read out of their Blob; URLs are
-  // read by HTTP range requests. Kept per file so RemoteFile's cached stat()
-  // survives across region changes.
-  private trackSource(trackFile: string): GenericFilehandle {
-    const key = this.fileKey(trackFile)
-    let source = this.trackSources.get(key)
-    if (!source) {
-      source = this.byteSource(trackFile)
-      this.trackSources.set(key, source)
-    }
-    return source
   }
 
   // For uploaded files `graphFile` is a numeric registry id like "0", so the
@@ -888,7 +872,7 @@ export class GBZBaseAPI implements APIInterface {
       // GAM costs a few range requests per region rather than a download of
       // the whole file.
       return await readGamRegion(
-        this.trackSource(trackFile),
+        this.byteSource(trackFile),
         gaiBlob,
         nodes.min,
         nodes.max,

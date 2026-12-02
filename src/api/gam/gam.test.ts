@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { BlobFile } from 'generic-filehandle2'
 import type { FilehandleOptions, GenericFilehandle } from 'generic-filehandle2'
@@ -40,8 +40,10 @@ class CountingFile implements GenericFilehandle {
   readFile(): never {
     throw new Error('readFile would defeat the point of a range read')
   }
-  stat() {
-    return this.inner.stat()
+  stat(): never {
+    throw new Error(
+      'stat would cost a URL-hosted GAM a request, and reads size 0 when CORS hides Content-Range',
+    )
   }
   close() {
     return this.inner.close()
@@ -289,11 +291,10 @@ describe('readGamRegion', () => {
   // its index puts nodes 1-24 in a handful of runs. Reading it whole "worked"
   // for years and made a URL-hosted GAM cost a full download per region.
   it('reads a fraction of the file for a narrow range', async () => {
-    const source = countingSource(
-      'exampleData/internal/NA12878-BRCA1.sorted.gam',
-    )
-    const gai = loadAsBlob('exampleData/internal/NA12878-BRCA1.sorted.gam.gai')
-    const { size } = await source.stat()
+    const gamPath = 'exampleData/internal/NA12878-BRCA1.sorted.gam'
+    const source = countingSource(gamPath)
+    const gai = loadAsBlob(`${gamPath}.gai`)
+    const { size } = statSync(gamPath)
     const indexed = await readGamRegion(source, gai, 1n, 24n)
     expect(indexed.length).toBeGreaterThan(0)
     expect(source.bytesRead).toBeLessThan(size / 2)
