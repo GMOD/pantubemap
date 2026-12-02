@@ -85,13 +85,6 @@ export function HeaderFormAppBar({
             '& > *': { flexShrink: 0 },
           }}
         >
-          <ExamplesMenu
-            visibleDataSources={visibleDataSources}
-            discoveredDataSources={discoveredDataSources}
-            dataType={dataType}
-            name={name}
-            onSelect={onSelectDataSource}
-          />
           <FileMenu
             customFilesFlag={customFilesFlag}
             tracks={tracks}
@@ -102,6 +95,13 @@ export function HeaderFormAppBar({
             apiMode={apiMode}
             selfHostedServer={selfHostedServer}
             onDestChange={onDestChange}
+          />
+          <ExamplesMenu
+            visibleDataSources={visibleDataSources}
+            discoveredDataSources={discoveredDataSources}
+            dataType={dataType}
+            name={name}
+            onSelect={onSelectDataSource}
           />
           {visMenus}
         </Box>
