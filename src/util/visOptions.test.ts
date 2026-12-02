@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { dataOriginTypes } from '../enums.ts'
+import type { Track, ViewTarget } from '../Types.ts'
 import {
   DEFAULT_VIS_OPTIONS,
   exampleColorSchemes,
@@ -53,8 +54,25 @@ describe('fetchTargetFor', () => {
       allHaplotypes: true,
     })
     for (const facetBy of [null, 'read_group', 'sample_name'] as const) {
-      expect(fetchTargetFor(target, { facetBy })).toBe(target)
+      expect(fetchTargetFor(target, { facetBy })).toEqual(target)
     }
+  })
+
+  it('leaves colors out, so recoloring a view fetches nothing', () => {
+    const track: Track = { trackFile: 'a.gbz', trackType: 'graph' }
+    const colored: ViewTarget = {
+      ...target,
+      tracks: [
+        {
+          ...track,
+          trackColorSettings: { mainPalette: 'reds', auxPalette: 'greys' },
+        },
+      ],
+    }
+    expect(fetchTargetFor(colored, { facetBy: null })).toEqual({
+      ...target,
+      tracks: [track],
+    })
   })
 })
 

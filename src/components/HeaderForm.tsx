@@ -68,6 +68,9 @@ interface HeaderFormProps {
   // legend is hidden.
   legendTracks: Tracks | undefined
   setCurrentViewTarget: (viewTarget: ViewTarget) => void
+  // New colors for the committed view's own tracks, applied without Go:
+  // nothing needs loading, and it is no new view for Back to return from
+  recolorView: (tracks: Tracks) => void
   // Also seeds the form's own tracks/region/name/bedFile state on mount.
   currentViewTarget: ViewTarget
   // A view that arrived from outside the form -- Back or Forward (the
@@ -131,6 +134,7 @@ function HeaderForm({
   showExample,
   legendTracks,
   setCurrentViewTarget,
+  recolorView,
   currentViewTarget,
   seedViewTarget,
   goBack,
@@ -471,11 +475,14 @@ function HeaderForm({
   // A track set changed in Manage tracks is the user's own rather than the
   // named dataset's, which is what custom-files mode (with its BED picker and
   // Simplify) is for. Everything else the form describes stays. New colors
-  // alone leave it the same dataset.
+  // alone leave it the same dataset, and recolor the map at once when they are
+  // the tracks on screen.
   function handleInputChange(newTracks: Tracks) {
     if (!trackSourcesEqual(tracks, newTracks)) {
       setName(undefined)
       setDataType(dataTypes.CUSTOM_FILES)
+    } else if (trackSourcesEqual(currentViewTarget.tracks, newTracks)) {
+      recolorView(newTracks)
     }
     setTracks(newTracks)
   }

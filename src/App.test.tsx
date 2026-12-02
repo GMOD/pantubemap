@@ -754,6 +754,28 @@ describe('wide regions', () => {
     expect(asked).toEqual(['17:1-100', '17:1-1000000'])
   })
 
+  it('recolors from Manage tracks at once, without fetching or a history entry', async () => {
+    const asked: string[] = []
+    renderApp(recordingAPI(asked))
+    await waitFor(() => {
+      expect(asked).toEqual(['17:1-100'])
+    })
+    const entries = window.history.length
+
+    await userEvent.click(screen.getByTestId('fileMenuButton'))
+    await userEvent.click(screen.getByTestId('manageTracks'))
+    await userEvent.click(
+      screen.getByRole('combobox', { name: /^Palette for Reference path/ }),
+    )
+    await userEvent.click(screen.getByRole('option', { name: 'Reds' }))
+
+    await waitFor(() => {
+      expect(window.location.search).toContain('reds')
+    })
+    expect(asked).toEqual(['17:1-100'])
+    expect(window.history.length).toBe(entries)
+  })
+
   it('opens a shared link to a wide region on the notice', async () => {
     window.history.replaceState(
       null,

@@ -64,15 +64,23 @@ export function facetByFrom(value: unknown): FacetBy | null | undefined {
     : FACET_FIELDS.find(field => field === value)
 }
 
-// What to fetch for a view: a haplotype facet needs every haplotype under its
-// own name, where the default collapses identical walks into one
+// What to fetch for a view. Colors are drawn, not fetched, so a view that
+// differs only in them shares its data. A haplotype facet needs every
+// haplotype under its own name, where the default collapses identical walks
+// into one.
 export function fetchTargetFor(
   viewTarget: ViewTarget,
   { facetBy }: Pick<VisOptions, 'facetBy'>,
 ): ViewTarget {
+  const target = {
+    ...viewTarget,
+    tracks: viewTarget.tracks.map(
+      ({ trackColorSettings: _drawnOnly, ...track }) => track,
+    ),
+  }
   return facetBy === 'haplotype_sample'
-    ? { ...viewTarget, allHaplotypes: true }
-    : viewTarget
+    ? { ...target, allHaplotypes: true }
+    : target
 }
 
 export const DEFAULT_VIS_OPTIONS: StoredVisOptions = {

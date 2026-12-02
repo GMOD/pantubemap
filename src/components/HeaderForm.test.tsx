@@ -43,6 +43,7 @@ interface RenderOptions {
 
 function renderForm(options: RenderOptions = {}) {
   const setCurrentViewTarget = vi.fn<(viewTarget: ViewTarget) => void>()
+  const recolorView = vi.fn<(tracks: Tracks) => void>()
   // App spells out both flags on every view it holds, and the form's
   // "anything to apply?" check compares against them.
   const viewTarget: ViewTarget = options.viewTarget ?? {
@@ -61,6 +62,7 @@ function renderForm(options: RenderOptions = {}) {
         showExample={() => {}}
         legendTracks={undefined}
         setCurrentViewTarget={setCurrentViewTarget}
+        recolorView={recolorView}
         currentViewTarget={viewTarget}
         seedViewTarget={seedViewTarget}
         goBack={options.goBack}
@@ -78,6 +80,7 @@ function renderForm(options: RenderOptions = {}) {
   const { rerender } = render(form(null))
   return {
     setCurrentViewTarget,
+    recolorView,
     // What App does after Back/Forward or a switch of backend.
     reseed: (target: ViewTarget) => {
       rerender(form(target))
@@ -412,29 +415,46 @@ describe('Manage tracks', () => {
     expect(regionInput().value).toEqual('x:100-200')
   })
 
-  it('keeps the dataset when only a track’s colors change', async () => {
-    const { setCurrentViewTarget } = renderForm()
+  const pickPalette = async (subject: string, palette: string) => {
+    await userEvent.click(
+      screen.getByRole('combobox', { name: `Palette for ${subject}` }),
+    )
+    await userEvent.click(screen.getByRole('option', { name: palette }))
+  }
+
+  it('recolors the view at once when only a track’s colors change', async () => {
+    const { setCurrentViewTarget, recolorView } = renderForm()
     await openManageTracks()
 
-    await userEvent.click(
-      screen.getByRole('combobox', {
-        name: 'Palette for Reference path of graph.vg',
-      }),
-    )
-    await userEvent.click(screen.getByRole('option', { name: 'Reds' }))
-    await closeManageTracks()
-    await userEvent.click(screen.getByRole('button', { name: 'Go' }))
+    await pickPalette('Reference path of graph.vg', 'Reds')
 
+    expect(recolorView.mock.lastCall).toMatchObject([
+      [{ trackFile: 'graph.vg', trackColorSettings: { mainPalette: 'reds' } }],
+    ])
+    await closeManageTracks()
     expect(
       screen.queryByRole('button', { name: 'Simplify' }),
     ).not.toBeInTheDocument()
-    expect(setCurrentViewTarget.mock.lastCall).toMatchObject([
-      {
-        name: 'test data',
-        dataType: 'built-in',
-        tracks: [{ trackColorSettings: { mainPalette: 'reds' } }],
+    expect(setCurrentViewTarget).not.toHaveBeenCalled()
+  })
+
+  it('leaves colors for Go when the track set itself has changes to apply', async () => {
+    const { recolorView } = renderForm({
+      viewTarget: {
+        region: 'x:100-200',
+        tracks: [...TRACKS, { trackType: 'read', trackFile: 'reads.gam' }],
+        simplify: false,
+        removeSequences: false,
       },
-    ])
+    })
+    await openManageTracks()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove reads.gam' }),
+    )
+    await pickPalette('Reference path of graph.vg', 'Reds')
+
+    expect(recolorView).not.toHaveBeenCalled()
   })
 })
 

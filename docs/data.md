@@ -634,7 +634,8 @@ are added as _read_ tracks:
 ![Manage tracks with the three index files and a GAF of reads](images/tabix-index-tracks.png)
 
 Each track can take one of the palettes or a solid color of its own, from its
-**Colors** column in Manage tracks:
+**Colors** column in Manage tracks. The map takes a new color at once, without
+loading the data again:
 
 ![The reads drawn in a color picked for their track](images/tabix-index-reads-color.png)
 

@@ -316,6 +316,18 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
     }
   }
 
+  const recolorView = (tracks: Tracks) => {
+    setViewTarget({
+      ...viewTarget,
+      tracks: viewTarget.tracks.map((track, i) => {
+        const colors = tracks[i]?.trackColorSettings
+        return colors === undefined
+          ? track
+          : { ...track, trackColorSettings: colors }
+      }),
+    })
+  }
+
   const updateVisOptions = (next: StoredVisOptions) => {
     setStoredVisOptions(next)
     writeStored(VIS_OPTIONS_KEY, next)
@@ -382,6 +394,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
     <div>
       <HeaderForm
         setCurrentViewTarget={setCurrentViewTarget}
+        recolorView={recolorView}
         showExample={showExample}
         currentViewTarget={viewTarget}
         seedViewTarget={seedViewTarget}
