@@ -16,7 +16,7 @@ import * as tubeMap from '../util/tubemap.ts'
 import { PopUpInfoDialog, type InfoAttribute } from './PopUpInfoDialog.tsx'
 import ReadContextMenu from './ReadContextMenu.tsx'
 import NodeContextMenu from './NodeContextMenu.tsx'
-import { CardRow, ClearButton, NameChips, RowCard } from './CardRows.tsx'
+import PendingPanel from './PendingPanel.tsx'
 import DownloadProgressPanel from './DownloadProgressPanel.tsx'
 import ReadGroupsPanel, { type ReadGroup } from './ReadGroupsPanel.tsx'
 import AbridgedWalksPanel from './AbridgedWalksPanel.tsx'
@@ -114,15 +114,6 @@ export function graphRenderLimit(
     : GRAPH_RENDER_LIMIT
 }
 
-const NOTICE_SX = { margin: '0 20px 8px', padding: '0 12px', fontSize: 13 }
-
-const ACTION_NOTICE_SX = {
-  ...NOTICE_SX,
-  width: 'fit-content',
-  alignItems: 'center',
-  '& .MuiAlert-action': { flexShrink: 0, pt: 0 },
-}
-
 function LargeGraphNotice({
   nodeVisits,
   walks,
@@ -137,43 +128,46 @@ function LargeGraphNotice({
   onDrawAnyway: () => void
 }) {
   return (
-    <Alert
-      severity="warning"
-      sx={ACTION_NOTICE_SX}
-      action={
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          {onCoarsen ? (
+    <Box sx={{ px: 2 }}>
+      <Alert
+        severity="warning"
+        sx={{ '& .MuiAlert-action': { flexShrink: 0 } }}
+        action={
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            {onCoarsen ? (
+              <Button
+                color="warning"
+                variant="contained"
+                onClick={() => {
+                  onCoarsen()
+                }}
+              >
+                Coarsen
+              </Button>
+            ) : null}
             <Button
               color="warning"
-              variant="contained"
-              title="Draw the haplotypes as one band per edge, which handles windows many times wider"
+              variant="outlined"
               onClick={() => {
-                onCoarsen()
+                onDrawAnyway()
               }}
             >
-              Coarsen
+              Draw anyway
             </Button>
-          ) : null}
-          <Button
-            color="warning"
-            variant="outlined"
-            title="Past this many, the map is slow to draw and slower to zoom"
-            onClick={() => {
-              onDrawAnyway()
-            }}
-          >
-            Draw anyway
-          </Button>
-        </Box>
-      }
-    >
-      <strong>
-        This region is {nodeVisits.toLocaleString()} node visits across{' '}
-        {walks.toLocaleString()} haplotype{walks === 1 ? '' : 's'}
-      </strong>
-      , more than the {limit.toLocaleString()} drawn without asking; narrow the
-      region, or:
-    </Alert>
+          </Box>
+        }
+      >
+        <strong>
+          This region is {nodeVisits.toLocaleString()} node visits across{' '}
+          {walks.toLocaleString()} haplotype{walks === 1 ? '' : 's'}
+        </strong>{' '}
+        — more than the {limit.toLocaleString()} this draws without asking, past
+        which the map is slow to draw and slower to zoom.{' '}
+        {onCoarsen
+          ? 'Coarsen the view to draw the haplotypes as one band per edge, which handles windows many times wider, or narrow the region.'
+          : 'Narrow the region and it will draw straight away; a graph with many haplotypes gets expensive within a few kb.'}
+      </Alert>
+    </Box>
   )
 }
 
@@ -185,33 +179,33 @@ function LargeRegionNotice({
   onLoadAnyway: () => void
 }) {
   return (
-    <Alert
-      severity="warning"
-      sx={ACTION_NOTICE_SX}
-      action={
-        <Button
-          color="warning"
-          variant="outlined"
-          title="On a pangenome graph a window this wide is hundreds of megabytes to fetch and more than the map can draw"
-          onClick={() => {
-            onLoadAnyway()
-          }}
-        >
-          Load anyway
-        </Button>
-      }
-    >
-      <strong>This region is {spanBp.toLocaleString()} bp wide</strong>, more
-      than the {LARGE_REGION_BP.toLocaleString()} bp loaded without asking, and
-      may hang the browser; narrow the region, or:
-    </Alert>
+    <Box sx={{ px: 2 }}>
+      <Alert
+        severity="warning"
+        sx={{ '& .MuiAlert-action': { flexShrink: 0 } }}
+        action={
+          <Button
+            color="warning"
+            variant="outlined"
+            onClick={() => {
+              onLoadAnyway()
+            }}
+          >
+            Load anyway
+          </Button>
+        }
+      >
+        <strong>This region is {spanBp.toLocaleString()} bp wide</strong> — more
+        than the {LARGE_REGION_BP.toLocaleString()} bp this loads without
+        asking. On a pangenome graph a window this wide is hundreds of megabytes
+        to fetch and more than the map can draw, and may hang the browser.
+        Narrow the region, or load it anyway.
+      </Alert>
+    </Box>
   )
 }
 
-function readsNamed(reads: InputTrack[], names: string[]) {
-  const wanted = new Set(names)
-  return reads.filter(read => read.name !== undefined && wanted.has(read.name))
-}
+const NOTICE_SX = { margin: '0 20px 8px', padding: '0 12px', fontSize: 13 }
 
 function counted(count: number, noun: string) {
   return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
@@ -226,19 +220,15 @@ function FoldNotice({
   hiddenReads: number
   compressed: boolean
 }) {
-  const kept = fold.branches.length
+  const kept = fold.branches.filter(branch => branch.anchored).length
   return (
     <Alert severity="info" sx={NOTICE_SX} data-testid="foldNotice">
       <strong>
         Variants under {bpLabel(fold.threshold)} are folded into the reference
       </strong>
-      : the graph's {counted(fold.unfoldedNodes, 'node')}{' '}
-      {fold.unfoldedNodes === 1 ? 'is' : 'are'} drawn as{' '}
-      {fold.nodes.length.toLocaleString()}
-      {kept > 0
-        ? `, and the ${counted(kept, 'variant')} kept ${kept === 1 ? 'is' : 'are'} labelled under the map`
-        : ''}
-      .{' '}
+      : {counted(fold.nodes.length, 'node')} drawn for the{' '}
+      {fold.unfoldedNodes.toLocaleString()} of the graph, with{' '}
+      {counted(kept, 'kept variant')} labelled under the map.{' '}
       {compressed
         ? 'Node widths are logarithmic, under Compressed view.'
         : 'Every node is as wide as it is long, at one scale that fits the map to the window.'}
@@ -264,12 +254,10 @@ function customLimitText(limit: number | null) {
 
 function ReadRenderLimitBanner({
   totalReads,
-  filtered,
   limit,
   onChange,
 }: {
   totalReads: number
-  filtered: boolean
   limit: number | null
   onChange: (limit: number | null) => void
 }) {
@@ -313,7 +301,7 @@ function ReadRenderLimitBanner({
       <span>
         <strong>
           Showing {shown.toLocaleString()} of {totalReads.toLocaleString()}{' '}
-          {filtered ? 'filtered reads' : 'reads'}
+          reads
         </strong>
         {capped ? ', subsampled to keep the browser responsive' : ''}
       </span>
@@ -535,23 +523,25 @@ function TubeMapContainer({
       <strong>Go</strong>.
     </Box>
   ) : error ? (
-    <Alert
-      severity="error"
-      sx={ACTION_NOTICE_SX}
-      action={
-        <Button
-          color="error"
-          variant="outlined"
-          onClick={() => {
-            onRetry()
-          }}
-        >
-          Retry
-        </Button>
-      }
-    >
-      {errorMessage(error)}
-    </Alert>
+    <Box sx={{ px: 2 }}>
+      <Alert
+        severity="error"
+        action={
+          <Button
+            color="error"
+            variant="outlined"
+            sx={{ flexShrink: 0 }}
+            onClick={() => {
+              onRetry()
+            }}
+          >
+            Retry
+          </Button>
+        }
+      >
+        {errorMessage(error)}
+      </Alert>
+    </Box>
   ) : largeRegion ? (
     <LargeRegionNotice
       spanBp={largeRegion.spanBp}
@@ -657,12 +647,42 @@ function TubeMapContainer({
   )
 
   const activeGroup = readGroups.find(g => g.id === activeGroupId) ?? null
-  const hasSelection =
-    pendingNodeSet.length > 0 ||
-    pendingReadSet.length > 0 ||
-    readGroups.length > 0 ||
-    focusReadNames !== null
-  const hasAbridged = abridged.length > 0 || expanded.length > 0
+  const pendingReadActions = [
+    {
+      label: `Filter to these ${pendingReadSet.length} read${pendingReadSet.length === 1 ? '' : 's'}`,
+      hint: 'Hide every other read; show only these.',
+      onClick: () => {
+        setFocusReadNames(pendingReadSet)
+        setPendingReadSet([])
+      },
+    },
+    {
+      label: 'Save as group',
+      hint: "Color these reads distinctly. Other reads stay visible but use the 'Other' color.",
+      onClick: () => {
+        saveSetAsNewGroup()
+      },
+    },
+    ...(activeGroup
+      ? [
+          {
+            label: `Add to "${activeGroup.name}"`,
+            hint: `Merge these reads into the active group "${activeGroup.name}".`,
+            onClick: () => {
+              addNamesToActiveGroup(pendingReadSet)
+              setPendingReadSet([])
+            },
+          },
+        ]
+      : []),
+    {
+      label: 'Clear set',
+      hint: 'Discard the staged reads without filtering or grouping.',
+      onClick: () => {
+        setPendingReadSet([])
+      },
+    },
+  ]
 
   // What arrived is drawable unless the walks through it are too many, and
   // then only until the user says to draw it anyway.
@@ -683,22 +703,14 @@ function TubeMapContainer({
     READ_LIMIT_PRESETS[0],
     readRenderLimit ?? Infinity,
   )
-  // The filter picks before the cap, so a filtered read is never one the
-  // subsample dropped. The coarsened view collapses reads to one band per
-  // edge, so the per-read cap doesn't apply. The compiler memoizes the
-  // subsample on these values alone, so a View menu change keeps the array and
-  // the layout cache.
+  // The coarsened view collapses reads to one band per edge, so the per-read
+  // cap doesn't apply. The compiler memoizes the subsample on these three
+  // values alone, so a View menu change keeps the array and the layout cache.
   const { coarsenedReadView } = shownVisOptions
-  const filteredReads =
-    reads !== undefined && focusReadNames !== null
-      ? readsNamed(reads, focusReadNames)
-      : reads
   const shownReads =
-    filteredReads !== undefined &&
-    readRenderLimit !== null &&
-    !coarsenedReadView
-      ? subsampleReads(filteredReads, readRenderLimit)
-      : filteredReads
+    reads !== undefined && readRenderLimit !== null && !coarsenedReadView
+      ? subsampleReads(reads, readRenderLimit)
+      : reads
 
   return (
     <div id="tubeMapContainer" style={{ position: 'relative' }}>
@@ -710,149 +722,94 @@ function TubeMapContainer({
           setInfoDialogContent(undefined)
         }}
       />
-      {hasSelection || hasAbridged ? (
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'flex-start',
-            gap: 2,
-            m: '0 20px 8px',
+      {pendingNodeSet.length > 0 ? (
+        <PendingPanel
+          variant="node"
+          title={`Node set (${pendingNodeSet.length}):`}
+          titleHint="Nodes you've selected; use the actions below to stage reads that travel through them."
+          items={pendingNodeSet}
+          onRemove={nodeName => {
+            setPendingNodeSet(prev => prev.filter(n => n !== nodeName))
           }}
-        >
-          {hasSelection ? (
-            <RowCard label="Selection">
-              {pendingNodeSet.length > 0 ? (
-                <CardRow
-                  label="Node set"
-                  hint="Nodes added from their right-click menu, to gather the reads that pass through them into the read set"
-                >
-                  <NameChips
-                    names={pendingNodeSet}
-                    onRemove={nodeName => {
-                      setPendingNodeSet(prev =>
-                        prev.filter(n => n !== nodeName),
-                      )
-                    }}
-                  />
-                  <Button
-                    variant="outlined"
-                    title="Add the reads that pass through every node in the set to the read set"
-                    onClick={() => {
-                      addReadsThroughNodeSet('all')
-                    }}
-                  >
-                    Add reads through all
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    title="Add the reads that pass through any node in the set to the read set"
-                    onClick={() => {
-                      addReadsThroughNodeSet('any')
-                    }}
-                  >
-                    Add reads through any
-                  </Button>
-                  <ClearButton
-                    what="node set"
-                    onClick={() => {
-                      setPendingNodeSet([])
-                    }}
-                  />
-                </CardRow>
-              ) : null}
-              {pendingReadSet.length > 0 ? (
-                <CardRow
-                  label="Read set"
-                  hint="Reads added from a right-click menu, to show on their own or color as a group"
-                >
-                  <NameChips
-                    names={pendingReadSet}
-                    onRemove={name => {
-                      setPendingReadSet(prev => prev.filter(n => n !== name))
-                    }}
-                  />
-                  <Button
-                    variant="outlined"
-                    title="Hide every other read"
-                    onClick={() => {
-                      setFocusReadNames(pendingReadSet)
-                      setPendingReadSet([])
-                    }}
-                  >
-                    Show only these
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    title="Color these reads with a palette of their own"
-                    onClick={() => {
-                      saveSetAsNewGroup()
-                    }}
-                  >
-                    Save as group
-                  </Button>
-                  {activeGroup ? (
-                    <Button
-                      variant="outlined"
-                      onClick={() => {
-                        addNamesToActiveGroup(pendingReadSet)
-                        setPendingReadSet([])
-                      }}
-                    >
-                      Add to "{activeGroup.name}"
-                    </Button>
-                  ) : null}
-                  <ClearButton
-                    what="read set"
-                    onClick={() => {
-                      setPendingReadSet([])
-                    }}
-                  />
-                </CardRow>
-              ) : null}
-              {readGroups.length > 0 ? (
-                <ReadGroupsPanel
-                  groups={readGroups}
-                  activeGroupId={activeGroupId}
-                  otherReadsColor={otherReadsColor}
-                  onSetActive={id => {
-                    setActiveGroupId(id)
-                  }}
-                  onRename={(id, name) => {
-                    renameGroup(id, name)
-                  }}
-                  onRecolor={(id, color) => {
-                    recolorGroup(id, color)
-                  }}
-                  onDelete={id => {
-                    deleteGroup(id)
-                  }}
-                  onRecolorOther={color => {
-                    setOtherReadsColor(color)
-                  }}
-                />
-              ) : null}
-              {focusReadNames ? (
-                <CardRow label="Showing only" hint="Every other read is hidden">
-                  <NameChips names={focusReadNames} />
-                  <ClearButton
-                    what="filter"
-                    onClick={() => {
-                      setFocusReadNames(null)
-                    }}
-                  />
-                </CardRow>
-              ) : null}
-            </RowCard>
-          ) : null}
-          {hasAbridged ? (
-            <AbridgedWalksPanel
-              abridged={abridged}
-              expanded={expanded}
-              onExpandedChange={onExpandedChange}
-            />
-          ) : null}
-        </Box>
+          actions={[
+            {
+              label: `Add reads through all ${pendingNodeSet.length} node${pendingNodeSet.length === 1 ? '' : 's'} (intersection)`,
+              hint: 'Only reads whose path visits every node in this set.',
+              onClick: () => {
+                addReadsThroughNodeSet('all')
+              },
+            },
+            {
+              label: 'Add reads through any (union)',
+              hint: 'Any read whose path visits at least one node in this set.',
+              onClick: () => {
+                addReadsThroughNodeSet('any')
+              },
+            },
+            {
+              label: 'Clear node set',
+              onClick: () => {
+                setPendingNodeSet([])
+              },
+            },
+          ]}
+        />
+      ) : null}
+      {pendingReadSet.length > 0 ? (
+        <PendingPanel
+          variant="read"
+          title={`Read set (${pendingReadSet.length}):`}
+          titleHint="Reads staged for an action: filter to only these, save as a color group, or merge into the active group."
+          items={pendingReadSet}
+          onRemove={name => {
+            setPendingReadSet(prev => prev.filter(n => n !== name))
+          }}
+          actions={pendingReadActions}
+        />
+      ) : null}
+      {readGroups.length > 0 ? (
+        <ReadGroupsPanel
+          groups={readGroups}
+          activeGroupId={activeGroupId}
+          otherReadsColor={otherReadsColor}
+          onSetActive={id => {
+            setActiveGroupId(id)
+          }}
+          onRename={(id, name) => {
+            renameGroup(id, name)
+          }}
+          onRecolor={(id, color) => {
+            recolorGroup(id, color)
+          }}
+          onDelete={id => {
+            deleteGroup(id)
+          }}
+          onRecolorOther={color => {
+            setOtherReadsColor(color)
+          }}
+        />
+      ) : null}
+      {abridged.length > 0 || expanded.length > 0 ? (
+        <AbridgedWalksPanel
+          abridged={abridged}
+          expanded={expanded}
+          onExpandedChange={onExpandedChange}
+        />
+      ) : null}
+      {focusReadNames ? (
+        <PendingPanel
+          variant="filter"
+          title={`Showing ${focusReadNames.length} read${focusReadNames.length === 1 ? '' : 's'}:`}
+          items={focusReadNames}
+          actions={[
+            {
+              label: 'Clear filter',
+              onClick: () => {
+                setFocusReadNames(null)
+              },
+            },
+          ]}
+        />
       ) : null}
       {fold !== undefined && !graphTooLarge ? (
         <FoldNotice
@@ -864,27 +821,15 @@ function TubeMapContainer({
       {foldRefused !== undefined ? (
         <FoldRefusedNotice reason={foldRefused} />
       ) : null}
-      {filteredReads !== undefined &&
-      filteredReads.length > readBannerThreshold &&
+      {reads !== undefined &&
+      reads.length > readBannerThreshold &&
       !coarsenedReadView &&
       !graphTooLarge ? (
         <ReadRenderLimitBanner
-          totalReads={filteredReads.length}
-          filtered={focusReadNames !== null}
+          totalReads={reads.length}
           limit={readRenderLimit}
           onChange={limit => {
             onReadRenderLimitChange(limit)
-          }}
-        />
-      ) : null}
-      {nodes !== undefined && tracks !== undefined && graphTooLarge ? (
-        <LargeGraphNotice
-          nodeVisits={nodeVisits}
-          walks={tracks.length}
-          limit={renderLimit}
-          onCoarsen={coarseningWouldDraw ? onCoarsen : undefined}
-          onDrawAnyway={() => {
-            setDrawLargeGraph(true)
           }}
         />
       ) : null}
@@ -906,6 +851,17 @@ function TubeMapContainer({
           >
             {loader}
           </Box>
+        ) : null}
+        {nodes !== undefined && tracks !== undefined && graphTooLarge ? (
+          <LargeGraphNotice
+            nodeVisits={nodeVisits}
+            walks={tracks.length}
+            limit={renderLimit}
+            onCoarsen={coarseningWouldDraw ? onCoarsen : undefined}
+            onDrawAnyway={() => {
+              setDrawLargeGraph(true)
+            }}
+          />
         ) : null}
         {nodes !== undefined && tracks !== undefined && !graphTooLarge ? (
           <TubeMap

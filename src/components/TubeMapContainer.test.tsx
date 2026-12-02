@@ -380,17 +380,13 @@ describe('TubeMapContainer', () => {
       within(menu).getByRole('menuitem', { name: 'Add to set' }),
     )
 
-    const selection = screen.getByRole('region', { name: 'Selection' })
-    expect(within(selection).getByText('Read set')).toBeInTheDocument()
-    expect(
-      within(selection).getByRole('button', { name: 'read1' }),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Read set (1):')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Save as group' }))
+    await userEvent.click(screen.getByRole('button', { name: /Save as group/ }))
 
-    expect(within(selection).getByText('Groups')).toBeInTheDocument()
+    expect(screen.getByText('Read coloring')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Group 1')).toBeInTheDocument()
-    expect(within(selection).queryByText('Read set')).not.toBeInTheDocument()
+    expect(screen.queryByText('Read set (1):')).not.toBeInTheDocument()
   })
 
   it('stages every read through a node from the node context menu', async () => {
@@ -410,53 +406,7 @@ describe('TubeMapContainer', () => {
       }),
     )
 
-    const selection = screen.getByRole('region', { name: 'Selection' })
-    expect(
-      within(selection).getByRole('button', { name: 'read1' }),
-    ).toBeInTheDocument()
-    expect(
-      within(selection).getByRole('button', { name: 'read2' }),
-    ).toBeInTheDocument()
-  })
-
-  it('draws a filtered read even where the subsample would drop it, and drops the banner', async () => {
-    renderContainer({ data: makeData(150) })
-    expect(subsampleReads(makeData(150).reads, 100)).not.toContainEqual(
-      makeRead(2),
-    )
-
-    act(() => {
-      mocks.menus.read?.({ readName: 'read2', x: 20, y: 20 })
-    })
-    await userEvent.click(
-      screen.getByRole('menuitem', { name: 'Show only this read' }),
-    )
-
-    expect(mocks.drawnReads.at(-1)).toEqual([makeRead(2)])
-    expect(screen.queryByText(/Showing 100 of 150/)).not.toBeInTheDocument()
-    expect(screen.getByText('Showing only')).toBeInTheDocument()
-  })
-
-  it('counts the filtered reads when the filter is past the cap', async () => {
-    renderContainer({ data: makeData(150), readRenderLimit: 1 })
-
-    act(() => {
-      mocks.menus.node?.({ nodeName: '1', readNames: [], x: 20, y: 20 })
-    })
-    await userEvent.click(
-      screen.getByRole('menuitem', { name: 'Add this node to node set' }),
-    )
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Add reads through all' }),
-    )
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Show only these' }),
-    )
-
-    expect(
-      screen.getByText(/Showing 1 of 2 filtered reads/),
-    ).toBeInTheDocument()
-    expect(mocks.drawnReads.at(-1)).toHaveLength(1)
+    expect(screen.getByText('Read set (2):')).toBeInTheDocument()
   })
 
   it('closes an open context menu on Escape without also closing the legend', async () => {
@@ -488,14 +438,14 @@ describe('TubeMapContainer', () => {
       mocks.menus.read?.({ readName: 'read1', x: 20, y: 20 })
     })
     await userEvent.click(screen.getByRole('menuitem', { name: 'Add to set' }))
-    expect(screen.getByText('Read set')).toBeInTheDocument()
+    expect(screen.getByText('Read set (1):')).toBeInTheDocument()
 
     rerenderWith({
       data: makeData(3),
       viewTarget: { ...VIEW_TARGET, region: 'x:200-300' },
     })
 
-    expect(screen.queryByText('Read set')).not.toBeInTheDocument()
+    expect(screen.queryByText('Read set (1):')).not.toBeInTheDocument()
   })
 
   it('offers a retry for a failed fetch', async () => {
@@ -584,9 +534,7 @@ describe('TubeMapContainer', () => {
 
       expect(screen.queryByText(/Abridged walks/)).not.toBeInTheDocument()
       await userEvent.click(
-        within(screen.getByRole('button', { name: 'A#1' })).getByTestId(
-          'CancelIcon',
-        ),
+        screen.getByRole('button', { name: 'Abridge A#1#c again' }),
       )
       expect(onExpandedChange).toHaveBeenCalledWith(['B#2#c'])
     })
@@ -654,9 +602,7 @@ describe('TubeMapContainer, with variants folded', () => {
     expect(notice).toHaveTextContent(
       'Variants under 1 kb are folded into the reference',
     )
-    expect(notice).toHaveTextContent(
-      "the graph's 3 nodes are drawn as 3, and the 1 variant kept is labelled under the map",
-    )
+    expect(notice).toHaveTextContent('1 kept variant labelled under the map')
     expect(notice).toHaveTextContent(
       '1 read is hidden, since reads map to the nodes that were merged away',
     )

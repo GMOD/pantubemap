@@ -2,18 +2,13 @@
 // globals, then drives the same data pipeline and d3 renderer the web app
 // uses, and emits the resulting SVG.
 //
-// Four ways to say what to draw:
-//   - --graph <file>      render your own .gbz.db or .walks.gz, with
+// Two ways to say what to draw:
+//   - --graph <file>      render a .gbz.db or .walks.gz, local or a URL, with
 //                         --reads and --region
 //   - --url <link>        render the view a shared app link describes
-//   - --source <name>     render a built-in source from src/config.json
-//                         (e.g. "snp1kg-BRCA1 (gbz-base)")
-//   - --example N         render one of the bundled demo datasets (1..9)
 //
 // Examples:
 //   pnpm tubemap-cli --graph my.gbz.db --reads my.gam --region chr1:1-500
-//   pnpm tubemap-cli --example 1 --out out.svg
-//   pnpm tubemap-cli --source 'snp1kg-BRCA1 (gbz-base)' --out brca1.svg
 //   pnpm tubemap-cli --url '<a link copied from the app>' --out link.svg
 
 import { existsSync, openAsBlob, statSync, writeFileSync } from 'node:fs'
@@ -108,7 +103,7 @@ function flagHelp(): string {
 
 const USAGE = `tubemap-cli --graph <file.gbz.db | file.walks.gz> --region X:S-E
              [--haplotype-index <file>] [--reads <file.gam>]...
-tubemap-cli [--url <link> | --source <config name> | --example 1..9]
+tubemap-cli --url <link>
              [--region X:S-E]
 
 Either form also takes
@@ -156,7 +151,7 @@ logarithmic pulls it back. snp1kg-BRCA1 at 17:1-1000 goes from 9839 units
 across to 892, at the same height.
 `
 
-const TARGET_KINDS = ['graph', 'url', 'source', 'example'] as const
+const TARGET_KINDS = ['graph', 'url'] as const
 
 interface RenderTarget {
   kind: (typeof TARGET_KINDS)[number]
@@ -241,7 +236,7 @@ function parseTarget(
   values: Partial<Record<RenderTarget['kind'], string>>,
 ): RenderTarget {
   const named = TARGET_KINDS.filter(kind => values[kind] !== undefined)
-  const choices = '--graph, --url, --source or --example'
+  const choices = '--graph or --url'
   if (named.length > 1) {
     throw new Error(
       `pass one of ${choices}, not ${named.map(kind => `--${kind}`).join(' and ')}`,
@@ -260,8 +255,6 @@ function parseCli(): CliArgs {
       graph: { type: 'string' },
       'haplotype-index': { type: 'string' },
       reads: { type: 'string', multiple: true },
-      example: { type: 'string' },
-      source: { type: 'string' },
       url: { type: 'string' },
       region: { type: 'string' },
       out: { type: 'string' },
@@ -283,9 +276,6 @@ function parseCli(): CliArgs {
     process.exit(0)
   }
   const target = parseTarget(values)
-  if (target.kind === 'example' && values.region !== undefined) {
-    throw new Error('--region has nothing to override on an --example render')
-  }
   if (target.kind !== 'graph') {
     for (const flag of ['reads', 'haplotype-index'] as const) {
       if (values[flag] !== undefined) {
@@ -369,19 +359,6 @@ function installBrowserGlobals(args: CliArgs): JSDOM {
   })
 
   return dom
-}
-
-// dataOriginTypes keys the examples as EXAMPLE_1..EXAMPLE_9; the value is what
-// the fetch layer wants.
-async function exampleOrigin(example: string): Promise<string> {
-  const { dataOriginTypes } = await import('../src/enums.ts')
-  const origin = Object.entries(dataOriginTypes).find(
-    ([key]) => key === `EXAMPLE_${example}`,
-  )?.[1]
-  if (origin === undefined) {
-    throw new Error(`unknown example "${example}", expected 1-9`)
-  }
-  return origin
 }
 
 // config.json names its files relative to the site root, which is this repo, so
@@ -493,29 +470,6 @@ async function prepareViewTarget(
   return { ...target, region, tracks: await stageTracks(api, target.tracks) }
 }
 
-async function viewTargetForSource(
-  api: GBZBaseAPI,
-  sourceName: string,
-  regionOverride: string | undefined,
-): Promise<ViewTarget> {
-  const sources = await loadDataSources()
-  const { isLocalCompatibleDataSource } = await import('../src/common.ts')
-  const source = sources.find(s => s.name === sourceName)
-  if (!source) {
-    const names = sources
-      .filter(isLocalCompatibleDataSource)
-      .map(s => `  - ${s.name}`)
-      .join('\n')
-    throw new Error(`unknown source "${sourceName}". Renderable:\n${names}`)
-  }
-  return prepareViewTarget(
-    api,
-    source,
-    regionOverride,
-    `source "${sourceName}"`,
-  )
-}
-
 // A link the app produced, read by the app's own parser: `?name=` resolves
 // against the configured sources exactly as it does in the browser, and a link
 // that spells its tracks out works without one.
@@ -602,15 +556,14 @@ async function urlVisOptions(
 interface Render {
   // The SWR key the web app would use for this render.
   key: FetchKey
-  // Absent for the demo datasets, which aren't a view of anything.
-  viewTarget: ViewTarget | undefined
+  viewTarget: ViewTarget
   visOptions: StoredVisOptions
   colorSchemes: ColorScheme[]
 }
 
 async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
   const { defaultTrackColors } = await import('../src/common.ts')
-  const { DEFAULT_VIS_OPTIONS, exampleColorSchemes, fetchTargetFor } =
+  const { DEFAULT_VIS_OPTIONS, fetchTargetFor } =
     await import('../src/util/visOptions.ts')
   const visOptions = {
     ...DEFAULT_VIS_OPTIONS,
@@ -619,22 +572,10 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
   }
 
   const { kind, value } = args.target
-  if (kind === 'example') {
-    const origin = await exampleOrigin(value)
-    return {
-      key: ['tubeMap.example', origin],
-      viewTarget: undefined,
-      visOptions,
-      colorSchemes: exampleColorSchemes(origin),
-    }
-  }
-
   const target =
     kind === 'graph'
       ? await viewTargetForGraph(api, value, args)
-      : kind === 'source'
-        ? await viewTargetForSource(api, value, args.region)
-        : await viewTargetForUrl(api, value, args.region)
+      : await viewTargetForUrl(api, value, args.region)
   const viewTarget =
     args.context === undefined ? target : { ...target, context: args.context }
   console.error(
@@ -644,8 +585,8 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
     key: ['tubeMap.api', api.mode, fetchTargetFor(viewTarget, visOptions)],
     viewTarget,
     visOptions,
-    // Derived exactly as App does, so a source that pins its palettes in
-    // config.json renders here in those palettes too.
+    // Derived exactly as App does, so a link that pins its palettes renders
+    // here in those palettes too.
     colorSchemes: viewTarget.tracks.map(
       t => t.trackColorSettings ?? defaultTrackColors(t.trackType),
     ),
@@ -668,7 +609,7 @@ async function main(): Promise<void> {
   // touches `typeof window` at import time, and d3 binds to the ambient
   // document on first selection.
   const tubeMap = await import('../src/util/tubemap.ts')
-  const { exampleTracks, fetchTubeMapData, foldTubeMapData } =
+  const { fetchTubeMapData, foldTubeMapData } =
     await import('../src/components/tubeMapData.ts')
   const { legendSections } = await import('../src/util/legend.ts')
   const { GBZBaseAPI } = await import('../src/api/GBZBaseAPI.ts')
@@ -714,7 +655,7 @@ async function main(): Promise<void> {
       colorSchemes,
       coloredNodes: data.coloredNodes,
     },
-    viewTarget?.removeSequences !== true,
+    viewTarget.removeSequences !== true,
   )
 
   // The coarsened view weighs each band by how many reads traverse it, so a cap
@@ -758,7 +699,7 @@ async function main(): Promise<void> {
     crop: !args.viewport,
     legend: args.legend
       ? legendSections({
-          tracks: viewTarget?.tracks ?? exampleTracks(data.reads.length > 0),
+          tracks: viewTarget.tracks,
           ...tubeMap.getRenderedColoring(),
         })
       : undefined,

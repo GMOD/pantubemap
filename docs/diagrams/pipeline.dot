@@ -1,0 +1,21 @@
+digraph pipeline {
+  graph [rankdir=TB, bgcolor=white, fontname="Helvetica", nodesep=0.35, ranksep=0.4, pad=0.2]
+  node [shape=box, style="rounded,filled", fillcolor="#eef3f8", color="#1b4f72", fontname="Helvetica", fontsize=12, margin="0.18,0.08"]
+  edge [color="#555555", fontname="Helvetica", fontsize=10, fontcolor="#333333"]
+
+  gfa [label="pangenome GFA", fillcolor=white]
+  walks [label="graph.GRCh38.walks.gz + .idx\non any web server or bucket", fillcolor=white]
+  gbzdb [label="graph.gbz.db", fillcolor=white]
+  vg [label="vg server", fillcolor=white]
+  region [label="the region's nodes,\nand every haplotype's walk through them"]
+  fold [label="@jbrowse/graph-fold\nmerges variants under a threshold into the reference\n(only with View → Fold variants under)", style="rounded,filled,dashed"]
+  layout [label="@jbrowse/tubemap-core\nlays out each node and tube"]
+  draw [label="d3\ndraws the tube map, in the app or pnpm tubemap-cli"]
+
+  gfa -> walks [label="  gfa-to-tabix, once"]
+  walks -> region [label="  @gmod/gfa-tabix:\n  a few HTTP range requests"]
+  gbzdb -> region [label="  @gmod/gbz-base"]
+  vg -> region [label="  vg chunk"]
+  region -> fold -> layout -> draw
+  {rank=same; walks; gbzdb; vg}
+}

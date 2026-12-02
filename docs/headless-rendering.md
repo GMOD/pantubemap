@@ -12,17 +12,13 @@ pnpm tubemap-cli --graph my.GRCh38.walks.gz --reads my.gam \
 pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
                  --region 'GRCh38#chrM:1-200' --out chrM.svg
 
-# whatever a link from the app describes
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000' \
+# a hosted walk file, read by range request
+pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
+                 --region 'GRCh38#chr20:48000640-48000720' --out chr20.svg
+
+# whatever a link from the app describes, with its palettes and view options
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/internal/snp1kg-BRCA1.17.walks.gz&region=17:1-1000&vis=compressedView' \
                  --out brca1.svg
-
-# a source from src/config.json by name, with the region it names or your own
-pnpm tubemap-cli --source 'snp1kg-BRCA1 (gfa-to-tabix walks)' --out brca1.svg
-pnpm tubemap-cli --source 'snp1kg-BRCA1 (gfa-to-tabix walks)' \
-                 --region 17:1-200 --out brca1-zoom.svg
-
-# bundled demo data (1–9)
-pnpm tubemap-cli --example 6 --out demo6.svg
 ```
 
 Node runs `scripts/tubemap-cli.ts` and the `src/` modules it pulls in directly,
@@ -92,12 +88,9 @@ lists them, from the same table that reads them, so the two cannot drift apart.
 The mapping-quality flags only show up when the reads actually differ in mapping
 quality.
 
-`--ignore-strand` is quiet on all nine bundled `--example` datasets, which is
-those datasets rather than the flag. What it moves in the normal view is reads
-the renderer marked `is_reverse`, and it marks a read that way only when _every_
-node visit is reversed — a mixed-orientation read is drawn as if forward. None
-of the `--example` datasets contain a wholly reversed read, but plenty of the
-bundled alignment data does: on snp1kg-BRCA1 at `17:1-400` the flag moves all
+`--ignore-strand` moves the reads the renderer marked `is_reverse`, and it marks
+a read that way only when _every_ node visit is reversed — a mixed-orientation
+read is drawn as if forward. On snp1kg-BRCA1 at `17:1-400` the flag moves all
 118 reverse-strand reads out of the blue auxiliary palette and into the red main
 one.
 
@@ -168,16 +161,15 @@ pulls it back. snp1kg-BRCA1 at `17:1-1000` goes from 9839 units across to 892 at
 the same height, and it rescues a dense read pileup just as much as a graph with
 long nodes.
 
-Example 6 at natural node widths is 4074 units across
-([SVG](tubemap-cli-samples/demo-example-6.svg)):
+At natural node widths, scaled to the page
+([SVG](tubemap-cli-samples/snp1kg-BRCA1-wide.svg)):
 
-![Demo example 6](tubemap-cli-samples/demo-example-6.png)
+![snp1kg-BRCA1 at 17:1-1000, natural node widths](tubemap-cli-samples/snp1kg-BRCA1-wide.png)
 
-The same data with `--compressed` is 1578 across, and readable at the width a
-page actually gives it
-([SVG](tubemap-cli-samples/demo-example-6-compressed.svg)):
+The same data with `--compressed`, readable at the width a page actually gives
+it ([SVG](tubemap-cli-samples/snp1kg-BRCA1-compressed.svg)):
 
-![Demo example 6, compressed node widths](tubemap-cli-samples/demo-example-6-compressed.png)
+![snp1kg-BRCA1 at 17:1-1000, compressed node widths](tubemap-cli-samples/snp1kg-BRCA1-compressed.png)
 
 ### Haplotypes by sample
 
@@ -259,8 +251,9 @@ pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
 reader who never opens the app can tell what a color means:
 
 ```bash
-pnpm tubemap-cli --source 'snp1kg-BRCA1 (gfa-to-tabix walks)' --context 100 \
-                 --legend --out brca1.svg
+pnpm tubemap-cli --graph exampleData/internal/snp1kg-BRCA1.17.walks.gz \
+                 --reads exampleData/internal/NA12878-BRCA1.sorted.gam \
+                 --region 17:1-100 --context 100 --legend --out brca1.svg
 ```
 
 ![A figure carrying its color legend](tubemap-cli-samples/snp1kg-BRCA1.png)
@@ -273,11 +266,7 @@ out of view, hidden or filtered gets no rows rather than a key to colors nothing
 has. The **Download Image** button in the app saves the same key, whenever the
 legend panel is open.
 
-Pass it where a color means something, and leave it off where it does not. None
-of the `--example` datasets contain a wholly reverse-strand read, so a key on
-one of those figures names a blue palette the picture never uses, over tracks
-called "Demo graph" — which is why the samples below carry one only on real
-data.
+Pass it where a color means something, and leave it off where it does not.
 
 ## Reads
 
@@ -287,7 +276,8 @@ subsampling when a high-coverage region would otherwise produce an unusably
 large SVG:
 
 ```bash
-pnpm tubemap-cli --source 'snp1kg-BRCA1 (gfa-to-tabix walks)' \
+pnpm tubemap-cli --graph exampleData/internal/snp1kg-BRCA1.17.walks.gz \
+                 --reads exampleData/internal/NA12878-BRCA1.sorted.gam \
                  --region 17:1-300 --read-limit 100 --out brca1-sampled.svg
 ```
 
@@ -297,11 +287,11 @@ simplify it. The app leaves the coarsened view uncapped for the same reason.
 
 ## Hosted graphs
 
-A source whose graph is a URL is read by range request here as it is in the
-browser, so a figure over HPRC release 2.1 needs no local copy of the graph:
+A graph given as a URL is read by range request here as it is in the browser, so
+a figure over HPRC release 2.1 needs no local copy of the graph:
 
 ```bash
-pnpm tubemap-cli --source 'HPRC v2.1 chr20 with bases (gfa-to-tabix walks, URL-hosted)' \
+pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
                  --region 'GRCh38#chr20:48000600-48001000' --coarsened \
                  --context 100 --out str.svg
 ```
@@ -316,7 +306,7 @@ instead, each shaded by its share of the haplotypes, so the figure comes out
 `--compressed`, the whole figure fits a page:
 
 ```bash
-pnpm tubemap-cli --source 'HPRC v2.1 chr20 with bases (gfa-to-tabix walks, URL-hosted)' \
+pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
                  --region 'GRCh38#chr20:48000640-48000720' --context 0 \
                  --coarsened --compressed --out str.svg
 ```
@@ -324,7 +314,7 @@ pnpm tubemap-cli --source 'HPRC v2.1 chr20 with bases (gfa-to-tabix walks, URL-h
 ![The chr20 microsatellite, drawn headlessly](images/hprc-v2.1-chr20-str.png)
 
 A local track file is staged as an upload rather than fetched, so the bundled
-sources render the same way with no network at all.
+files render with no network at all.
 
 ## Gallery
 
@@ -383,32 +373,22 @@ titles and `pngquant` pass that the blocks leave out.
 Everything below lives in [tubemap-cli-samples/](tubemap-cli-samples/), SVG
 alongside PNG, and `scripts/make-cli-samples.sh` regenerates the lot.
 
-`--source 'snp1kg-BRCA1 (gfa-to-tabix walks)' --context 100 --legend`
+`--graph exampleData/internal/snp1kg-BRCA1.17.walks.gz --reads exampleData/internal/NA12878-BRCA1.sorted.gam --region 17:1-100 --context 100 --legend`
 ([SVG](tubemap-cli-samples/snp1kg-BRCA1.svg))
 
 ![snp1kg-BRCA1 tube map](tubemap-cli-samples/snp1kg-BRCA1.png)
 
-`--example 8` — a cyclic graph, whose loops are drawn outside the node bounds
-([SVG](tubemap-cli-samples/demo-example-8.svg))
+`--graph exampleData/cactus.ref.walks.gz --reads exampleData/cactus-NA12879.sorted.gam --region ref:1-100 --context 100 --legend`
+— reads of both strands, with their mismatches
+([SVG](tubemap-cli-samples/cactus.svg))
 
-![Demo example 8](tubemap-cli-samples/demo-example-8.png)
+![cactus with reads](tubemap-cli-samples/cactus.png)
 
-`--example 7` — mixed forward and reverse alignments
-([SVG](tubemap-cli-samples/demo-example-7.svg))
+`--graph exampleData/backward.fwd.walks.gz --region fwd:1-100 --legend` — a
+path, `rev`, that walks the reference's first nodes backward
+([SVG](tubemap-cli-samples/backward.svg))
 
-![Demo example 7](tubemap-cli-samples/demo-example-7.png)
-
-`--example 1` — haplotypes only, no reads
-([SVG](tubemap-cli-samples/demo-example-1.svg))
-
-![Demo example 1](tubemap-cli-samples/demo-example-1.png)
-
-The remaining demo datasets render the same way: examples
-[2](tubemap-cli-samples/demo-example-2.png),
-[3](tubemap-cli-samples/demo-example-3.png),
-[4](tubemap-cli-samples/demo-example-4.png),
-[5](tubemap-cli-samples/demo-example-5.png) and
-[9](tubemap-cli-samples/demo-example-9.png).
+![backward](tubemap-cli-samples/backward.png)
 
 A render whose layout produced non-finite coordinates prints
 `warning: N shape(s) have non-finite coordinates and will not appear`. Those

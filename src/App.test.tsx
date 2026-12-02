@@ -930,9 +930,7 @@ describe('abridged walks', () => {
     expect(asked[2]).toEqual(['HG00097#1#chr6'])
 
     await userEvent.click(
-      within(screen.getByRole('button', { name: 'HG00097#1' })).getByTestId(
-        'CancelIcon',
-      ),
+      screen.getByRole('button', { name: 'Abridge HG00097#1#chr6 again' }),
     )
     await waitFor(() => {
       expect(asked).toHaveLength(4)

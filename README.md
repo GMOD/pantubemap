@@ -44,9 +44,40 @@ An inversion: one node traversed both directions, not two nodes:
 ![A node traversed in both directions](docs/images/example3.png)
 
 Graphviz and d3 force layouts draw nodes and edges with no notion of a path or
-of orientation. The tube map draws paths as lines on a transit map, with d3. The
-layout comes from [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core),
-a separate package with no DOM or d3, so other apps can draw it their own way.
+of orientation. The tube map draws paths as lines on a transit map.
+
+## How the pieces fit
+
+![How a region becomes a tube map](docs/images/pipeline.svg)
+
+- **[gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix)** (the "gfa tabix"
+  format) is a command-line tool that converts a pangenome GFA, once, into a
+  _walk file_ for each reference sample. It cuts every haplotype's path into
+  pieces filed by reference position, bgzips them, and writes an `.idx` saying
+  where each stretch of the reference starts in the file. Every haplotype keeps
+  its `sample#haplotype#contig` name, and `--sequences` stores the nodes' bases.
+  The format is specified in
+  [walks-format.md](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/walks-format.md).
+- **[@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js)** reads a region
+  from a walk file. It looks the region up in the `.idx` and fetches only those
+  bytes, so a whole-pangenome walk file browses straight from a web server or
+  bucket with no download and no server of our own. JBrowse's graph track and
+  BandageJS read the same files with it.
+- **[@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)** runs only when
+  the View menu folds variants. It takes the nodes and walks the reader
+  returned, keeps the reference as the backbone, and merges every detour shorter
+  than the threshold into it, so only the structural variants are left, each
+  labelled as an insertion, deletion or inversion with how many haplotypes carry
+  it. It reads node lengths and walks, never bases. See
+  [docs/views.md](docs/views.md#folding-small-variants).
+- **[@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core)** lays the
+  graph out: node positions, and the lanes each walk and read takes through
+  them. It has no DOM or d3, so other apps can draw its layout their own way.
+- **d3** draws that layout as the SVG you see, and `pnpm tubemap-cli` draws the
+  same SVG with no browser.
+
+A `.gbz.db` read in the browser, or a vg server, takes the walk file's place,
+and from the region's nodes and walks on, every input is drawn the same way.
 
 ## Loading data
 

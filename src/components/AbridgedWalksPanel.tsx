@@ -1,9 +1,42 @@
 import { useState } from 'react'
 import { abridgedText } from '@gmod/gfa-tabix'
-import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
-import { CardRow, RowCard } from './CardRows.tsx'
+import type { CSSProperties } from 'react'
 import type { AbridgedWalk } from '../Types.ts'
+
+const PANEL_STYLE: CSSProperties = {
+  padding: '8px 12px',
+  border: '1px solid #d6d8db',
+  borderRadius: '4px',
+  margin: '8px 0',
+  fontSize: '14px',
+  background: '#f1f3f5',
+}
+
+const ROW_STYLE: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: '6px',
+}
+
+const BLOCK_STYLE: CSSProperties = {
+  background: 'white',
+  border: '1px dashed #868e96',
+  borderRadius: '4px',
+  padding: '2px 8px',
+  fontSize: '13px',
+  cursor: 'pointer',
+}
+
+const REMOVE_STYLE: CSSProperties = {
+  background: 'transparent',
+  border: 'none',
+  cursor: 'pointer',
+  fontSize: '16px',
+  lineHeight: '1',
+  padding: '0 4px',
+  color: '#666',
+}
 
 // A satellite array can abridge hundreds of walks in one window
 const SHOWN_AT_FIRST = 8
@@ -17,8 +50,8 @@ interface AbridgedWalksPanelProps {
   onExpandedChange: (names: string[]) => void
 }
 
-// The walks a walk file abridged in this window, each a chip that reads it in
-// full, and the walks read in full so far, each of which can go back.
+// The walks a walk file abridged in this window, each a block that reads it
+// in full, and the walks read in full so far, each of which can go back.
 function AbridgedWalksPanel({
   abridged,
   expanded,
@@ -27,54 +60,59 @@ function AbridgedWalksPanel({
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? abridged : abridged.slice(0, SHOWN_AT_FIRST)
   return (
-    <RowCard label="Abridged walks">
+    <div style={PANEL_STYLE}>
       {abridged.length > 0 ? (
-        <CardRow
-          label="Abridged walks"
-          hint="The walk file moved these walks' costliest stretch to detail records, which a window doesn't read. Click one to read it in full and draw it."
-        >
+        <div style={ROW_STYLE}>
+          <span title="The walk file moved these walks' costliest stretch to detail records, which a window doesn't read.">
+            Abridged walks, not drawn in full:
+          </span>
           {shown.map(walk => (
-            <Chip
+            <button
               key={walk.name}
-              variant="outlined"
-              sx={{ borderStyle: 'dashed' }}
-              label={abridgedText(walk, shortName(walk.name))}
+              type="button"
+              style={BLOCK_STYLE}
               title={`Read ${walk.name} in full and draw it`}
               onClick={() => {
                 onExpandedChange([...expanded, walk.name])
               }}
-            />
+            >
+              {abridgedText(walk, shortName(walk.name))}
+            </button>
           ))}
           {shown.length < abridged.length ? (
-            <Button
+            <button
+              type="button"
               onClick={() => {
                 setShowAll(true)
               }}
             >
               +{abridged.length - shown.length} more…
-            </Button>
+            </button>
           ) : null}
-        </CardRow>
+        </div>
       ) : null}
       {expanded.length > 0 ? (
-        <CardRow
-          label="Read in full"
-          hint="Walks drawn in full; remove one to abridge it again"
-        >
+        <div style={{ ...ROW_STYLE, marginTop: abridged.length > 0 ? 6 : 0 }}>
+          <span>Read in full:</span>
           {expanded.map(name => (
-            <Chip
-              key={name}
-              variant="outlined"
-              label={shortName(name)}
-              title={name}
-              onDelete={() => {
-                onExpandedChange(expanded.filter(n => n !== name))
-              }}
-            />
+            <span key={name} style={{ ...BLOCK_STYLE, cursor: 'default' }}>
+              {shortName(name)}
+              <button
+                type="button"
+                style={REMOVE_STYLE}
+                aria-label={`Abridge ${name} again`}
+                title="Abridge it again"
+                onClick={() => {
+                  onExpandedChange(expanded.filter(n => n !== name))
+                }}
+              >
+                ×
+              </button>
+            </span>
           ))}
-        </CardRow>
+        </div>
       ) : null}
-    </RowCard>
+    </div>
   )
 }
 

@@ -17,7 +17,7 @@ shrink() {
 
 # The chr20 microsatellite, banded, over a window narrow enough to draw whole
 pnpm --silent tubemap-cli \
-  --source 'HPRC v2.1 chr20 with bases (gfa-to-tabix walks, URL-hosted)' \
+  --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
   --region 'GRCh38#chr20:48000640-48000720' --context 0 --coarsened \
   --compressed --out "$work/str.svg"
 rsvg-convert -b white "$work/str.svg" -o "$out/hprc-v2.1-chr20-str.png"

@@ -13,19 +13,40 @@ const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SAMPLES = path.join(REPO, 'docs', 'tubemap-cli-samples')
 
 // The renders scripts/make-cli-samples.sh makes, by output name.
+const BRCA1 = [
+  '--graph',
+  'exampleData/internal/snp1kg-BRCA1.17.walks.gz',
+  '--reads',
+  'exampleData/internal/NA12878-BRCA1.sorted.gam',
+  '--context',
+  '100',
+]
+
 const SAMPLE_ARGS: Record<string, string[]> = {
-  ...Object.fromEntries(
-    [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => [
-      `demo-example-${n}`,
-      ['--example', String(n)],
-    ]),
-  ),
-  'demo-example-6-compressed': ['--example', '6', '--compressed'],
-  'snp1kg-BRCA1': [
-    '--source',
-    'snp1kg-BRCA1 (gfa-to-tabix walks)',
+  'snp1kg-BRCA1': [...BRCA1, '--region', '17:1-100', '--legend'],
+  'snp1kg-BRCA1-wide': [...BRCA1, '--region', '17:1-1000'],
+  'snp1kg-BRCA1-compressed': [
+    ...BRCA1,
+    '--region',
+    '17:1-1000',
+    '--compressed',
+  ],
+  cactus: [
+    '--graph',
+    'exampleData/cactus.ref.walks.gz',
+    '--reads',
+    'exampleData/cactus-NA12879.sorted.gam',
+    '--region',
+    'ref:1-100',
     '--context',
     '100',
+    '--legend',
+  ],
+  backward: [
+    '--graph',
+    'exampleData/backward.fwd.walks.gz',
+    '--region',
+    'fwd:1-100',
     '--legend',
   ],
 }
@@ -159,26 +180,22 @@ describe('tubemap-cli', () => {
     expect(svg.match(/data-node=/g)).toHaveLength(1)
   }, 60_000)
 
-  it.concurrent('names haplotypes from --haplotype-index as the configured source does', async () => {
+  it.concurrent('names haplotypes from --haplotype-index', async () => {
     const graph = [
       '--graph',
       'exampleData/hprc-chrM.gbz.db',
       '--region',
       'GRCh38#chrM:1-200',
     ]
-    const [indexed, unindexed, source] = await Promise.all([
+    const [indexed, unindexed] = await Promise.all([
       render('chrM-indexed', [
         ...graph,
         '--haplotype-index',
         'exampleData/hprc-chrM.haplotype-index.db',
       ]),
       render('chrM-unindexed', graph),
-      render('chrM-source', [
-        '--source',
-        'HPRC chrM (gbz-base, companion index)',
-      ]),
     ])
-    expect(indexed === source).toBe(true)
-    expect(unindexed === source).toBe(false)
+    expect(indexed).toContain('HG00438')
+    expect(unindexed).not.toContain('HG00438')
   }, 60_000)
 })
