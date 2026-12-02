@@ -50,7 +50,11 @@ export function ExamplesMenu({
           </MenuItem>
         )
         const dataSourceItem = ({ name: dsName = '' }: ViewTarget) =>
-          item(dsName, dsName, dataType === dataTypes.BUILT_IN && name === dsName)
+          item(
+            dsName,
+            dsName,
+            dataType === dataTypes.BUILT_IN && name === dsName,
+          )
         return (
           <>
             {inBrowser.length > 0 && (

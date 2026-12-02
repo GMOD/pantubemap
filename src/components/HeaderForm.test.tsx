@@ -477,9 +477,7 @@ describe('keyboard shortcuts', () => {
   it('leaves shift+arrow alone while the synthetic examples show', async () => {
     const { setCurrentViewTarget } = renderForm()
     await userEvent.click(screen.getByTestId('examplesMenuButton'))
-    await userEvent.click(
-      screen.getByRole('menuitem', { name: 'Inversions' }),
-    )
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Inversions' }))
 
     await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}')
 
