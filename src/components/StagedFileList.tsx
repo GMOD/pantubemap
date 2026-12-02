@@ -65,6 +65,7 @@ export function StagedFileList({
           {f.isIndex ? null : (
             <Select
               value={f.type ?? ''}
+              variant="standard"
               displayEmpty
               onChange={e => {
                 const picked = STAGED_TYPES.find(
@@ -75,7 +76,7 @@ export function StagedFileList({
                 }
               }}
               inputProps={{ 'aria-label': `type for ${f.file.name}` }}
-              sx={{ minWidth: 100 }}
+              sx={{ minWidth: 90 }}
             >
               <MenuItem value="" disabled>
                 (skip)
