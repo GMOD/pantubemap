@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import TubeMapContainer from './TubeMapContainer.tsx'
+import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 import { subsampleReads } from '../util/array.ts'
 import { foldTubeMapData, type TubeMapData } from './tubeMapData.ts'
 import type { InputTrack } from '../util/tubemap.ts'
@@ -368,6 +369,28 @@ describe('TubeMapContainer', () => {
     )
 
     expect(screen.getByText('Read set (2):')).toBeInTheDocument()
+  })
+
+  it('closes an open context menu on Escape without also closing the legend', async () => {
+    const closeLegend = vi.fn()
+    function LegendShortcut() {
+      useKeyboardShortcuts({ Escape: closeLegend })
+      return null
+    }
+    render(<LegendShortcut />)
+    renderContainer({ data: makeData(3) })
+    act(() => {
+      mocks.menus.read?.({ readName: 'read1', x: 20, y: 20 })
+    })
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(closeLegend).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(closeLegend).toHaveBeenCalledTimes(1)
   })
 
   it('drops the per-region state when a different dataset is shown', async () => {

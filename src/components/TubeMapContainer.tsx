@@ -654,6 +654,7 @@ function TubeMapContainer({
           },
         }
       : {},
+    { capture: true },
   )
 
   const activeGroup = readGroups.find(g => g.id === activeGroupId) ?? null

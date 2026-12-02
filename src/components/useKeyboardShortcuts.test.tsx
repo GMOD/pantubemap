@@ -5,8 +5,14 @@ import {
   type ShortcutTable,
 } from './useKeyboardShortcuts.ts'
 
-function Harness({ shortcuts }: { shortcuts: ShortcutTable }) {
-  useKeyboardShortcuts(shortcuts)
+function Harness({
+  shortcuts,
+  capture,
+}: {
+  shortcuts: ShortcutTable
+  capture?: boolean
+}) {
+  useKeyboardShortcuts(shortcuts, { capture })
   return (
     <div>
       <input aria-label="text field" />
@@ -65,4 +71,42 @@ it('does nothing for a key with no handler', async () => {
   await userEvent.keyboard('q')
 
   expect(handler).not.toHaveBeenCalled()
+})
+
+it('leaves a key that the focused element already handled', async () => {
+  const handler = vi.fn()
+  render(
+    <>
+      <Harness shortcuts={{ Escape: handler }} />
+      <div
+        role="menu"
+        onKeyDown={event => {
+          event.preventDefault()
+        }}
+      >
+        <button type="button">Close</button>
+      </div>
+    </>,
+  )
+
+  screen.getByRole('button', { name: 'Close' }).focus()
+  await userEvent.keyboard('{Escape}')
+
+  expect(handler).not.toHaveBeenCalled()
+})
+
+it('lets a capturing table claim a key that one installed before it binds', async () => {
+  const closeLegend = vi.fn()
+  const closeMenu = vi.fn()
+  render(
+    <>
+      <Harness shortcuts={{ Escape: closeLegend }} />
+      <Harness shortcuts={{ Escape: closeMenu }} capture />
+    </>,
+  )
+
+  await userEvent.keyboard('{Escape}')
+
+  expect(closeMenu).toHaveBeenCalledTimes(1)
+  expect(closeLegend).not.toHaveBeenCalled()
 })

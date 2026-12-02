@@ -23,11 +23,17 @@ function chordFor(event: KeyboardEvent) {
 
 // Installs one window keydown listener for the given shortcuts. A window
 // listener is an external system, so synchronizing it in an effect is what
-// effects are for. Keystrokes aimed at a text field are left alone.
-export function useKeyboardShortcuts(shortcuts: ShortcutTable) {
+// effects are for. Keystrokes aimed at a text field, or already handled by
+// whatever saw them first, are left alone. A `capture` table sees each key
+// before every other table, so it can claim a key they also bind.
+export function useKeyboardShortcuts(
+  shortcuts: ShortcutTable,
+  { capture = false }: { capture?: boolean } = {},
+) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
+        !event.defaultPrevented &&
         !event.ctrlKey &&
         !event.metaKey &&
         !event.altKey &&
@@ -40,9 +46,9 @@ export function useKeyboardShortcuts(shortcuts: ShortcutTable) {
         }
       }
     }
-    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keydown', onKeyDown, { capture })
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keydown', onKeyDown, { capture })
     }
-  }, [shortcuts])
+  }, [shortcuts, capture])
 }
