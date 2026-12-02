@@ -1631,9 +1631,9 @@ function drawNodeLabels(dNodes: Node[], target: AnySelection): void {
     .style('pointer-events', 'none')
 
   // Append rect first (sized after text is in DOM via getBBox)
-  groups.append('rect').attr('fill', '#FFE500').attr('rx', 2)
+  const rects = groups.append('rect').attr('fill', '#FFE500').attr('rx', 2)
 
-  groups
+  const texts = groups
     .append('text')
     .text(d => d.name)
     .attr('x', 0)
@@ -1644,18 +1644,17 @@ function drawNodeLabels(dNodes: Node[], target: AnySelection): void {
     .attr('font-weight', 'bold')
     .attr('fill', 'black')
 
-  // Size each rect to its text's actual bounding box
-  groups.each(function (d) {
-    const textEl = d3.select(this).select<SVGTextElement>('text').node()
-    if (!textEl) return
-    const { x, y, width, height } = labelTextBox(textEl, d.name)
-    d3.select(this)
-      .select('rect')
-      .attr('x', x - NODE_LABEL_PADDING)
-      .attr('y', y - NODE_LABEL_PADDING)
-      .attr('width', width + NODE_LABEL_PADDING * 2)
-      .attr('height', height + NODE_LABEL_PADDING * 2)
-  })
+  // Every box is measured before any rect is sized, so the layout is computed
+  // once rather than once per label
+  const boxes = texts
+    .nodes()
+    .map(textEl => labelTextBox(textEl, textEl.textContent))
+  rects
+    .data(boxes)
+    .attr('x', ({ x }) => x - NODE_LABEL_PADDING)
+    .attr('y', ({ y }) => y - NODE_LABEL_PADDING)
+    .attr('width', ({ width }) => width + NODE_LABEL_PADDING * 2)
+    .attr('height', ({ height }) => height + NODE_LABEL_PADDING * 2)
 }
 
 interface BranchLabel {
