@@ -73,3 +73,17 @@ describe('the View menu, folding variants', () => {
     expect(checkbox(/Band haplotypes/)).toBeChecked()
   })
 })
+
+describe('the View menu, its help', () => {
+  it('names each option by its label and keeps the help as a description', async () => {
+    await openMenu(false)
+    const compressed = screen.getByRole('menuitem', { name: 'Compressed view' })
+
+    await userEvent.hover(compressed)
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      /logarithmic scale/,
+    )
+    expect(compressed).toHaveAccessibleDescription(/logarithmic scale/)
+  })
+})

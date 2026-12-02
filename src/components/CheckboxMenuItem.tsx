@@ -1,8 +1,7 @@
 import Checkbox from '@mui/material/Checkbox'
-import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import MenuItem from '@mui/material/MenuItem'
-import { HelpDialog } from './HelpDialog.tsx'
+import Tooltip from '@mui/material/Tooltip'
 
 export function CheckboxMenuItem({
   label,
@@ -20,24 +19,29 @@ export function CheckboxMenuItem({
   helpText?: string
 }) {
   return (
-    <MenuItem
-      data-testid={testid}
-      disabled={disabled}
-      onClick={() => {
-        onToggle()
-      }}
+    <Tooltip
+      title={disabled ? '' : (helpText ?? '')}
+      placement="right"
+      enterDelay={400}
+      describeChild
     >
-      <ListItemIcon>
+      <MenuItem
+        data-testid={testid}
+        disabled={disabled}
+        onClick={() => {
+          onToggle()
+        }}
+      >
+        <ListItemText primary={label} />
         <Checkbox
-          sx={{ p: 0 }}
+          edge="end"
+          sx={{ p: 0, ml: 4 }}
           checked={checked}
           disabled={disabled}
           tabIndex={-1}
           disableRipple
         />
-      </ListItemIcon>
-      <ListItemText primary={label} />
-      {helpText && <HelpDialog title={label}>{helpText}</HelpDialog>}
-    </MenuItem>
+      </MenuItem>
+    </Tooltip>
   )
 }

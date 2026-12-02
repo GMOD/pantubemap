@@ -130,7 +130,7 @@ function PathsPanel({
             '&:last-child': { pb: 0 },
           }}
         >
-          <Table size="small">
+          <Table>
             <TableHead>
               <TableRow>
                 <TableCell>Name</TableCell>
@@ -201,7 +201,6 @@ function PathsPanel({
                       {length !== null && (
                         <>
                           <Button
-                            size="small"
                             variant="outlined"
                             sx={{ mr: 0.5 }}
                             title="Copy region into the Region field above so you can edit the range before loading"
@@ -212,7 +211,6 @@ function PathsPanel({
                             Copy to region
                           </Button>
                           <Button
-                            size="small"
                             variant="contained"
                             onClick={() => {
                               handleLoad(name, start, length)
