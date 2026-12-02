@@ -1,4 +1,3 @@
-import type { APIMode } from '../api/APIInterface.ts'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import DialogTitle from '@mui/material/DialogTitle'
@@ -8,7 +7,7 @@ import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import { defaultTrackColors } from '../common.ts'
-import type { AvailableTrack, FileType, Tracks } from '../Types.ts'
+import type { AvailableTrack, Tracks } from '../Types.ts'
 import { TrackFilePicker } from './TrackFilePicker.tsx'
 import { TrackListItem } from './TrackListItem.tsx'
 
@@ -18,12 +17,6 @@ interface TrackPickerDisplayProps {
   onChange: (newTracks: Tracks) => void
   // Opens the Open dialog; without it there is no "Add files…" button
   onAddFiles?: () => void
-  // Still passed by FileMenu; uploads now go through the Open dialog
-  handleFileUpload?: (
-    fileType: FileType,
-    file: File,
-  ) => Promise<string | undefined>
-  apiMode?: APIMode
 }
 
 export function TrackPickerDisplay({

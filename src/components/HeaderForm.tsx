@@ -54,7 +54,6 @@ import {
   viewTargetsEqual,
 } from './headerFormUtils.ts'
 import type {
-  FileType,
   FilenamesResponse,
   PathInfo,
   RegionInfo,
@@ -64,11 +63,6 @@ import type {
 } from '../Types.ts'
 
 const DATA_SOURCES = config.DATA_SOURCES
-
-const MAX_UPLOAD_SIZE_DESCRIPTION = `${(
-  config.MAXUPLOADSIZE /
-  (1024 * 1024)
-).toFixed(0)} MB`
 
 interface HeaderFormProps {
   showExample: (origin: string) => void
@@ -601,23 +595,6 @@ function HeaderForm({
     }
   }
 
-  async function handleFileUpload(
-    fileType: FileType,
-    file: File,
-    batch?: string,
-  ): Promise<string | undefined> {
-    if (apiMode !== 'local' && file.size > config.MAXUPLOADSIZE) {
-      throw new Error(
-        `${file.name} is larger than the ${MAX_UPLOAD_SIZE_DESCRIPTION} upload limit.`,
-      )
-    }
-    const fileName = await APIInterface.putFile(fileType, file, null, batch)
-    if (fileType === 'graph') {
-      void refetchFilenames()
-    }
-    return fileName
-  }
-
   const customFilesFlag = dataType === dataTypes.CUSTOM_FILES
   const examplesFlag = dataType === dataTypes.EXAMPLES
   const regionIndex = determineRegionIndex(region, regionInfo) ?? 0
@@ -676,7 +653,6 @@ function HeaderForm({
         tracks={tracks}
         availableTracks={availableTracks}
         onTracksChange={handleInputChange}
-        handleFileUpload={handleFileUpload}
         onUploaded={(uploadedTracks, api) => {
           if (api === APIInterface) {
             void refetchFilenames()

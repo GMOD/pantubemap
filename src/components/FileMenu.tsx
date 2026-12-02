@@ -1,7 +1,7 @@
 import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 import { useState } from 'react'
 import MenuItem from '@mui/material/MenuItem'
-import type { AvailableTrack, FileType, Track, Tracks } from '../Types.ts'
+import type { AvailableTrack, Track, Tracks } from '../Types.ts'
 import { AppBarMenu } from './AppBarMenu.tsx'
 import { PopupDialog } from './PopupDialog.tsx'
 import { TrackPickerDisplay } from './TrackPickerDisplay.tsx'
@@ -12,10 +12,6 @@ interface FileMenuProps {
   tracks: Tracks
   availableTracks: AvailableTrack[]
   onTracksChange: (tracks: Tracks) => void
-  handleFileUpload: (
-    fileType: FileType,
-    file: File,
-  ) => Promise<string | undefined>
   onUploaded: (tracks: Track[], api: APIInterface) => void
   apiMode: APIMode
   apiFor: (mode: APIMode) => APIInterface
@@ -27,7 +23,6 @@ export function FileMenu({
   tracks,
   availableTracks,
   onTracksChange,
-  handleFileUpload,
   onUploaded,
   apiMode,
   apiFor,
@@ -76,8 +71,10 @@ export function FileMenu({
           onChange={newTracks => {
             onTracksChange(newTracks)
           }}
-          handleFileUpload={handleFileUpload}
-          apiMode={apiMode}
+          onAddFiles={() => {
+            setTracksDialogOpen(false)
+            setUploadDialogOpen(true)
+          }}
         />
       </PopupDialog>
       <UploadDialog

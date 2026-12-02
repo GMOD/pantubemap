@@ -3,13 +3,7 @@ import type { ReactNode } from 'react'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
 import Toolbar from '@mui/material/Toolbar'
-import type {
-  AvailableTrack,
-  FileType,
-  Track,
-  Tracks,
-  ViewTarget,
-} from '../Types.ts'
+import type { AvailableTrack, Track, Tracks, ViewTarget } from '../Types.ts'
 import { HelpButton } from './HelpButton.tsx'
 import { ExamplesMenu } from './ExamplesMenu.tsx'
 import { FileMenu } from './FileMenu.tsx'
@@ -24,10 +18,6 @@ interface HeaderFormAppBarProps {
   tracks: Tracks
   availableTracks: AvailableTrack[]
   onTracksChange: (tracks: Tracks) => void
-  handleFileUpload: (
-    fileType: FileType,
-    file: File,
-  ) => Promise<string | undefined>
   onUploaded: (tracks: Track[], api: APIInterface) => void
   apiMode: APIMode
   apiFor: (mode: APIMode) => APIInterface
@@ -47,7 +37,6 @@ export function HeaderFormAppBar({
   tracks,
   availableTracks,
   onTracksChange,
-  handleFileUpload,
   onUploaded,
   apiMode,
   apiFor,
@@ -90,7 +79,6 @@ export function HeaderFormAppBar({
             tracks={tracks}
             availableTracks={availableTracks}
             onTracksChange={onTracksChange}
-            handleFileUpload={handleFileUpload}
             onUploaded={onUploaded}
             apiMode={apiMode}
             apiFor={apiFor}

@@ -592,6 +592,19 @@ describe('the Open dialog', () => {
     )
   })
 
+  it('opens from Add files… in Manage tracks, in place of it', async () => {
+    renderApp()
+    await userEvent.click(screen.getByTestId('fileMenuButton'))
+    await userEvent.click(screen.getByTestId('manageTracks'))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add files…' }))
+
+    expect(await screen.findByTestId('UploadPanel')).toBeVisible()
+    await waitFor(() => {
+      expect(screen.queryByTestId('TrackPicker')).not.toBeInTheDocument()
+    })
+  })
+
   it('leaves the backend and the view alone when a mode is picked and the dialog closed', async () => {
     renderApp()
     await pickDataSource('cactus')
