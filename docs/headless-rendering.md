@@ -80,13 +80,13 @@ show — rather than the cropped figure.
 
 ## View options
 
-Every option in the app's View menu has a flag: `--compressed`, `--no-reads`,
-`--no-soft-clips`, `--no-merge-nodes`, `--node-labels`, `--transparent-nodes`,
-`--coarsened`, `--banded-haplotypes`, `--ignore-strand`, `--color-by-mapq`,
-`--alpha-by-mapq`, `--mapq N`, `--facet-by F` and `--fold-variants N` — `--help`
-lists them, from the same table that reads them, so the two cannot drift apart.
-The mapping-quality flags only show up when the reads actually differ in mapping
-quality.
+Every option in the app's View and Reads menus has a flag: `--compressed`,
+`--no-reads`, `--no-soft-clips`, `--no-merge-nodes`, `--node-labels`,
+`--transparent-nodes`, `--coarsened`, `--banded-haplotypes`, `--ignore-strand`,
+`--color-by-mapq`, `--alpha-by-mapq`, `--mapq N`, `--facet-by F` and
+`--fold-variants N` — `--help` lists them, from the same table that reads them,
+so the two cannot drift apart. The mapping-quality flags only show up when the
+reads actually differ in mapping quality.
 
 `--ignore-strand` moves the reads the renderer marked `is_reverse`, and it marks
 a read that way only when _every_ node visit is reversed — a mixed-orientation

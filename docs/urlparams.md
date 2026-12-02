@@ -121,8 +121,8 @@ Path or URL to a BED file, or `none`.
 
 ### `vis`
 
-The View menu's settings, comma-separated. Name a flag to turn it on, prefix it
-with `-` to turn it off:
+The View and Reads menus' settings, comma-separated. Name a flag to turn it on,
+prefix it with `-` to turn it off:
 
 ```
 vis=compressedView,coarsenedReadView,-showReads

@@ -87,9 +87,10 @@ Samples in [tubemap-cli-samples/](tubemap-cli-samples/). See
 ## Interface
 
 Upstream puts every control in one long form down the page. This fork moves them
-into a MUI AppBar — Examples / File / View menus, with contextual enable-disable
-and inline help per option (View holds the display flags and the read options,
-and opens the per-track visibility checklist as a dialog) — plus:
+into a MUI AppBar — File / Examples / View / Reads menus, with contextual
+enable-disable and inline help per option (View holds the display and graph
+options and opens the path visibility checklist as a dialog, Reads the read
+options) — plus:
 
 - a **paths panel** listing the contigs in the graph, so a region can be clicked
   rather than typed (with a warning before loading a slow path);

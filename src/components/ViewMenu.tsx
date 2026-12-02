@@ -153,7 +153,7 @@ export function ViewMenu({
               onToggle={() => {
                 toggleVisOptionFlag('coarsenedHaplotypeView')
               }}
-              helpText="Aggregates the non-reference haplotypes into one band per node→node edge, shaded by the share of haplotypes that take it, while reads stay on screen beneath them. The coarsened view below still decides whether those reads draw one by one or as bands."
+              helpText="Aggregates the non-reference haplotypes into one band per node→node edge, shaded by the share of haplotypes that take it, while reads stay on screen beneath them. Reads → Coarsened (Sankey) view still decides whether those reads draw one by one or as bands."
             />
             <SelectMenuRow
               label="Fold variants under"
@@ -201,7 +201,27 @@ export function ViewMenu({
                 <MenuItem value="haplotype_sample">haplotype sample</MenuItem>
               </Select>
             </SelectMenuRow>
-            <ListSubheader>Reads</ListSubheader>
+            <Divider />
+            <MenuItem
+              data-testid="pathVisibilityMenuItem"
+              onClick={() => {
+                setVisibilityDialogOpen(true)
+                close()
+              }}
+            >
+              Path visibility…
+            </MenuItem>
+            <OpenInBandageJsMenuItem
+              viewTarget={bandageJsViewTarget}
+              trackFileBaseURI={trackFileBaseURI}
+              close={close}
+            />
+          </>
+        )}
+      </AppBarMenu>
+      <AppBarMenu label="Reads" testid="readsMenuButton">
+        {() => (
+          <>
             <CheckboxMenuItem
               label="Show sequence reads"
               checked={visOptions.showReads}
@@ -275,21 +295,6 @@ export function ViewMenu({
                 ))}
               </Select>
             </SelectMenuRow>
-            <Divider />
-            <MenuItem
-              data-testid="pathVisibilityMenuItem"
-              onClick={() => {
-                setVisibilityDialogOpen(true)
-                close()
-              }}
-            >
-              Path visibility…
-            </MenuItem>
-            <OpenInBandageJsMenuItem
-              viewTarget={bandageJsViewTarget}
-              trackFileBaseURI={trackFileBaseURI}
-              close={close}
-            />
           </>
         )}
       </AppBarMenu>
