@@ -110,3 +110,20 @@ it('lets a capturing table claim a key that one installed before it binds', asyn
   expect(closeMenu).toHaveBeenCalledTimes(1)
   expect(closeLegend).not.toHaveBeenCalled()
 })
+
+it('keeps one window listener while the shortcut table changes', async () => {
+  const added = vi.spyOn(window, 'addEventListener')
+  const first = vi.fn()
+  const second = vi.fn()
+  const { rerender } = render(<Harness shortcuts={{ '/': first }} />)
+  rerender(<Harness shortcuts={{ '/': second }} />)
+
+  await userEvent.keyboard('/')
+
+  expect(
+    added.mock.calls.filter(([type]) => String(type) === 'keydown'),
+  ).toHaveLength(1)
+  expect(first).not.toHaveBeenCalled()
+  expect(second).toHaveBeenCalledTimes(1)
+  added.mockRestore()
+})

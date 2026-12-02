@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 
 // Keys are named as they arrive from KeyboardEvent.key, and named keys (the
 // multi-character ones like ArrowLeft) may carry a "Shift+" prefix. Printable
@@ -30,25 +30,28 @@ export function useKeyboardShortcuts(
   shortcuts: ShortcutTable,
   { capture = false }: { capture?: boolean } = {},
 ) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        !event.defaultPrevented &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        !isTypingTarget(event.target)
-      ) {
-        const handler = shortcuts[chordFor(event)]
-        if (handler) {
-          event.preventDefault()
-          handler()
-        }
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      !event.defaultPrevented &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !isTypingTarget(event.target)
+    ) {
+      const handler = shortcuts[chordFor(event)]
+      if (handler) {
+        event.preventDefault()
+        handler()
       }
     }
-    window.addEventListener('keydown', onKeyDown, { capture })
-    return () => {
-      window.removeEventListener('keydown', onKeyDown, { capture })
+  })
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => {
+      onKeyDown(event)
     }
-  }, [shortcuts, capture])
+    window.addEventListener('keydown', listener, { capture })
+    return () => {
+      window.removeEventListener('keydown', listener, { capture })
+    }
+  }, [capture])
 }
