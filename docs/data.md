@@ -9,6 +9,22 @@ the app for the first two.
 | [In-browser](#option-2--in-browser)                 | your browser            | none          | one-time walk-file conversion |
 | [Self-hosted server](#option-3--self-hosted-server) | your machine            | none          | Docker or a local checkout    |
 
+Whichever way a graph arrives, the region's nodes and walks are drawn the same
+way from there on:
+
+![How a region becomes a tube map](images/pipeline.svg)
+
+- **[gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix)** converts a pangenome
+  GFA, once, into an indexed _walk file_ per reference sample
+  ([format](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/walks-format.md)).
+- **[@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js)** reads a region of
+  it by range request, so a whole-pangenome file browses from a bucket.
+- **[@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)** folds small
+  variants into the reference when the View menu asks
+  ([views.md](views.md#folding-small-variants)).
+- **[@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core)** lays the
+  graph out, with no DOM, and **d3** draws it as SVG.
+
 Running the Express backend yourself unlocks a further set of options — built-in
 `Examples` entries, pre-extracted chunks, tabix indexes. Those are under
 [Option 3](#option-3--self-hosted-server).

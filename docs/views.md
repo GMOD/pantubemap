@@ -1,9 +1,26 @@
 # Views
 
-The View menu's ways of drawing a window beyond the plain tube map: a panel per
-sample, small variants folded away, and the same window in a force-directed
-viewer. Each is carried by a link, so a view can be shared like any other
-([urlparams.md](urlparams.md)).
+How to read a tube map, then the View menu's ways of drawing a window beyond the
+plain one: a panel per sample, small variants folded away, and the same window
+in a force-directed viewer. Each is carried by a link, so a view can be shared
+like any other ([urlparams.md](urlparams.md)).
+
+## Reading a tube map
+
+A sequence graph stores related sequences as paths through shared nodes. A node
+is a stretch of bases, drawn as wide as it is long; a path is one sequence, and
+haplotypes with the same sequence share one line. Where sequences differ, paths
+part around a bubble, and an inversion walks one node in both directions:
+
+| One path                                             | A bubble                                                  | An inversion                                                |
+| ---------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
+| ![One path through three nodes](images/example1.png) | ![Two paths diverging in the middle](images/example2.png) | ![A node traversed in both directions](images/example3.png) |
+
+GAM reads over the graph are blue when every node visit is reverse-strand and
+red otherwise. The browser subsamples to 100 reads to stay responsive, and the
+banner above the map raises the cap. The coarsened (Sankey) view draws one band
+per node-to-node edge, scaled by read count, so allele balance at a bubble reads
+at a glance; with no reads loaded it bands the haplotypes instead.
 
 ## Facets
 

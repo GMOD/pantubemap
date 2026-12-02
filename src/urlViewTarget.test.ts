@@ -196,8 +196,8 @@ describe('doc demo links', () => {
     )
   })
 
-  it('carries the coarsened view on the coarsened figure link', () => {
-    expect(urlParamsToVisOptions(linksByLabel.get('demo-coarsened')!)).toEqual({
+  it('carries the coarsened view on the GSTM1 figure link', () => {
+    expect(urlParamsToVisOptions(linksByLabel.get('demo-gstm1')!)).toEqual({
       compressedView: true,
       coarsenedReadView: true,
     })
