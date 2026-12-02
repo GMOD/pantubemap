@@ -36,7 +36,6 @@ import {
   placeFacets,
   READ_WIDTH,
   readMismatches,
-  reverse,
 } from '@jbrowse/tubemap-core'
 import type {
   CoarsenedEdgeMeta,
@@ -55,7 +54,6 @@ import type {
   Mismatch,
   NodeWidthOption,
   Node,
-  ReadSequenceEntry,
   TopologyOptions,
   Track,
   TrackCorner,
@@ -86,6 +84,21 @@ function debugLog(...args: unknown[]): void {
 }
 
 export type { InputNode, InputTrack, Mismatch } from '@jbrowse/tubemap-core'
+export {
+  cigar_string,
+  vgExtractNodes,
+  vgExtractReads,
+  vgExtractTracks,
+} from './vgExtract.ts'
+export type {
+  VgEdit,
+  VgJson,
+  VgMapping,
+  VgNode,
+  VgPath,
+  VgPosition,
+  VgRead,
+} from './vgExtract.ts'
 
 export type InputRegion = (number | null)[]
 
@@ -156,56 +169,6 @@ interface CreateParams {
   fold?: FoldView
 }
 
-// vg-json shapes. vg is permissive (mixes string/number, sometimes omits
-// fields) so we describe the loose shape we read here.
-export interface VgEdit {
-  from_length?: number
-  to_length?: number
-  sequence?: string
-}
-
-export interface VgPosition {
-  node_id: number | string
-  is_reverse?: boolean
-  offset?: number | string
-}
-
-export interface VgMapping {
-  edit: VgEdit[]
-  // Optional because cigar_string only needs `edit`; vgExtractReads narrows
-  // with an undefined-check before using position.
-  position?: VgPosition
-}
-
-export interface VgPath {
-  mapping: VgMapping[]
-  name?: string
-  freq?: number
-  indexOfFirstBase?: number | string
-}
-
-export interface VgNode {
-  id: number | string
-  sequence?: string
-  sequenceLength?: number
-}
-
-export interface VgRead {
-  path?: VgPath
-  name?: string
-  mapping_quality?: number
-  is_secondary?: boolean
-  is_reverse?: boolean
-  sample_name?: string | null
-  read_group?: string | null
-  score?: number
-}
-
-export interface VgJson {
-  node: VgNode[]
-  path: VgPath[]
-}
-
 type AnySelection = d3.Selection<Element, unknown, HTMLElement, unknown>
 type SvgGroupSelection = d3.Selection<
   SVGGElement,
@@ -224,7 +187,7 @@ type SvgGroupSelection = d3.Selection<
 // --- inputs, owned by create() ---
 let svgID: string // the (html-tag) ID of the svg
 let inputNodes: InputNode[] = []
-let inputTracks: InputTrack[] = []
+let inputTracks: readonly InputTrack[] = []
 let inputReads: InputTrack[] = []
 let inputRegion: InputRegion = []
 let foldView: FoldView | undefined
@@ -358,8 +321,7 @@ export function create(params: CreateParams): void {
   const sameDataset =
     params.nodes === inputNodes && params.tracks === lastCreateTracks
   if (!sameDataset) {
-    // Copies, because changeTrackVisibility and trackDoubleClick edit them
-    inputTracks = params.tracks.map(track => ({ ...track }))
+    inputTracks = params.tracks
   }
   inputNodes = params.nodes
   lastCreateTracks = params.tracks
@@ -373,34 +335,17 @@ export function create(params: CreateParams): void {
 
 const NO_READS: InputTrack[] = []
 
-// Draws again after an edit to inputTracks in place, which the layout's
-// inputs can't show
-function relayout(): void {
-  topologyCache = undefined
-  placementCache = undefined
+// Each edit to inputTracks makes a new array, which the layout caches key on
+export function changeTrackVisibility(trackID: number): void {
+  inputTracks = inputTracks.map(track =>
+    track.id === trackID ? { ...track, hidden: !track.hidden } : track,
+  )
   createTubeMap()
 }
 
-// The next layout straightens against the new first track
-function moveTrackToFirstPosition(index: number): void {
-  inputTracks.unshift(inputTracks[index]!) // add element to beginning
-  inputTracks.splice(index + 1, 1) // remove 1 element from the middle
-}
-
-export function changeTrackVisibility(trackID: number): void {
-  const track = inputTracks.find(t => t.id === trackID)
-  if (track) {
-    track.hidden = !track.hidden
-  }
-  relayout()
-}
-
-// to select/deselect all
 export function changeAllTracksVisibility(value: boolean): void {
-  for (const t of inputTracks) {
-    t.hidden = !value
-  }
-  relayout()
+  inputTracks = inputTracks.map(track => ({ ...track, hidden: !value }))
+  createTubeMap()
 }
 
 // React subscription for the per-track visibility panel. tubemap.ts owns
@@ -1053,15 +998,24 @@ function preventWheelScroll(e: WheelEvent): void {
 // transform; the caller is expected to invoke it *after* all content (nodes,
 // labels, etc.) has been appended, so the zoom handler's synchronous flush can
 // counter-scale every label group on the first paint.
-function alignSVG(preserveViewport: boolean): () => void {
+function alignSVG(preserveViewport: boolean) {
   const svgElement = document.getElementById(svgID.substring(1))
   const parentElement = getSvgParent()
-  if (!svgElement || !parentElement) return () => {}
+  return svgElement && parentElement
+    ? attachZoom(svgElement, parentElement, preserveViewport)
+    : () => {}
+}
+
+function attachZoom(
+  svgElement: HTMLElement,
+  parentElement: HTMLElement,
+  preserveViewport: boolean,
+) {
   const root = svg
   // The zoom handlers below write to this <g> rather than to the module's svg,
   // which a later draw repoints at the root while a gesture or transition may
   // still be finishing
-  const drawing = root.append('g')
+  const drawing = root.append<Element>('g')
 
   // d3-zoom stores the current transform on the SVG node as __zoom. It is
   // undefined until the first time we attach a zoom behaviour. By capturing it
@@ -1169,7 +1123,6 @@ function alignSVG(preserveViewport: boolean): () => void {
   })
 
   function configureZoomBounds(): void {
-    if (!parentElement) return
     // Configure panning and zooming, given the SVG parent's size on the page.
 
     root.attr('height', parentElement.clientHeight)
@@ -1216,7 +1169,6 @@ function alignSVG(preserveViewport: boolean): () => void {
   configureZoomBounds()
   root.call(zoom).on('dblclick.zoom', null)
   zoomRoot = root
-  // @ts-expect-error — d3 Selection<SVGGElement> is not structurally assignable to Selection<Element> due to callback this-type invariance, but works at runtime.
   svg = drawing
 
   // createTubeMap already released the previous draw's bindings, so attaching
@@ -1351,10 +1303,6 @@ function drawReversalsByColor(
 // draws nodes by building svg-path for border and filling it with transparent white
 
 function drawNodes(dNodes: Node[], groupNode: SvgGroupSelection): void {
-  dNodes.forEach(node => {
-    node.d = nodeOutlinePath(node)
-  })
-
   groupNode
     .on('mouseover', onNodePath(nodeMouseOver))
     .on('mouseout', onNodePath(nodeMouseOut))
@@ -1366,10 +1314,10 @@ function drawNodes(dNodes: Node[], groupNode: SvgGroupSelection): void {
     .enter()
     .append('path')
     .attr('data-node', d => d.name)
-    .attr('d', d => d.d ?? null)
-    .style('fill', d => colorNodes(d.name).fill ?? null)
-    .style('fill-opacity', d => colorNodes(d.name)['fill-opacity'] ?? null)
-    .style('stroke', d => colorNodes(d.name).outline ?? null)
+    .attr('d', nodeOutlinePath)
+    .style('fill', d => colorNodes(d.name).fill)
+    .style('fill-opacity', d => colorNodes(d.name).fillOpacity)
+    .style('stroke', d => colorNodes(d.name).outline)
     .style('stroke-width', '2px')
     .style('stroke-dasharray', d =>
       foldedNode(d.name)?.cluster === undefined ? null : '6 4',
@@ -1413,22 +1361,17 @@ function foldedNodeAttributes(name: string): InfoAttribute[] {
       ]
 }
 
-// Given a node name, return an object with "fill", "fill-opacity", and "outline"
-// keys describing what colors should be used to draw it.
-function colorNodes(nodeName: string): Record<string, string> {
-  const nodesColors: Record<string, string> = {}
-  if (config.coloredNodes.includes(nodeName)) {
-    nodesColors.fill = '#ffc0cb'
-    nodesColors.outline = '#ff0000'
-  } else {
-    nodesColors.fill = '#ffffff'
-    nodesColors.outline = '#000000'
+function colorNodes(nodeName: string) {
+  const colored = config.coloredNodes.includes(nodeName)
+  return {
+    fill: config.transparentNodesFlag
+      ? 'none'
+      : colored
+        ? '#ffc0cb'
+        : '#ffffff',
+    fillOpacity: '0.4',
+    outline: colored ? '#ff0000' : '#000000',
   }
-  nodesColors['fill-opacity'] = '0.4'
-  if (config.transparentNodesFlag) {
-    nodesColors.fill = 'none'
-  }
-  return nodesColors
 }
 
 // The panel whose layout holds this node object, since a node repeats in
@@ -1580,24 +1523,22 @@ export function coverage(
 
 // draw sequence labels for nodes
 function drawLabels(dNodes: Node[], target: AnySelection): void {
-  if (nodeWidthOption() === 'normal') {
-    // Wrap in a layer so the zoom flush can hide the per-base sequence text
-    // (and only it, not other top-level <text> elements) when zoomed out.
-    target
-      .append('g')
-      .attr('class', 'sequence-labels-layer')
-      .selectAll('text')
-      .data(dNodes)
-      .enter()
-      .append('text')
-      .attr('x', d => d.x - 4)
-      .attr('y', d => d.y + 4)
-      .text(d => d.seq)
-      .attr('font-family', FONT)
-      .attr('font-size', '14px')
-      .attr('fill', 'black')
-      .style('pointer-events', 'none')
-  }
+  // Wrap in a layer so the zoom flush can hide the per-base sequence text
+  // (and only it, not other top-level <text> elements) when zoomed out.
+  target
+    .append('g')
+    .attr('class', 'sequence-labels-layer')
+    .selectAll('text')
+    .data(dNodes)
+    .enter()
+    .append('text')
+    .attr('x', d => d.x - 4)
+    .attr('y', d => d.y + 4)
+    .text(d => d.seq)
+    .attr('font-family', FONT)
+    .attr('font-size', '14px')
+    .attr('fill', 'black')
+    .style('pointer-events', 'none')
 }
 
 const NODE_LABEL_FONT_SIZE = 12
@@ -1935,34 +1876,19 @@ type Interval = readonly [number, number]
 export function axisIntervals(
   nodePixelCoordinates: readonly Interval[],
   threshold: number,
-): Interval[] {
-  if (nodePixelCoordinates.length === 0) {
-    return []
-  } else if (nodePixelCoordinates.length === 1) {
-    return nodePixelCoordinates.map(p => [p[0], p[1]])
-  } else {
-    // Sort ascending by first element of each subarray.
-    const sorted = nodePixelCoordinates.slice().toSorted((a, b) => a[0] - b[0])
-    // https://keithwilliams-91944.medium.com/merge-intervals-solution-in-javascript-daa61b618ed4
-    const first = sorted[0]
-    const mergedIntervals: [number, number][] =
-      first === undefined ? [] : [[first[0], first[1]]]
-    for (let i = 1; i < sorted.length; i++) {
-      const curr = sorted[i]
-      const last = mergedIntervals[mergedIntervals.length - 1]
-      if (curr !== undefined && last !== undefined) {
-        // compute the distance between the current interval and the current coordinate pair's starting x-value, and compare it to a threshold. If it's less than the threshold, merge the intervals.
-        if (curr[0] - last[1] <= threshold) {
-          // update ending position to the maximum of current end value and end of current interval - can be thought of as extending the interval
-          last[1] = Math.max(last[1], curr[1])
-        } else {
-          // new interval
-          mergedIntervals.push([curr[0], curr[1]])
-        }
-      }
+) {
+  const merged: [number, number][] = []
+  for (const [start, end] of nodePixelCoordinates.toSorted(
+    (a, b) => a[0] - b[0],
+  )) {
+    const last = merged.at(-1)
+    if (last !== undefined && start - last[1] <= threshold) {
+      last[1] = Math.max(last[1], end)
+    } else {
+      merged.push([start, end])
     }
-    return mergedIntervals
   }
+  return merged
 }
 
 function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
@@ -2324,15 +2250,39 @@ function appendTrackRectangles(
   rectangles: TrackRectangle[],
   groupTrack: SvgGroupSelection,
 ): void {
+  appendTrackShapes(groupTrack, 'rect', rectangles, rects =>
+    rects
+      .attr('x', d => d.xStart)
+      .attr('y', d => d.yStart)
+      .attr('width', d => d.xEnd - d.xStart + 1)
+      .attr('height', d => d.yEnd - d.yStart + 1),
+  )
+}
+
+interface TrackShape {
+  id: number
+  name?: string
+}
+
+// One element per shape, placed by `place`, painted in its track's color and
+// remembered for the track's hover
+function appendTrackShapes<
+  Shape extends TrackShape,
+  Tag extends 'rect' | 'path',
+>(
+  groupTrack: SvgGroupSelection,
+  tag: Tag,
+  shapes: Shape[],
+  place: (
+    elements: d3.Selection<ElementTagNameMap[Tag], Shape, SVGGElement, unknown>,
+  ) => void,
+) {
   groupTrack
-    .selectAll('trackRectangles')
-    .data(rectangles)
+    .selectAll(null)
+    .data(shapes)
     .enter()
-    .append('rect')
-    .attr('x', d => d.xStart)
-    .attr('y', d => d.yStart)
-    .attr('width', d => d.xEnd - d.xStart + 1)
-    .attr('height', d => d.yEnd - d.yStart + 1)
+    .append(tag)
+    .call(place)
     .style('fill', colorOf)
     .style('fill-opacity', alphaOf)
     .attr('trackID', d => d.id)
@@ -2376,40 +2326,21 @@ function drawTrackCurves(
   type: TrackType | undefined,
   groupTrack: SvgGroupSelection,
 ): void {
-  const flattenedGroups = curvePaths(curves.map(insetBandCurve), type)
-
-  groupTrack
-    .selectAll('trackCurves')
-    .data(flattenedGroups)
-    .enter()
-    .append('path')
-    .attr('d', d => d.path ?? null)
-    .style('fill', colorOf)
-    .style('fill-opacity', alphaOf)
-    .attr('trackID', d => d.id)
-    .attr('trackName', d => d.name ?? null)
-    .attr('class', d => `track${d.id}`)
-    .attr('color', colorOf)
-    .each(rememberTrackShape)
+  appendTrackShapes(
+    groupTrack,
+    'path',
+    curvePaths(curves.map(insetBandCurve), type),
+    paths => paths.attr('d', d => d.path ?? null),
+  )
 }
 
 function appendTrackCorners(
   corners: TrackCorner[],
   groupTrack: SvgGroupSelection,
 ): void {
-  groupTrack
-    .selectAll('trackCorners')
-    .data(corners)
-    .enter()
-    .append('path')
-    .attr('d', d => d.path)
-    .style('fill', colorOf)
-    .style('fill-opacity', alphaOf)
-    .attr('trackID', d => d.id)
-    .attr('trackName', d => d.name ?? null)
-    .attr('class', d => `track${d.id}`)
-    .attr('color', colorOf)
-    .each(rememberTrackShape)
+  appendTrackShapes(groupTrack, 'path', corners, paths =>
+    paths.attr('d', d => d.path),
+  )
 }
 
 // One listener per group for its hundreds of thousands of shapes: every
@@ -2576,16 +2507,15 @@ function nodeMouseOut(path: SVGElement) {
   d3.select(path).style('stroke-width', '2px')
 }
 
-// Move clicked track to first position, so the layout follows it
+// Moves the clicked track first, so the layout straightens against it. Reads
+// and bands aren't input tracks.
 function trackDoubleClick(trackID: number) {
-  const index = inputTracks.findIndex(track => track.id === trackID)
-  // Reads and bands aren't input tracks
-  if (index === -1) return
-  debugLog(`moving index: ${index}`)
-  const { name } = inputTracks[index]!
-  moveTrackToFirstPosition(index)
-  relayout()
-  if (name !== undefined) config.trackFollowCallback(name)
+  const track = inputTracks.find(t => t.id === trackID)
+  if (track !== undefined) {
+    inputTracks = [track, ...inputTracks.filter(t => t !== track)]
+    createTubeMap()
+    if (track.name !== undefined) config.trackFollowCallback(track.name)
+  }
 }
 
 // The nodes a path visits, as >1>2<3>4 with < for a reverse visit
@@ -2676,310 +2606,6 @@ function nodeRightClick(_path: SVGElement, event: MouseEvent, node: Node) {
   })
 }
 
-// extract info about nodes from vg-json
-interface ExtractedVgNode {
-  name: string
-  sequenceLength: number
-  seq?: string
-}
-
-export function vgExtractNodes(
-  vg: VgJson,
-  nameMap: Record<string, string> = {},
-): ExtractedVgNode[] {
-  const result: ExtractedVgNode[] = []
-  vg.node.forEach(node => {
-    const id = `${node.id}`
-    result.push({
-      name: nameMap[id] ?? id,
-      sequenceLength: node.sequenceLength ?? node.sequence?.length ?? 0,
-      seq: node.sequence,
-    })
-  })
-  return result
-}
-
-interface ExtractedVgTrack {
-  id: number
-  sequence: string[]
-  isCompletelyReverse: boolean
-  freq?: number
-  sourceTrackID: number
-  name?: string
-  indexOfFirstBase?: number
-}
-
-// extract track info from vg-json
-export function vgExtractTracks(
-  vg: VgJson,
-  pathSourceTrackId: number,
-  haplotypeSourceTrackID: number,
-): ExtractedVgTrack[] {
-  const result: ExtractedVgTrack[] = []
-  vg.path.forEach((path, index) => {
-    const sequence: string[] = []
-    let isCompletelyReverse = true
-    for (const pos of path.mapping) {
-      if (pos.position!.is_reverse === true) {
-        sequence.push(reverse(`${pos.position!.node_id}`))
-      } else {
-        sequence.push(`${pos.position!.node_id}`)
-        isCompletelyReverse = false
-      }
-    }
-    if (isCompletelyReverse) {
-      // Give the sequence in a reverse order for layout
-      sequence.reverse()
-      sequence.forEach((node, index2) => {
-        sequence[index2] = forward(node)
-      })
-    }
-    const track: ExtractedVgTrack = {
-      id: index,
-      sequence,
-      isCompletelyReverse,
-      // But haplotypes will have names starting with "thread_".
-      sourceTrackID: path.name?.startsWith('thread_')
-        ? haplotypeSourceTrackID
-        : pathSourceTrackId,
-    }
-    // Even non-haplotype paths will be assigned a "freq" field by vg. See
-    // <https://github.com/vgteam/vg/blob/6b34cd50e851eb9a91be3a605e040c9be1d4b78e/src/haplotype_extracter.cpp#L52-L55>.
-    // We want to copy those through so that non-haplotype paths have a normal width.
-    // Only set freq if path.freq is defined; otherwise calculateTrackWidth uses default width.
-    if (path.freq !== undefined) {
-      track.freq = path.freq
-    }
-    if (path.name !== undefined) {
-      track.name = path.name
-    }
-    if (path.indexOfFirstBase !== undefined) {
-      track.indexOfFirstBase = Number(path.indexOfFirstBase)
-    }
-    result.push(track)
-  })
-  return result
-}
-
-// converts readPath, a vg Path object expressed as a JS object, to a CIGAR string
-type CigarOp = 'M' | 'I' | 'D'
-type CigarToken = number | CigarOp
-
-export function cigar_string(readPath: VgPath): string {
-  debugLog('readPath mapping:', readPath.mapping)
-  let cigar: CigarToken[] = []
-  for (const mapping of readPath.mapping) {
-    for (const edit of mapping.edit) {
-      const from = edit.from_length
-      const to = edit.to_length
-      // from_length = to_length indicates a match (both may be 0)
-      if (from !== undefined && from === to) {
-        cigar = append_cigar_operation(from, 'M', cigar)
-      } else if (from !== undefined && to !== undefined && from > to) {
-        // if from_length > to_length, this indicates a deletion
-        const del = from - to
-        if (to) {
-          cigar = append_cigar_operation(to, 'M', cigar)
-        }
-        cigar = append_cigar_operation(del, 'D', cigar)
-      } else if (from !== undefined && to !== undefined && from < to) {
-        // if from_length < to_length, this indicates an insertion
-        const ins = to - from
-        if (from) {
-          cigar = append_cigar_operation(from, 'M', cigar)
-        }
-        cigar = append_cigar_operation(ins, 'I', cigar)
-      } else if (from !== undefined && from !== 0 && to === undefined) {
-        // if to_length is undefined, this indicates a deletion
-        cigar = append_cigar_operation(from, 'D', cigar)
-      } else if (from === undefined && to !== undefined && to !== 0) {
-        // if from_length is undefined, this indicates an insertion
-        cigar = append_cigar_operation(to, 'I', cigar)
-      }
-    }
-  }
-  const cigarString = cigar.join('')
-  debugLog('cigar string:', cigarString)
-  return cigarString
-}
-
-function append_cigar_operation(
-  length: number,
-  operator: CigarOp,
-  cigar: CigarToken[],
-): CigarToken[] {
-  const last_operation = cigar[cigar.length - 1]
-  const last_length = cigar[cigar.length - 2]
-  // if duplicate operations, add the two operations and replace the most recent operation with this
-  if (last_operation === operator && typeof last_length === 'number') {
-    cigar[cigar.length - 2] = last_length + length
-  } else {
-    cigar.push(length)
-    cigar.push(operator)
-  }
-  return cigar
-}
-
-// Pull out reads from a server response into tube map internal format.
-// Use myTracks, and idOffset to compute IDs for each read.
-// Assign each read the given sourceTrackID.
-interface ExtractedVgRead {
-  id: number
-  sourceTrackID: number
-  sequence: string[]
-  sequenceNew: ReadSequenceEntry[]
-  type: 'read'
-  freq?: number
-  name?: string
-  firstNodeOffset: number
-  finalNodeCoverLength: number
-  mapping_quality: number
-  is_secondary: boolean
-  sample_name: string | null
-  read_group: string | null
-  cigar_string: string
-  score: number
-}
-
-export function vgExtractReads(
-  myNodes: { name: string }[],
-  myTracks: { id: number }[],
-  myReads: VgRead[],
-  idOffset: number,
-  sourceTrackID: number,
-): ExtractedVgRead[] {
-  debugLog('Reads:', myReads)
-  const extracted: ExtractedVgRead[] = []
-
-  const nodeNames = new Set<string>()
-  myNodes.forEach(node => {
-    nodeNames.add(node.name)
-  })
-
-  for (let i = 0; i < myReads.length; i += 1) {
-    const read = myReads[i]
-    if (read?.path) {
-      const sequence: string[] = []
-      const sequenceNew: ReadSequenceEntry[] = []
-      let firstIndex = -1 // index within mapping of the first node id contained in nodeNames
-      let lastIndex = -1 // index within mapping of the last node id contained in nodeNames
-      read.path.mapping.forEach((pos, j) => {
-        const position = pos.position
-        if (position !== undefined) {
-          const nodeIdStr = `${position.node_id}`
-          if (nodeNames.has(nodeIdStr)) {
-            let offset = 0
-            const nodeName =
-              position.is_reverse === true ? reverse(nodeIdStr) : nodeIdStr
-            sequence.push(nodeName)
-            if (firstIndex < 0) {
-              firstIndex = j
-              if (position.offset !== undefined) {
-                const parsed =
-                  typeof position.offset === 'number'
-                    ? position.offset
-                    : parseInt(position.offset, 10)
-                position.offset = parsed
-                offset = parsed
-              }
-            }
-            lastIndex = j
-
-            const mismatches: Mismatch[] = []
-            let posWithinNode = offset
-            pos.edit.forEach(element => {
-              if (
-                element.to_length !== undefined &&
-                element.from_length === undefined
-              ) {
-                // insertion
-                mismatches.push({
-                  type: 'insertion',
-                  pos: posWithinNode,
-                  seq: element.sequence,
-                })
-              } else if (
-                element.to_length === undefined &&
-                element.from_length !== undefined
-              ) {
-                // deletion
-                mismatches.push({
-                  type: 'deletion',
-                  pos: posWithinNode,
-                  length: element.from_length,
-                })
-              } else if (element.sequence !== undefined) {
-                // substitution
-                if (element.sequence.length > 1) {
-                  debugLog(
-                    `found substitution at read ${i}, node ${j} = ${position.node_id}, seq = ${element.sequence}`,
-                  )
-                }
-                mismatches.push({
-                  type: 'substitution',
-                  pos: posWithinNode,
-                  seq: element.sequence,
-                })
-              }
-              if (element.from_length !== undefined) {
-                posWithinNode += element.from_length
-              }
-            })
-            sequenceNew.push({ nodeName, mismatches })
-          }
-        }
-      })
-      if (sequence.length === 0) {
-        debugLog(`read ${i} is empty`)
-      } else {
-        const firstMapping = read.path.mapping[firstIndex]
-        const lastMapping = read.path.mapping[lastIndex]
-        // where within node does read start
-        const firstNodeOffset =
-          firstMapping?.position?.offset !== undefined
-            ? Number(firstMapping.position.offset)
-            : 0
-        // where within node does read end
-        let finalNodeCoverLength =
-          lastMapping?.position?.offset !== undefined
-            ? Number(lastMapping.position.offset)
-            : 0
-        if (lastMapping !== undefined) {
-          lastMapping.edit.forEach(edit => {
-            if (edit.from_length !== undefined) {
-              finalNodeCoverLength += edit.from_length
-            }
-          })
-        }
-
-        const track: ExtractedVgRead = {
-          id: myTracks.length + extracted.length + idOffset,
-          sourceTrackID,
-          sequence,
-          sequenceNew,
-          type: 'read',
-          firstNodeOffset,
-          finalNodeCoverLength,
-          mapping_quality: read.mapping_quality ?? 0,
-          is_secondary: read.is_secondary ?? false,
-          sample_name: read.sample_name ?? null,
-          read_group: read.read_group ?? null,
-          cigar_string: cigar_string(read.path),
-          score: read.score ?? 0,
-        }
-        if (read.path.freq !== undefined) {
-          track.freq = read.path.freq
-        }
-        if (read.name !== undefined) {
-          track.name = read.name
-        }
-        extracted.push(track)
-      }
-    }
-  }
-  return extracted
-}
-
 // Below this zoom scale, a 12px mismatch glyph is <~6px on screen — unreadable
 // noise. The zoom flush handler toggles the layer's `display` so the browser
 // skips paint and hit-test for mismatches when the user is zoomed out far
@@ -3045,13 +2671,13 @@ function drawSubstitution(
   x2: number,
   y: number,
   nodeY: number,
-  seq: string | undefined,
+  seq: string,
 ): void {
   target
     .append('text')
     .attr('x', x1)
     .attr('y', y)
-    .text(seq ?? null)
+    .text(seq)
     .attr('font-family', FONT)
     .attr('font-size', '12px')
     .attr('fill', 'black')

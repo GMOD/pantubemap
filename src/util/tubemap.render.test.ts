@@ -500,6 +500,27 @@ describe('tubemap.create — track visibility', () => {
     tubeMap.changeTrackVisibility(target.id) // restore
   })
 
+  it('lays out a fresh track array on each visibility change', () => {
+    const { nodes, tracks } = dataForExample('1')
+    const svg = render(nodes, tracks)
+    const target = tracks[1]!.id
+    const laidOutTracks = () => vi.mocked(layoutTopology).mock.lastCall?.[1]
+    const shown = laidOutTracks()
+    expect(svg.querySelector(`[trackID="${target}"]`)).not.toBeNull()
+
+    tubeMap.changeTrackVisibility(target)
+    const hidden = laidOutTracks()
+    expect(hidden).not.toBe(shown)
+    expect(hidden?.find(track => track.id === target)?.hidden).toBe(true)
+    expect(shown?.some(track => track.hidden)).toBe(false)
+    expect(svg.querySelector(`[trackID="${target}"]`)).toBeNull()
+
+    tubeMap.changeAllTracksVisibility(true)
+    expect(laidOutTracks()).not.toBe(hidden)
+    expect(laidOutTracks()?.some(track => track.hidden)).toBe(false)
+    expect(svg.querySelector(`[trackID="${target}"]`)).not.toBeNull()
+  })
+
   const hiddenIds = () =>
     tubeMap
       .getTrackVisibilitySnapshot()
