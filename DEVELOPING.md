@@ -119,15 +119,21 @@ of what a tube map is are the exception: each is cropped to the drawing, of a
 graph in `exampleData/concepts/`.
 
 ```
-pnpm start --port 5200 &              # the backend is for the Examples menu shot
-node scripts/screenshot-ui.mjs        # overwrites the PNGs in docs/images/
+pnpm start --port 5200 &   # the backend serves the Examples menu and tabix shots
+pnpm screenshots           # overwrites the PNGs in docs/images/
+pnpm screenshots tabix     # only the shots whose file name holds that word
 ```
 
-`node scripts/screenshot-ui.mjs fold-variants` takes only the shots whose file
-name holds that word. Set `PUPPETEER_EXECUTABLE_PATH` to use another browser:
-Puppeteer's own Chrome download is switched off in `pnpm-workspace.yaml`, so
-`pnpm install` fetches no browser. It needs `pngquant` to shrink the PNGs.
-Re-run it when a change moves any of that UI, and commit the PNGs it rewrites.
+A shot is a record in the script's `allShots`: the link it opens, what it waits
+for, and any clicks before the capture. Adding a figure to the docs means adding
+a record there, never committing a screenshot taken by hand.
+
+The tabix shots draw `exampleData/tabix/`, which `exampleData/build-tabix.sh`
+rebuilds, and the backend needs `tabix` on the `PATH` to read it. Set
+`PUPPETEER_EXECUTABLE_PATH` to use another browser: Puppeteer's own Chrome
+download is switched off in `pnpm-workspace.yaml`, so `pnpm install` fetches no
+browser. It needs `pngquant` to shrink the PNGs. Re-run it when a change moves
+any of that UI, and commit the PNGs it rewrites.
 
 A figure of a tube map with no app around it comes from `pnpm tubemap-cli`
 ([headless-rendering.md](docs/headless-rendering.md)): the gallery there, the

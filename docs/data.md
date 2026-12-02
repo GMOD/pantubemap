@@ -614,38 +614,28 @@ internally when given tabix-based index files.
 
 #### Using tabix-based index files in the sequenceTubeMap
 
-Provide them as mounted files:
+Put the three files and their `.tbi` indexes in the server's data directory,
+then add them as mounted tracks under **File → Manage tracks…**:
 
-- the `pos.bed.gz` index in the _graph_ field
-- the `nodes.tsv.gz` index in the _node_ field
-- the `haps.gaf.gz` index in the _haplotype_ field
+- the `pos.bed.gz` index as a _graph_ track
+- the `nodes.tsv.gz` index as a _node_ track
+- the `haps.gaf.gz` index as a _haplotype_ track
 
----
+Once they are mounted, query any region on any haplotype in the form
+_HAPNAME_CONTIG:START-END_. Here the HPRC chrM graph, indexed by
+`exampleData/build-tabix.sh`, at `GRCh38#0#chrM:100-200`:
 
-![](images/mount.tabix.index.png)
+![The HPRC chrM tabix index, drawn by a local server](images/tabix-index.png)
 
----
+Other tracks, such as reads or annotations in bgzipped, tabix-indexed GAF files,
+are added as _read_ tracks:
 
-Once the index files are mounted, one can query any region on any haplotype in
-the form _HAPNAME_CONTIG:START-END_.
+![Manage tracks with the three index files and a GAF of reads](images/tabix-index-tracks.png)
 
-Other tracks, for example reads or annotations in bgzipped/indexed GAF files,
-can be added as _reads_ in the menu.
+Each track can take one of the palettes or a color of its own, from the gear
+beside it:
 
----
-
-![](images/mount.tabix.index.annot.png)
-
----
-
-Of note, you can set a color for each track using the existing palettes or by
-picking a specific color.
-
----
-
-![](images/mount.tabix.index.annot.color.png)
-
----
+![The reads drawn in a color picked for their track](images/tabix-index-reads-color.png)
 
 #### The tabix Docker image
 

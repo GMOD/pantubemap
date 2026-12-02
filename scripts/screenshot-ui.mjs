@@ -10,13 +10,13 @@
 //
 // Usage — the app in one terminal, the script in another:
 //
-//   pnpm start --port 5200                       # frontend and backend
-//   node scripts/screenshot-ui.mjs               # writes into docs/images/
-//   node scripts/screenshot-ui.mjs fold-variants # only the shots named so
+//   pnpm start --port 5200         # frontend and backend
+//   pnpm screenshots               # writes into docs/images/
+//   pnpm screenshots fold-variants # only the shots named so
 //
-// The backend only has to answer `getFilenames`: it is up so the Examples menu
-// has a server group to show, not to serve any graph. pngquant shrinks the
-// PNGs. Override the app's port with APP_PORT, and the browser with
+// The backend gives the Examples menu its server group and draws the tabix
+// shots from exampleData/tabix/, which needs `tabix` on the PATH. pngquant
+// shrinks the PNGs. Override the app's port with APP_PORT, and the browser with
 // PUPPETEER_EXECUTABLE_PATH.
 import { execFileSync } from 'node:child_process'
 import { launch } from 'puppeteer'
@@ -43,6 +43,25 @@ const CHRM = `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleDa
 const drawn = `document.querySelector('#svg g')?.childElementCount > 0 && !document.querySelector('#loaderContainer')`
 const foldLabelled = `document.querySelector('.fold-branch-label')`
 const clickViewMenu = `document.querySelector('[data-testid="viewMenuButton"]').click()`
+
+const TABIX_INDEX = [
+  { trackFile: 'exampleData/tabix/hprc-chrM.pos.bed.gz', trackType: 'graph' },
+  { trackFile: 'exampleData/tabix/hprc-chrM.nodes.tsv.gz', trackType: 'node' },
+  {
+    trackFile: 'exampleData/tabix/hprc-chrM.haps.gaf.gz',
+    trackType: 'haplotype',
+  },
+]
+const TABIX_READS = {
+  trackFile: 'exampleData/tabix/hprc-chrM-3samples.gaf.gz',
+  trackType: 'read',
+}
+
+function tabix(tracks) {
+  return `?dataType=mounted&region=GRCh38%230%23chrM:100-200&tracksJson=${encodeURIComponent(
+    JSON.stringify(tracks),
+  )}`
+}
 
 function concept(name) {
   return `?tracks=graph:exampleData/concepts/${name}.A.walks.gz&colors=%23555555/plainColors&region=A%231%23chr1:0-30&vis=-removeRedundantNodes`
@@ -95,6 +114,31 @@ const allShots = [
     out: 'paths-panel-fragments.png',
     query: `?name=${V21}&region=${KIV2}`,
     until: text('from '),
+  },
+  {
+    out: 'tabix-index.png',
+    query: tabix(TABIX_INDEX),
+    local: false,
+  },
+  {
+    out: 'tabix-index-tracks.png',
+    query: tabix([...TABIX_INDEX, TABIX_READS]),
+    local: false,
+    then: [
+      `document.querySelector('[data-testid="fileMenuButton"]').click()`,
+      `document.querySelector('[data-testid="manageTracks"]').click()`,
+    ],
+  },
+  {
+    out: 'tabix-index-reads-color.png',
+    query: tabix([
+      ...TABIX_INDEX,
+      {
+        ...TABIX_READS,
+        trackColorSettings: { mainPalette: '#9c27b0', auxPalette: '#9c27b0' },
+      },
+    ]),
+    local: false,
   },
   {
     // Needs the backend up, or the server group is filtered out of the menu
@@ -186,7 +230,7 @@ for (const {
   const menu = then.length
     ? await page.evaluate(() => {
         const paper = document.querySelector(
-          '.MuiMenu-paper, .MuiPopover-paper',
+          '.MuiMenu-paper, .MuiPopover-paper, .MuiDialog-paper',
         )
         return paper ? paper.getBoundingClientRect().bottom + 20 : 0
       })
