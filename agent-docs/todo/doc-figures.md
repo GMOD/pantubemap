@@ -19,7 +19,7 @@ regenerates them all ([DEVELOPING.md](../../DEVELOPING.md#figures-in-the-docs)):
 the app screenshots from `scripts/screenshot-ui.mjs`, the headless figures from
 the `scripts/make-*.sh` scripts, and the pipeline diagram from
 `docs/diagrams/pipeline.dot`. Screenshots show the app whole; the only crops are
-the README's three figures of what a tube map is and the haplotype facet stacks.
+views.md's three figures of what a tube map is and the haplotype facet stacks.
 
 **A check that keeps it so.** Nothing yet stops a hand-made screenshot or an
 orphaned PNG from landing; `fold-chr1-folded.png` sat unused for a while before
