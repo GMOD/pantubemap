@@ -147,7 +147,7 @@ describe('URL-hosted reads', () => {
       ],
       region: 'ref:1-100',
     }
-    const view = await api.getChunkedData(viewTarget, null)
+    const view = await api.getChunkedData(viewTarget)
     expect((view.graph?.node ?? []).length).toBeGreaterThan(0)
     expect((view.gam?.[0] ?? []).length).toBeGreaterThan(0)
 
@@ -173,7 +173,6 @@ describe('URL-hosted reads', () => {
   it('finds the index beside a URL with a query string', async () => {
     const view = await new GBZBaseAPI().getChunkedData(
       readsView('/reads.gam?v=2'),
-      null,
     )
     expect((view.gam?.[0] ?? []).length).toBeGreaterThan(0)
     expect(served['/reads.gam']!.wholeRequests).toBe(0)
@@ -185,7 +184,6 @@ describe('URL-hosted reads', () => {
   it('lists the paths of a graph URL with a query string', async () => {
     const { pathInfo } = await new GBZBaseAPI().getPathInfo(
       `${origin}/cactus.ref.walks.gz?v=2`,
-      null,
     )
     expect(pathInfo.map(p => p.name)).toContain('ref')
   })
@@ -193,10 +191,7 @@ describe('URL-hosted reads', () => {
   // The page used to be taken for the index, and ungzipping it failed the
   // whole view.
   it('reads the file whole when the index turns out to be a page', async () => {
-    const view = await new GBZBaseAPI().getChunkedData(
-      readsView('/spa.gam'),
-      null,
-    )
+    const view = await new GBZBaseAPI().getChunkedData(readsView('/spa.gam'))
     expect((view.gam?.[0] ?? []).length).toBeGreaterThan(0)
     expect(served['/spa.gam']!.wholeRequests).toBe(1)
   })

@@ -23,9 +23,9 @@ class WorkerAPI {
   // LocalAPI posts it as soon as an already-aborted signal is handed over.
   #cancelledEarly = new Set<number>()
 
-  #signalFor(cancelID: number | undefined): AbortSignal | null {
+  #signalFor(cancelID: number | undefined) {
     if (cancelID === undefined) {
-      return null
+      return undefined
     }
     const controller = new AbortController()
     this.#abortControllers.set(cancelID, controller)
@@ -37,7 +37,7 @@ class WorkerAPI {
 
   async #withCancel<T>(
     cancelID: number | undefined,
-    run: (cancelSignal: AbortSignal | null) => Promise<T>,
+    run: (cancelSignal?: AbortSignal) => Promise<T>,
   ): Promise<T> {
     const cancelSignal = this.#signalFor(cancelID)
     try {

@@ -77,7 +77,7 @@ function exampleDataset(n: number): Dataset {
 function upload(api: GBZBaseAPI, type: 'graph' | 'read', path: string) {
   const name = path.split('/').pop()!
   const file = new window.File([readFileSync(path)], name)
-  return api.putFile(type, file, null)
+  return api.putFile(type, file)
 }
 
 async function uploadWalks(api: GBZBaseAPI, path: string) {
@@ -102,10 +102,11 @@ async function brca1Dataset(): Promise<Dataset> {
     { trackFile: readId, trackType: 'read' },
   ]
   const data = parseChunkedData(
-    await api.getChunkedData(
-      { dataType: 'mounted files', tracks, region: '17:1-100' },
-      null,
-    ),
+    await api.getChunkedData({
+      dataType: 'mounted files',
+      tracks,
+      region: '17:1-100',
+    }),
     tracks,
   )
   return { nodes: data.nodes, tracks: data.tracks, reads: data.reads }
@@ -277,10 +278,12 @@ async function hprcDataset(
     tracks.push({ trackFile: readId, trackType: 'read' })
   }
   const data = parseChunkedData(
-    await api.getChunkedData(
-      { dataType: 'mounted files', tracks, region, allHaplotypes: true },
-      null,
-    ),
+    await api.getChunkedData({
+      dataType: 'mounted files',
+      tracks,
+      region,
+      allHaplotypes: true,
+    }),
     tracks,
   )
   return { nodes: data.nodes, tracks: data.tracks, reads: data.reads }

@@ -53,7 +53,7 @@ describe('when a file is uploaded', () => {
   })
 
   it('should show up in the list of files', async () => {
-    const fileNames = await api.getFilenames(null)
+    const fileNames = await api.getFilenames()
     const files = fileNames.files ?? []
     let found = false
     for (const file of files) {
@@ -97,7 +97,7 @@ describe('filename change notifications', () => {
     const api = new LocalAPI()
     const handler = vi.fn()
     api.subscribeToFilenameChanges(handler, new AbortController().signal)
-    await api.putFile('graph', walkFile(), null)
+    await api.putFile('graph', walkFile())
     expect(handler).toHaveBeenCalledTimes(1)
   })
 
@@ -107,7 +107,7 @@ describe('filename change notifications', () => {
     const controller = new AbortController()
     api.subscribeToFilenameChanges(handler, controller.signal)
     controller.abort()
-    await api.putFile('graph', walkFile(), null)
+    await api.putFile('graph', walkFile())
     expect(handler).not.toHaveBeenCalled()
   })
 })
@@ -120,7 +120,7 @@ function workerOf(api: LocalAPI) {
 describe('a worker that fails to start', () => {
   it('rejects the calls waiting on it and every call after', async () => {
     const api = new LocalAPI()
-    const waiting = api.getFilenames(null)
+    const waiting = api.getFilenames()
     workerOf(api).emit(
       'error',
       new ErrorEvent('error', {
@@ -131,17 +131,15 @@ describe('a worker that fails to start', () => {
     await expect(waiting).rejects.toThrow(
       /worker failed to start: Cannot use import statement/,
     )
-    await expect(api.getFilenames(null)).rejects.toThrow(
-      /worker failed to start/,
-    )
+    await expect(api.getFilenames()).rejects.toThrow(/worker failed to start/)
   })
 
   it('keeps answering after an error once it has started', async () => {
     const api = new LocalAPI()
-    await api.getFilenames(null)
+    await api.getFilenames()
     workerOf(api).emit('error', new ErrorEvent('error', { message: 'later' }))
 
-    await expect(api.getFilenames(null)).resolves.toBeTruthy()
+    await expect(api.getFilenames()).resolves.toBeTruthy()
   })
 })
 
@@ -157,7 +155,6 @@ describe('cancellation', () => {
           type: 'application/octet-stream',
         },
       ),
-      null,
     )
     await api.putFile(
       'graph',
@@ -165,7 +162,6 @@ describe('cancellation', () => {
         [readFileSync('exampleData/backward.fwd.walks.gz.idx')],
         'backward.fwd.walks.gz.idx',
       ),
-      null,
     )
     const controller = new AbortController()
     controller.abort()

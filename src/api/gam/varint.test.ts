@@ -1,7 +1,12 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
-import { readSignedVarint32, readVarint32, readVarint64 } from './varint.ts'
+import {
+  readSignedVarint32,
+  readVarint32,
+  readVarint64,
+  VarintTruncatedError,
+} from './varint.ts'
 
 function bytes(...values: number[]): Uint8Array {
   return Uint8Array.from(values)
@@ -19,7 +24,7 @@ describe('readVarint32', () => {
 
   it('reads from an offset and rejects a truncated value', () => {
     expect(readVarint32(bytes(0xff, 0xe2, 0x1c), 1).value).toBe(3682)
-    expect(() => readVarint32(bytes(0x80), 0)).toThrow(/end of buffer/)
+    expect(() => readVarint32(bytes(0x80), 0)).toThrow(VarintTruncatedError)
   })
 })
 

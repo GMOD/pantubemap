@@ -12,7 +12,7 @@
 // Known tags for vg-format files are a small set; we hard-code the "GAM" tag
 // since that's what we care about.
 
-import { readVarint32, readVarint64 } from './varint.ts'
+import { readVarint32, readVarint64, VarintTruncatedError } from './varint.ts'
 
 const KNOWN_TAGS = new Set([
   'GAM',
@@ -95,7 +95,9 @@ function tryReadVarint64(
   try {
     return readVarint64(buf, offset)
   } catch (e) {
-    if (e instanceof Error && e.message.includes('end of buffer')) return null
+    if (e instanceof VarintTruncatedError) {
+      return null
+    }
     throw e
   }
 }
@@ -108,7 +110,9 @@ function tryReadSizedBytes(
   try {
     sz = readVarint32(buf, offset)
   } catch (e) {
-    if (e instanceof Error && e.message.includes('end of buffer')) return null
+    if (e instanceof VarintTruncatedError) {
+      return null
+    }
     throw e
   }
   // Size header parsed, but the payload itself runs past the slice. Same

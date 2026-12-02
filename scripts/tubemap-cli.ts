@@ -408,7 +408,6 @@ async function stageTracks(api: GBZBaseAPI, tracks: Tracks): Promise<Tracks> {
             haplotypeIndexFile: await api.putFile(
               track.trackType,
               await fileFromPath(localFilePath(track.haplotypeIndexFile)),
-              null,
             ),
           }
         : {}
@@ -417,13 +416,12 @@ async function stageTracks(api: GBZBaseAPI, tracks: Tracks): Promise<Tracks> {
       const id = await api.putFile(
         track.trackType,
         await fileFromPath(localPath),
-        null,
       )
       for (const sibling of SIBLING_INDEX_SUFFIXES.map(
         suffix => localPath + suffix,
       )) {
         if (existsSync(sibling)) {
-          await api.putFile(track.trackType, await fileFromPath(sibling), null)
+          await api.putFile(track.trackType, await fileFromPath(sibling))
         }
       }
       // The browser names an upload after the file the user picked, since the

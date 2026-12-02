@@ -27,7 +27,7 @@ const hprc = config.DATA_SOURCES.find(ds => ds.name?.startsWith('HPRC v2.1'))!
 
 async function nodeVisitsFor(region: string) {
   const target = { ...hprc, region }
-  const json = await new GBZBaseAPI().getChunkedData(target, null)
+  const json = await new GBZBaseAPI().getChunkedData(target)
   return graphNodeVisits(parseChunkedData(json, target.tracks).tracks)
 }
 

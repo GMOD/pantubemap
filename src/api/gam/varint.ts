@@ -14,6 +14,12 @@ interface BigVarintResult {
   offset: number
 }
 
+export class VarintTruncatedError extends Error {
+  constructor(width: 32 | 64) {
+    super(`unexpected end of buffer while reading varint${width}`)
+  }
+}
+
 const UINT64_MASK = (1n << 64n) - 1n
 
 // Only safe for values known to fit in 32 unsigned bits: field tags, lengths
@@ -35,7 +41,7 @@ export function readVarint32(buf: Uint8Array, offset: number): VarintResult {
       throw new Error('varint32 too long')
     }
   }
-  throw new Error('unexpected end of buffer while reading varint32')
+  throw new VarintTruncatedError(32)
 }
 
 export function readVarint64(buf: Uint8Array, offset: number): BigVarintResult {
@@ -54,7 +60,7 @@ export function readVarint64(buf: Uint8Array, offset: number): BigVarintResult {
       throw new Error('varint64 too long')
     }
   }
-  throw new Error('unexpected end of buffer while reading varint64')
+  throw new VarintTruncatedError(64)
 }
 
 // Protobuf sign-extends a negative `int32` to 64 bits, so e.g. score = -1 is

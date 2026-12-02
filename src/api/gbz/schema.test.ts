@@ -7,7 +7,7 @@ import { convertSchema } from './schema.ts'
 // only draws the bp ruler when at least one track has indexOfFirstBase set,
 // so a regression here silently kills the ruler in the WASM build.
 describe('convertSchema subpath normalization', () => {
-  const nodes = [{ id: 1, sequence: 'AC' }]
+  const nodes = [{ id: '1', sequence: 'AC' }]
 
   it('strips the subpath suffix and lifts start into indexOfFirstBase', () => {
     const out = convertSchema({
@@ -16,7 +16,7 @@ describe('convertSchema subpath normalization', () => {
       paths: [
         {
           name: '_gbwt_ref#0#x[100-200]',
-          path: [{ id: 1, is_reverse: false }],
+          path: [{ id: '1', is_reverse: false }],
         },
       ],
     })
@@ -30,7 +30,7 @@ describe('convertSchema subpath normalization', () => {
     const out = convertSchema({
       nodes,
       edges: [],
-      paths: [{ name: 'x', path: [{ id: 1, is_reverse: false }], weight: 3 }],
+      paths: [{ name: 'x', path: [{ id: '1', is_reverse: false }], weight: 3 }],
     })
     expect(out.path[0]!.freq).toBe(3)
     expect(out.path[0]).not.toHaveProperty('path')
@@ -41,7 +41,7 @@ describe('convertSchema subpath normalization', () => {
     const out = convertSchema({
       nodes,
       edges: [],
-      paths: [{ name: 'plain_name', path: [{ id: 1, is_reverse: false }] }],
+      paths: [{ name: 'plain_name', path: [{ id: '1', is_reverse: false }] }],
     })
     expect(out.path[0]!.name).toBe('plain_name')
     expect(out.path[0]!.indexOfFirstBase).toBeUndefined()

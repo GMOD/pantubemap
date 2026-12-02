@@ -35,7 +35,7 @@ export class ServerAPI implements APIInterface {
 
   private async request<T>(
     path: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal: AbortSignal | undefined,
     init: RequestInit,
   ): Promise<T> {
     return await fetchAndParse<T>(`${this.apiUrl}/${path}`, {
@@ -48,7 +48,7 @@ export class ServerAPI implements APIInterface {
   private async postJSON<T>(
     path: string,
     body: unknown,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<T> {
     return await this.request<T>(path, cancelSignal, {
       method: 'POST',
@@ -58,7 +58,7 @@ export class ServerAPI implements APIInterface {
 
   async getChunkedData(
     viewTarget: ViewTarget,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<ChunkedDataResponse> {
     return await this.postJSON<ChunkedDataResponse>(
       'getChunkedData',
@@ -67,9 +67,7 @@ export class ServerAPI implements APIInterface {
     )
   }
 
-  async getFilenames(
-    cancelSignal: AbortSignal | null,
-  ): Promise<FilenamesResponse> {
+  async getFilenames(cancelSignal?: AbortSignal): Promise<FilenamesResponse> {
     return await this.request<FilenamesResponse>('getFilenames', cancelSignal, {
       method: 'GET',
     })
@@ -139,7 +137,7 @@ export class ServerAPI implements APIInterface {
   putFile(
     fileType: FileType,
     file: File,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<string> {
     const formData = new FormData()
     // jsdom (test env) and the browser disagree about Blob types: only jsdom's
@@ -195,7 +193,7 @@ export class ServerAPI implements APIInterface {
 
   async getBedRegions(
     bedFile: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<{ bedRegions?: RegionInfo }> {
     return await this.postJSON<{ bedRegions?: RegionInfo }>(
       'getBedRegions',
@@ -206,7 +204,7 @@ export class ServerAPI implements APIInterface {
 
   async getPathInfo(
     graphFile: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<{ pathInfo: PathInfo[] }> {
     // This fork added the endpoint; vgteam's server does not have it.
     if (this.mode === 'upstream') {
@@ -222,7 +220,7 @@ export class ServerAPI implements APIInterface {
   async getChunkTracks(
     bedFile: string,
     chunk: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<{ tracks?: Track[] }> {
     return await this.postJSON<{ tracks?: Track[] }>(
       'getChunkTracks',

@@ -23,6 +23,7 @@ import type {
   GbzPath,
   NodeHaplotypeOutput,
   PathName,
+  PathQuery,
   Subgraph,
 } from '@gmod/gbz-base'
 
@@ -85,6 +86,10 @@ interface SubgraphNodes {
   max: bigint
 }
 
+interface ReadCounts {
+  counts: Record<string, number>
+}
+
 interface NodeIdRange {
   min: bigint
   max: bigint
@@ -119,10 +124,7 @@ class HttpError extends Error {
 
 // Settles like `promise` unless `signal` aborts first, which lets one caller
 // stop waiting on work that others still want.
-function raceAbort<T>(
-  promise: Promise<T>,
-  signal: AbortSignal | null,
-): Promise<T> {
+function raceAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) {
     return promise
   }
@@ -160,15 +162,23 @@ export function isUserFacingPath(name: string): boolean {
   return !name.startsWith('_') && !/^thread_\d+$/.test(name)
 }
 
+function pathQueryOf({ sample, contig, haplotype }: PathName): PathQuery {
+  return { sample, contig, haplotype }
+}
+
+// The indexed paths a user can pick, with the names they are picked by.
+async function userFacingPaths(db: GBZBase) {
+  return (await db.paths())
+    .filter(p => p.isIndexed)
+    .map(p => ({ path: p, name: displayName(p.name) }))
+    .filter(({ name }) => isUserFacingPath(name))
+}
+
 // A fragment's length. gbz-base takes it from the companion index when there
 // is one, and otherwise walks the fragment.
 async function pathLength(db: GBZBase, path: GbzPath): Promise<number> {
   const [fragment] = await db.getPathFragments({
-    path: {
-      sample: path.name.sample,
-      contig: path.name.contig,
-      haplotype: path.name.haplotype,
-    },
+    path: pathQueryOf(path.name),
     start: path.name.fragment,
     end: path.name.fragment + 1,
   })
@@ -181,7 +191,7 @@ async function pathNodeRanges(
   db: GBZBase,
   paths: GbzPath[],
   nodeLimit: number,
-  cancelSignal: AbortSignal | null,
+  cancelSignal?: AbortSignal,
 ): Promise<Map<number, NodeIdRange>> {
   const ranges = new Map<number, NodeIdRange>()
   for (const path of paths) {
@@ -190,17 +200,13 @@ async function pathNodeRanges(
     const end = start + (await pathLength(db, path))
     const ids = nodeIdsOf(
       await db.subgraphInInterval({
-        path: {
-          sample: path.name.sample,
-          contig: path.name.contig,
-          haplotype: path.name.haplotype,
-        },
+        path: pathQueryOf(path.name),
         start,
         end,
         haplotypes: 'none',
         context: 0,
         limit: nodeLimit,
-        signal: cancelSignal ?? undefined,
+        signal: cancelSignal,
       }),
     )
     if (ids.length > 0) {
@@ -222,7 +228,7 @@ function nodeIdsOf(subgraph: Subgraph): number[] {
 async function nodeExists(
   db: GBZBase,
   id: number,
-  signal: AbortSignal | null,
+  signal?: AbortSignal,
 ): Promise<boolean> {
   if (id < 1) {
     return false
@@ -232,7 +238,7 @@ async function nodeExists(
       nodeIds: [id],
       context: 0,
       haplotypes: 'none',
-      signal: signal ?? undefined,
+      signal,
     })
     return true
   } catch (e) {
@@ -301,7 +307,7 @@ async function nodeRegionSubgraph(
   db: GBZBase,
   region: Region,
   haplotypes: NodeHaplotypeOutput,
-  signal: AbortSignal | null,
+  signal?: AbortSignal,
 ): Promise<Subgraph> {
   const first = region.start
   const last = 'end' in region ? region.end : region.start
@@ -332,7 +338,7 @@ async function nodeRegionSubgraph(
       nodeIds: frontier,
       context: 1,
       haplotypes: 'none',
-      signal: signal ?? undefined,
+      signal,
     })
     const next: number[] = []
     for (const id of nodeIdsOf(around)) {
@@ -352,7 +358,7 @@ async function nodeRegionSubgraph(
     nodeIds: [...reached],
     context: 0,
     haplotypes,
-    signal: signal ?? undefined,
+    signal,
   })
   if (db.hasHaplotypeIndex) {
     await subgraph.identifyPaths()
@@ -451,7 +457,7 @@ export class GBZBaseAPI implements APIInterface {
   // the same file.
   private async resolveTrackFile(
     trackFile: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<Blob> {
     if (isUploadId(trackFile)) {
       return this.uploadedBlob(trackFile)
@@ -656,7 +662,7 @@ export class GBZBaseAPI implements APIInterface {
   private async walkGraph(
     graphFile: string,
     { region, allHaplotypes, expand, context }: ViewTarget,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ) {
     const parsed = parseRegion(region)
     if (parsed.contig === 'node') {
@@ -665,16 +671,15 @@ export class GBZBaseAPI implements APIInterface {
       )
     }
     const { contig, start, end } = convertRegionToRangeRegion(parsed)
-    const signal = cancelSignal ?? undefined
     const walks = this.openWalks(graphFile)
     try {
-      const anchor = await walks.anchorFor(contig, signal)
+      const anchor = await walks.anchorFor(contig, cancelSignal)
       return await walks.subgraph(anchor, start, end + 1, {
         distinct: allHaplotypes !== true,
         nodeLimit: this.subgraphNodeLimit,
         context,
         expand,
-        signal,
+        signal: cancelSignal,
       })
     } catch (e) {
       throw isAbortError(e)
@@ -696,7 +701,7 @@ export class GBZBaseAPI implements APIInterface {
 
   async getChunkedData(
     viewTarget: ViewTarget,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<ChunkedDataResponse> {
     this.debugLog('Got view target:', viewTarget)
 
@@ -763,7 +768,7 @@ export class GBZBaseAPI implements APIInterface {
                   ...window,
                   haplotypes,
                   limit: this.subgraphNodeLimit,
-                  signal: cancelSignal ?? undefined,
+                  signal: cancelSignal,
                 })
               )[0]
             : undefined
@@ -803,7 +808,7 @@ export class GBZBaseAPI implements APIInterface {
     graph: ConvertedGraph,
     region: InputRegion,
     viewTarget: ViewTarget,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<ChunkedDataResponse> {
     const nodes = subgraphNodes(graph.node)
     const gam = await Promise.all(
@@ -836,7 +841,7 @@ export class GBZBaseAPI implements APIInterface {
   private async resolveSibling(
     trackFile: string,
     suffix: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<Blob | null> {
     if (isUploadId(trackFile)) {
       return this.registry.sibling(trackFile, suffix)
@@ -868,7 +873,7 @@ export class GBZBaseAPI implements APIInterface {
   private async readsForTrack(
     trackFile: string,
     nodes: SubgraphNodes | null,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<VgRead[]> {
     // An empty subgraph has no node a read could be drawn against, so there
     // is nothing to show — returning the whole file put every read in the
@@ -910,7 +915,7 @@ export class GBZBaseAPI implements APIInterface {
     return this.decodedReads.reads
   }
 
-  getFilenames(_cancelSignal: AbortSignal | null): Promise<FilenamesResponse> {
+  getFilenames(_cancelSignal?: AbortSignal): Promise<FilenamesResponse> {
     const files: AvailableTrack[] = []
     const bedFiles: string[] = []
     for (const [trackType, uploadIds] of this.filesByType) {
@@ -937,7 +942,7 @@ export class GBZBaseAPI implements APIInterface {
   putFile(
     fileType: FileType,
     file: File,
-    _cancelSignal: AbortSignal | null,
+    _cancelSignal?: AbortSignal,
     batch?: string,
   ): Promise<string> {
     const { id, isSibling } = this.registry.add({
@@ -964,21 +969,19 @@ export class GBZBaseAPI implements APIInterface {
 
   getBedRegions(
     _bedFile: string,
-    _cancelSignal: AbortSignal | null,
+    _cancelSignal?: AbortSignal,
   ): Promise<{ bedRegions?: RegionInfo }> {
     return Promise.resolve({ bedRegions: {} })
   }
 
   async getPathInfo(
     graphFile: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
     haplotypeIndexFile?: string,
   ): Promise<{ pathInfo: PathInfo[] }> {
     if (this.isWalks(graphFile)) {
       return {
-        pathInfo: await this.openWalks(graphFile).pathInfo(
-          cancelSignal ?? undefined,
-        ),
+        pathInfo: await this.openWalks(graphFile).pathInfo(cancelSignal),
       }
     }
     // Files this backend can't read at all aren't an error — the picker asks
@@ -989,12 +992,8 @@ export class GBZBaseAPI implements APIInterface {
     this.noteHaplotypeIndex(graphFile, haplotypeIndexFile)
     const db = await this.openGraph(graphFile)
     cancelSignal?.throwIfAborted()
-    const paths = (await db.paths())
-      .filter(p => p.isIndexed)
-      .map(p => ({ path: p, name: displayName(p.name) }))
-      .filter(({ name }) => isUserFacingPath(name))
     const pathInfo = await Promise.all(
-      paths.map(async ({ path, name }) => ({
+      (await userFacingPaths(db)).map(async ({ path, name }) => ({
         name,
         start: path.name.fragment,
         length: await pathLength(db, path),
@@ -1007,7 +1006,7 @@ export class GBZBaseAPI implements APIInterface {
   getChunkTracks(
     _bedFile: string,
     _chunk: string,
-    _cancelSignal: AbortSignal | null,
+    _cancelSignal?: AbortSignal,
   ): Promise<{ tracks?: Track[] }> {
     return Promise.resolve({ tracks: [] })
   }
@@ -1015,16 +1014,13 @@ export class GBZBaseAPI implements APIInterface {
   // Per-path read count cache: scanning a .gam is expensive, so we
   // memoize per (graphFile, readFile) pair. Keyed by stringified pair —
   // upload ids/URLs are both stable identifiers, so they're safe map keys.
-  private readCountCache = new Map<
-    string,
-    Promise<{ counts: Record<string, number> } | null>
-  >()
+  private readCountCache = new Map<string, Promise<ReadCounts | null>>()
 
   async getReadCountsPerPath(
     graphFile: string,
     readFile: string,
-    cancelSignal: AbortSignal | null,
-  ): Promise<{ counts: Record<string, number> } | null> {
+    cancelSignal?: AbortSignal,
+  ): Promise<ReadCounts | null> {
     const cacheKey = `${graphFile}|${readFile}`
     const cached = this.readCountCache.get(cacheKey)
     if (cached) {
@@ -1057,8 +1053,8 @@ export class GBZBaseAPI implements APIInterface {
   private async computeReadCountsPerPath(
     graphFile: string,
     readFile: string,
-    cancelSignal: AbortSignal | null,
-  ): Promise<{ counts: Record<string, number> } | null> {
+    cancelSignal?: AbortSignal,
+  ): Promise<ReadCounts | null> {
     if (
       !this.isGbzDb(graphFile) ||
       !isUploadId(graphFile) ||
@@ -1071,12 +1067,10 @@ export class GBZBaseAPI implements APIInterface {
       return null
     }
     const db = await this.openGraph(graphFile)
-    const indexed = (await db.paths()).filter(
-      p => p.isIndexed && isUserFacingPath(displayName(p.name)),
-    )
+    const indexed = await userFacingPaths(db)
     const ranges = await pathNodeRanges(
       db,
-      indexed,
+      indexed.map(({ path }) => path),
       this.subgraphNodeLimit,
       cancelSignal,
     ).catch((e: unknown) => {
@@ -1089,7 +1083,7 @@ export class GBZBaseAPI implements APIInterface {
       return null
     }
     const paths = indexed
-      .map(p => ({ name: displayName(p.name), range: ranges.get(p.handle) }))
+      .map(({ path, name }) => ({ name, range: ranges.get(path.handle) }))
       .filter(
         (p): p is { name: string; range: NodeIdRange } => p.range !== undefined,
       )

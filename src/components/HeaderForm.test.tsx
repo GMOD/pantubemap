@@ -229,7 +229,7 @@ describe('a BED chunk still loading', () => {
   // The second BED region's tracks come from a chunk the backend has to cut
   // first, and each request waits until the test answers it.
   function renderChunkedForm() {
-    const requests: { signal: AbortSignal | null; answer: () => void }[] = []
+    const requests: { signal?: AbortSignal; answer: () => void }[] = []
     const form = renderForm({
       viewTarget: { region: '', tracks: TRACKS, bedFile: 'regions.bed' },
       api: fakeAPI({

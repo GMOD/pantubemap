@@ -32,7 +32,7 @@ function upload(api: GBZBaseAPI, name: string, batch?: string) {
   return api.putFile(
     'graph',
     new window.File([readFileSync(`exampleData/${name}`)], name),
-    null,
+    undefined,
     batch,
   )
 }
@@ -75,7 +75,6 @@ describe('a gfa-to-tabix walk file set', () => {
   it('cuts every haplotype through a window, reference first', async () => {
     const { graph, region } = await api.getChunkedData(
       view(id, 'GRCh38#chrM:1000-1300'),
-      null,
     )
     expect(region).toEqual([1000, 1300])
     const [reference, ...others] = graph!.path
@@ -90,7 +89,7 @@ describe('a gfa-to-tabix walk file set', () => {
 
   it("cuts by gfa-tabix's browser preset, as every reader cuts", async () => {
     const cut = vi.spyOn(WalkFile.prototype, 'getGraphForRange')
-    await api.getChunkedData(view(id, 'GRCh38#chrM:2000-2100'), null)
+    await api.getChunkedData(view(id, 'GRCh38#chrM:2000-2100'))
     expect(cut.mock.calls[0]![3]).toMatchObject(CUT_PRESETS.browser)
     cut.mockRestore()
   })
@@ -98,9 +97,9 @@ describe('a gfa-to-tabix walk file set', () => {
   it("keeps the context a view names past each end, and the preset's 1000 bp for a view that names none", async () => {
     const cut = vi.spyOn(WalkFile.prototype, 'getGraphForRange')
     const region = 'GRCh38#chrM:2000-2100'
-    await api.getChunkedData(view(id, region), null)
-    await api.getChunkedData(view(id, region, { context: 100 }), null)
-    await api.getChunkedData(view(id, region, { context: 0 }), null)
+    await api.getChunkedData(view(id, region))
+    await api.getChunkedData(view(id, region, { context: 100 }))
+    await api.getChunkedData(view(id, region, { context: 0 }))
     expect(cut.mock.calls.map(([, , , options]) => options?.context)).toEqual([
       1000, 100, 0,
     ])
@@ -110,7 +109,6 @@ describe('a gfa-to-tabix walk file set', () => {
   it('lists each haplotype on its own when asked for all of them', async () => {
     const { graph } = await api.getChunkedData(
       view(id, 'GRCh38#chrM:1000-1300', { allHaplotypes: true }),
-      null,
     )
     expect(graph!.path).toHaveLength(44)
     expect(new Set(graph!.path.map(p => p.name)).size).toBe(44)
@@ -121,19 +119,15 @@ describe('a gfa-to-tabix walk file set', () => {
     const db = await upload(gbz, 'hprc-chrM.gbz.db')
     const index = await upload(gbz, 'hprc-chrM.haplotype-index.db')
     const region = 'GRCh38#chrM:1000-1300'
-    const fromDb = await gbz.getChunkedData(
-      {
-        tracks: [
-          { trackFile: db, trackType: 'graph', haplotypeIndexFile: index },
-        ],
-        region,
-        allHaplotypes: true,
-      },
-      null,
-    )
+    const fromDb = await gbz.getChunkedData({
+      tracks: [
+        { trackFile: db, trackType: 'graph', haplotypeIndexFile: index },
+      ],
+      region,
+      allHaplotypes: true,
+    })
     const fromWalks = await api.getChunkedData(
       view(id, region, { allHaplotypes: true }),
-      null,
     )
     const names = (g: typeof fromDb) =>
       g.graph!.path.map(p => p.name ?? '').toSorted()
@@ -150,25 +144,25 @@ describe('a gfa-to-tabix walk file set', () => {
       'GRCh38#chrM:0-100',
       'GRCh38#0#chrM:0-100',
     ]) {
-      const { graph } = await api.getChunkedData(view(id, region), null)
+      const { graph } = await api.getChunkedData(view(id, region))
       expect(graph!.path[0]!.name).toBe('GRCh38#0#chrM')
     }
   })
 
   it('says which sequences it holds for one it does not', async () => {
-    await expect(
-      api.getChunkedData(view(id, 'chr1:0-100'), null),
-    ).rejects.toThrow(/no reference sequence chr1; it holds GRCh38#0#chrM/)
+    await expect(api.getChunkedData(view(id, 'chr1:0-100'))).rejects.toThrow(
+      /no reference sequence chr1; it holds GRCh38#0#chrM/,
+    )
   })
 
   it('refuses a node region', async () => {
-    await expect(
-      api.getChunkedData(view(id, 'node:5-10'), null),
-    ).rejects.toThrow(/not a node region/)
+    await expect(api.getChunkedData(view(id, 'node:5-10'))).rejects.toThrow(
+      /not a node region/,
+    )
   })
 
   it('lists the reference sequence with its length for the paths panel', async () => {
-    const { pathInfo } = await api.getPathInfo(id, null)
+    const { pathInfo } = await api.getPathInfo(id)
     expect(pathInfo).toEqual([
       { name: 'GRCh38#0#chrM', length: 16569, cyclic: false },
     ])
@@ -177,16 +171,13 @@ describe('a gfa-to-tabix walk file set', () => {
   it('draws reads aligned to the graph the walks came from', async () => {
     const reads = await upload(api, 'hprc-chrM-3samples.sorted.gam')
     await upload(api, 'hprc-chrM-3samples.sorted.gam.gai')
-    const { gam } = await api.getChunkedData(
-      {
-        tracks: [
-          { trackFile: id, trackType: 'graph' },
-          { trackFile: reads, trackType: 'read' },
-        ],
-        region: 'GRCh38#chrM:100-300',
-      },
-      null,
-    )
+    const { gam } = await api.getChunkedData({
+      tracks: [
+        { trackFile: id, trackType: 'graph' },
+        { trackFile: reads, trackType: 'read' },
+      ],
+      region: 'GRCh38#chrM:100-300',
+    })
     expect(gam![0]!.length).toBeGreaterThan(0)
   })
 })
@@ -194,9 +185,9 @@ describe('a gfa-to-tabix walk file set', () => {
 it('asks for the directory of a walk file dropped without it', async () => {
   const api = new GBZBaseAPI()
   const id = await upload(api, WALKS, 'alone')
-  await expect(
-    api.getChunkedData(view(id, 'chrM:0-100'), null),
-  ).rejects.toThrow(/hprc-chrM\.GRCh38\.walks\.gz needs its \.idx/)
+  await expect(api.getChunkedData(view(id, 'chrM:0-100'))).rejects.toThrow(
+    /hprc-chrM\.GRCh38\.walks\.gz needs its \.idx/,
+  )
 })
 
 describe('the bundled walk-file examples', () => {
@@ -222,10 +213,10 @@ describe('the bundled walk-file examples', () => {
   it.each(bundled)('$name draws its region', async ({ file, region }) => {
     const api = new GBZBaseAPI()
     const put = (path: string) =>
-      api.putFile('graph', new window.File([readFileSync(path)], path), null)
+      api.putFile('graph', new window.File([readFileSync(path)], path))
     const id = await put(file)
     await put(`${file}.idx`)
-    const { graph } = await api.getChunkedData(view(id, region), null)
+    const { graph } = await api.getChunkedData(view(id, region))
     expect(graph!.node.length).toBeGreaterThan(1)
     expect(
       graph!.node.every(n => n.sequence?.length === n.sequenceLength),
@@ -238,8 +229,7 @@ describe('the bundled walk-file examples', () => {
     const id = await upload(api, 'internal/snp1kg-BRCA1.17.walks.gz')
     await upload(api, 'internal/snp1kg-BRCA1.17.walks.gz.idx')
     const nodes = async (extra = {}) =>
-      (await api.getChunkedData(view(id, '17:1-100', extra), null)).graph!.node
-        .length
+      (await api.getChunkedData(view(id, '17:1-100', extra))).graph!.node.length
     const atDefault = await nodes()
     expect(await nodes({ context: 1000 })).toBe(atDefault)
     expect(await nodes({ context: 100 })).toBeLessThan(atDefault)
@@ -251,7 +241,7 @@ describe('the bundled walk-file examples', () => {
   it('names the same MICB haplotypes as the .gbz.db the GFA was written from', async () => {
     const region = 'GRCh38#chr6:31500000-31501000'
     const names = async (api: GBZBaseAPI, tracks: ViewTarget['tracks']) =>
-      (await api.getChunkedData({ tracks, region, allHaplotypes: true }, null))
+      (await api.getChunkedData({ tracks, region, allHaplotypes: true }))
         .graph!.path.map(p => p.name ?? '')
         .toSorted()
     const walks = new GBZBaseAPI()
@@ -288,9 +278,7 @@ describe('a walk file whose reference sample, HG002, has two haplotypes', () => 
 
   it('refuses a contig both haplotypes hold, naming them and the haplotypes to pick from', async () => {
     for (const region of ['chr1:0-40', 'HG002#chr1:0-40']) {
-      await expect(
-        api.getChunkedData(view(file, region), null),
-      ).rejects.toThrow(
+      await expect(api.getChunkedData(view(file, region))).rejects.toThrow(
         'chr1 on HG002 is 2 sequences of the file, HG002#1#chr1, HG002#2#chr1; name one of them, or its haplotype: HG002#1, HG002#2',
       )
     }
@@ -298,10 +286,7 @@ describe('a walk file whose reference sample, HG002, has two haplotypes', () => 
 
   it('cuts the haplotype a full name picks', async () => {
     for (const name of ['HG002#1#chr1', 'HG002#2#chr1']) {
-      const { graph } = await api.getChunkedData(
-        view(file, `${name}:0-39`),
-        null,
-      )
+      const { graph } = await api.getChunkedData(view(file, `${name}:0-39`))
       expect(graph!.path[0]!.name).toBe(name)
     }
   })
@@ -321,10 +306,7 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
   })
 
   const cut = (file: string, extra = {}) =>
-    api.getChunkedData(
-      view(file, region, { allHaplotypes: true, ...extra }),
-      null,
-    )
+    api.getChunkedData(view(file, region, { allHaplotypes: true, ...extra }))
 
   const pathOf = (response: Awaited<ReturnType<typeof cut>>, name: string) =>
     response.graph!.path.find(p => p.name === name)
@@ -346,7 +328,7 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
   })
 
   it('merges no abridged walks into one distinct path', async () => {
-    const { graph } = await api.getChunkedData(view(abridged, region), null)
+    const { graph } = await api.getChunkedData(view(abridged, region))
     expect(total(graph!.path)).toBe(3)
   })
 
@@ -361,7 +343,7 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
   })
 
   it('lists a reference sequence that starts past 0 with where it ends', async () => {
-    const { pathInfo } = await api.getPathInfo(full, null)
+    const { pathInfo } = await api.getPathInfo(full)
     expect(pathInfo).toEqual([
       { name: 'K12#1#chr', length: 1004961, cyclic: false },
     ])
@@ -399,7 +381,6 @@ describe('a walk file whose haplotypes depart from the reference at the edge of 
   const walksOf = async (region: string, name: string) => {
     const { graph } = await api.getChunkedData(
       view(file, region, { allHaplotypes: true }),
-      null,
     )
     return graph!.path
       .filter(p => p.name === name)
@@ -435,7 +416,7 @@ describe('a walk file whose haplotypes depart from the reference at the edge of 
   })
 
   it('lists the reference sequence with its length', async () => {
-    const { pathInfo } = await api.getPathInfo(file, null)
+    const { pathInfo } = await api.getPathInfo(file)
     expect(pathInfo).toEqual([{ name: 'R#0#chr', length: 600, cyclic: false }])
   })
 
@@ -443,7 +424,7 @@ describe('a walk file whose haplotypes depart from the reference at the edge of 
     const limited = new GBZBaseAPI(5)
     const id = await upload(limited, 'departures.R.walks.gz', 'limited')
     await upload(limited, 'departures.R.walks.gz.idx', 'limited')
-    const refusal = limited.getChunkedData(view(id, 'R#0#chr:0-150'), null)
+    const refusal = limited.getChunkedData(view(id, 'R#0#chr:0-150'))
     await expect(refusal).rejects.toThrow(
       /^R#0#chr:0-150 takes in more of the graph than the browser reads for one view\. A region of about [\d,]+ bp would fit\.$/,
     )
@@ -464,7 +445,6 @@ describe('a walk file that abridges the sequence of its own a walk leaves the dr
   const nodesOf = async (extra = {}) => {
     const { graph } = await api.getChunkedData(
       view(file, 'R#0#chr:0-99', { allHaplotypes: true, ...extra }),
-      null,
     )
     return graph!.path
       .find(p => p.name === 'H#1#h')!

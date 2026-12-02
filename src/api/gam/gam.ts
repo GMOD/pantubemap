@@ -111,7 +111,7 @@ function collectNodeIds(buf: Uint8Array, depth: number, out: bigint[]): void {
 
 export interface RegionReadOptions {
   visits?: ReadonlySet<bigint> | undefined
-  signal?: AbortSignal | null | undefined
+  signal?: AbortSignal
   // Sorted offsets the index names as BGZF block starts, which bound how far
   // past a run's last block its fetch has to reach.
   blockStarts?: readonly number[] | undefined

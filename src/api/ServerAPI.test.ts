@@ -171,7 +171,7 @@ class FakeXhr extends EventTarget {
   }
 }
 
-function upload(api: ServerAPI, cancelSignal: AbortSignal | null) {
+function upload(api: ServerAPI, cancelSignal?: AbortSignal) {
   const file = new window.File(['data'], 'reads.gam', {
     type: 'application/octet-stream',
   })
@@ -190,14 +190,14 @@ describe('ServerAPI.putFile', () => {
 
   it('resolves with the path the server assigned', async () => {
     const api = new ServerAPI('http://example.test/api/v0')
-    const pending = upload(api, null)
+    const pending = upload(api)
     FakeXhr.latest?.respond(200, 'OK', { path: 'uploads/abc/reads.gam' })
     await expect(pending).resolves.toBe('uploads/abc/reads.gam')
   })
 
   it('rejects with the error the server reported', async () => {
     const api = new ServerAPI('http://example.test/api/v0')
-    const pending = upload(api, null)
+    const pending = upload(api)
     FakeXhr.latest?.respond(400, 'Bad Request', { error: 'File too large' })
     await expect(pending).rejects.toThrow('File too large')
   })
@@ -206,7 +206,7 @@ describe('ServerAPI.putFile', () => {
   // to be stringified into the message as "undefined".
   it('rejects with the status when the body is not JSON', async () => {
     const api = new ServerAPI('http://example.test/api/v0')
-    const pending = upload(api, null)
+    const pending = upload(api)
     FakeXhr.latest?.respond(502, 'Bad Gateway', null)
     await expect(pending).rejects.toThrow(
       'Failed to upload file: HTTP 502 Bad Gateway',
@@ -215,7 +215,7 @@ describe('ServerAPI.putFile', () => {
 
   it('rejects when a 200 comes back without a path', async () => {
     const api = new ServerAPI('http://example.test/api/v0')
-    const pending = upload(api, null)
+    const pending = upload(api)
     FakeXhr.latest?.respond(200, 'OK', {})
     await expect(pending).rejects.toThrow('Failed to upload file: HTTP 200 OK')
   })
@@ -235,7 +235,7 @@ describe('ServerAPI.getPathInfo', () => {
   it('answers no paths from vgteam without asking, as it lacks the endpoint', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
     const api = new ServerAPI('http://example.test/api/v0', 'upstream')
-    await expect(api.getPathInfo('graph.xg', null)).resolves.toEqual({
+    await expect(api.getPathInfo('graph.xg')).resolves.toEqual({
       pathInfo: [],
     })
     expect(fetchSpy).not.toHaveBeenCalled()

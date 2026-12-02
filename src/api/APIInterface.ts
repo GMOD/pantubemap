@@ -30,10 +30,10 @@ export interface APIInterface {
 
   getChunkedData(
     viewTarget: ViewTarget,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<ChunkedDataResponse>
 
-  getFilenames(cancelSignal: AbortSignal | null): Promise<FilenamesResponse>
+  getFilenames(cancelSignal?: AbortSignal): Promise<FilenamesResponse>
 
   // Calls `handler` whenever the file list changes, until `cancelSignal`
   // aborts.
@@ -47,13 +47,13 @@ export interface APIInterface {
   putFile(
     fileType: FileType,
     file: File,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
     batch?: string,
   ): Promise<string>
 
   getBedRegions(
     bedFile: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<{ bedRegions?: RegionInfo }>
 
   // `haplotypeIndexFile` is the graph track's companion index, when it has
@@ -62,7 +62,7 @@ export interface APIInterface {
   // server ignores it, as its own graph already carries the paths.
   getPathInfo(
     graphFile: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
     haplotypeIndexFile?: string,
   ): Promise<{ pathInfo: PathInfo[] }>
 
@@ -75,12 +75,12 @@ export interface APIInterface {
   getReadCountsPerPath?: (
     graphFile: string,
     readFile: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ) => Promise<{ counts: Record<string, number> } | null>
 
   getChunkTracks(
     bedFile: string,
     chunk: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ): Promise<{ tracks?: Track[] }>
 }

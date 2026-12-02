@@ -100,7 +100,7 @@ export class LocalAPI implements APIInterface {
   // already-aborted signal still gets an id and an immediate cancel, which
   // the worker remembers until the request it belongs to arrives.
   private async withCancel<T>(
-    signal: AbortSignal | null | undefined,
+    signal: AbortSignal | undefined,
     run: (cancelID: number | undefined) => Promise<T>,
   ): Promise<T> {
     if (!signal) {
@@ -123,13 +123,13 @@ export class LocalAPI implements APIInterface {
     }
   }
 
-  getChunkedData(viewTarget: ViewTarget, cancelSignal: AbortSignal | null) {
+  getChunkedData(viewTarget: ViewTarget, cancelSignal?: AbortSignal) {
     return this.withCancel(cancelSignal, cancelID =>
       this.workerAPI.getChunkedData(viewTarget, cancelID),
     )
   }
 
-  getFilenames(cancelSignal: AbortSignal | null) {
+  getFilenames(cancelSignal?: AbortSignal) {
     return this.withCancel(cancelSignal, cancelID =>
       this.workerAPI.getFilenames(cancelID),
     )
@@ -147,7 +147,7 @@ export class LocalAPI implements APIInterface {
   async putFile(
     fileType: FileType,
     file: File,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
     batch?: string,
   ) {
     const id = await this.withCancel(cancelSignal, cancelID =>
@@ -159,7 +159,7 @@ export class LocalAPI implements APIInterface {
     return id
   }
 
-  getBedRegions(bedFile: string, cancelSignal: AbortSignal | null) {
+  getBedRegions(bedFile: string, cancelSignal?: AbortSignal) {
     return this.withCancel(cancelSignal, cancelID =>
       this.workerAPI.getBedRegions(bedFile, cancelID),
     )
@@ -167,7 +167,7 @@ export class LocalAPI implements APIInterface {
 
   getPathInfo(
     graphFile: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
     haplotypeIndexFile?: string,
   ) {
     return this.withCancel(cancelSignal, cancelID =>
@@ -175,11 +175,7 @@ export class LocalAPI implements APIInterface {
     )
   }
 
-  getChunkTracks(
-    bedFile: string,
-    chunk: string,
-    cancelSignal: AbortSignal | null,
-  ) {
+  getChunkTracks(bedFile: string, chunk: string, cancelSignal?: AbortSignal) {
     return this.withCancel(cancelSignal, cancelID =>
       this.workerAPI.getChunkTracks(bedFile, chunk, cancelID),
     )
@@ -188,7 +184,7 @@ export class LocalAPI implements APIInterface {
   getReadCountsPerPath(
     graphFile: string,
     readFile: string,
-    cancelSignal: AbortSignal | null,
+    cancelSignal?: AbortSignal,
   ) {
     return this.withCancel(cancelSignal, cancelID =>
       this.workerAPI.getReadCountsPerPath(graphFile, readFile, cancelID),

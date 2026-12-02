@@ -45,16 +45,15 @@ it('opens a graph uploaded after a query for it failed', async () => {
     tracks: [{ trackFile: '0', trackType: 'graph' }],
     region: 'x:1-10',
   }
-  await expect(api.getChunkedData(viewTarget, null)).rejects.toThrow(
+  await expect(api.getChunkedData(viewTarget)).rejects.toThrow(
     /Uploaded file 0 does not exist/,
   )
   const id = await api.putFile(
     'graph',
     fixtureFile('exampleData/x.gbz.db', 'x.gbz.db'),
-    null,
   )
   expect(id).toBe('0')
-  const view = await api.getChunkedData(viewTarget, null)
+  const view = await api.getChunkedData(viewTarget)
   expect(view.graph?.node.length).toBeGreaterThan(0)
 })
 
@@ -76,7 +75,7 @@ describe('when a file is uploaded', () => {
   })
 
   it('should show up in the list of files', async () => {
-    const fileNames = await api.getFilenames(null)
+    const fileNames = await api.getFilenames()
     const files = fileNames.files ?? []
     let found = false
     for (const file of files) {
@@ -123,7 +122,7 @@ describe('when a file is uploaded', () => {
   })
 
   it('lists the generic reference path with its exact length', async () => {
-    const { pathInfo } = await api.getPathInfo(uploadName!, null)
+    const { pathInfo } = await api.getPathInfo(uploadName!)
     expect(pathInfo).toEqual([
       { name: 'x', start: 0, length: 1001, cyclic: false },
     ])
@@ -138,7 +137,7 @@ describe('when a file is uploaded', () => {
       tracks: [{ trackFile: uploadName!, trackType: 'graph' }],
       region: 'x:5-5',
     }
-    const view = await api.getChunkedData(viewTarget, null)
+    const view = await api.getChunkedData(viewTarget)
     expect(view.graph?.node.length).toBeGreaterThan(0)
     // The region handed back stays in the server's inclusive form.
     expect(view.region).toEqual([5, 5])
@@ -150,20 +149,20 @@ describe('when a file is uploaded', () => {
       tracks: [{ trackFile: uploadName!, trackType: 'graph' }],
       region: 'x:5000-5010',
     }
-    await expect(api.getChunkedData(viewTarget, null)).rejects.toThrow(
+    await expect(api.getChunkedData(viewTarget)).rejects.toThrow(
       /no fragment of path x covers 5000-5010/,
     )
   })
 
   it('can query the last base of the path', async () => {
-    const { pathInfo } = await api.getPathInfo(uploadName!, null)
+    const { pathInfo } = await api.getPathInfo(uploadName!)
     const lastBase = pathInfo[0]!.length! - 1
     const viewTarget: ViewTarget = {
       dataType: 'mounted files',
       tracks: [{ trackFile: uploadName!, trackType: 'graph' }],
       region: `x:${lastBase}-${lastBase}`,
     }
-    const view = await api.getChunkedData(viewTarget, null)
+    const view = await api.getChunkedData(viewTarget)
     expect(view.graph?.node.length).toBeGreaterThan(0)
   })
 
@@ -173,7 +172,7 @@ describe('when a file is uploaded', () => {
       tracks: [{ trackFile: uploadName!, trackType: 'graph' }],
       region: 'x:5000-5100',
     }
-    await expect(api.getChunkedData(viewTarget, null)).rejects.toThrow(
+    await expect(api.getChunkedData(viewTarget)).rejects.toThrow(
       /Failed to query .* at x:5000-5100/,
     )
   })
@@ -192,7 +191,7 @@ describe('when a file is uploaded', () => {
       tracks: [{ trackFile: name, trackType: 'graph' }],
       region: 'x:1-1000',
     }
-    await expect(limited.getChunkedData(viewTarget, null)).rejects.toThrow(
+    await expect(limited.getChunkedData(viewTarget)).rejects.toThrow(
       /x:1-1000 takes in more than 5 graph nodes.* about \d+ bp would fit/,
     )
   })
@@ -201,14 +200,11 @@ describe('when a file is uploaded', () => {
   // "node" that nothing covers.
   describe('node regions', () => {
     const nodeView = async (region: string) => {
-      const view = await api.getChunkedData(
-        {
-          dataType: 'mounted files',
-          tracks: [{ trackFile: uploadName!, trackType: 'graph' }],
-          region,
-        },
-        null,
-      )
+      const view = await api.getChunkedData({
+        dataType: 'mounted files',
+        tracks: [{ trackFile: uploadName!, trackType: 'graph' }],
+        region,
+      })
       return { view, ids: new Set((view.graph?.node ?? []).map(n => n.id)) }
     }
 
@@ -223,8 +219,8 @@ describe('when a file is uploaded', () => {
           id === '5' ||
             edges.some(
               e =>
-                (`${e.from}` === '5' && `${e.to}` === id) ||
-                (`${e.to}` === '5' && `${e.from}` === id),
+                (e.from === '5' && e.to === id) ||
+                (e.to === '5' && e.from === id),
             ),
         ).toBe(true)
       }
@@ -253,14 +249,13 @@ describe('when a file is uploaded', () => {
     const id = await api.putFile(
       'graph',
       fixtureFile('exampleData/x.gbz', 'x.gbz'),
-      null,
     )
     const viewTarget: ViewTarget = {
       dataType: 'mounted files',
       tracks: [{ trackFile: id, trackType: 'graph' }],
       region: 'x:1-10',
     }
-    await expect(api.getChunkedData(viewTarget, null)).rejects.toThrow(
+    await expect(api.getChunkedData(viewTarget)).rejects.toThrow(
       /Not a SQLite database/,
     )
   })
@@ -278,7 +273,6 @@ describe('an HPRC slice with a companion haplotype index', () => {
     id = await api.putFile(
       'graph',
       fixtureFile('exampleData/micb-kir3dl1.gbz.db', 'micb-kir3dl1.gbz.db'),
-      null,
     )
     index = await api.putFile(
       'graph',
@@ -286,7 +280,6 @@ describe('an HPRC slice with a companion haplotype index', () => {
         'exampleData/micb-kir3dl1.haplotype-index.db',
         'micb-kir3dl1.haplotype-index.db',
       ),
-      null,
     )
   })
 
@@ -298,7 +291,7 @@ describe('an HPRC slice with a companion haplotype index', () => {
       ],
       region: 'GRCh38#chr6:31500000-31501000',
     }
-    const view = await api.getChunkedData(viewTarget, null)
+    const view = await api.getChunkedData(viewTarget)
     // getChunkedData hands back convertSchema's output, which carries the
     // `edge` list tubemap rendering consumes on top of the VgJson shape.
     const graph = view.graph as ConvertedGraph
@@ -335,7 +328,7 @@ describe('an HPRC slice with a companion haplotype index', () => {
       region: 'GRCh38#chr6:31500000-31501000',
     }
     const pathsOf = async (target: ViewTarget) =>
-      ((await api.getChunkedData(target, null)).graph as ConvertedGraph).path
+      ((await api.getChunkedData(target)).graph as ConvertedGraph).path
     const distinct = await pathsOf(viewTarget)
     const all = await pathsOf({ ...viewTarget, allHaplotypes: true })
     expect(all.length).toBe(
@@ -349,7 +342,7 @@ describe('an HPRC slice with a companion haplotype index', () => {
   })
 
   it('lists the indexed reference paths with fragment offsets and index lengths', async () => {
-    const { pathInfo } = await api.getPathInfo(id, null, index)
+    const { pathInfo } = await api.getPathInfo(id, undefined, index)
     expect(pathInfo).toContainEqual({
       name: 'GRCh38#chr6',
       start: 31498140,
@@ -378,7 +371,6 @@ describe('a graph with a companion haplotype index', () => {
     graph = await api.putFile(
       'graph',
       fixtureFile('exampleData/hprc-chrM.gbz.db', 'hprc-chrM.gbz.db'),
-      null,
     )
     index = await api.putFile(
       'graph',
@@ -386,19 +378,15 @@ describe('a graph with a companion haplotype index', () => {
         'exampleData/hprc-chrM.haplotype-index.db',
         'hprc-chrM.haplotype-index.db',
       ),
-      null,
     )
   })
 
   it('reports `unknown#N` haplotypes without the index', async () => {
-    const view = await api.getChunkedData(
-      {
-        dataType: 'mounted files',
-        tracks: [{ trackFile: graph, trackType: 'graph' }],
-        region: 'GRCh38#chrM:1-200',
-      },
-      null,
-    )
+    const view = await api.getChunkedData({
+      dataType: 'mounted files',
+      tracks: [{ trackFile: graph, trackType: 'graph' }],
+      region: 'GRCh38#chrM:1-200',
+    })
     const names = (view.graph?.path ?? []).map(p => p.name!)
 
     expect(names.some(n => n.startsWith('unknown#'))).toBe(true)
@@ -407,16 +395,13 @@ describe('a graph with a companion haplotype index', () => {
   // Also covers reopening: the query above cached the database with no index,
   // and naming one has to replace that rather than keep the anonymous names.
   it('resolves them once the track names the index', async () => {
-    const view = await api.getChunkedData(
-      {
-        dataType: 'mounted files',
-        tracks: [
-          { trackFile: graph, trackType: 'graph', haplotypeIndexFile: index },
-        ],
-        region: 'GRCh38#chrM:1-200',
-      },
-      null,
-    )
+    const view = await api.getChunkedData({
+      dataType: 'mounted files',
+      tracks: [
+        { trackFile: graph, trackType: 'graph', haplotypeIndexFile: index },
+      ],
+      region: 'GRCh38#chrM:1-200',
+    })
     const names = (view.graph?.path ?? []).map(p => p.name!)
 
     expect(names[0]).toBe('GRCh38#0#chrM')
@@ -425,16 +410,13 @@ describe('a graph with a companion haplotype index', () => {
   })
 
   it('names the walks through a node region too', async () => {
-    const view = await api.getChunkedData(
-      {
-        dataType: 'mounted files',
-        tracks: [
-          { trackFile: graph, trackType: 'graph', haplotypeIndexFile: index },
-        ],
-        region: 'node:77761620+3',
-      },
-      null,
-    )
+    const view = await api.getChunkedData({
+      dataType: 'mounted files',
+      tracks: [
+        { trackFile: graph, trackType: 'graph', haplotypeIndexFile: index },
+      ],
+      region: 'node:77761620+3',
+    })
     const names = (view.graph?.path ?? []).map(p => p.name!)
 
     expect(names.length).toBeGreaterThan(0)
@@ -442,7 +424,7 @@ describe('a graph with a companion haplotype index', () => {
   })
 
   it('answers path lengths out of the index for the paths panel', async () => {
-    const { pathInfo } = await api.getPathInfo(graph, null, index)
+    const { pathInfo } = await api.getPathInfo(graph, undefined, index)
 
     expect(pathInfo).toContainEqual({
       name: 'GRCh38#chrM',
@@ -456,7 +438,6 @@ describe('a graph with a companion haplotype index', () => {
     const notAnIndex = await api.putFile(
       'graph',
       fixtureFile('exampleData/x.gbz', 'x.gbz'),
-      null,
     )
     const viewTarget: ViewTarget = {
       dataType: 'mounted files',
@@ -470,7 +451,7 @@ describe('a graph with a companion haplotype index', () => {
       region: 'GRCh38#chrM:1-200',
     }
 
-    await expect(api.getChunkedData(viewTarget, null)).rejects.toThrow(
+    await expect(api.getChunkedData(viewTarget)).rejects.toThrow(
       /companion haplotype index/,
     )
   })
@@ -508,7 +489,7 @@ describe('uploaded read + index siblings', () => {
   })
 
   it('lists only the gam as a read track, hiding the .gai sibling', async () => {
-    const filenames = await api.getFilenames(null)
+    const filenames = await api.getFilenames()
     const readFiles = (filenames.files ?? []).filter(
       f => f.trackType === 'read',
     )
@@ -521,9 +502,8 @@ describe('uploaded read + index siblings', () => {
     const graphId = await api.putFile(
       'graph',
       fixtureFile('exampleData/cactus.gbz.db', 'cactus.gbz.db'),
-      null,
     )
-    const result = await api.getReadCountsPerPath(graphId, gamId!, null)
+    const result = await api.getReadCountsPerPath(graphId, gamId!)
     expect(result).not.toBeNull()
     expect(result!.counts.ref).toBeGreaterThan(0)
   })
@@ -534,7 +514,6 @@ describe('uploaded read + index siblings', () => {
     const graphId = await api.putFile(
       'graph',
       fixtureFile('exampleData/cactus.gbz.db', 'cactus.gbz.db'),
-      null,
     )
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
 
@@ -542,7 +521,6 @@ describe('uploaded read + index siblings', () => {
       await api.getReadCountsPerPath(
         graphId,
         'https://example.test/reads.sorted.gam',
-        null,
       ),
     ).toBeNull()
     expect(fetchSpy).not.toHaveBeenCalled()
@@ -553,13 +531,12 @@ describe('uploaded read + index siblings', () => {
     const graphId = await api.putFile(
       'graph',
       fixtureFile('exampleData/cactus.gbz.db', 'cactus.gbz.db'),
-      null,
     )
     const huge = fixtureFile('exampleData/cactus0_10.gam', 'huge.gam')
     Object.defineProperty(huge, 'size', { value: 2 ** 32 })
-    const hugeId = await api.putFile('read', huge, null)
+    const hugeId = await api.putFile('read', huge)
 
-    expect(await api.getReadCountsPerPath(graphId, hugeId, null)).toBeNull()
+    expect(await api.getReadCountsPerPath(graphId, hugeId)).toBeNull()
   })
 })
 
@@ -597,7 +574,7 @@ describe.skipIf(!RUN_NETWORK)('URL-hosted HPRC v2.1', () => {
     const graph = hprc.tracks[0]!
     const { pathInfo } = await api.getPathInfo(
       graph.trackFile!,
-      null,
+      undefined,
       graph.haplotypeIndexFile,
     )
     const chr20 = pathInfo.find(p => p.name === 'GRCh38#chr20')
@@ -609,8 +586,7 @@ describe.skipIf(!RUN_NETWORK)('URL-hosted HPRC v2.1', () => {
   // more than a tube map could draw has to stop rather than walk the graph.
   it('answers a node region, and refuses one that would walk the graph', async () => {
     const api = new GBZBaseAPI()
-    const view = (region: string) =>
-      api.getChunkedData({ ...hprc, region }, null)
+    const view = (region: string) => api.getChunkedData({ ...hprc, region })
     const lpa = await view('GRCh38#chr6:160620000-160620500')
     const first = (lpa.graph?.node ?? []).reduce(
       (least, n) => Math.min(least, Number(n.id)),
@@ -722,7 +698,6 @@ describe('reads returned with a graph view', () => {
     graphId = await api.putFile(
       'graph',
       fixtureFile('exampleData/cactus.ref.walks.gz', 'cactus.ref.walks.gz'),
-      null,
     )
     await api.putFile(
       'graph',
@@ -730,12 +705,10 @@ describe('reads returned with a graph view', () => {
         'exampleData/cactus.ref.walks.gz.idx',
         'cactus.ref.walks.gz.idx',
       ),
-      null,
     )
     gamId = await api.putFile(
       'read',
       fixtureFile('exampleData/cactus0_10.sorted.gam', 'cactus0_10.sorted.gam'),
-      null,
     )
     await api.putFile(
       'read',
@@ -743,7 +716,6 @@ describe('reads returned with a graph view', () => {
         'exampleData/cactus0_10.sorted.gam.gai',
         'cactus0_10.sorted.gam.gai',
       ),
-      null,
     )
   })
 
@@ -756,7 +728,7 @@ describe('reads returned with a graph view', () => {
       ],
       region: 'ref:1-100',
     }
-    const view = await api.getChunkedData(viewTarget, null)
+    const view = await api.getChunkedData(viewTarget)
     const nodeIds = new Set((view.graph?.node ?? []).map(n => `${n.id}`))
     expect(nodeIds.size).toBeGreaterThan(0)
     const reads = view.gam?.[0] ?? []
@@ -774,7 +746,7 @@ describe('reads returned with a graph view', () => {
   it('decodes an unindexed read file once across region changes', async () => {
     const reads = fixtureFile('exampleData/cactus0_10.gam', 'cactus0_10.gam')
     const arrayBuffer = vi.spyOn(reads, 'arrayBuffer')
-    const readsId = await api.putFile('read', reads, null)
+    const readsId = await api.putFile('read', reads)
     const view = (region: string): ViewTarget => ({
       dataType: 'mounted files',
       tracks: [
@@ -784,8 +756,8 @@ describe('reads returned with a graph view', () => {
       region,
     })
 
-    const first = await api.getChunkedData(view('ref:1-100'), null)
-    const second = await api.getChunkedData(view('ref:200-300'), null)
+    const first = await api.getChunkedData(view('ref:1-100'))
+    const second = await api.getChunkedData(view('ref:200-300'))
 
     expect(first.gam?.[0]?.length).toBeGreaterThan(0)
     expect(second.graph?.node.length).toBeGreaterThan(0)
@@ -798,24 +770,21 @@ describe('reads returned with a graph view', () => {
     const upload = async (name: string) => {
       const file = fixtureFile(`exampleData/${name}`, name)
       return {
-        id: await api.putFile('read', file, null),
+        id: await api.putFile('read', file),
         arrayBuffer: vi.spyOn(file, 'arrayBuffer'),
       }
     }
     const first = await upload('cactus0_10.gam')
     const second = await upload('cactus10_20.gam')
     const view = (readsId: string) =>
-      api.getChunkedData(
-        {
-          dataType: 'mounted files',
-          tracks: [
-            { trackFile: graphId, trackType: 'graph' },
-            { trackFile: readsId, trackType: 'read' },
-          ],
-          region: 'ref:1-100',
-        },
-        null,
-      )
+      api.getChunkedData({
+        dataType: 'mounted files',
+        tracks: [
+          { trackFile: graphId, trackType: 'graph' },
+          { trackFile: readsId, trackType: 'read' },
+        ],
+        region: 'ref:1-100',
+      })
 
     await view(first.id)
     await view(second.id)
@@ -835,7 +804,7 @@ describe('reads returned with a graph view', () => {
       ],
       region: 'ref:1-100',
     }
-    const view = await api.getChunkedData(viewTarget, null)
+    const view = await api.getChunkedData(viewTarget)
     expect(view.gam).toHaveLength(2)
     expect(view.gam?.[0]).toEqual([])
     expect(view.gam?.[1]?.length).toBeGreaterThan(0)

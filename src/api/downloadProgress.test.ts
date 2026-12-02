@@ -51,7 +51,7 @@ function trackFileReader(api: GBZBaseAPI) {
   return reader as {
     resolveTrackFile: (
       trackFile: string,
-      cancelSignal: AbortSignal | null,
+      cancelSignal?: AbortSignal,
     ) => Promise<Blob>
   }
 }
@@ -73,10 +73,7 @@ describe('GBZBaseAPI download progress', () => {
       }
     })
 
-    const blob = await trackFileReader(new GBZBaseAPI()).resolveTrackFile(
-      url,
-      null,
-    )
+    const blob = await trackFileReader(new GBZBaseAPI()).resolveTrackFile(url)
 
     unsubscribe()
     expect(blob.size).toBe(12)
@@ -103,7 +100,7 @@ describe('GBZBaseAPI download progress', () => {
     const updates: ProgressUpdate[] = []
     api.setProgressListener(update => updates.push(update))
 
-    await trackFileReader(api).resolveTrackFile(url, null)
+    await trackFileReader(api).resolveTrackFile(url)
 
     expect(updates.map(u => u.received)).toEqual([0, 4, 8, 12, 12])
     expect(updates.map(u => u.done)).toEqual([false, false, false, false, true])
@@ -121,7 +118,7 @@ describe('GBZBaseAPI download progress', () => {
     const api = new GBZBaseAPI()
     const updates: ProgressUpdate[] = []
     api.setProgressListener(update => updates.push(update))
-    await trackFileReader(api).resolveTrackFile(url, null)
+    await trackFileReader(api).resolveTrackFile(url)
 
     expect(updates.map(u => [u.received, u.done])).toEqual([
       [0, false],
@@ -138,10 +135,10 @@ describe('GBZBaseAPI download progress', () => {
 
     const api = new GBZBaseAPI()
     const reader = trackFileReader(api)
-    await expect(reader.resolveTrackFile(url, null)).rejects.toThrow(/404/)
+    await expect(reader.resolveTrackFile(url)).rejects.toThrow(/404/)
     expect(getDownloadProgressSnapshot().some(s => s.url === url)).toBe(false)
     // A rejected promise left in the cache would poison every later attempt.
-    await expect(reader.resolveTrackFile(url, null)).rejects.toThrow(/404/)
+    await expect(reader.resolveTrackFile(url)).rejects.toThrow(/404/)
     expect(globalThis.fetch).toHaveBeenCalledTimes(2)
   })
 })

@@ -6,37 +6,16 @@
  * Does not leave the input graph intact.
  */
 
-import type { VgJson, VgNode, VgPath } from '../../util/tubemap.ts'
+import type { SubgraphJson } from '@gmod/gbz-base'
 
-interface GbzVisit {
-  id: number | string
-  is_reverse: boolean
-}
-
-interface GbzEdge {
-  from: number | string
-  to: number | string
-  from_is_reverse: boolean
-  to_is_reverse: boolean
-}
-
-interface GbzPath extends Omit<VgPath, 'mapping'> {
-  path: GbzVisit[]
-  // --distinct mode: how many input haplotypes share this collapsed traversal.
-  // tubemap.ts uses `freq` for the same purpose (track-width sizing); we copy
-  // weight → freq below so abundance is reflected in the rendering.
-  weight?: number
-}
-
-interface GbzGraph {
-  nodes: VgNode[]
-  edges: GbzEdge[]
-  paths: GbzPath[]
-}
+import type { VgJson, VgPath } from '../../util/tubemap.ts'
 
 // VgJson + the `edge` field that tubemap rendering also consumes.
 export type ConvertedGraph = VgJson & {
-  edge: (Omit<GbzEdge, 'from_is_reverse' | 'to_is_reverse'> & {
+  edge: (Omit<
+    SubgraphJson['edges'][number],
+    'from_is_reverse' | 'to_is_reverse'
+  > & {
     from_start: boolean
     to_end: boolean
   })[]
@@ -55,10 +34,10 @@ export function removeNodeSequencesInPlace(graph: ConvertedGraph): void {
   }
 }
 
-export function convertSchema(inGraph: GbzGraph): ConvertedGraph {
-  const nodeLength = new Map<number | string, number>()
+export function convertSchema(inGraph: SubgraphJson): ConvertedGraph {
+  const nodeLength = new Map<string, number>()
   for (const node of inGraph.nodes) {
-    nodeLength.set(node.id, node.sequence?.length ?? 0)
+    nodeLength.set(node.id, node.sequence.length)
   }
 
   const edge = inGraph.edges.map(e => ({
@@ -77,7 +56,7 @@ export function convertSchema(inGraph: GbzGraph): ConvertedGraph {
   // send every path twice across the worker's structured-clone boundary.
   const path: VgPath[] = inGraph.paths.map(
     ({ path: visits, weight, ...rest }) => {
-      const match = rest.name === undefined ? null : subpathRe.exec(rest.name)
+      const match = subpathRe.exec(rest.name)
       return {
         ...rest,
         ...(match ? { name: match[1], indexOfFirstBase: match[2] } : {}),

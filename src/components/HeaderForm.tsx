@@ -200,7 +200,7 @@ function HeaderForm({
     mutate: refetchFilenames,
   }: SWRResponse<FilenamesResponse, unknown> = useSWR(
     ['headerForm.filenames', apiMode] as const,
-    () => APIInterface.getFilenames(null),
+    () => APIInterface.getFilenames(),
   )
 
   const files = filenamesData?.files ?? []
@@ -237,7 +237,7 @@ function HeaderForm({
   }: SWRResponse<{ bedRegions?: RegionInfo }, unknown> = useSWR(
     bedKey,
     ([, , bed]: readonly [string, string, string]) =>
-      APIInterface.getBedRegions(bed, null),
+      APIInterface.getBedRegions(bed),
   )
   const regionInfo: RegionInfo = bedRegionsData?.bedRegions ?? {}
   const firstBedRegion = regionInfo.chr?.length
@@ -267,7 +267,11 @@ function HeaderForm({
           haplotypeIndexFile,
         ] as const),
     ([, , graph, index]: readonly [string, string, string, string]) =>
-      APIInterface.getPathInfo(graph, null, index === '' ? undefined : index),
+      APIInterface.getPathInfo(
+        graph,
+        undefined,
+        index === '' ? undefined : index,
+      ),
   )
   const pathInfo: PathInfo[] = pathInfoData?.pathInfo ?? []
 
@@ -285,7 +289,7 @@ function HeaderForm({
       ? (['headerForm.readCounts', apiMode, graphFile, readFile] as const)
       : null,
     ([, , graph, read]: readonly [string, string, string, string]) =>
-      APIInterface.getReadCountsPerPath?.(graph, read, null),
+      APIInterface.getReadCountsPerPath?.(graph, read),
   )
   const readCounts: Record<string, number> | undefined = readCountsData?.counts
 
