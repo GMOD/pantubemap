@@ -32,7 +32,7 @@ interface HeaderFormAppBarProps {
   onUploaded: (tracks: Track[]) => void
   apiMode: APIMode
   selfHostedServer: boolean
-  onDestChange: (mode: string) => void
+  onDestChange: (mode: APIMode) => void
   // Menus owned by the app (the visualization options), rendered after the
   // form's own menus.
   visMenus: ReactNode

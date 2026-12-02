@@ -1,4 +1,4 @@
-import { isRecord, readStored, writeStored } from './persistedState.ts'
+import { readStored, writeStored } from './persistedState.ts'
 
 function validateNumber(value: unknown) {
   return typeof value === 'number' ? value : undefined
@@ -38,11 +38,4 @@ it('keeps null apart from a missing value', () => {
   expect(
     readStored('limit', value => (value === null ? null : undefined)),
   ).toBeNull()
-})
-
-it('recognizes plain objects only', () => {
-  expect(isRecord({ a: 1 })).toBe(true)
-  expect(isRecord([1])).toBe(false)
-  expect(isRecord(null)).toBe(false)
-  expect(isRecord('x')).toBe(false)
 })

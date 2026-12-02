@@ -6,7 +6,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 interface UploadModeToggleProps {
   apiMode: APIMode
   selfHostedServer: boolean
-  onDestChange: (mode: string) => void
+  onDestChange: (mode: APIMode) => void
   disabled: boolean
 }
 

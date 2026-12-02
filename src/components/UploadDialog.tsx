@@ -17,7 +17,7 @@ interface UploadDialogProps {
   ) => Promise<string | undefined>
   apiMode: APIMode
   selfHostedServer?: boolean
-  onDestChange?: (mode: string) => void
+  onDestChange?: (mode: APIMode) => void
 }
 
 export function UploadDialog({

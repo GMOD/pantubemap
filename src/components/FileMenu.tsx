@@ -19,7 +19,7 @@ interface FileMenuProps {
   onUploaded: (tracks: Track[]) => void
   apiMode: APIMode
   selfHostedServer: boolean
-  onDestChange: (mode: string) => void
+  onDestChange: (mode: APIMode) => void
 }
 
 export function FileMenu({

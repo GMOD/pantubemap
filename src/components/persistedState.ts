@@ -25,5 +25,3 @@ export function writeStored(key: string, value: unknown) {
     console.warn(`Could not persist ${key}:`, e)
   }
 }
-
-export { isRecord } from '../util/isRecord.ts'

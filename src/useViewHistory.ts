@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import './config-client.js'
 import { config } from './config-global.mjs'
-import { isRecord } from './components/persistedState.ts'
+import { isRecord } from './util/isRecord.ts'
 import {
   fragmentWithoutView,
   queryWithoutView,
@@ -10,14 +10,12 @@ import {
   urlParamsToVisOptions,
   viewTargetToUrlParams,
 } from './urlViewTarget.ts'
-import type { APIInterface } from './api/APIInterface.ts'
+import type { APIMode } from './api/APIInterface.ts'
 import type { StoredVisOptions } from './util/visOptions.ts'
 import type { ViewTarget } from './Types.ts'
 
 // No view: nothing to fetch, nothing to draw, and nothing to put in a link.
 export const EMPTY_VIEW_TARGET: ViewTarget = { tracks: [], region: '' }
-
-type APIMode = APIInterface['mode']
 
 // Where the entry on screen sits among the entries this app added: `index` of
 // them lie behind it and `last - index` ahead. The entry the app loaded into

@@ -37,7 +37,7 @@ interface UploadPanelProps {
   // Offer the self-hosted backend alongside the in-browser reader and vgteam's
   selfHostedServer?: boolean
   // Switches the app's backend, so uploads go where the toggle points
-  onDestChange?: (mode: string) => void
+  onDestChange?: (mode: APIMode) => void
 }
 
 let nextUploadBatch = 0

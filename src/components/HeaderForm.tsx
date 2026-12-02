@@ -17,7 +17,7 @@ import {
 } from './icons.ts'
 import '../config-client.js'
 import { config } from '../config-global.mjs'
-import type { APIInterface } from '../api/APIInterface.ts'
+import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 import { errorMessage, toError } from '../util/error.ts'
 import { truncateMiddle } from '../util/text.ts'
 import ViewActionButtons from './ViewActionButtons.tsx'
@@ -90,7 +90,7 @@ interface HeaderFormProps {
   goBack: (() => void) | undefined
   goForward: (() => void) | undefined
   APIInterface: APIInterface
-  onAPIMode: (mode: string) => void
+  onAPIMode: (mode: APIMode) => void
   selfHostedServer: boolean
   // Whether the committed view is currently being fetched, so the Go button
   // can say so.

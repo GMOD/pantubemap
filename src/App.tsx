@@ -26,17 +26,14 @@ import {
   type FetchKey,
   type TubeMapData,
 } from './components/tubeMapData.ts'
-import {
-  isRecord,
-  readStored,
-  writeStored,
-} from './components/persistedState.ts'
+import { readStored, writeStored } from './components/persistedState.ts'
+import { isRecord } from './util/isRecord.ts'
 import { dataOriginTypes } from './enums.ts'
 import './config-client.js'
 import { config } from './config-global.mjs'
 import { ServerAPI } from './api/ServerAPI.ts'
 import { LocalAPI } from './api/LocalAPI.ts'
-import type { APIInterface } from './api/APIInterface.ts'
+import type { APIInterface, APIMode } from './api/APIInterface.ts'
 import {
   defaultTrackColors,
   isLocalCompatibleDataSource,
@@ -62,8 +59,6 @@ import type {
   VisOptions,
 } from './Types.ts'
 import type { FacetBy } from '@jbrowse/tubemap-core'
-
-type APIMode = APIInterface['mode']
 
 const VIS_OPTIONS_KEY = 'visOptions'
 const LEGEND_VISIBLE_KEY = 'legendVisible'
@@ -319,10 +314,7 @@ function App({ apiUrl = defaultApiUrl, api }: AppProps) {
     },
   }
 
-  const setAPIMode = (mode: string) => {
-    if (mode !== 'local' && mode !== 'server' && mode !== 'upstream') {
-      throw new Error('Unimplemented API mode: ' + mode)
-    }
+  const setAPIMode = (mode: APIMode) => {
     if (mode !== apiInterface.mode) {
       const { create, viewTarget: modeViewTarget } = apiModes[mode]
       // A copy, so the form sees a new seed even when switching back to a
