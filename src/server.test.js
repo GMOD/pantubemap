@@ -453,6 +453,60 @@ describe.skipIf(!HAS_VG)('BED files at URLs', () => {
     expect(body.graph.node.length).toBeGreaterThan(0)
     expect(remote.notModified).toContain('/chunk-cactus-no-reads/chunk.vg')
   })
+
+  it("checks each BED's copy of a shared chunk file against its own ETag", async () => {
+    const chunk = 'chunk-cactus-no-reads'
+    const graphPath = `/${chunk}/chunk.vg`
+    const graph = fs.readFileSync(path.join('exampleData', chunk, 'chunk.vg'))
+    let version = 1
+    const bedLine = `ref\t500\t600\tno reads\t${chunk}\n`
+    const remote = await serveRoutes({
+      '/a.bed': sendBody(bedLine),
+      '/b.bed': sendBody(bedLine),
+      ...chunkRoutes(chunk),
+      [graphPath]: (req, res) => {
+        const etag = `"v${version}"`
+        if (req.headers['if-none-match'] === etag) {
+          res.writeHead(304).end()
+        } else {
+          res.writeHead(200, { ETag: etag }).end(graph)
+        }
+      },
+    })
+    const request = bed => ({
+      region: 'ref:500-600',
+      bedFile: `${remote.url}/${bed}`,
+      tracks: [CACTUS_GRAPH],
+    })
+    expect((await post('getChunkedData', request('a.bed'))).status).toBe(200)
+    version = 2
+    expect((await post('getChunkedData', request('b.bed'))).status).toBe(200)
+    expect((await post('getChunkedData', request('a.bed'))).status).toBe(200)
+    expect(remote.notModified).not.toContain(graphPath)
+  })
+
+  it('asks for a chunk file unconditionally when it came without an ETag', async () => {
+    const chunk = 'chunk-cactus-no-reads'
+    const graphPath = `/${chunk}/chunk.vg`
+    const graph = fs.readFileSync(path.join('exampleData', chunk, 'chunk.vg'))
+    const conditions = []
+    const remote = await serveRoutes({
+      '/regions.bed': sendBody(`ref\t500\t600\tno reads\t${chunk}\n`),
+      ...chunkRoutes(chunk),
+      [graphPath]: (req, res) => {
+        conditions.push(req.headers['if-none-match'])
+        res.writeHead(200).end(graph)
+      },
+    })
+    const request = {
+      region: 'ref:500-600',
+      bedFile: `${remote.url}/regions.bed`,
+      tracks: [CACTUS_GRAPH],
+    }
+    expect((await post('getChunkedData', request)).status).toBe(200)
+    expect((await post('getChunkedData', request)).status).toBe(200)
+    expect(conditions).toEqual([undefined, undefined])
+  })
 })
 
 describe('request limits', () => {

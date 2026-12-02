@@ -113,8 +113,8 @@ const fileTypes = {
   TRANSLATION: 'translation',
 }
 
-// The ETag of each URL's copy on disk, so an unchanged file isn't downloaded
-// again.
+// The ETag each downloaded file on disk was served with, by its path, so an
+// unchanged file isn't downloaded again.
 const ETagMap = new Map()
 
 // Make sure that the scratch directory exists at startup, so multiple requests
@@ -1798,7 +1798,10 @@ const DECODERS = {
 async function beginValidatedFetch(url, maxBytes, existingLocation, signal) {
   const headers = { 'Accept-Encoding': Object.keys(DECODERS).join(', ') }
   if (existingLocation !== undefined && fs.existsSync(existingLocation)) {
-    headers['If-None-Match'] = ETagMap.get(url) ?? '-1'
+    const etag = ETagMap.get(existingLocation)
+    if (etag !== undefined) {
+      headers['If-None-Match'] = etag
+    }
   }
   const fetchSignal = AbortSignal.any([
     signal,
@@ -1916,8 +1919,10 @@ async function fetchToFile(url, maxBytes, destination, signal) {
     await fs.promises.rm(partial, { force: true })
     throw e
   }
-  if (response.headers.etag !== undefined) {
-    ETagMap.set(url, response.headers.etag)
+  if (response.headers.etag === undefined) {
+    ETagMap.delete(destination)
+  } else {
+    ETagMap.set(destination, response.headers.etag)
   }
   return true
 }
