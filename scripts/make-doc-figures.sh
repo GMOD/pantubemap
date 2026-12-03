@@ -62,7 +62,7 @@ title() {
     -fill '#222' -gravity west -annotate +16+0 "$1" "$2"
 }
 title 'Per read: 1,076 reads' "$work/t1.png"
-title 'With --reads.stat band: 6 bands, one per edge' "$work/t2.png"
+title 'Banded, reads.stat band: 6 bands, one per edge' "$work/t2.png"
 magick "$work/t1.png" "$work/reads.png" -size 1200x2 xc:'#ccc' "$work/t2.png" \
   "$work/bands.png" -append +repage -depth 8 "$out/layers-reads-vs-bands.png"
 shrink "$out/layers-reads-vs-bands.png"
