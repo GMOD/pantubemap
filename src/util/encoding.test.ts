@@ -12,12 +12,13 @@ import {
 import { palettesOf, trackColor } from './trackColor.ts'
 import { paletteColors } from './palettes.ts'
 import type { Palettes } from './scales.ts'
+import type { ColorKey } from '../Types.ts'
 
 // The reference and forward reads in blues, the other paths and reverse reads
 // in reds
-const SCHEME: Palettes = new Map([
-  ['reference', 'blues'],
-  ['path', 'reds'],
+const SCHEME: Palettes = new Map<ColorKey, string>([
+  [true, 'blues'],
+  [false, 'reds'],
   ['+', 'blues'],
   ['-', 'reds'],
 ])

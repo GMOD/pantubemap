@@ -4,12 +4,9 @@
     "trackType": "graph",
     "encoding": {
       "color": {
-        "field": "mark",
+        "field": "reference",
         "scale": {
-          "domain": [
-            "reference",
-            "path"
-          ],
+          "domain": [true, false],
           "range": [
             "#000000",
             "greys"

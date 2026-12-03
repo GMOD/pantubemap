@@ -121,15 +121,15 @@ export type ColorHex = `#${string}`
 // A palette is either a known palette name or a custom hex color.
 export type Palette = ColorPaletteName | ColorHex
 
-// What a file's tracks are told apart by: the reference path from the others
-// on a graph, and a read's strand
-export type ColorKey = 'reference' | 'path' | '+' | '-'
+// What a file's tracks are told apart by: whether a path is the reference,
+// and a read's strand
+export type ColorKey = boolean | '+' | '-'
 
 // A file's colors as the graph grammar spells a color scale: its file type
 // fixes the field and the domain, and each value of the domain takes the
 // palette at its place in the range, its tracks cycling through it
 export interface TrackColor {
-  field: 'mark' | 'strand'
+  field: 'reference' | 'strand'
   scale: { domain: ColorKey[]; range: Palette[] }
 }
 

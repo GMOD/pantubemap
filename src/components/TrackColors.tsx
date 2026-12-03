@@ -3,16 +3,17 @@ import Box from '@mui/material/Box'
 import { PalettePicker } from './PalettePicker.tsx'
 import type { ColorKey, FileType, TrackColor } from '../Types.ts'
 
-const LABELS: Record<ColorKey, string> = {
-  reference: 'Reference path',
-  path: 'Other paths',
-  '+': 'Forward reads',
-  '-': 'Reverse reads',
-}
-
 // A haplotype file's paths are all haplotypes, with no reference among them
 const labelOf = (fileType: FileType, key: ColorKey) =>
-  fileType === 'graph' || key !== 'path' ? LABELS[key] : 'Haplotypes'
+  key === true
+    ? 'Reference path'
+    : key === false
+      ? fileType === 'graph'
+        ? 'Other paths'
+        : 'Haplotypes'
+      : key === '+'
+        ? 'Forward reads'
+        : 'Reverse reads'
 
 // A node or translation file draws no tracks of its own to color
 const drawsTracks = (fileType: FileType) =>
@@ -44,7 +45,7 @@ export function TrackColors({
       }}
     >
       {domain.map((key, i) => (
-        <Fragment key={key}>
+        <Fragment key={String(key)}>
           <span>{labelOf(fileType, key)}</span>
           <PalettePicker
             value={range[i]!}

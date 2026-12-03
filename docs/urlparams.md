@@ -106,21 +106,23 @@ link writes it when the short form cannot express the view.
 A track's palettes are its `encoding.color`, spelt as the graph grammar spells a
 color scale: the `field` and `domain` its file type colors by, and a `range`
 holding a palette for each value of the domain, which that value's tracks cycle
-through.
+through. A range entry names a palette rather than one color, so the tracks of a
+value tell apart; the domain may be left out, since the file type fixes it.
 
-| File type   | `field`  | `domain`                | `range`                                |
-| ----------- | -------- | ----------------------- | -------------------------------------- |
-| `graph`     | `mark`   | `["reference", "path"]` | the reference path's, the other paths' |
-| `haplotype` | `mark`   | `["path"]`              | the haplotypes'                        |
-| `read`      | `strand` | `["+", "-"]`            | forward reads', reverse reads'         |
+| File type   | `field`     | `domain`        | `range`                                |
+| ----------- | ----------- | --------------- | -------------------------------------- |
+| `graph`     | `reference` | `[true, false]` | the reference path's, the other paths' |
+| `haplotype` | `reference` | `[false]`       | the haplotypes'                        |
+| `read`      | `strand`    | `["+", "-"]`    | forward reads', reverse reads'         |
 
-An encoding spelt for another file type, or with a palette outside the list
-above, leaves the track its type's default. Which field colors reads, strand or
-mapping quality, is the view's `reads.encoding.color.field`, for every read
-track at once; a read file's palettes are the strand scale's.
+An encoding spelt for another file type, a domain that differs from it, or a
+palette outside the list above leaves the track its type's default. Which field
+colors reads, strand or mapping quality, is the view's
+`reads.encoding.color.field`, for every read track at once; a read file's
+palettes are the strand scale's.
 
 ```
-tracksJson=[{"trackType":"graph","encoding":{"color":{"field":"mark","scale":{"domain":["reference","path"],"range":["blues","reds"]}}}}]
+tracksJson=[{"trackType":"graph","encoding":{"color":{"field":"reference","scale":{"domain":[true,false],"range":["blues","reds"]}}}}]
 ```
 
 For a legacy hosted `.gbz.db` with its haplotype names in a separate index, the

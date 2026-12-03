@@ -516,6 +516,23 @@ describe('tracksJson escape hatch', () => {
     ).toEqual(tracks)
   })
 
+  it("reads a file's encoding with its domain unstated, and refuses one that differs", () => {
+    const graph = (scale: Record<string, unknown>) => ({
+      trackType: 'graph',
+      trackFile: 'a.gbz.db',
+      encoding: { color: { field: 'reference', scale } },
+    })
+    const tracksJson = JSON.stringify([
+      graph({ range: ['blues', 'reds'] }),
+      graph({ domain: [false, true], range: ['blues', 'reds'] }),
+    ])
+    expect(
+      urlParamsToViewTarget(
+        `http://localhost/?region=x:1-100&tracksJson=${encodeURIComponent(tracksJson)}`,
+      )?.tracks.map(track => track.encoding),
+    ).toEqual([{ color: trackColor('graph', ['blues', 'reds']) }, undefined])
+  })
+
   it("reads a file's encoding only as its type spells it", () => {
     const reads = {
       trackType: 'read',

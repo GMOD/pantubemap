@@ -123,7 +123,7 @@ export function strandScale(
 // One color, its palette's first, so its key is a single swatch naming the
 // path
 export function referenceScale(palettes: Palettes): ColorScale {
-  const color = paletteColors(paletteFor(palettes, 'reference'))[0]!
+  const color = paletteColors(paletteFor(palettes, true))[0]!
   return {
     map: () => color,
     rows: (noun, drawn) =>
@@ -141,7 +141,7 @@ export function referenceScale(palettes: Palettes): ColorScale {
 // Each gets its own row while the palette can tell them apart; past that the
 // colors repeat, so one row shows the palette they cycle through.
 export function pathScale(palettes: Palettes): ColorScale {
-  const palette = paletteFor(palettes, 'path')
+  const palette = paletteFor(palettes, false)
   const colors = paletteColors(palette)
   const color = (track: DrawnTrack) =>
     colors[(track.id - 1 + colors.length) % colors.length]!
