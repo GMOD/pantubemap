@@ -214,11 +214,11 @@ describe('spec setters', () => {
     const faded = withReadOpacity(withReadColor({}, 'mapping_quality'), {
       field: 'mapping_quality',
     })
-    expect(faded.reads?.encoding).toEqual({
+    expect(faded.reads.encoding).toEqual({
       color: { field: 'mapping_quality' },
       opacity: { field: 'mapping_quality' },
     })
-    expect(withReadOpacity(faded, undefined).reads?.encoding).toEqual({
+    expect(withReadOpacity(faded, undefined).reads.encoding).toEqual({
       color: { field: 'mapping_quality' },
     })
   })
