@@ -1,5 +1,9 @@
 import type { GeneModel } from './geneFiles.ts'
-import { placeGeneLane, type ReferenceVisit } from './geneLane.ts'
+import {
+  namePositions,
+  placeGeneLane,
+  type ReferenceVisit,
+} from './geneLane.ts'
 
 const gene = (
   name: string,
@@ -78,5 +82,29 @@ describe('placeGeneLane', () => {
       ['B', 1],
       ['C', 0],
     ])
+  })
+
+  it("marks the strand with an arrowhead where the drawing holds the 3' end, and in the label where it does not", () => {
+    const strand = (start: number, end: number, sign: number) =>
+      place([{ ...gene('G', start, end), strand: sign }])[0]!
+    expect(strand(1010, 1050, 1)).toMatchObject({
+      threePrime: true,
+      label: 'G',
+    })
+    expect(strand(1010, 9000, 1)).toMatchObject({
+      threePrime: false,
+      label: 'G →',
+    })
+    expect(strand(500, 1050, -1)).toMatchObject({
+      threePrime: false,
+      label: '← G',
+    })
+  })
+})
+
+describe('namePositions', () => {
+  it('names a short run once in its middle and a long one along its length', () => {
+    expect(namePositions({ x0: 0, x1: 500 }, 800)).toEqual([250])
+    expect(namePositions({ x0: 0, x1: 2400 }, 800)).toEqual([400, 1200, 2000])
   })
 })

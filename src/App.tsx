@@ -263,13 +263,11 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   )
   // Folded here, between the fetch and the layout, since the threshold is a
   // view setting and a change of it should not fetch again
-  const data =
+  const folded =
     unfolded === undefined
       ? undefined
-      : {
-          ...foldTubeMapData(unfolded, storedVisOptions.foldVariantsBp),
-          ...genes,
-        }
+      : foldTubeMapData(unfolded, storedVisOptions.foldVariantsBp)
+  const data = folded === undefined ? undefined : { ...folded, ...genes }
 
   const apiModes: Record<APIMode, () => APIInterface> = {
     local: sharedLocalAPI,

@@ -24,6 +24,10 @@ export interface LaneGene {
   exons: Extent[]
   // the first forward run of pieces, which carries the name and strand mark
   run: Extent
+  // whether the drawing holds the gene's 3' end, where its arrowhead goes;
+  // where it does not, the label carries the strand
+  threePrime: boolean
+  label: string
   row: number
 }
 
@@ -74,10 +78,22 @@ function laneGene(visits: readonly ReferenceVisit[], gene: GeneModel) {
     return piece === undefined ? [] : [{ i, visit, piece }]
   })
   const first = hits[0]
+  const threePrime =
+    gene.strand > 0
+      ? visits.some(v => v.bp0 < gene.end && gene.end <= v.bp1)
+      : gene.strand < 0 &&
+        visits.some(v => v.bp0 <= gene.start && gene.start < v.bp1)
+  const strandMark =
+    threePrime || gene.strand === 0 ? '' : gene.strand > 0 ? ' →' : '← '
   return first === undefined
     ? undefined
     : {
         gene,
+        threePrime,
+        label:
+          gene.strand < 0
+            ? `${strandMark}${gene.name}`
+            : `${gene.name}${strandMark}`,
         pieces: hits.map(hit => hit.piece),
         ...chain(hits, first),
         exons: hits.flatMap(({ visit }) =>
@@ -99,8 +115,8 @@ export function placeGeneLane(
     .flatMap(gene => laneGene(visits, gene) ?? [])
     .toSorted((a, b) => a.run.x0 - b.run.x0)
   const rows = packRows(
-    placed.map(({ gene, run }) => {
-      const half = nameWidth(gene.name) / 2
+    placed.map(({ label, run }) => {
+      const half = nameWidth(label) / 2
       const cx = (run.x0 + run.x1) / 2
       return [
         Math.min(run.x0, cx - half) - gap,
@@ -110,4 +126,12 @@ export function placeGeneLane(
     maxRows,
   )
   return placed.map((lane, i) => ({ ...lane, row: rows[i]! }))
+}
+
+// Where a run's name goes: its middle, or once every `every` px along a run
+// longer than that, so a gene wider than the screen is named wherever it shows
+export function namePositions({ x0, x1 }: Extent, every: number) {
+  const count = Math.max(1, Math.floor((x1 - x0) / every))
+  const step = (x1 - x0) / count
+  return Array.from({ length: count }, (_, i) => x0 + step * (i + 0.5))
 }

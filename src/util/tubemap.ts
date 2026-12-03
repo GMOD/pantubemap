@@ -21,6 +21,7 @@ import {
 import { capitalize, type Scheme } from './scales.ts'
 import { geneEffects } from '../genes/geneEffects.ts'
 import {
+  namePositions,
   placeGeneLane,
   type LaneGene,
   type ReferenceVisit,
@@ -1874,6 +1875,7 @@ const GENE_EXON_HEIGHT = 10
 const GENE_ROW_HEIGHT = GENE_NAME_HEIGHT + GENE_EXON_HEIGHT + 8
 const GENE_MAX_ROWS = 4
 const GENE_STRAND_PX = 6
+const GENE_NAME_EVERY_PX = 800
 const EXON_COLOR = '#daa520'
 const GENE_INK = '#555'
 
@@ -1907,9 +1909,9 @@ function referenceVisits(layout: TubeMapLayout) {
 
 // What a placed gene covers: its pieces, its name centred over its run, and
 // its strand mark
-function laneGeneExtent({ gene, pieces, run }: LaneGene): [number, number] {
+function laneGeneExtent({ label, pieces, run }: LaneGene): [number, number] {
   const cx = (run.x0 + run.x1) / 2
-  const half = (gene.name.length * BRANCH_LABEL_CHAR_WIDTH) / 2
+  const half = (label.length * BRANCH_LABEL_CHAR_WIDTH) / 2
   return [
     Math.min(cx - half, run.x0 - GENE_STRAND_PX, ...pieces.map(p => p.x0)),
     Math.max(cx + half, run.x1 + GENE_STRAND_PX, ...pieces.map(p => p.x1)),
@@ -1950,13 +1952,15 @@ function placeGenes(
 
 // The strand as a filled arrowhead past the 3' end, so it reads apart from
 // the open chevrons a tube's direction is drawn with
-function strandHead({ gene, run }: LaneGene, y: number) {
+function strandHead({ gene, run, threePrime }: LaneGene, y: number) {
   const half = GENE_EXON_HEIGHT / 2
-  return gene.strand > 0
-    ? `M${run.x1} ${y - half} L${run.x1 + GENE_STRAND_PX} ${y} L${run.x1} ${y + half} Z`
-    : gene.strand < 0
-      ? `M${run.x0} ${y - half} L${run.x0 - GENE_STRAND_PX} ${y} L${run.x0} ${y + half} Z`
-      : undefined
+  return !threePrime
+    ? undefined
+    : gene.strand > 0
+      ? `M${run.x1} ${y - half} L${run.x1 + GENE_STRAND_PX} ${y} L${run.x1} ${y + half} Z`
+      : gene.strand < 0
+        ? `M${run.x0} ${y - half} L${run.x0 - GENE_STRAND_PX} ${y} L${run.x0} ${y + half} Z`
+        : undefined
 }
 
 function drawGeneLane(lane: GeneLaneDrawing, target: AnySelection): void {
@@ -2000,15 +2004,17 @@ function drawGeneLane(lane: GeneLaneDrawing, target: AnySelection): void {
     if (head !== undefined) {
       g.append('path').attr('d', head).attr('fill', GENE_INK)
     }
-    g.append('text')
-      .text(gene.name)
-      .attr('x', (run.x0 + run.x1) / 2)
-      .attr('y', rowTop + NODE_LABEL_FONT_SIZE)
-      .attr('text-anchor', 'middle')
-      .attr('font-family', FONT)
-      .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
-      .attr('font-style', 'italic')
-      .attr('fill', 'black')
+    for (const x of namePositions(run, GENE_NAME_EVERY_PX)) {
+      g.append('text')
+        .text(placed.label)
+        .attr('x', x)
+        .attr('y', rowTop + NODE_LABEL_FONT_SIZE)
+        .attr('text-anchor', 'middle')
+        .attr('font-family', FONT)
+        .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
+        .attr('font-style', 'italic')
+        .attr('fill', 'black')
+    }
   }
 }
 
