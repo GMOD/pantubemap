@@ -42,16 +42,15 @@ const CHRM = `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleDa
 const drawn = `document.querySelector('#svg g')?.childElementCount > 0 && !document.querySelector('#loaderContainer')`
 const foldLabelled = `document.querySelector('.fold-branch-label')`
 const pathsButton = `[...document.querySelectorAll('button[aria-expanded]')].find(b => b.textContent.includes('Paths in this graph'))`
-const hideLegend = `document.querySelector('[aria-label="Hide legend"]')?.click()`
 
 const GALLERY_WIDTH = 1200
-function gallery(out, query, until = drawn) {
+function gallery(out, query, until = drawn, width = GALLERY_WIDTH) {
   return {
     out,
     query,
-    width: GALLERY_WIDTH,
+    width,
     until: `${until} && ${pathsButton} !== undefined`,
-    prep: [`${pathsButton}.click()`, hideLegend],
+    prep: [`${pathsButton}.click()`],
   }
 }
 
@@ -92,10 +91,8 @@ const allShots = [
   gallery(
     'gallery-facets.png',
     `${CHRM}&vis=coarsenedHaplotypeView,coarsenedReadView&colors=,blues/blues,ignoreStrand&facet=sample_name`,
-  ),
-  gallery(
-    'gallery-chr5-reads.png',
-    `?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView,coarsenedReadView&colors=,blues/blues`,
+    drawn,
+    1500,
   ),
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },
@@ -103,6 +100,7 @@ const allShots = [
   {
     out: 'facets-by-sample-app.png',
     query: `${CHRM}&vis=coarsenedHaplotypeView,ignoreStrand&facet=sample_name`,
+    width: 1600,
   },
   {
     out: 'fold-chr1-before.png',
@@ -272,8 +270,9 @@ for (const {
       const top = svg.getBoundingClientRect().top
       const drawing = [
         ...svg.children,
-        ...panel.querySelectorAll(':scope > :not(#svg)'),
-      ]
+        ...panel.querySelectorAll(':scope > :not(:has(#svg))'),
+        document.querySelector('#tubeMapLegend'),
+      ].filter(el => el !== null)
       const bottom = Math.max(
         ...drawing.map(el => el.getBoundingClientRect().bottom),
       )
@@ -325,7 +324,6 @@ for (const {
     file,
     file,
   ])
-  // Hiding the legend is saved in localStorage, which later shots would read
   await page.evaluate(() => {
     localStorage.clear()
   })

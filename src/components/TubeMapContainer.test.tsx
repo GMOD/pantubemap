@@ -467,7 +467,7 @@ describe('TubeMapContainer', () => {
     expect(screen.getByTestId('tubeMapLoadingOverlay')).toBeInTheDocument()
   })
 
-  it('floats the legend over the drawing rather than the read banner', () => {
+  it('sets the legend beside the drawing rather than in the read banner', () => {
     renderContainer({ data: makeData(150), legendVisible: true })
 
     const drawing = document.getElementById('tubeMapSVG')!

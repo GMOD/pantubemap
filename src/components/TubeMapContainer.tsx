@@ -702,6 +702,13 @@ function TubeMapContainer({
     reads !== undefined && readRenderLimit !== null && !coarsenedReadView
       ? subsampleReads(reads, readRenderLimit)
       : reads
+  const drawnVisOptions = {
+    coloredNodes,
+    ...shownVisOptions,
+    focusReadNames,
+    readGroups,
+    otherReadsColor,
+  }
 
   return (
     <div id="tubeMapContainer" style={{ position: 'relative' }}>
@@ -859,42 +866,34 @@ function TubeMapContainer({
           />
         ) : null}
         {nodes !== undefined && tracks !== undefined && !graphTooLarge ? (
-          <TubeMap
-            nodes={nodes}
-            tracks={tracks}
-            reads={shownReads}
-            region={region}
-            fold={fold}
-            genes={genes}
-            visOptions={{
-              coloredNodes,
-              ...shownVisOptions,
-              focusReadNames,
-              readGroups,
-              otherReadsColor,
-            }}
-            nodeSequences={!viewTarget.removeSequences}
-          />
-        ) : null}
-        {legendVisible &&
-        nodes !== undefined &&
-        tracks !== undefined &&
-        !graphTooLarge ? (
           <div
             style={{
-              position: 'absolute',
-              top: 8,
-              right: 8,
-              zIndex: 10,
-              maxHeight: 'calc(100% - 16px)',
-              overflowY: 'auto',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'flex-start',
             }}
           >
-            <Legend
-              tracks={legendTracks}
-              coloring={renderedColoring}
-              onClose={onLegendClose}
-            />
+            <div style={{ flex: '1 1 480px', minWidth: 0, overflow: 'hidden' }}>
+              <TubeMap
+                nodes={nodes}
+                tracks={tracks}
+                reads={shownReads}
+                region={region}
+                fold={fold}
+                genes={genes}
+                visOptions={drawnVisOptions}
+                nodeSequences={!viewTarget.removeSequences}
+              />
+            </div>
+            {legendVisible ? (
+              <div id="tubeMapLegend" style={{ flex: 'none', margin: 8 }}>
+                <Legend
+                  tracks={legendTracks}
+                  coloring={renderedColoring}
+                  onClose={onLegendClose}
+                />
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

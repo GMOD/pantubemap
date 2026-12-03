@@ -216,16 +216,6 @@ describe('gallery links', () => {
       ),
     ).toBe(true)
   })
-
-  it('carries the banded haplotypes and reads on the chr5 figure link', () => {
-    expect(
-      urlParamsToVisOptions(linksByImage.get('gallery-chr5-reads.png')!),
-    ).toEqual({
-      compressedView: true,
-      coarsenedHaplotypeView: true,
-      coarsenedReadView: true,
-    })
-  })
 })
 
 describe('urlViewTarget fragment params', () => {
