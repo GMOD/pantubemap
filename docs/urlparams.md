@@ -197,9 +197,10 @@ is not such a number. A `.gbz.db` and the server backend ignore `context`.
 
 Path or URL to a GFF3, GTF or BED file of genes on the reference assembly, drawn
 in a lane under the map and named in fold labels; see [Genes](views.md#genes).
-`genes=https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz`. The page reads the gene
-file directly, so genes work with every data source, and reads it after the
-graph, so changing it fetches no new graph. **File → Gene file…** sets it.
+`genes=https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz`. The
+page reads the gene file directly, so genes work with every data source, and
+reads it after the graph, so changing it fetches no new graph. **File → Gene
+file…** sets it.
 
 ---
 

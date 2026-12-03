@@ -142,7 +142,7 @@
         }
       ],
       "region": "GRCh38#chrM:1-200",
-      "genes": "https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz",
+      "genes": "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz",
       "dataType": "built-in"
     },
     {
@@ -155,7 +155,7 @@
         }
       ],
       "region": "GRCh38#chrM:1-200",
-      "genes": "https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz",
+      "genes": "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz",
       "dataType": "built-in"
     },
     {
@@ -167,7 +167,7 @@
         }
       ],
       "region": "GRCh38#chr6:31500000-31501000",
-      "genes": "https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz",
+      "genes": "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz",
       "dataType": "built-in"
     },
     {
@@ -180,7 +180,7 @@
         }
       ],
       "region": "GRCh38#chr6:31500000-31501000",
-      "genes": "https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz",
+      "genes": "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz",
       "dataType": "built-in"
     },
     {
@@ -196,7 +196,7 @@
         }
       ],
       "region": "GRCh38#chr6:160620000-160620500",
-      "genes": "https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz",
+      "genes": "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz",
       "dataType": "built-in",
       "skipAutoLoad": true
     },
@@ -213,7 +213,7 @@
         }
       ],
       "region": "GRCh38#chr20:48000600-48001000",
-      "genes": "https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz",
+      "genes": "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz",
       "dataType": "built-in",
       "skipAutoLoad": true
     },
@@ -231,7 +231,7 @@
         }
       ],
       "region": "GRCh38#chr6:160620000-160620500",
-      "genes": "https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz",
+      "genes": "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz",
       "dataType": "built-in",
       "skipAutoLoad": true
     },

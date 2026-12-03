@@ -33,7 +33,7 @@ const V21_WALKS = `?tracks=graph:${encodeURIComponent(
   'https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz',
 )}&colors=greys/plainColors`
 const REFSEQ = `&genes=${encodeURIComponent(
-  'https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz',
+  'https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz',
 )}`
 const CHR1_DELETION = 'GRCh38%23chr1:72298000-72349000'
 const CHR16_INVERSION = 'GRCh38%23chr16:75204000-75225000'

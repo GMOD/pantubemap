@@ -89,9 +89,12 @@ labels of folded variants: the CFHR deletion's label reads
 `deletes CFHR3, CFHR1`, and the FLNA inversion's label reads
 `inverts FLNA, EMD`. A label reads `cuts` or `breaks` where a variant ends
 inside a gene, and `in an intron of` or `in an exon of` where it lies inside
-one. The HPRC data sources in the Examples menu load NCBI RefSeq genes for
-GRCh38. To set or remove a gene file for the view on screen, use **File → Gene
-file…**; in a link, use `genes=` with the file's URL.
+one. The HPRC data sources in the Examples menu load GRCh38's NCBI RefSeq
+protein-coding genes and named lncRNAs, one BED12 row per gene, built by
+[`scripts/make-refseq-genes.sh`](../scripts/make-refseq-genes.sh), which leaves
+out `LOC` placeholders, small RNAs and pseudogenes. To set or remove a gene file
+for the view on screen, use **File → Gene file…**; in a link, use `genes=` with
+the file's URL.
 
 - **Files:** GFF3, GTF or BED. A bgzipped file is read by range through its
   `.tbi` or `.csi` index; any other is read whole, once.
@@ -103,8 +106,11 @@ file…**; in a link, use `genes=` with the file's URL.
   each node's bases spread evenly over its width. When the backend gives the
   reference no start coordinate, the app draws no genes and a notice says why.
   Hiding the reference hides the lane.
-- **Strand:** the arrowhead at a gene's end is its strand on the reference. On
-  an inversion, the inverted haplotypes have the gene on the opposite strand.
+- **Strand:** the arrowhead at a gene's end is its strand on the reference;
+  where the window cuts off that end, an arrow beside the name shows the strand
+  instead. On an inversion, the inverted haplotypes have the gene on the
+  opposite strand.
+- **Long genes:** a gene wider than the screen has its name repeated along it.
 - **Contig names:** a file may name the contig with or without `chr`, so `chr1`
   and `1` both match a path named `GRCh38#0#chr1`.
 
