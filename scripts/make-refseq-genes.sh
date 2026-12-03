@@ -11,7 +11,9 @@
 # One BED12 row per gene: transcripts sharing a symbol, chromosome and strand
 # that overlap are merged, their exons unioned, thickStart/thickEnd spanning
 # the CDS. Run from anywhere with the output directory as the argument; needs
-# curl, python3, bgzip and tabix. Upload with
+# curl, python3, bgzip and tabix. The hosted file was built from RefSeq release
+# RS_2025_08; the source is not pinned, so a rebuild takes UCSC's current one.
+# Upload with
 #   aws s3 cp <dir>/grch38-refseq-genes.bed.gz s3://jbrowse.org/demos/haplotubemap/
 #   aws s3 cp <dir>/grch38-refseq-genes.bed.gz.tbi s3://jbrowse.org/demos/haplotubemap/
 set -e
@@ -19,10 +21,13 @@ set -e
 out=${1:?usage: make-refseq-genes.sh <output dir>}
 src=https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz
 mkdir -p "$out"
-[ -s "$out/ncbiRefSeq.gff.gz" ] || curl -sSfo "$out/ncbiRefSeq.gff.gz" "$src"
+if [ ! -s "$out/ncbiRefSeq.gff.gz" ]; then
+  curl -sSfo "$out/ncbiRefSeq.gff.gz.part" "$src"
+  mv "$out/ncbiRefSeq.gff.gz.part" "$out/ncbiRefSeq.gff.gz"
+fi
 
-gzip -dc "$out/ncbiRefSeq.gff.gz" | python3 -I -c '
-import re, sys
+python3 -I -c '
+import gzip, re, sys
 from collections import defaultdict
 
 primary = re.compile(r"chr([0-9]+|X|Y|M)")
@@ -34,7 +39,7 @@ transcripts = {}
 spans = defaultdict(list)
 exons = defaultdict(list)
 cds = defaultdict(list)
-for line in sys.stdin:
+for line in gzip.open(sys.argv[1], "rt"):
     if line.startswith("#"):
         continue
     chrom, _, kind, start, end, _, strand, _, attrs = line.rstrip("\n").split("\t")
@@ -107,5 +112,9 @@ for (chrom, name, strand), txs in genes.items():
             ",".join(str(s - start) for s, _ in blocks) + ",",
             sep="\t",
         )
-' | LC_ALL=C sort -k1,1 -k2,2n | bgzip >"$out/grch38-refseq-genes.bed.gz"
+' "$out/ncbiRefSeq.gff.gz" >"$out/grch38-refseq-genes.unsorted.bed"
+LC_ALL=C sort -k1,1 -k2,2n "$out/grch38-refseq-genes.unsorted.bed" \
+  >"$out/grch38-refseq-genes.bed"
+bgzip -f "$out/grch38-refseq-genes.bed"
+rm "$out/grch38-refseq-genes.unsorted.bed"
 tabix -f -p bed "$out/grch38-refseq-genes.bed.gz"

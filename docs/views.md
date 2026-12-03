@@ -100,8 +100,8 @@ the file's URL.
   `.tbi` or `.csi` index; any other is read whole, once.
 - **Loading:** the app draws the map as soon as its graph arrives and adds the
   gene lane once the genes are read, so a slow gene host does not delay the map.
-  When a gene file fails to load, a notice says why, and the app reads it again
-  when you come back to the view.
+  When a gene file fails to load, a notice says why and offers **Retry**, and
+  the app also reads it again when you come back to the view.
 - **Placement:** genes are placed along the reference path by its coordinates,
   each node's bases spread evenly over its width. When the backend gives the
   reference no start coordinate, the app draws no genes and a notice says why.

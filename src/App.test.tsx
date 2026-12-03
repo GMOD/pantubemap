@@ -754,6 +754,35 @@ describe('wide regions', () => {
     expect(asked).toEqual(['17:1-100', '17:1-1000000'])
   })
 
+  it('keeps a wide region it was told to load when only the gene file changes', async () => {
+    const asked: string[] = []
+    renderApp(recordingAPI(asked))
+    await waitFor(() => {
+      expect(asked).toEqual(['17:1-100'])
+    })
+    await goTo('17:1-1000000')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Load anyway' }),
+    )
+    await waitFor(() => {
+      expect(asked).toEqual(['17:1-100', '17:1-1000000'])
+    })
+
+    await userEvent.click(screen.getByTestId('fileMenuButton'))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Gene file…' }))
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Gene file URL' }),
+      'genes.bed',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Show genes' }))
+
+    await waitFor(() => {
+      expect(window.location.search).toContain('genes=genes.bed')
+    })
+    expect(screen.queryByText(/bp wide/)).not.toBeInTheDocument()
+    expect(asked).toEqual(['17:1-100', '17:1-1000000'])
+  })
+
   it('recolors from Manage tracks at once, without fetching or a history entry', async () => {
     const asked: string[] = []
     renderApp(recordingAPI(asked))
@@ -1049,7 +1078,7 @@ describe('a gene file', () => {
     expect(graphFetches).toBe(1)
   })
 
-  it('says why no genes are drawn when the file fails to load, and keeps the map', async () => {
+  it('says why no genes are drawn when the file fails to load, keeps the map, and reads it again on Retry', async () => {
     renderApp(fakeAPI({ getChunkedData: () => Promise.resolve({ graph }) }))
     await waitFor(() => {
       expect(drawn()).toBeTruthy()
@@ -1065,6 +1094,23 @@ describe('a gene file', () => {
       await screen.findByText(/HTTP 404 fetching .*missing-genes\.bed/),
     ).toBeInTheDocument()
     expect(drawn()).toBeTruthy()
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(new Response('ref\t0\t4\tGENE1\t0\t+')),
+    )
+    await userEvent.click(
+      within(screen.getByTestId('genesRefused')).getByRole('button', {
+        name: 'Retry',
+      }),
+    )
+
+    await waitFor(() => {
+      expect(geneLane()).toHaveTextContent('GENE1')
+    })
+    expect(screen.queryByTestId('genesRefused')).not.toBeInTheDocument()
   })
 
   it('is not offered for a demo dataset', async () => {

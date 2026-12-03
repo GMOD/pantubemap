@@ -366,6 +366,8 @@ interface TubeMapContainerProps {
   error: Error | undefined
   isValidating: boolean
   onRetry: () => void
+  // Read the gene file again, where its last read failed
+  onRetryGenes?: () => void
   // Set while the view's region is wider than LARGE_REGION_BP and App is
   // holding its fetch until the user says to load it anyway.
   largeRegion: { spanBp: number; onLoadAnyway: () => void } | undefined
@@ -394,6 +396,7 @@ function TubeMapContainer({
   error,
   isValidating,
   onRetry,
+  onRetryGenes,
   largeRegion,
   readRenderLimit,
   onReadRenderLimitChange,
@@ -819,7 +822,18 @@ function TubeMapContainer({
         <FoldRefusedNotice reason={foldRefused} />
       ) : null}
       {genesRefused !== undefined ? (
-        <Alert severity="warning" sx={NOTICE_SX} data-testid="genesRefused">
+        <Alert
+          severity="warning"
+          sx={NOTICE_SX}
+          data-testid="genesRefused"
+          action={
+            onRetryGenes === undefined ? undefined : (
+              <Button color="warning" onClick={onRetryGenes}>
+                Retry
+              </Button>
+            )
+          }
+        >
           <strong>Genes are not drawn</strong>: {genesRefused}.
         </Alert>
       ) : null}

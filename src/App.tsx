@@ -221,7 +221,10 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
     spanBp > LARGE_REGION_BP &&
     !(
       confirmedWideView !== null &&
-      viewTargetsEqual(confirmedWideView, viewTarget)
+      viewTargetsEqual(
+        { ...confirmedWideView, genes: undefined },
+        { ...viewTarget, genes: undefined },
+      )
     )
 
   // The tube map data lives here rather than in TubeMapContainer so the Go
@@ -257,7 +260,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   // uploading files would leave the previous dataset's graph on screen while
   // the user picks a region in the new ones.
   const unfolded = fetchKey === null ? undefined : fetched
-  const genes = useReferenceGenes(
+  const { retry: retryGenes, ...genes } = useReferenceGenes(
     unfolded,
     dataOrigin === dataOriginTypes.API ? viewTarget.genes : undefined,
   )
@@ -402,6 +405,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
         setCurrentViewTarget={setCurrentViewTarget}
         recolorView={recolorView}
         showExample={showExample}
+        showingExample={dataOrigin !== dataOriginTypes.API}
         currentViewTarget={viewTarget}
         seedViewTarget={seedViewTarget}
         goBack={viewHistory.back}
@@ -451,6 +455,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
           onRetry={() => {
             void mutate()
           }}
+          onRetryGenes={retryGenes}
           largeRegion={
             holdingWideRegion
               ? {

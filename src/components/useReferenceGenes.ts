@@ -24,22 +24,35 @@ export function useReferenceGenes(
 ) {
   const key =
     data === undefined || url === undefined ? undefined : genesKeyFor(data, url)
-  const { data: keyed, error } = useSWR<
+  const {
+    data: keyed,
+    error,
+    mutate,
+  } = useSWR<
     Awaited<ReturnType<typeof fetchKeyedGenes>>,
     Error,
     GenesKey | null
   >(key ?? null, fetchKeyedGenes, { ...refetchAborted, keepPreviousData: true })
-  return data === undefined || url === undefined
-    ? {}
-    : key === undefined
-      ? { genesRefused: UNPLACED_GENES }
-      : error !== undefined
-        ? isAbortError(error)
-          ? {}
-          : { genesRefused: errorMessage(error) }
-        : keyed !== undefined &&
-            keyed.key[1] === key[1] &&
-            keyed.key[2] === key[2]
-          ? keyed.read
-          : {}
+  const failed =
+    key !== undefined && error !== undefined && !isAbortError(error)
+  const genes =
+    data === undefined || url === undefined
+      ? {}
+      : key === undefined
+        ? { genesRefused: UNPLACED_GENES }
+        : failed
+          ? { genesRefused: errorMessage(error) }
+          : keyed !== undefined &&
+              keyed.key[1] === key[1] &&
+              keyed.key[2] === key[2]
+            ? keyed.read
+            : {}
+  return {
+    ...genes,
+    retry: failed
+      ? () => {
+          void mutate()
+        }
+      : undefined,
+  }
 }

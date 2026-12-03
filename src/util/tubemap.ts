@@ -2312,6 +2312,21 @@ function rulerLabelsClear(
   )
 }
 
+function lastLabelCrowded(kept: RulerTick[]) {
+  const before = kept.at(-2)
+  const last = kept.at(-1)
+  return (
+    before !== undefined &&
+    last !== undefined &&
+    !rulerLabelsClear(
+      before,
+      rulerAnchor(kept.length - 2, kept.length),
+      last,
+      'end',
+    )
+  )
+}
+
 // The first label hangs right of its tick and the last left of its, keeping
 // both inside the ruler, and the rest centre on theirs. Walking along x, a
 // tick whose label would crowd the last one kept is dropped; the last kept
@@ -2333,15 +2348,7 @@ function rulerLabels(ticks: RulerTick[]) {
       kept.push(tick)
     }
   }
-  while (
-    kept.length > 1 &&
-    !rulerLabelsClear(
-      kept[kept.length - 2]!,
-      rulerAnchor(kept.length - 2, kept.length),
-      kept[kept.length - 1]!,
-      'end',
-    )
-  ) {
+  while (lastLabelCrowded(kept)) {
     kept.splice(kept.length === 2 ? 1 : kept.length - 2, 1)
   }
   return kept.map((tick, i) => ({

@@ -64,6 +64,8 @@ const DATA_SOURCES = config.DATA_SOURCES
 
 interface HeaderFormProps {
   showExample: (origin: DataOrigin) => void
+  // Whether a built-in demo, which no view target describes, is drawn
+  showingExample: boolean
   // The tracks a saved figure's color key describes, or undefined when the
   // legend is hidden.
   legendTracks: Tracks | undefined
@@ -132,6 +134,7 @@ async function fetchChunkTracks(
 
 function HeaderForm({
   showExample,
+  showingExample,
   legendTracks,
   setCurrentViewTarget,
   recolorView,
@@ -670,7 +673,7 @@ function HeaderForm({
           selfHostedServer,
         }}
         geneFile={
-          examplesFlag || currentViewTarget.tracks.length === 0
+          showingExample || currentViewTarget.tracks.length === 0
             ? undefined
             : { url: currentViewTarget.genes, onChange: changeGeneFile }
         }

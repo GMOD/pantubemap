@@ -60,6 +60,7 @@ function renderForm(options: RenderOptions = {}) {
     <SWRConfig value={{ provider: () => new Map() }}>
       <HeaderForm
         showExample={() => {}}
+        showingExample={false}
         legendTracks={undefined}
         setCurrentViewTarget={setCurrentViewTarget}
         recolorView={recolorView}

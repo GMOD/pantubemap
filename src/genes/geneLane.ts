@@ -54,6 +54,7 @@ interface Hit {
 function chain(hits: Hit[], first: Hit) {
   const links: Extent[] = []
   let run = first.piece
+  let last = first
   let running = true
   hits.forEach((hit, k) => {
     const prev = k === 0 ? undefined : hits[k - 1]
@@ -67,9 +68,27 @@ function chain(hits: Hit[], first: Hit) {
     running = running && (k === 0 || onward)
     if (running) {
       run = { x0: run.x0, x1: hit.piece.x1 }
+      last = hit
     }
   })
-  return { links, run }
+  return { links, run, last }
+}
+
+const forwardVisit = ({ x0, x1 }: ReferenceVisit) => x0 <= x1
+
+// Whether the run's own end holds the gene's 3' end, read left to right, so an
+// arrowhead there points the gene's way: a gene cut off by the window, or one
+// whose 3' end the reference reaches only after an inversion or a revisit,
+// has none
+function threePrimeAtRunEnd(gene: GeneModel, first: Hit, last: Hit) {
+  return gene.strand > 0
+    ? forwardVisit(last.visit) &&
+        last.visit.bp0 < gene.end &&
+        gene.end <= last.visit.bp1
+    : gene.strand < 0 &&
+        forwardVisit(first.visit) &&
+        first.visit.bp0 <= gene.start &&
+        gene.start < first.visit.bp1
 }
 
 function laneGene(visits: readonly ReferenceVisit[], gene: GeneModel) {
@@ -78,28 +97,28 @@ function laneGene(visits: readonly ReferenceVisit[], gene: GeneModel) {
     return piece === undefined ? [] : [{ i, visit, piece }]
   })
   const first = hits[0]
-  const threePrime =
-    gene.strand > 0
-      ? visits.some(v => v.bp0 < gene.end && gene.end <= v.bp1)
-      : gene.strand < 0 &&
-        visits.some(v => v.bp0 <= gene.start && gene.start < v.bp1)
+  return first === undefined ? undefined : placedGene(gene, hits, first)
+}
+
+function placedGene(gene: GeneModel, hits: Hit[], first: Hit) {
+  const { links, run, last } = chain(hits, first)
+  const threePrime = threePrimeAtRunEnd(gene, first, last)
   const strandMark =
     threePrime || gene.strand === 0 ? '' : gene.strand > 0 ? ' →' : '← '
-  return first === undefined
-    ? undefined
-    : {
-        gene,
-        threePrime,
-        label:
-          gene.strand < 0
-            ? `${strandMark}${gene.name}`
-            : `${gene.name}${strandMark}`,
-        pieces: hits.map(hit => hit.piece),
-        ...chain(hits, first),
-        exons: hits.flatMap(({ visit }) =>
-          gene.exons.flatMap(exon => within(visit, exon.start, exon.end) ?? []),
-        ),
-      }
+  return {
+    gene,
+    threePrime,
+    label:
+      gene.strand < 0
+        ? `${strandMark}${gene.name}`
+        : `${gene.name}${strandMark}`,
+    pieces: hits.map(hit => hit.piece),
+    links,
+    run,
+    exons: hits.flatMap(({ visit }) =>
+      gene.exons.flatMap(exon => within(visit, exon.start, exon.end) ?? []),
+    ),
+  }
 }
 
 // The genes along the reference's visits, each in the first row where neither

@@ -68,6 +68,7 @@ describe('placeGeneLane', () => {
     ])
     expect(lane!.links).toEqual([])
     expect(lane!.run).toEqual({ x0: 200, x1: 250 })
+    expect(lane).toMatchObject({ threePrime: false, label: 'A →' })
   })
 
   it('stacks genes whose names would meet and drops those off the drawing', () => {
