@@ -2,162 +2,242 @@
 
 import { describe, expect, it } from 'vitest'
 import {
-  applyViewSpecParams,
-  DEFAULT_VIEW_SPEC,
   drawnViewSpec,
   foldThreshold,
-  storedViewSpec,
-  VIEW_SPEC_PARAMS,
-  viewSpecFrom,
-  viewSpecParams,
+  problemText,
+  readViewSpec,
+  readViewSpecText,
+  STARTING_VIEW_SPEC,
+  statedViewSpec,
   withFacet,
   withFold,
   withMappingQualityCutoff,
   withMerge,
-  withReadEncoding,
+  withReadColor,
+  withReadOpacity,
   withUnstrand,
   type ViewSpec,
 } from './viewSpec.ts'
 
-const fromParams = (params: [string, string][], base = DEFAULT_VIEW_SPEC) => {
-  const named = new Map(params)
-  return applyViewSpecParams(base, key => named.get(key))
-}
-
-// A spec that departs from the default in every setting a link can name
-const EVERYTHING: ViewSpec = withFacet(
-  withReadEncoding(
-    withMappingQualityCutoff(
-      withUnstrand(withFold(withMerge(DEFAULT_VIEW_SPEC, false), 1000), true),
-      20,
-    ),
-    {
+// A spec that departs from the defaults in every key a link can state
+const EVERYTHING: ViewSpec = {
+  transform: [{ type: 'fold', threshold: 1000 }, { type: 'unstrand' }],
+  nodes: {
+    encoding: { width: { scale: { type: 'log' } }, opacity: { value: 0 } },
+  },
+  labels: { nodes: { field: 'id' } },
+  tubes: { stat: 'band' },
+  reads: {
+    show: false,
+    stat: 'band',
+    filter: [{ field: 'mapping_quality', gte: 20 }],
+    softclips: { show: false },
+    encoding: {
       color: { field: 'mapping_quality' },
       opacity: { field: 'mapping_quality' },
     },
-  ),
-  'read_group',
-)
-
-const EVERYTHING_SPEC: ViewSpec = {
-  ...EVERYTHING,
-  nodes: {
-    encoding: {
-      width: { scale: { type: 'log' } },
-      opacity: { value: 0 },
-      text: { field: 'id' },
-    },
   },
-  haplotypes: { stat: 'band' },
-  reads: {
-    ...EVERYTHING.reads,
-    show: false,
-    stat: 'band',
-    softclips: false,
-  },
+  facet: { field: 'read_group' },
 }
 
-describe('view spec params', () => {
-  it('writes nothing for the default view', () => {
-    expect(viewSpecParams(DEFAULT_VIEW_SPEC)).toEqual([])
-  })
+const problemsOf = (value: unknown) => {
+  const read = readViewSpec(value)
+  return 'problems' in read ? read.problems : []
+}
 
-  it('writes every setting a view departs on, and reads it back', () => {
-    const params = viewSpecParams(EVERYTHING_SPEC)
-    expect(params.map(([key]) => key)).toEqual(
-      VIEW_SPEC_PARAMS.map(param => param.key),
-    )
-    expect(fromParams(params)).toEqual(EVERYTHING_SPEC)
-  })
-
-  it('spells each setting as a path into the spec', () => {
-    expect(Object.fromEntries(viewSpecParams(EVERYTHING_SPEC))).toEqual({
-      transform: 'fold:1000,unstrand',
-      'nodes.encoding.width.scale.type': 'log',
-      'nodes.encoding.opacity.value': '0',
-      'nodes.encoding.text.field': 'id',
-      'haplotypes.stat': 'band',
-      'reads.show': 'false',
-      'reads.stat': 'band',
-      'reads.filter.mapping_quality.gte': '20',
-      'reads.softclips': 'false',
-      'reads.encoding.color.field': 'mapping_quality',
-      'reads.encoding.opacity.field': 'mapping_quality',
-      'facet.field': 'read_group',
+describe('readViewSpec', () => {
+  it('reads every key a spec can state as it is stated', () => {
+    expect(readViewSpec(EVERYTHING)).toEqual({ spec: EVERYTHING })
+    expect(readViewSpec({})).toEqual({ spec: {} })
+    expect(readViewSpec(STARTING_VIEW_SPEC)).toEqual({
+      spec: STARTING_VIEW_SPEC,
     })
   })
 
-  it('orders the graph steps as they run, whatever order a link lists them', () => {
-    const spec = fromParams([['transform', 'unstrand,merge,fold:50']])
+  it('reads a default stated outright', () => {
+    const stated = { reads: { show: true, softclips: { show: true } } }
+    expect(readViewSpec(stated)).toEqual({ spec: stated })
+  })
+
+  it('refuses a key the grammar does not have, naming the keys its part takes', () => {
+    expect(problemsOf({ haplotypes: { stat: 'band' } })).toEqual([
+      {
+        path: 'haplotypes',
+        message:
+          'is no key of the spec, which takes transform, nodes, labels, tubes, reads, facet',
+      },
+    ])
+    expect(
+      problemsOf({ nodes: { encoding: { text: { field: 'id' } } } }),
+    ).toEqual([
+      {
+        path: 'nodes.encoding.text',
+        message: 'is no key of nodes.encoding, which takes width, opacity',
+      },
+    ])
+  })
+
+  it('refuses a value outside its table, by its path', () => {
+    for (const [spec, path] of [
+      [
+        { transform: [{ type: 'fold', threshold: 7 }] },
+        'transform[0].threshold',
+      ],
+      [{ transform: [{ type: 'coarsen' }] }, 'transform[0].type'],
+      [{ transform: 'merge' }, 'transform'],
+      [
+        { nodes: { encoding: { opacity: { value: 2 } } } },
+        'nodes.encoding.opacity.value',
+      ],
+      [{ nodes: { encoding: { width: {} } } }, 'nodes.encoding.width.scale'],
+      [
+        { reads: { filter: [{ field: 'mapping_quality', gte: 61 }] } },
+        'reads.filter[0].gte',
+      ],
+      [
+        { reads: { filter: [{ field: 'mapping_quality', gte: 2.5 }] } },
+        'reads.filter[0].gte',
+      ],
+      [
+        { reads: { encoding: { color: { field: 'read_set' } } } },
+        'reads.encoding.color.field',
+      ],
+      [
+        { reads: { encoding: { opacity: { field: 'none' } } } },
+        'reads.encoding.opacity.field',
+      ],
+      [{ reads: { show: 'yes' } }, 'reads.show'],
+      [{ reads: { softclips: false } }, 'reads.softclips'],
+      [{ facet: { field: 'haplotype_sample' } }, 'facet.field'],
+      [{ facet: { field: 'mood' } }, 'facet.field'],
+      [[], ''],
+    ] as const) {
+      expect(problemsOf(spec).map(problem => problem.path)).toEqual([path])
+    }
+  })
+
+  it('names what a refused value takes', () => {
+    expect(
+      problemsOf({ transform: [{ type: 'fold', threshold: 7 }] }).map(
+        problemText,
+      ),
+    ).toEqual([
+      'transform[0].threshold is 7, where it takes one of 50, 1000, 10000',
+    ])
+    expect(problemsOf(null).map(problemText)).toEqual([
+      'The spec is null, where it takes an object',
+    ])
+  })
+
+  it('reports every problem at once', () => {
+    expect(
+      problemsOf({ tubes: { stat: 'route' }, facet: { field: 'walk' } }).map(
+        problem => problem.path,
+      ),
+    ).toEqual(['tubes.stat', 'facet.field'])
+  })
+
+  it('takes each graph step once, in the order they run', () => {
+    expect(
+      problemsOf({
+        transform: [{ type: 'merge' }, { type: 'fold', threshold: 50 }],
+      }),
+    ).toEqual([
+      {
+        path: 'transform',
+        message: 'holds each step once, in the order fold, merge, unstrand',
+      },
+    ])
+    expect(
+      problemsOf({ transform: [{ type: 'merge' }, { type: 'merge' }] }),
+    ).toHaveLength(1)
+  })
+
+  it('reads JSON text, and says when it is not JSON', () => {
+    expect(readViewSpecText('{"tubes":{"stat":"band"}}')).toEqual({
+      spec: { tubes: { stat: 'band' } },
+    })
+    const read = readViewSpecText('{tubes')
+    expect('problems' in read && read.problems[0]?.path).toBe('')
+  })
+})
+
+describe('statedViewSpec', () => {
+  it('states only what departs from the grammar defaults', () => {
+    expect(
+      statedViewSpec({
+        transform: [],
+        nodes: { encoding: { width: { scale: { type: 'linear' } } } },
+        labels: { nodes: { field: 'sequence' } },
+        tubes: { stat: 'identity' },
+        reads: {
+          show: true,
+          stat: 'identity',
+          filter: [],
+          softclips: { show: true },
+          encoding: { color: { field: 'strand' } },
+        },
+      }),
+    ).toEqual({})
+    expect(statedViewSpec(STARTING_VIEW_SPEC)).toEqual(STARTING_VIEW_SPEC)
+  })
+
+  it('states every departure, and reads back as it was', () => {
+    const stated = statedViewSpec(EVERYTHING)
+    expect(stated).toEqual(EVERYTHING)
+    expect(readViewSpec(JSON.parse(JSON.stringify(stated)))).toEqual({
+      spec: EVERYTHING,
+    })
+  })
+})
+
+describe('spec setters', () => {
+  it('orders the graph steps as they run, whatever order they are set in', () => {
+    const spec = withFold(withUnstrand(STARTING_VIEW_SPEC, true), 50)
     expect(spec.transform).toEqual([
       { type: 'fold', threshold: 50 },
       { type: 'merge' },
       { type: 'unstrand' },
     ])
-    expect(fromParams([['transform', '']]).transform).toEqual([])
+    expect(withMerge(STARTING_VIEW_SPEC, false).transform).toEqual([])
   })
 
-  it('keeps the setting it had for a value that does not parse', () => {
-    const base = withFold(DEFAULT_VIEW_SPEC, 1000)
-    for (const [key, raw] of [
-      ['transform', 'fold:7'],
-      ['transform', 'merge,sideways'],
-      ['reads.filter.mapping_quality.gte', '61'],
-      ['reads.filter.mapping_quality.gte', '2.5'],
-      ['reads.encoding.color.field', 'read_set'],
-      ['nodes.encoding.opacity.value', '2'],
-      ['facet.field', 'mood'],
-      ['reads.show', 'yes'],
-    ] as const) {
-      expect(fromParams([[key, raw]], base)).toEqual(base)
-    }
-  })
-
-  it('reads `none` as no facet and no fade', () => {
-    expect(fromParams([['facet.field', 'none']], EVERYTHING).facet).toBe(
-      undefined,
-    )
+  it('drops the mapping-quality filter at 0', () => {
     expect(
-      fromParams([['reads.encoding.opacity.field', 'none']], EVERYTHING).reads
-        .encoding,
-    ).toEqual({ color: { field: 'mapping_quality' } })
-  })
-})
-
-describe('the stored view spec', () => {
-  it('stores what a link would hold, and reads it back', () => {
-    expect(viewSpecFrom(storedViewSpec(EVERYTHING_SPEC))).toEqual(
-      EVERYTHING_SPEC,
-    )
+      statedViewSpec(
+        withMappingQualityCutoff(withMappingQualityCutoff({}, 20), 0),
+      ),
+    ).toEqual({})
   })
 
-  it('takes the default for anything an older build stored', () => {
-    expect(
-      viewSpecFrom({ compressedView: true, 'reads.stat': 'band', x: 1 }),
-    ).toEqual({
-      ...DEFAULT_VIEW_SPEC,
-      reads: { ...DEFAULT_VIEW_SPEC.reads, stat: 'band' },
+  it('sets and clears the read channels apart', () => {
+    const faded = withReadOpacity(withReadColor({}, 'mapping_quality'), {
+      field: 'mapping_quality',
     })
-    expect(viewSpecFrom('nonsense')).toBe(undefined)
+    expect(faded.reads?.encoding).toEqual({
+      color: { field: 'mapping_quality' },
+      opacity: { field: 'mapping_quality' },
+    })
+    expect(withReadOpacity(faded, undefined).reads?.encoding).toEqual({
+      color: { field: 'mapping_quality' },
+    })
   })
 })
 
 describe('drawnViewSpec', () => {
   const chosen: ViewSpec = withFacet(
-    {
-      ...DEFAULT_VIEW_SPEC,
-      haplotypes: { stat: 'band' },
-      reads: { ...DEFAULT_VIEW_SPEC.reads, stat: 'band' },
-    },
+    { ...STARTING_VIEW_SPEC, tubes: { stat: 'band' }, reads: { stat: 'band' } },
     'sample',
   )
 
   it('folds nothing by default', () => {
-    expect(foldThreshold(DEFAULT_VIEW_SPEC)).toBe(0)
+    expect(foldThreshold(STARTING_VIEW_SPEC)).toBe(0)
   })
 
   it('draws a folded graph one tube per walk, in one panel', () => {
-    expect(drawnViewSpec(chosen, true)).toEqual(DEFAULT_VIEW_SPEC)
+    expect(statedViewSpec(drawnViewSpec(chosen, true))).toEqual(
+      STARTING_VIEW_SPEC,
+    )
   })
 
   it('leaves an unfolded graph as the spec has it', () => {

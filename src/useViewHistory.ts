@@ -11,7 +11,7 @@ import {
   viewTargetToUrlParams,
 } from './urlViewTarget.ts'
 import type { APIMode } from './api/APIInterface.ts'
-import { DEFAULT_VIEW_SPEC, type ViewSpec } from './util/viewSpec.ts'
+import type { ViewSpec } from './util/viewSpec.ts'
 import type { ViewTarget } from './Types.ts'
 
 // No view: nothing to fetch, nothing to draw, and nothing to put in a link.
@@ -74,13 +74,12 @@ interface ViewHistoryOptions {
   spec: ViewSpec
   apiMode: APIMode
   // Back or Forward moved to another entry. The view it describes is parsed
-  // out of the params the same way the initial one is, along with its spec:
-  // the entry names every setting that differs from the defaults, since the
-  // address bar is rewritten whenever a setting changes. `apiMode` is the
-  // backend the entry was read through, when it recorded one.
+  // out of the params the same way the initial one is, along with the spec it
+  // states, since the address bar is rewritten whenever the spec changes.
+  // `apiMode` is the backend the entry was read through, when it recorded one.
   onRestore: (
     target: ViewTarget,
-    spec: ViewSpec,
+    spec: ReturnType<typeof urlParamsToViewSpec>,
     apiMode: APIMode | undefined,
   ) => void
 }
@@ -113,7 +112,7 @@ export function useViewHistory({
       onRestore(
         urlParamsToViewTarget(window.location, config.DATA_SOURCES) ??
           EMPTY_VIEW_TARGET,
-        urlParamsToViewSpec(window.location, DEFAULT_VIEW_SPEC),
+        urlParamsToViewSpec(window.location),
         modeFrom(event.state),
       )
     }

@@ -11,13 +11,13 @@ import {
   viewTargetToUrlParams,
 } from './urlViewTarget.ts'
 import {
-  DEFAULT_VIEW_SPEC,
-  VIEW_SPEC_PARAMS,
+  STARTING_VIEW_SPEC,
   withFacet,
   withFold,
   withMappingQualityCutoff,
   withNodeEncoding,
   withReads,
+  type ViewSpec,
 } from './util/viewSpec.ts'
 import type { Track, ViewTarget } from './Types.ts'
 
@@ -179,57 +179,75 @@ describe('urlViewTarget round trip', () => {
   })
 })
 
-const specOf = (query: string, base = DEFAULT_VIEW_SPEC) =>
-  urlParamsToViewSpec(`http://localhost/?${query}`, base)
+const specOf = (query: string) =>
+  urlParamsToViewSpec(`http://localhost/?${query}`)
 
-const LOG_WIDTH = withNodeEncoding(DEFAULT_VIEW_SPEC, {
+const LOG_WIDTH = withNodeEncoding(STARTING_VIEW_SPEC, {
   width: { scale: { type: 'log' } },
 })
 
+const paramsFor = (spec: ViewSpec) =>
+  viewTargetToUrlParams({ region: 'x:1-100', tracks: [] }, spec)
+
 describe('urlViewTarget view spec', () => {
-  it('round trips only the settings that differ from the defaults', () => {
+  it('writes the stated spec as JSON in one spec= parameter', () => {
     const spec = withReads(LOG_WIDTH, { stat: 'band' })
-    const params = viewTargetToUrlParams(
-      { region: 'x:1-100', tracks: [] },
-      spec,
-    )
+    const params = paramsFor(spec)
 
     expect(params).toBe(
-      'region=x:1-100&tracks=&nodes.encoding.width.scale.type=log&reads.stat=band',
+      'region=x:1-100&tracks=&spec={%22transform%22:[{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22reads%22:{%22stat%22:%22band%22}}',
     )
-    expect(specOf(params)).toEqual(spec)
+    expect(specOf(params)).toEqual({ spec })
   })
 
-  it('lays the settings the URL names over the stored preference', () => {
-    const stored = withFold(DEFAULT_VIEW_SPEC, 1000)
-    expect(specOf('region=x:1-100', stored)).toBe(stored)
+  it('writes the defaults stated outright as nothing', () => {
     expect(
-      specOf('reads.show=false&reads.filter.mapping_quality.gte=20', stored),
-    ).toEqual(withMappingQualityCutoff(withReads(stored, { show: false }), 20))
+      paramsFor(
+        withReads(STARTING_VIEW_SPEC, { show: true, stat: 'identity' }),
+      ),
+    ).toBe(paramsFor(STARTING_VIEW_SPEC))
+    expect(paramsFor({})).toBe('region=x:1-100&tracks=&spec={}')
   })
 
   it('round trips a cutoff, a fold and each facet', () => {
     for (const spec of [
-      withMappingQualityCutoff(DEFAULT_VIEW_SPEC, 30),
-      withFold(DEFAULT_VIEW_SPEC, 10_000),
+      withMappingQualityCutoff(STARTING_VIEW_SPEC, 30),
+      withFold(STARTING_VIEW_SPEC, 10_000),
       ...(['read_group', 'sample_name', 'sample'] as const).map(field =>
-        withFacet(DEFAULT_VIEW_SPEC, field),
+        withFacet(STARTING_VIEW_SPEC, field),
       ),
     ]) {
-      const params = viewTargetToUrlParams(
-        { region: 'x:1-100', tracks: [] },
-        spec,
-      )
-      expect(specOf(params)).toEqual(spec)
+      expect(specOf(paramsFor(spec))).toEqual({ spec })
     }
   })
 
-  it('keeps a setting the URL spells wrong as the base has it', () => {
-    expect(specOf('reads.filter.mapping_quality.gte=99')).toBe(
-      DEFAULT_VIEW_SPEC,
-    )
-    expect(specOf('facet.field=population')).toBe(DEFAULT_VIEW_SPEC)
-    expect(specOf('transform=fold:123')).toBe(DEFAULT_VIEW_SPEC)
+  it('reads no spec from a link that states none', () => {
+    expect(specOf('region=x:1-100')).toBe(undefined)
+  })
+
+  it('reports a spec that does not read, rather than reading it as unset', () => {
+    expect(
+      specOf(
+        `spec=${encodeURIComponent('{"reads":{"filter":[{"field":"mapping_quality","gte":99}]}}')}`,
+      ),
+    ).toEqual({
+      problems: [
+        {
+          path: 'reads.filter[0].gte',
+          message: 'is 99, where it takes a whole number from 0 to 60',
+        },
+      ],
+    })
+    expect(specOf('spec={"facet":{"field":"population"}}')).toMatchObject({
+      problems: [{ path: 'facet.field' }],
+    })
+    expect(specOf('spec=merge')).toMatchObject({ problems: [{ path: '' }] })
+  })
+
+  it('reads none of the per-key parameters a link used to carry', () => {
+    expect(
+      specOf('transform=fold:1000,merge&nodes.encoding.width.scale.type=log'),
+    ).toBe(undefined)
   })
 })
 
@@ -258,6 +276,10 @@ describe('gallery links', () => {
     )
   })
 
+  it.each(links)('%s states a view spec that reads', link => {
+    expect(urlParamsToViewSpec(link)).toHaveProperty('spec')
+  })
+
   it.each(links)('%s loads a graph track and a region', link => {
     const target = urlParamsToViewTarget(link, config.DATA_SOURCES)
 
@@ -276,7 +298,7 @@ describe('gallery links', () => {
 describe('urlViewTarget fragment params', () => {
   it('reads a view out of the fragment', () => {
     const parsed = urlParamsToViewTarget(
-      'http://localhost/#?region=x:1-100&tracks=graph:x.vg&nodes.encoding.width.scale.type=log',
+      'http://localhost/#?region=x:1-100&tracks=graph:x.vg&spec={}',
     )
 
     expect(parsed).toEqual({
@@ -294,10 +316,9 @@ describe('urlViewTarget fragment params', () => {
   it('reads the view spec out of the fragment, past the #local dev flag', () => {
     expect(
       urlParamsToViewSpec(
-        'http://localhost/#local&region=x:1-100&nodes.encoding.width.scale.type=log',
-        DEFAULT_VIEW_SPEC,
+        `http://localhost/#local&region=x:1-100&${paramsFor(LOG_WIDTH).split('&').at(-1)}`,
       ),
-    ).toEqual(LOG_WIDTH)
+    ).toEqual({ spec: LOG_WIDTH })
   })
 
   it('reads a fragment view past an appended tracking param', () => {
@@ -321,9 +342,7 @@ describe('urlViewTarget fragment params', () => {
 describe('fragmentWithoutView', () => {
   it('drops the view params and keeps the dev flag valueless', () => {
     expect(
-      fragmentWithoutView(
-        '#local&region=x:1-100&tracks=graph:x.vg&nodes.encoding.width.scale.type=log',
-      ),
+      fragmentWithoutView('#local&region=x:1-100&tracks=graph:x.vg&spec={}'),
     ).toBe('local')
   })
 
@@ -344,11 +363,9 @@ describe('fragmentWithoutView', () => {
 
 describe('queryWithoutView', () => {
   it('keeps what the app does not own and drops what it does', () => {
-    expect(
-      queryWithoutView(
-        '?region=x:1-100&utm_source=email&nodes.encoding.width.scale.type=log',
-      ),
-    ).toBe('utm_source=email')
+    expect(queryWithoutView('?region=x:1-100&utm_source=email&spec={}')).toBe(
+      'utm_source=email',
+    )
   })
 
   it('empties a query that is nothing but a view', () => {
@@ -379,14 +396,16 @@ describe('queryWithoutView', () => {
       ),
     )
 
-    expect(params).toContain('transform=fold:1000,merge')
+    expect(params).toContain(
+      'spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}]',
+    )
     expect(queryWithoutView(`?${params}&utm_source=email`)).toBe(
       'utm_source=email',
     )
   })
 
-  it('drops a stale setting so a rewrite does not stack a second one', () => {
-    expect(queryWithoutView('?transform=fold:1000&facet.field=none')).toBe('')
+  it('drops a stale spec so a rewrite does not stack a second one', () => {
+    expect(queryWithoutView('?spec={%22tubes%22:{}}')).toBe('')
   })
 })
 
@@ -637,32 +656,17 @@ describe('docs/urlparams.md examples', () => {
     expect(target?.tracks.length).toBeGreaterThan(0)
   })
 
-  // Every setting an example names, not merely one of them: a doc that
-  // misspells a key or a value still makes a view, because the settings it got
-  // right carry it.
-  it.each(
-    examples.filter(example =>
-      VIEW_SPEC_PARAMS.some(({ key }) =>
-        new RegExp(`(^|&)${key.replaceAll('.', '\\.')}=`).test(example),
-      ),
-    ),
-  )('%s names only real view settings, with values they take', example => {
-    const wrong = Array.from(new URLSearchParams(example))
-      .filter(([key]) => key.includes('.') || key === 'transform')
-      .filter(([key, value]) => {
-        const param = VIEW_SPEC_PARAMS.find(p => p.key === key)
-        return param?.read(DEFAULT_VIEW_SPEC, value) === undefined
-      })
+  // A doc that misspells a key or a value in its spec still makes a view, so
+  // each example's spec is read on its own
+  const withSpec = examples.filter(example => /(^|&)spec=/.test(example))
 
-    expect(wrong).toEqual([])
+  it('has a spec example to check', () => {
+    expect(withSpec.length).toBeGreaterThan(0)
   })
 
-  it('documents every view setting', () => {
-    const doc = readFileSync('docs/urlparams.md', 'utf8')
-    const undocumented = VIEW_SPEC_PARAMS.filter(
-      ({ key }) => !doc.includes(key),
-    ).map(({ key }) => key)
-
-    expect(undocumented).toEqual([])
+  it.each(withSpec)('%s states a spec that reads', example => {
+    expect(urlParamsToViewSpec(`http://localhost/?${example}`)).toHaveProperty(
+      'spec',
+    )
   })
 })

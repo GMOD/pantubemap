@@ -10,6 +10,12 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 d=exampleData/visualization_examples
 
+# Pieces of the view specs below, each one key of the spec
+merge='"transform":[{"type":"merge"}]'
+log='"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}}'
+tubes='"tubes":{"stat":"band"}'
+bands='"reads":{"stat":"band"}'
+
 # shrink <png>: quantize in place, as every committed figure is
 shrink() {
   pngquant --force --strip --quality 80-98 --output "$1" "$1"
@@ -18,8 +24,8 @@ shrink() {
 # The chr20 microsatellite, banded, over a window narrow enough to draw whole
 pnpm --silent tubemap-cli \
   --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
-  --region 'GRCh38#chr20:48000640-48000720' --context 0 --haplotypes.stat band \
-  --nodes.encoding.width.scale.type log --out "$work/str.svg"
+  --region 'GRCh38#chr20:48000640-48000720' --context 0 \
+  --spec "{$merge,$log,$tubes}" --out "$work/str.svg"
 rsvg-convert -b white "$work/str.svg" -o "$out/hprc-v2.1-chr20-str.png"
 shrink "$out/hprc-v2.1-chr20-str.png"
 
@@ -28,10 +34,10 @@ chr5() {
   pnpm --silent tubemap-cli \
     --graph $d/chr5_73149742_73150242.giraffe.chr5.walks.gz \
     --reads $d/normal.chr5_73149742_73150242.sorted.gam --region chr5:1-500 \
-    --nodes.encoding.width.scale.type log --haplotypes.stat band --legend "$@"
+    --legend "$@"
 }
-chr5 --read-limit 40 --out "$work/banded.svg"
-chr5 --reads.stat band --out "$work/both.svg"
+chr5 --spec "{$merge,$log,$tubes}" --read-limit 40 --out "$work/banded.svg"
+chr5 --spec "{$merge,$log,$tubes,$bands}" --out "$work/both.svg"
 rsvg-convert -w 1600 "$work/banded.svg" | magick - -background white -flatten \
   "$out/layers-banded-haplotypes.png"
 rsvg-convert -w 1600 "$work/both.svg" | magick - -background white -flatten \
@@ -41,11 +47,11 @@ shrink "$out/layers-banded-haplotypes-and-reads.png"
 
 # The tumor pileup per read over the same window banded, under titles
 for view in reads bands; do
-  if [ $view = bands ]; then extra=--reads.stat band; else extra=; fi
+  if [ $view = bands ]; then spec="{$merge,$log,$bands}"; else spec="{$merge,$log}"; fi
   pnpm --silent tubemap-cli \
     --graph $d/chr7_124051614_124054114__HCC1395.giraffe.ref0.walks.gz \
     --reads $d/Tumor_HCC1395.chr7_124051614_124054114.sorted.gam \
-    --region ref0:1184-2040 --context 100 --nodes.encoding.width.scale.type log $extra \
+    --region ref0:1184-2040 --context 100 --spec "$spec" \
     --out "$work/$view.svg"
   rsvg-convert -w 1168 "$work/$view.svg" |
     magick - -background white -flatten -bordercolor white -border 16x8 \
@@ -64,14 +70,15 @@ shrink "$out/layers-reads-vs-bands.png"
 # The chr16 inversion folded at 1 kb
 pnpm --silent tubemap-cli \
   --url '?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr16:75204000-75225000' \
-  --legend --transform fold:1000,merge --out "$work/folded.svg"
+  --legend --spec '{"transform":[{"type":"fold","threshold":1000},{"type":"merge"}]}' \
+  --out "$work/folded.svg"
 rsvg-convert -w 2000 -b white "$work/folded.svg" \
   -o "$out/fold-chr16-folded.png"
 shrink "$out/fold-chr16-folded.png"
 
 # headless-rendering.md's gallery, each figure drawn from a live-demo link
 demo=https://cmdcolin.github.io/haplotubemap/
-hprc="$demo?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&transform=fold:1000,merge"
+hprc="$demo?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}]}"
 gallery() {
   pnpm --silent tubemap-cli --url "$2" --legend --out "$work/$1.svg"
   rsvg-convert -w 2000 -b white "$work/$1.svg" -o "$out/cli-$1.png"
@@ -79,4 +86,4 @@ gallery() {
 }
 gallery cfhr "$hprc&region=GRCh38%23chr1:196745000-196850000"
 gallery flna "$hprc&region=GRCh38%23chrX:154320000-154420000"
-gallery facets "$demo?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&haplotypes.stat=band&reads.stat=band&transform=merge,unstrand&facet.field=sample_name"
+gallery facets "$demo?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&spec={%22transform%22:[{%22type%22:%22merge%22},{%22type%22:%22unstrand%22}],%22tubes%22:{%22stat%22:%22band%22},%22reads%22:{%22stat%22:%22band%22},%22facet%22:{%22field%22:%22sample_name%22}}"

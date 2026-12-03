@@ -2,10 +2,11 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ViewMenu } from './ViewMenu.tsx'
 import {
-  DEFAULT_VIEW_SPEC,
+  STARTING_VIEW_SPEC,
   foldThreshold,
   withFold,
   withReads,
+  withTubeStat,
   type ViewSpec,
 } from '../util/viewSpec.ts'
 
@@ -15,10 +16,7 @@ async function openMenu(folded: boolean, threshold = 0) {
     <ViewMenu
       legendVisible={false}
       toggleLegend={() => {}}
-      spec={withFold(
-        { ...DEFAULT_VIEW_SPEC, haplotypes: { stat: 'band' } },
-        threshold,
-      )}
+      spec={withFold(withTubeStat(STARTING_VIEW_SPEC, 'band'), threshold)}
       onSpecChange={onSpecChange}
       folded={folded}
       hasReads
@@ -104,7 +102,7 @@ it('opens a titled Path visibility dialog', async () => {
 })
 
 describe('the Reads menu', () => {
-  function renderMenus(hasReads: boolean, spec = DEFAULT_VIEW_SPEC) {
+  function renderMenus(hasReads: boolean, spec = STARTING_VIEW_SPEC) {
     render(
       <ViewMenu
         legendVisible={false}
@@ -125,7 +123,7 @@ describe('the Reads menu', () => {
   })
 
   it('offers only to show the reads while they are hidden', async () => {
-    renderMenus(true, withReads(DEFAULT_VIEW_SPEC, { show: false }))
+    renderMenus(true, withReads(STARTING_VIEW_SPEC, { show: false }))
     await userEvent.click(screen.getByTestId('readsMenuButton'))
     expect(
       screen.getAllByRole('menuitem').map(entry => entry.textContent),
@@ -133,7 +131,7 @@ describe('the Reads menu', () => {
   })
 
   it('leaves out the per-read options while the reads are banded', async () => {
-    renderMenus(true, withReads(DEFAULT_VIEW_SPEC, { stat: 'band' }))
+    renderMenus(true, withReads(STARTING_VIEW_SPEC, { stat: 'band' }))
     await userEvent.click(screen.getByTestId('readsMenuButton'))
     expect(
       screen.getAllByRole('menuitem').map(entry => entry.textContent),
@@ -153,7 +151,7 @@ describe('Ignore strand', () => {
       <ViewMenu
         legendVisible={false}
         toggleLegend={() => {}}
-        spec={{ ...DEFAULT_VIEW_SPEC, haplotypes: { stat: 'band' } }}
+        spec={withTubeStat(STARTING_VIEW_SPEC, 'band')}
         onSpecChange={() => {}}
         folded={false}
         hasReads={false}

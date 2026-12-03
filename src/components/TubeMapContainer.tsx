@@ -34,8 +34,13 @@ import type {
 import { mergeUnique, subsampleReads } from '../util/array.ts'
 import {
   drawnViewSpec,
-  withReadEncoding,
+  nodeWidthScale,
+  problemText,
+  readStat,
+  tubeStat,
+  withReadColor,
   type ViewSpec,
+  type ViewSpecProblem,
 } from '../util/viewSpec.ts'
 import { bpLabel } from '@jbrowse/graph-fold'
 import type { FoldView } from '../util/foldVariants.ts'
@@ -103,8 +108,8 @@ export function graphNodeVisits(tracks: InputTrack[]): number {
   return tracks.reduce((sum, track) => sum + track.sequence.length, 0)
 }
 
-export function graphRenderLimit(spec: Pick<ViewSpec, 'haplotypes'>) {
-  return spec.haplotypes.stat === 'band'
+export function graphRenderLimit(spec: ViewSpec) {
+  return tubeStat(spec) === 'band'
     ? COARSENED_GRAPH_RENDER_LIMIT
     : GRAPH_RENDER_LIMIT
 }
@@ -243,6 +248,16 @@ function FoldRefusedNotice({ reason }: { reason: string }) {
   )
 }
 
+function SpecRefusedNotice({ problems }: { problems: ViewSpecProblem[] }) {
+  return (
+    <Alert severity="warning" sx={NOTICE_SX} data-testid="specRefused">
+      <strong>The link's view spec is not read</strong>:{' '}
+      {problems.map(problemText).join('; ')}. The map is drawn with the view you
+      had before.
+    </Alert>
+  )
+}
+
 function customLimitText(limit: number | null) {
   return READ_LIMIT_CHOICES.includes(limit) ? '' : String(limit)
 }
@@ -361,6 +376,9 @@ interface TubeMapContainerProps {
   viewTarget: ViewTarget
   dataOrigin: DataOrigin
   spec: ViewSpec
+  // What is wrong with the spec the link stated, which the map is not drawn
+  // with
+  linkSpecProblems: ViewSpecProblem[]
   colorSchemes: ColorSchemes
   // The fetch lives in App (see its useSWR call) so the Go button can show
   // that a load is in flight and the previous region can stay on screen while
@@ -395,6 +413,7 @@ function TubeMapContainer({
   viewTarget,
   dataOrigin,
   spec,
+  linkSpecProblems,
   colorSchemes,
   data,
   error,
@@ -692,9 +711,7 @@ function TubeMapContainer({
   // whatever the spec names
   const folded = drawnViewSpec(spec, fold !== undefined)
   const shownSpec =
-    readGroups.length > 0
-      ? withReadEncoding(folded, { color: { field: 'read_set' } })
-      : folded
+    readGroups.length > 0 ? withReadColor(folded, 'read_set') : folded
   const nodeVisits = tracks === undefined ? 0 : graphNodeVisits(tracks)
   const renderLimit = graphRenderLimit(shownSpec)
   const graphTooLarge = nodeVisits > renderLimit && !drawLargeGraph
@@ -710,7 +727,8 @@ function TubeMapContainer({
   // The coarsened view collapses reads to one band per edge, so the per-read
   // cap doesn't apply. The compiler memoizes the subsample on these three
   // values alone, so a View menu change keeps the array and the layout cache.
-  const readsBanded = shownSpec.reads.stat === 'band'
+  const readsBanded = readStat(shownSpec) === 'band'
+  const compressed = nodeWidthScale(shownSpec) === 'log'
   const shownReads =
     reads !== undefined && readRenderLimit !== null && !readsBanded
       ? subsampleReads(reads, readRenderLimit)
@@ -830,11 +848,14 @@ function TubeMapContainer({
         <FoldNotice
           fold={fold}
           hiddenReads={hiddenReads}
-          compressed={shownSpec.nodes.encoding.width.scale.type === 'log'}
+          compressed={compressed}
         />
       ) : null}
       {foldRefused !== undefined ? (
         <FoldRefusedNotice reason={foldRefused} />
+      ) : null}
+      {linkSpecProblems.length > 0 ? (
+        <SpecRefusedNotice problems={linkSpecProblems} />
       ) : null}
       {genesRefused !== undefined ? (
         <Alert

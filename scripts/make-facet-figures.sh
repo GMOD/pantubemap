@@ -14,22 +14,29 @@ out=docs/images
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# render <basename> <tubemap-cli args...>
+# Pieces of the view specs below, each one key of the spec
+steps='"transform":[{"type":"merge"},{"type":"unstrand"}]'
+log='"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}}'
+tubes='"tubes":{"stat":"band"}'
+bands='"reads":{"stat":"band"}'
+
+# render <basename> <view spec>
 render() {
   name=$1
-  shift
   pnpm --silent tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
     --reads exampleData/hprc-chrM-3samples.sorted.gam \
-    --region 'GRCh38#chrM:140-160' --context 0 --haplotypes.stat band \
-    --transform merge,unstrand --legend "$@" --out "$work/$name.svg"
+    --region 'GRCh38#chrM:140-160' --context 0 --legend --spec "$2" \
+    --out "$work/$name.svg"
   rsvg-convert -b white "$work/$name.svg" -o "$work/$name.png"
   pngquant --force --strip --quality 80-98 --output "$out/$name.png" \
     "$work/$name.png"
 }
 
-render facets-by-sample --facet.field sample_name
-render facets-by-sample-banded --facet.field sample_name --reads.stat band
-render facets-by-read-group --facet.field read_group --reads.stat band --nodes.encoding.width.scale.type log
+render facets-by-sample "{$steps,$tubes,\"facet\":{\"field\":\"sample_name\"}}"
+render facets-by-sample-banded \
+  "{$steps,$tubes,$bands,\"facet\":{\"field\":\"sample_name\"}}"
+render facets-by-read-group \
+  "{$steps,$log,$tubes,$bands,\"facet\":{\"field\":\"read_group\"}}"
 
 # figure <basename> <gravity> <crop> <width> <tubemap-cli args...>
 figure() {
@@ -49,18 +56,19 @@ figure() {
 
 micb=GRCh38%23chr6:31500700-31500949
 micbGraph='"trackFile":"exampleData/micb-kir3dl1.GRCh38.walks.gz","trackType":"graph"'
+merge='"transform":[{"type":"merge"}]'
+bySample='"facet":{"field":"sample"}'
 
 # Each haplotype in a palette color, so a sample's two tell apart
 figure facets-haplotypes-by-sample NorthWest 1800x1400+0+0 1800 \
-  --url "?tracksJson=[{$micbGraph,\"trackColorSettings\":{\"mainPalette\":\"greys\",\"auxPalette\":\"plainColors\"}}]&region=$micb&facet.field=sample" \
-  --nodes.encoding.width.scale.type log
+  --url "?tracksJson=[{$micbGraph,\"trackColorSettings\":{\"mainPalette\":\"greys\",\"auxPalette\":\"plainColors\"}}]&region=$micb" \
+  --spec "{$merge,$log,$bySample}"
 
 figure facets-haplotypes-banded NorthWest 1490x1900+0+0 1490 \
-  --url "?tracksJson=[{$micbGraph}]&region=$micb&facet.field=sample" \
-  --nodes.encoding.width.scale.type log --haplotypes.stat band
+  --url "?tracksJson=[{$micbGraph}]&region=$micb" \
+  --spec "{$merge,$log,$tubes,$bySample}"
 
 figure facets-haplotypes-chrM SouthWest 2000x1400+0+0 1800 \
   --graph exampleData/hprc-chrM.GRCh38.walks.gz \
   --reads exampleData/hprc-chrM-3samples.sorted.gam \
-  --region 'GRCh38#chrM:245-255' --haplotypes.stat band --transform merge,unstrand \
-  --reads.stat band --facet.field sample
+  --region 'GRCh38#chrM:245-255' --spec "{$steps,$tubes,$bands,$bySample}"

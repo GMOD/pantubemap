@@ -1,7 +1,6 @@
 import {
-  applyViewSpecParams,
-  VIEW_SPEC_PARAMS,
-  viewSpecParams,
+  readViewSpecText,
+  statedViewSpec,
   type ViewSpec,
 } from './util/viewSpec.ts'
 import { isRecord } from './util/isRecord.ts'
@@ -64,14 +63,12 @@ const VIEW_PARAM_KEYS = [
   'genes',
   'mark',
   'skipAutoLoad',
+  'spec',
 ] as const
 
 type ViewParamKey = (typeof VIEW_PARAM_KEYS)[number]
 
-const viewParamKeys = new Set<string>([
-  ...VIEW_PARAM_KEYS,
-  ...VIEW_SPEC_PARAMS.map(param => param.key),
-])
+const viewParamKeys = new Set<string>(VIEW_PARAM_KEYS)
 
 function asString(value: unknown) {
   return typeof value === 'string' ? value : undefined
@@ -111,9 +108,13 @@ function scalarParam(key: ViewParamKey, value: string) {
   return `${key}=${encodeParam(value)}`
 }
 
-// A spec value names no file, so a comma in it is a list's and stays raw
-function specParam(key: string, value: string) {
-  return `${key}=${encodeParam(value).replace(/%2C/g, ',')}`
+// The stated spec as JSON, with the brackets, braces and commas a query value
+// may hold left raw so it stays readable
+function specParam(spec: ViewSpec) {
+  return `spec=${encodeParam(JSON.stringify(statedViewSpec(spec))).replace(
+    /%(7B|7D|5B|5D|2C)/g,
+    (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)),
+  )}`
 }
 
 function listParam(key: ViewParamKey, values: readonly string[]) {
@@ -353,16 +354,11 @@ export function urlParamsToViewTarget(
       : null
 }
 
-// The view spec `base` with every setting the URL names laid over it
-export function urlParamsToViewSpec(
-  url: string | Location,
-  base: ViewSpec,
-): ViewSpec {
-  const params = parseUrlParams(url)
-  return applyViewSpecParams(base, key => {
-    const raw = params.get(key)
-    return raw === undefined ? undefined : decodeParam(raw)
-  })
+// The view spec a link states in `spec=`, what is wrong with it, or undefined
+// when the link states none
+export function urlParamsToViewSpec(url: string | Location) {
+  const text = readScalar(parseUrlParams(url), 'spec')
+  return text === undefined ? undefined : readViewSpecText(text)
 }
 
 // The short `tracks=`/`colors=` form cannot say everything a Track can: a
@@ -400,8 +396,9 @@ function tracksToParams(tracks: Tracks) {
 }
 
 // Serialize a ViewTarget, and optionally the view spec, into a URL-safe query
-// string for the "copy link" feature. The spec writes only the settings that
-// differ from its defaults.
+// string for the "copy link" feature. The spec is written whole, as what it
+// states beside the grammar's defaults, so `spec={}` draws the graph with no
+// steps at all.
 //
 // Only what differs from a default is written. `simplify` and
 // `removeSequences` are false in nearly every view and the app treats false
@@ -433,8 +430,6 @@ export function viewTargetToUrlParams(
     ...(target.marks === undefined || target.marks.length === 0
       ? []
       : [listParam('mark', target.marks.map(String))]),
-    ...(spec === undefined
-      ? []
-      : viewSpecParams(spec).map(([key, value]) => specParam(key, value))),
+    ...(spec === undefined ? [] : [specParam(spec)]),
   ].join('&')
 }

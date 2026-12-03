@@ -72,24 +72,47 @@ function tabix(tracks) {
   )}`
 }
 
-function concept(name) {
-  return `?tracks=graph:exampleData/concepts/${name}.A.walks.gz&colors=%23555555/plainColors&region=A%231%23chr1:0-30&transform=`
+// A view spec as a link states it
+function spec(stated) {
+  return `&spec=${encodeURIComponent(JSON.stringify(stated))}`
 }
+
+const MERGE = { type: 'merge' }
+const UNSTRAND = { type: 'unstrand' }
+const LOG_NODES = { encoding: { width: { scale: { type: 'log' } } } }
+const FOLDED = spec({
+  transform: [{ type: 'fold', threshold: 1000 }, MERGE],
+})
+
+function concept(name) {
+  return `?tracks=graph:exampleData/concepts/${name}.A.walks.gz&colors=%23555555/plainColors&region=A%231%23chr1:0-30${spec({})}`
+}
+
+const READS_BANDED_LOG = spec({
+  transform: [MERGE],
+  nodes: LOG_NODES,
+  reads: { stat: 'band' },
+})
 
 const allShots = [
   gallery(
     'gallery-cfhr.png',
-    `${V21_WALKS}&region=GRCh38%23chr1:196745000-196850000&transform=fold:1000,merge${REFSEQ}`,
+    `${V21_WALKS}&region=GRCh38%23chr1:196745000-196850000${FOLDED}${REFSEQ}`,
     foldLabelled,
   ),
   gallery(
     'gallery-flna.png',
-    `${V21_WALKS}&region=GRCh38%23chrX:154320000-154420000&transform=fold:1000,merge${REFSEQ}`,
+    `${V21_WALKS}&region=GRCh38%23chrX:154320000-154420000${FOLDED}${REFSEQ}`,
     foldLabelled,
   ),
   gallery(
     'gallery-facets.png',
-    `${CHRM}&haplotypes.stat=band&reads.stat=band&transform=merge,unstrand&colors=,blues/blues&facet.field=sample_name&mark=146,152`,
+    `${CHRM}${spec({
+      transform: [MERGE, UNSTRAND],
+      tubes: { stat: 'band' },
+      reads: { stat: 'band' },
+      facet: { field: 'sample_name' },
+    })}&colors=,blues/blues&mark=146,152`,
     drawn,
     1500,
   ),
@@ -98,30 +121,38 @@ const allShots = [
   { out: 'example3.png', query: concept('inversion'), detail: '#svg' },
   {
     out: 'facets-by-sample-app.png',
-    query: `${CHRM}&haplotypes.stat=band&transform=merge,unstrand&facet.field=sample_name`,
+    query: `${CHRM}${spec({
+      transform: [MERGE, UNSTRAND],
+      tubes: { stat: 'band' },
+      facet: { field: 'sample_name' },
+    })}`,
     width: 1600,
   },
   {
     out: 'fold-chr1-before.png',
-    query: `${V21_WALKS}&region=${CHR1_DELETION}&haplotypes.stat=band&nodes.encoding.width.scale.type=log`,
+    query: `${V21_WALKS}&region=${CHR1_DELETION}${spec({
+      transform: [MERGE],
+      nodes: LOG_NODES,
+      tubes: { stat: 'band' },
+    })}`,
   },
   {
     out: 'fold-variants-chr1.png',
-    query: `${V21_WALKS}&region=${CHR1_DELETION}&transform=fold:1000,merge`,
+    query: `${V21_WALKS}&region=${CHR1_DELETION}${FOLDED}`,
     until: foldLabelled,
   },
   {
     out: 'fold-variants-chr16.png',
-    query: `${V21_WALKS}&region=${CHR16_INVERSION}&transform=fold:1000,merge`,
+    query: `${V21_WALKS}&region=${CHR16_INVERSION}${FOLDED}`,
     until: foldLabelled,
   },
   {
     out: 'hprc-v2.1-gstm1-deletion-start.png',
-    query: `?name=${V21}&region=GRCh38%23chr1:109683700-109684100&reads.stat=band&nodes.encoding.width.scale.type=log`,
+    query: `?name=${V21}&region=GRCh38%23chr1:109683700-109684100${READS_BANDED_LOG}`,
   },
   {
     out: 'hprc-v2.1-gstm1-deletion-end.png',
-    query: `?name=${V21}&region=GRCh38%23chr1:109702200-109702600&reads.stat=band&nodes.encoding.width.scale.type=log`,
+    query: `?name=${V21}&region=GRCh38%23chr1:109702200-109702600${READS_BANDED_LOG}`,
   },
   {
     // 73,282 node visits, so the app refuses the window rather than freezing

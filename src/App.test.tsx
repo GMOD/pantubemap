@@ -184,8 +184,19 @@ it('puts the committed view in the address bar', async () => {
 
 // App reads the URL once, at module scope, so a URL-driven start needs the
 // module re-imported after the address bar is set.
-it('starts from the view settings in the URL', async () => {
-  window.history.replaceState(null, '', '/?nodes.encoding.width.scale.type=log')
+const linkedSpec = (spec: unknown) =>
+  `spec=${encodeURIComponent(JSON.stringify(spec))}`
+
+const searchText = () => decodeURIComponent(window.location.search)
+
+const LOG_WIDTH = '"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}}'
+
+it('starts from the view spec in the URL', async () => {
+  window.history.replaceState(
+    null,
+    '',
+    `/?${linkedSpec({ nodes: { encoding: { width: { scale: { type: 'log' } } } } })}`,
+  )
   vi.resetModules()
   const { default: UrlApp } = await import('./App.tsx')
   render(
@@ -198,6 +209,28 @@ it('starts from the view settings in the URL', async () => {
   const compressed = screen.getByRole('menuitem', { name: /Compressed view/ })
 
   expect(compressed.querySelector('input[type=checkbox]')).toBeChecked()
+})
+
+it('names what is wrong with a link spec that does not read, and draws the view it had', async () => {
+  window.history.replaceState(
+    null,
+    '',
+    `/?${linkedSpec({ haplotypes: { stat: 'band' }, facet: { field: 'haplotype_sample' } })}`,
+  )
+  vi.resetModules()
+  const { default: UrlApp } = await import('./App.tsx')
+  render(
+    <SWRConfig value={{ provider: () => new Map() }}>
+      <UrlApp apis={[fakeAPI()]} />
+    </SWRConfig>,
+  )
+
+  expect(await screen.findByTestId('specRefused')).toHaveTextContent(
+    /haplotypes is no key of the spec.*facet\.field is "haplotype_sample"/,
+  )
+  await userEvent.click(screen.getByTestId('viewMenuButton'))
+  const merged = screen.getByRole('menuitem', { name: /Merge node chains/ })
+  expect(merged.querySelector('input[type=checkbox]')).toBeChecked()
 })
 
 // The second asks to simplify a view with reads, which the form never does.
@@ -270,11 +303,11 @@ it('puts the View menu settings in the address bar, and only the changed ones', 
   )
 
   await waitFor(() => {
-    expect(window.location.search).toContain(
-      'nodes.encoding.width.scale.type=log',
+    expect(searchText()).toContain(
+      'spec={"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}}}',
     )
   })
-  expect(window.location.search).not.toContain('nodes.encoding.text')
+  expect(searchText()).not.toContain('labels')
 })
 
 // The legend accompanies a drawn map, and the synthetic examples draw one
@@ -324,15 +357,18 @@ describe('remembered preferences', () => {
 
     await userEvent.click(screen.getByRole('menuitem', { name: /node labels/ }))
     expect(
-      JSON.parse(localStorage.getItem('sequenceTubeMap.viewSpec') ?? '{}'),
-    ).toMatchObject({ 'nodes.encoding.text.field': 'id' })
+      JSON.parse(localStorage.getItem('sequenceTubeMap.spec') ?? '{}'),
+    ).toEqual({
+      transform: [{ type: 'merge' }],
+      labels: { nodes: { field: 'id' } },
+    })
   })
 
   it('starts from what was written last time', async () => {
     localStorage.setItem('sequenceTubeMap.legendVisible', 'false')
     localStorage.setItem(
-      'sequenceTubeMap.viewSpec',
-      JSON.stringify({ 'nodes.encoding.text.field': 'id', transform: '' }),
+      'sequenceTubeMap.spec',
+      JSON.stringify({ labels: { nodes: { field: 'id' } } }),
     )
     renderApp()
     await drawSyntheticExample()
@@ -342,7 +378,7 @@ describe('remembered preferences', () => {
 
   it('ignores a stored value it cannot use', async () => {
     localStorage.setItem('sequenceTubeMap.legendVisible', 'not-a-boolean')
-    localStorage.setItem('sequenceTubeMap.viewSpec', '{"reads.show": 7}')
+    localStorage.setItem('sequenceTubeMap.spec', '{"reads":{"show":7}}')
     renderApp()
     await drawSyntheticExample()
 
@@ -524,7 +560,9 @@ describe('the address bar', () => {
     await userEvent.click(screen.getByRole('option', { name: '1 kb' }))
 
     await waitFor(() => {
-      expect(window.location.search).toContain('transform=fold:1000,merge')
+      expect(searchText()).toContain(
+        'spec={"transform":[{"type":"fold","threshold":1000},{"type":"merge"}]}',
+      )
     })
     localStorage.clear()
   })
@@ -539,9 +577,7 @@ describe('the address bar', () => {
       screen.getByRole('menuitem', { name: /Compressed view/ }),
     )
     await waitFor(() => {
-      expect(window.location.search).toContain(
-        'nodes.encoding.width.scale.type=log',
-      )
+      expect(searchText()).toContain(LOG_WIDTH)
     })
 
     window.history.back()

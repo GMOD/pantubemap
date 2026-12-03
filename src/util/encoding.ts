@@ -20,12 +20,12 @@ import {
   strandScale,
 } from './scales.ts'
 
-import type { ReadColorField, ViewSpec } from './viewSpec.ts'
+import type { ReadColorField, readEncoding } from './viewSpec.ts'
 
 export type { DrawnTrack, Mark } from './scales.ts'
 
 // What a read's color and opacity show, as the view spec names them
-export type ReadEncoding = ViewSpec['reads']['encoding']
+export type ReadEncoding = ReturnType<typeof readEncoding>
 
 // The view's coloring: which fields encode a read, and what the scales take
 export interface Coloring {

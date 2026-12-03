@@ -8,9 +8,11 @@ import { foldTubeMapData, type TubeMapData } from './tubeMapData.ts'
 import type { InputTrack } from '../util/tubemap.ts'
 import type { ViewTarget } from '../Types.ts'
 import {
-  DEFAULT_VIEW_SPEC,
+  STARTING_VIEW_SPEC,
   withMappingQualityCutoff,
+  withTubeStat,
   type ViewSpec,
+  type ViewSpecProblem,
 } from '../util/viewSpec.ts'
 
 interface ReadMenu {
@@ -77,7 +79,7 @@ vi.mock('../util/tubemap.ts', () => ({
   getRenderedColoringSnapshot: () => mocks.coloring,
 }))
 
-const BANDED: ViewSpec = { ...DEFAULT_VIEW_SPEC, haplotypes: { stat: 'band' } }
+const BANDED: ViewSpec = withTubeStat(STARTING_VIEW_SPEC, 'band')
 
 const VIEW_TARGET: ViewTarget = {
   region: 'x:1-100',
@@ -122,6 +124,7 @@ interface RenderOptions {
   viewTarget?: ViewTarget
   readRenderLimit?: number | null
   spec?: ViewSpec
+  linkSpecProblems?: ViewSpecProblem[]
   onRetry?: () => void
   onReadRenderLimitChange?: (limit: number | null) => void
   onCoarsen?: () => void
@@ -135,7 +138,8 @@ function renderContainer(options: RenderOptions = {}) {
   const props = {
     viewTarget: options.viewTarget ?? VIEW_TARGET,
     dataOrigin: dataOriginTypes.API,
-    spec: options.spec ?? DEFAULT_VIEW_SPEC,
+    spec: options.spec ?? STARTING_VIEW_SPEC,
+    linkSpecProblems: options.linkSpecProblems ?? [],
     colorSchemes: [],
     data: options.data,
     error: options.error,
@@ -238,7 +242,7 @@ describe('TubeMapContainer', () => {
   it('keeps the subsampled reads across a View menu change', () => {
     const { rerenderWith } = renderContainer({ data: makeData(150) })
     const first = mocks.drawnReads.at(-1)
-    rerenderWith({ spec: withMappingQualityCutoff(DEFAULT_VIEW_SPEC, 20) })
+    rerenderWith({ spec: withMappingQualityCutoff(STARTING_VIEW_SPEC, 20) })
     expect(first).toHaveLength(100)
     expect(mocks.drawnReads.at(-1)).toBe(first)
   })
@@ -640,5 +644,32 @@ describe('TubeMapContainer, with variants folded', () => {
 
     expect(screen.queryByTestId('foldNotice')).not.toBeInTheDocument()
     expect(screen.queryByTestId('foldRefused')).not.toBeInTheDocument()
+  })
+})
+
+describe('a link spec that does not read', () => {
+  it('names each problem above the map', () => {
+    renderContainer({
+      linkSpecProblems: [
+        {
+          path: 'tubes.stat',
+          message: 'is "route", where it takes one of "identity", "band"',
+        },
+        {
+          path: 'haplotypes',
+          message: 'is no key of the spec, which takes transform',
+        },
+      ],
+    })
+
+    expect(screen.getByTestId('specRefused')).toHaveTextContent(
+      'The link\'s view spec is not read: tubes.stat is "route", where it takes one of "identity", "band"; haplotypes is no key of the spec, which takes transform.',
+    )
+  })
+
+  it('says nothing when the link stated none, or one that reads', () => {
+    renderContainer()
+
+    expect(screen.queryByTestId('specRefused')).not.toBeInTheDocument()
   })
 })

@@ -41,15 +41,16 @@ import {
 import { isAbortError } from './util/error.ts'
 import { exampleColorSchemes, fetchTargetFor } from './util/drawView.ts'
 import {
-  DEFAULT_VIEW_SPEC,
   foldThreshold,
-  storedViewSpec,
-  viewSpecFrom,
+  readViewSpec,
+  STARTING_VIEW_SPEC,
+  statedViewSpec,
+  withTubeStat,
   type ViewSpec,
 } from './util/viewSpec.ts'
 import type { ColorScheme, Tracks, ViewTarget } from './Types.ts'
 
-const VIEW_SPEC_KEY = 'viewSpec'
+const VIEW_SPEC_KEY = 'spec'
 const LEGEND_VISIBLE_KEY = 'legendVisible'
 const READ_RENDER_LIMIT_KEY = 'readRenderLimit'
 
@@ -61,6 +62,13 @@ function viewSpanBp(viewTarget: ViewTarget): number | undefined {
   } catch {
     return undefined
   }
+}
+
+// A stored spec from an older build, or one edited by hand, that does not
+// read is no preference
+function validateSpec(value: unknown) {
+  const read = readViewSpec(value)
+  return 'spec' in read ? read.spec : undefined
 }
 
 function validateBoolean(value: unknown) {
@@ -106,6 +114,9 @@ const urlViewTarget = urlParamsToViewTarget(
   config.DATA_SOURCES,
 )
 
+// The spec a link states, or what is wrong with it
+const urlViewSpec = urlParamsToViewSpec(document.location)
+
 const defaultViewTarget: ViewTarget = urlViewTarget
   ? normalizeViewTarget(urlViewTarget)
   : localDefaultViewTarget
@@ -139,13 +150,18 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
       return stored === undefined ? DEFAULT_READ_RENDER_LIMIT : stored
     },
   )
-  // The settings a link names win over the stored preference, so a shared
-  // link shows the view its author was looking at.
+  // The spec a link states wins over the stored preference, so a shared link
+  // shows the view its author was looking at. One that does not read is
+  // reported rather than drawn.
   const [spec, setSpec] = useState<ViewSpec>(() =>
-    urlParamsToViewSpec(
-      document.location,
-      readStored(VIEW_SPEC_KEY, viewSpecFrom) ?? DEFAULT_VIEW_SPEC,
-    ),
+    urlViewSpec !== undefined && 'spec' in urlViewSpec
+      ? urlViewSpec.spec
+      : (readStored(VIEW_SPEC_KEY, validateSpec) ?? STARTING_VIEW_SPEC),
+  )
+  const [linkSpecProblems, setLinkSpecProblems] = useState(
+    urlViewSpec !== undefined && 'problems' in urlViewSpec
+      ? urlViewSpec.problems
+      : [],
   )
   const [apiInterface, setApiInterface] = useState<APIInterface>(
     () =>
@@ -250,10 +266,16 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
       }
       setViewTarget(target)
       setDataOrigin(dataOriginTypes.API)
-      // An entry that holds a view names every setting that differs from the
-      // defaults, so a setting it leaves out is a default. One with no view
-      // names none, and the settings on screen stay.
-      setSpec(v => (target.tracks.length > 0 ? restoredSpec : v))
+      // An entry that holds a view states its spec. One with no view states
+      // none, and the spec on screen stays.
+      if (target.tracks.length > 0 && restoredSpec !== undefined) {
+        if ('spec' in restoredSpec) {
+          setSpec(restoredSpec.spec)
+        }
+        setLinkSpecProblems(
+          'problems' in restoredSpec ? restoredSpec.problems : [],
+        )
+      }
       setSeedViewTarget(target)
     },
   })
@@ -291,7 +313,8 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
 
   const updateSpec = (next: ViewSpec) => {
     setSpec(next)
-    writeStored(VIEW_SPEC_KEY, storedViewSpec(next))
+    setLinkSpecProblems([])
+    writeStored(VIEW_SPEC_KEY, statedViewSpec(next))
   }
 
   const setLegend = (visible: boolean) => {
@@ -374,6 +397,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
           viewTarget={viewTarget}
           dataOrigin={dataOrigin}
           spec={spec}
+          linkSpecProblems={linkSpecProblems}
           colorSchemes={colorSchemes}
           data={data}
           // The view an aborted fetch was for is gone, and SWR refetches it
@@ -404,7 +428,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
             setLegend(false)
           }}
           onCoarsen={() => {
-            updateSpec({ ...spec, haplotypes: { stat: 'band' } })
+            updateSpec(withTubeStat(spec, 'band'))
           }}
           expanded={expand}
           onExpandedChange={names => {

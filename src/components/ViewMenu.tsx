@@ -15,13 +15,24 @@ import {
   ignoresStrand,
   mappingQualityCutoff,
   mergesNodes,
+  nodeLabelField,
+  nodeOpacity,
+  nodeWidthScale,
+  readEncoding,
+  readStat,
+  showsReads,
+  showsSoftclips,
+  tubeStat,
   withFacet,
   withFold,
   withMappingQualityCutoff,
   withMerge,
   withNodeEncoding,
-  withReadEncoding,
+  withNodeLabels,
+  withReadColor,
+  withReadOpacity,
   withReads,
+  withTubeStat,
   withUnstrand,
   type ViewSpec,
 } from '../util/viewSpec.ts'
@@ -129,11 +140,13 @@ export function ViewMenu({
   trackFileBaseURI,
 }: ViewMenuProps) {
   const [visibilityDialogOpen, setVisibilityDialogOpen] = useState(false)
-  const readsShown = hasReads && spec.reads.show
-  const perRead = readsShown && spec.reads.stat === 'identity'
-  const haplotypesBanded = !folded && spec.haplotypes.stat === 'band'
-  const { width, opacity, text } = spec.nodes.encoding
-  const { color, opacity: readOpacity } = spec.reads.encoding
+  const readsShown = hasReads && showsReads(spec)
+  const perRead = readsShown && readStat(spec) === 'identity'
+  const haplotypesBanded = !folded && tubeStat(spec) === 'band'
+  const width = nodeWidthScale(spec)
+  const opacity = nodeOpacity(spec)
+  const label = nodeLabelField(spec)
+  const { color, opacity: readOpacity } = readEncoding(spec)
   return (
     <>
       <AppBarMenu label="View" testid="viewMenuButton">
@@ -150,12 +163,10 @@ export function ViewMenu({
             />
             <CheckboxMenuItem
               label="Show node labels"
-              checked={text.field === 'id'}
+              checked={label === 'id'}
               onToggle={() => {
                 onSpecChange(
-                  withNodeEncoding(spec, {
-                    text: { field: text.field === 'id' ? 'sequence' : 'id' },
-                  }),
+                  withNodeLabels(spec, label === 'id' ? 'sequence' : 'id'),
                 )
               }}
               helpText="Displays the numeric node ID on each graph node."
@@ -163,14 +174,12 @@ export function ViewMenu({
             {compressedViewLocked ? null : (
               <CheckboxMenuItem
                 label="Compressed view"
-                checked={width.scale.type === 'log'}
+                checked={width === 'log'}
                 onToggle={() => {
                   onSpecChange(
                     withNodeEncoding(spec, {
                       width: {
-                        scale: {
-                          type: width.scale.type === 'log' ? 'linear' : 'log',
-                        },
+                        scale: { type: width === 'log' ? 'linear' : 'log' },
                       },
                     }),
                   )
@@ -180,11 +189,11 @@ export function ViewMenu({
             )}
             <CheckboxMenuItem
               label="Fully transparent nodes"
-              checked={opacity.value === 0}
+              checked={opacity === 0}
               onToggle={() => {
                 onSpecChange(
                   withNodeEncoding(spec, {
-                    opacity: { value: opacity.value === 0 ? 1 : 0 },
+                    opacity: { value: opacity === 0 ? 1 : 0 },
                   }),
                 )
               }}
@@ -203,15 +212,14 @@ export function ViewMenu({
                 />
                 <CheckboxMenuItem
                   label="Band haplotypes (Sankey)"
-                  checked={spec.haplotypes.stat === 'band'}
+                  checked={tubeStat(spec) === 'band'}
                   onToggle={() => {
-                    onSpecChange({
-                      ...spec,
-                      haplotypes: {
-                        stat:
-                          spec.haplotypes.stat === 'band' ? 'identity' : 'band',
-                      },
-                    })
+                    onSpecChange(
+                      withTubeStat(
+                        spec,
+                        tubeStat(spec) === 'band' ? 'identity' : 'band',
+                      ),
+                    )
                   }}
                   helpText="Aggregates the non-reference haplotypes into one band per node→node edge, shaded by the share of haplotypes that take it, while reads stay on screen beneath them. Reads → Coarsened (Sankey) view still decides whether those reads draw one by one or as bands."
                 />
@@ -297,19 +305,19 @@ export function ViewMenu({
             <>
               <CheckboxMenuItem
                 label="Show sequence reads"
-                checked={spec.reads.show}
+                checked={showsReads(spec)}
                 onToggle={() => {
-                  onSpecChange(withReads(spec, { show: !spec.reads.show }))
+                  onSpecChange(withReads(spec, { show: !showsReads(spec) }))
                 }}
               />
               {readsShown && !folded ? (
                 <CheckboxMenuItem
                   label="Coarsened (Sankey) view"
-                  checked={spec.reads.stat === 'band'}
+                  checked={readStat(spec) === 'band'}
                   onToggle={() => {
                     onSpecChange(
                       withReads(spec, {
-                        stat: spec.reads.stat === 'band' ? 'identity' : 'band',
+                        stat: readStat(spec) === 'band' ? 'identity' : 'band',
                       }),
                     )
                   }}
@@ -323,10 +331,12 @@ export function ViewMenu({
                 <>
                   <CheckboxMenuItem
                     label="Show soft clips"
-                    checked={spec.reads.softclips}
+                    checked={showsSoftclips(spec)}
                     onToggle={() => {
                       onSpecChange(
-                        withReads(spec, { softclips: !spec.reads.softclips }),
+                        withReads(spec, {
+                          softclips: { show: !showsSoftclips(spec) },
+                        }),
                       )
                     }}
                     helpText="Renders the soft-clipped portions of reads — bases that were not aligned to the reference — as colored extensions beyond the aligned segment."
@@ -336,14 +346,12 @@ export function ViewMenu({
                     checked={color.field === 'mapping_quality'}
                     onToggle={() => {
                       onSpecChange(
-                        withReadEncoding(spec, {
-                          color: {
-                            field:
-                              color.field === 'mapping_quality'
-                                ? 'strand'
-                                : 'mapping_quality',
-                          },
-                        }),
+                        withReadColor(
+                          spec,
+                          color.field === 'mapping_quality'
+                            ? 'strand'
+                            : 'mapping_quality',
+                        ),
                       )
                     }}
                     helpText="Colors each read by its mapping quality (MAPQ) score. Higher scores (more confident placements) appear darker; lower scores appear lighter."
@@ -353,12 +361,12 @@ export function ViewMenu({
                     checked={readOpacity !== undefined}
                     onToggle={() => {
                       onSpecChange(
-                        withReadEncoding(spec, {
-                          opacity:
-                            readOpacity === undefined
-                              ? { field: 'mapping_quality' }
-                              : undefined,
-                        }),
+                        withReadOpacity(
+                          spec,
+                          readOpacity === undefined
+                            ? { field: 'mapping_quality' }
+                            : undefined,
+                        ),
                       )
                     }}
                     helpText="Makes reads with lower mapping quality more transparent, so high-confidence alignments stand out visually."

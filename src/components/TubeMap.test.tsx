@@ -5,11 +5,11 @@ import { dataOriginTypes } from '../enums.ts'
 import * as demo from '../util/demo-data.js'
 import * as tubeMap from '../util/tubemap.ts'
 import { exampleColorSchemes } from '../util/drawView.ts'
-import { DEFAULT_VIEW_SPEC, withNodeEncoding } from '../util/viewSpec.ts'
+import { STARTING_VIEW_SPEC, withNodeLabels } from '../util/viewSpec.ts'
 
 const example = computeExampleData(dataOriginTypes.EXAMPLE_1, demo)
 const view = {
-  spec: DEFAULT_VIEW_SPEC,
+  spec: STARTING_VIEW_SPEC,
   colorSchemes: exampleColorSchemes(dataOriginTypes.EXAMPLE_1),
 }
 
@@ -72,7 +72,7 @@ describe('TubeMap', () => {
         reads={example.reads}
         view={{
           ...view,
-          spec: withNodeEncoding(view.spec, { text: { field: 'id' } }),
+          spec: withNodeLabels(view.spec, 'id'),
         }}
       />,
     )

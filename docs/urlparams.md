@@ -21,7 +21,7 @@ selects the backend: `#local&region=…`.
 Name a configured data source and a region:
 
 ```
-?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&nodes.encoding.width.scale.type=log
+?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&spec={"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}}}
 ```
 
 Spell out your own files:
@@ -119,46 +119,78 @@ tracksJson=[{"trackType":"graph","trackFile":"https://example.org/graph.gbz.db",
 
 Path or URL to a BED file, or `none`.
 
-### View settings
+### `spec`, the view spec
 
-The View and Reads menus' settings each have a key. A link writes only the
-settings that differ from the defaults, and a setting missing from the URL keeps
-the value the browser saved last time. A value that does not parse is ignored.
+`spec` holds how the map draws its graph, as one JSON object spelt as
+bandage-core's
+[graph grammar](https://github.com/GMOD/bandage-core/blob/main/agent-docs/graph-grammar.md)
+spells it, the words tubemap-core and BandageJS share. The View and Reads menus
+write it, Copy link carries it, the browser saves it for the next visit, and the
+headless renderer's `--spec` takes the same object. Every key is optional:
 
-| Key                                | Values                                        | What it does                                                                                             |
-| ---------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `transform`                        | `merge,fold:<bp>,unstrand`                    | Graph steps before layout: merge node chains, fold variants under `<bp>` into the reference, drop strand |
-| `nodes.encoding.width.scale.type`  | `linear`, `log`                               | Scale from a node length to its width                                                                    |
-| `nodes.encoding.opacity.value`     | `0` to `1`                                    | The opacity of a node's fill, `0` drawing outlines alone                                                 |
-| `nodes.encoding.text.field`        | `sequence`, `id`                              | Label each node with its bases or its id                                                                 |
-| `haplotypes.stat`                  | `identity`, `band`                            | One tube per haplotype, or bands of the haplotypes beside the reference, one per edge                    |
-| `reads.show`                       | `true`, `false`                               | Draw the read alignments                                                                                 |
-| `reads.stat`                       | `identity`, `band`                            | One tube per read, or one band per edge as thick as the reads taking it                                  |
-| `reads.filter.mapping_quality.gte` | `0` to `60`                                   | Draw only the reads mapped at least this well                                                            |
-| `reads.softclips`                  | `true`, `false`                               | Draw the soft-clipped ends of reads                                                                      |
-| `reads.encoding.color.field`       | `strand`, `mapping_quality`                   | What colors a read: its strand or its mapping quality                                                    |
-| `reads.encoding.opacity.field`     | `mapping_quality`, `none`                     | What fades a read: its mapping quality, or nothing                                                       |
-| `facet.field`                      | `read_group`, `sample_name`, `sample`, `none` | One panel per value of this field, stacked under one zoom                                                |
+```ts
+{
+  transform: [{ type: 'fold', threshold: 1000 }, { type: 'merge' }, { type: 'unstrand' }],
+  nodes: { encoding: { width: { scale: { type: 'log' } }, opacity: { value: 0 } } },
+  labels: { nodes: { field: 'id' } },
+  tubes: { stat: 'band' },
+  reads: {
+    show: false,
+    stat: 'band',
+    filter: [{ field: 'mapping_quality', gte: 20 }],
+    softclips: { show: false },
+    encoding: { color: { field: 'mapping_quality' }, opacity: { field: 'mapping_quality' } },
+  },
+  facet: { field: 'sample' },
+}
+```
 
-`transform` lists its steps in the order fold, merge, unstrand, and the default
-is `merge` alone, so an empty `transform=` draws the graph without merging.
-`fold` takes 50, 1000 or 10000, the View menu's **Fold variants under** choices;
-see [views.md](views.md#folding-small-variants). `haplotypes.stat=band` bands
-the haplotypes beside the reference and stacks the reads under them: one by one,
-or as bands too with `reads.stat=band`.
+| Key                            | Takes                                         | Unset                      | What it does                                                                                  |
+| ------------------------------ | --------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------- |
+| `transform`                    | `fold`, `merge`, `unstrand`, in order         | no steps                   | Graph steps before layout: fold variants under `threshold` bp, merge node chains, drop strand |
+| `nodes.encoding.width`         | `{ scale: { type: 'linear' \| 'log' } }`      | linear, a base a character | Scale from a node's length to its width                                                       |
+| `nodes.encoding.opacity.value` | `0` to `1`                                    | `1`                        | The opacity of a node's fill, `0` drawing outlines alone                                      |
+| `labels.nodes.field`           | `sequence`, `id`                              | `sequence`                 | Label each node with its bases or its id                                                      |
+| `tubes.stat`                   | `identity`, `band`                            | `identity`                 | One tube per haplotype, or bands of the haplotypes beside the reference, one per edge         |
+| `reads.show`                   | `true`, `false`                               | `true`                     | Draw the read alignments                                                                      |
+| `reads.stat`                   | `identity`, `band`                            | `identity`                 | One tube per read, or one band per edge as thick as the reads taking it                       |
+| `reads.filter`                 | a list of `{ field: 'mapping_quality', gte }` | none                       | Draw only the reads mapped at least `gte` well, a whole number from 0 to 60                   |
+| `reads.softclips.show`         | `true`, `false`                               | `true`                     | Draw the soft-clipped ends of reads                                                           |
+| `reads.encoding.color.field`   | `strand`, `mapping_quality`                   | `strand`                   | What colors a read                                                                            |
+| `reads.encoding.opacity.field` | `mapping_quality`                             | no fade                    | What fades a read                                                                             |
+| `facet.field`                  | `read_group`, `sample_name`, `sample`         | one panel                  | One panel per value of this field, stacked under one zoom                                     |
 
+`transform` runs its steps in the order fold, merge, unstrand, each at most
+once. `fold` takes a `threshold` of 50, 1000 or 10000, the View menu's **Fold
+variants under** choices; see [views.md](views.md#folding-small-variants).
+`tubes.stat: 'band'` bands the haplotypes beside the reference and stacks the
+reads under them: one by one, or as bands too with `reads.stat: 'band'`.
 `facet.field` names what the map splits into stacked panels: the read field
 `read_group` or `sample_name`, or `sample`, the sample in each haplotype's PanSN
-name, which puts the reads in a separate last panel. `none`, or leaving it out,
-draws one panel. The View menu's **Facet by** sets it.
+name, which puts the reads in a separate last panel. The View menu's **Facet
+by** sets it.
 
-The read subsample limit is a per-browser preference, set from the banner above
-the map, and has no URL parameter.
+Unset means the grammar's default, so `spec={}` draws the graph with no steps at
+all. The app opens on `{"transform":[{"type":"merge"}]}`, the merged view, and a
+link states its spec whole, so a link copied from that view carries the merge
+step. A link with no `spec` opens on the spec the browser saved last, or on the
+merged view. Copy link writes the quotes as `%22`; a link typed with plain
+quotes reads the same.
 
-For example, a compressed view with banded reads and no soft clips:
+A key the spec does not have, or a value outside what its key takes, is refused
+rather than read as unset: a notice above the map names each by its path, such
+as `reads.filter[0].gte is 99, where it takes a whole number from 0 to 60`, and
+the map is drawn with the view the browser had. A setting from an older link,
+`transform=fold:1000,merge` or `facet.field=sample_name`, is not read at all.
+
+Read sets color the reads while the user has any, and are the sitting's own, so
+no spec names them. The read subsample limit is a per-browser preference, set
+from the banner above the map, and has no URL parameter.
+
+For example, a compressed, merged view with banded reads and no soft clips:
 
 ```
-nodes.encoding.width.scale.type=log&reads.stat=band&reads.softclips=false
+spec={"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}},"reads":{"stat":"band","softclips":{"show":false}}}
 ```
 
 ### `dataType`

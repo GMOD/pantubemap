@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +11,11 @@ const run = promisify(execFile)
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SAMPLES = path.join(REPO, 'docs', 'tubemap-cli-samples')
+
+const LOG_WIDTH = JSON.stringify({
+  transform: [{ type: 'merge' }],
+  nodes: { encoding: { width: { scale: { type: 'log' } } } },
+})
 
 // The renders scripts/make-cli-samples.sh makes, by output name.
 const BRCA1 = [
@@ -29,8 +34,8 @@ const SAMPLE_ARGS: Record<string, string[]> = {
     ...BRCA1,
     '--region',
     '17:1-1000',
-    '--nodes.encoding.width.scale.type',
-    'log',
+    '--spec',
+    LOG_WIDTH,
   ],
   cactus: [
     '--graph',
@@ -167,8 +172,8 @@ describe('tubemap-cli', () => {
         'exampleData/internal/NA12878-BRCA1.sorted.gam',
         '--region',
         '17:1-1000',
-        '--transform',
-        'fold:50,merge',
+        '--spec',
+        '{"transform":[{"type":"fold","threshold":50},{"type":"merge"}]}',
         '--out',
         out,
       ],
@@ -179,6 +184,52 @@ describe('tubemap-cli', () => {
     expect(stderr).toContain('folded 102 nodes to 1, keeping 0 variant(s)')
     expect(stderr).toContain('1,401 read(s) are not drawn')
     expect(svg.match(/data-node=/g)).toHaveLength(1)
+  }, 60_000)
+
+  it.concurrent("draws a spec from --spec-file as from a link's spec=", async () => {
+    const file = path.join(outDir, 'log.json')
+    await writeFile(file, LOG_WIDTH)
+    const tracks =
+      'tracks=graph:exampleData/backward.fwd.walks.gz&region=fwd:1-100'
+    const [fromFile, linked, unstated] = await Promise.all([
+      render('spec-file', ['--url', `?${tracks}`, '--spec-file', file]),
+      render('spec-link', [
+        '--url',
+        `?${tracks}&spec=${encodeURIComponent(LOG_WIDTH)}`,
+      ]),
+      render('spec-unstated', ['--url', `?${tracks}`]),
+    ])
+    expect(fromFile === linked).toBe(true)
+    expect(fromFile === unstated).toBe(false)
+  }, 60_000)
+
+  it.concurrent('refuses a spec that does not read, naming each problem, and draws nothing', async () => {
+    const out = path.join(outDir, 'refused.svg')
+    const failure = await run(
+      process.execPath,
+      [
+        '--experimental-strip-types',
+        path.join(REPO, 'scripts', 'tubemap-cli.ts'),
+        '--graph',
+        'exampleData/backward.fwd.walks.gz',
+        '--region',
+        'fwd:1-100',
+        '--spec',
+        '{"haplotypes":{"stat":"band"},"reads":{"stat":"coarsen"}}',
+        '--out',
+        out,
+      ],
+      { cwd: REPO },
+    ).catch((error: unknown) => error)
+
+    expect(failure).toMatchObject({ code: 1 })
+    expect(failure).toHaveProperty(
+      'stderr',
+      expect.stringContaining(
+        '--spec is not a view spec:\n  haplotypes is no key of the spec, which takes transform, nodes, labels, tubes, reads, facet\n  reads.stat is "coarsen", where it takes one of "identity", "band"',
+      ),
+    )
+    await expect(readFile(out, 'utf8')).rejects.toThrow('ENOENT')
   }, 60_000)
 
   it.concurrent('names haplotypes from --haplotype-index', async () => {

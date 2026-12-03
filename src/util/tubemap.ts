@@ -10,7 +10,19 @@ import {
   drawnTrack,
   encodingFor,
 } from './encoding.ts'
-import { DEFAULT_VIEW_SPEC, ignoresStrand, type ViewSpec } from './viewSpec.ts'
+import {
+  ignoresStrand,
+  nodeLabelField,
+  nodeOpacity,
+  nodeWidthScale,
+  readEncoding,
+  readStat,
+  showsReads,
+  showsSoftclips,
+  STARTING_VIEW_SPEC,
+  tubeStat,
+  type ViewSpec,
+} from './viewSpec.ts'
 import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
 import {
   branchSummary,
@@ -218,7 +230,7 @@ let zoom: d3.ZoomBehavior<Element, unknown>
 let zoomRoot: AnySelection | null = null
 
 const config: TubeMapConfig = {
-  view: DEFAULT_VIEW_SPEC,
+  view: STARTING_VIEW_SPEC,
   nodeSequences: true,
   // colors corresponds with tracks(input files), [haplotype, read1, read2, ...]
   colorSchemes: {},
@@ -512,7 +524,7 @@ interface RenderedColoring extends Coloring {
 // The View menu's flags in config, as the coloring they pick
 function currentColoring(): Coloring {
   return {
-    read: config.view.reads.encoding,
+    read: readEncoding(config.view),
     readGroups: config.readGroups,
     otherReadsColor: config.otherReadsColor,
     ignoreStrand: ignoresStrand(config.view),
@@ -531,7 +543,7 @@ export function getRenderedColoring(): RenderedColoring {
     colorSchemes[source] ??= scheme
   }
   return {
-    read: config.view.reads.encoding,
+    read: readEncoding(config.view),
     colorSchemes,
     readGroups: config.readGroups.map(({ reads, ...group }) => group),
     otherReadsColor: config.otherReadsColor,
@@ -735,7 +747,7 @@ function drawPanel(panel: FacetPanel, first: boolean): void {
 
   const nodeGroup = target.append('g').attr('class', 'node')
   drawNodes(dNodes, nodeGroup)
-  const nodeText = config.view.nodes.encoding.text.field
+  const nodeText = nodeLabelField(config.view)
   if (nodeSizing() === 'character' && nodeText === 'sequence')
     drawLabels(dNodes, target)
   if (first && layout.trackForRuler !== undefined) drawRuler(layout, target)
@@ -817,7 +829,7 @@ function drawFacetLabel(
 function nodeSizing(): NodeSizing {
   return !config.nodeSequences
     ? 'value'
-    : config.view.nodes.encoding.width.scale.type === 'log'
+    : nodeWidthScale(config.view) === 'log'
       ? 'log'
       : foldView === undefined
         ? 'character'
@@ -864,17 +876,17 @@ function nodeWidth(): NodeWidth {
 function tubeMapSpec() {
   const { view } = config
   return {
-    transform: view.transform.filter(
+    transform: (view.transform ?? []).filter(
       (step): step is TubeMapStep =>
         step.type === 'unstrand' ||
         (step.type === 'merge' && foldView === undefined),
     ),
     nodes: { encoding: { width: nodeWidth() } },
-    tubes: { stat: view.haplotypes.stat },
+    tubes: { stat: tubeStat(view) },
     reads: {
-      show: view.reads.show,
-      stat: view.reads.stat,
-      filter: view.reads.filter,
+      show: showsReads(view),
+      stat: readStat(view),
+      filter: view.reads?.filter ?? [],
     },
     ...(view.facet === undefined ? {} : { facet: view.facet }),
   } satisfies TubeMapSpec
@@ -1328,7 +1340,7 @@ function foldedNodeAttributes(name: string): InfoAttribute[] {
 
 function colorNodes(nodeName: string) {
   const colored = config.coloredNodes.includes(nodeName)
-  const opacity = config.view.nodes.encoding.opacity.value
+  const opacity = nodeOpacity(config.view)
   return {
     fill: opacity === 0 ? 'none' : colored ? '#ffc0cb' : '#ffffff',
     fillOpacity: String(0.4 * opacity),
@@ -2874,7 +2886,7 @@ function drawMismatches(layout: TubeMapLayout, target: AnySelection): void {
   detailHidden = false
   readMismatches(layout).forEach(mm => {
     if (mm.type === 'insertion') {
-      if (config.view.reads.softclips || !mm.softClip) {
+      if (showsSoftclips(config.view) || !mm.softClip) {
         drawInsertion(layer, mm.x - 3, mm.y + READ_WIDTH, mm.nodeY)
       }
     } else if (mm.type === 'deletion') {

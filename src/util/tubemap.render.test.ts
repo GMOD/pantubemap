@@ -6,13 +6,16 @@ import * as d3 from 'd3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as tubeMap from './tubemap.ts'
 import {
-  DEFAULT_VIEW_SPEC,
+  STARTING_VIEW_SPEC,
   withFacet,
   withMappingQualityCutoff,
   withMerge,
   withNodeEncoding,
-  withReadEncoding,
+  withNodeLabels,
+  withReadColor,
+  withReadOpacity,
   withReads,
+  withTubeStat,
   withUnstrand,
   type ViewSpec,
 } from './viewSpec.ts'
@@ -31,7 +34,7 @@ import { layoutTopology, placeFacets } from '@jbrowse/tubemap-core'
 import type * as TubeMapCore from '@jbrowse/tubemap-core'
 
 // The view the renderer draws with, changed one setting at a time
-let view: ViewSpec = DEFAULT_VIEW_SPEC
+let view: ViewSpec = STARTING_VIEW_SPEC
 let nodeSequences = true
 
 function setView(next: ViewSpec, sequences = nodeSequences) {
@@ -355,7 +358,7 @@ describe('tubemap.create — a redraw of the same data', () => {
 
 describe('tubemap.create — a recolor', () => {
   afterEach(() => {
-    setView(withReadEncoding(view, { color: { field: 'strand' } }))
+    setView(withReadColor(view, 'strand'))
     setView(withMerge(view, true))
     setView(withMappingQualityCutoff(view, 0))
   })
@@ -370,7 +373,7 @@ describe('tubemap.create — a recolor', () => {
     const before = fills(svg)
     vi.mocked(layoutTopology).mockClear()
 
-    setView(withReadEncoding(view, { color: { field: 'mapping_quality' } }))
+    setView(withReadColor(view, 'mapping_quality'))
     render(nodes, tracks, reads)
     expect(layoutTopology).not.toHaveBeenCalled()
     expect(fills(svg)).toHaveLength(before.length)
@@ -404,7 +407,7 @@ describe('tubemap.create — a recolor', () => {
 
   it('neither lays out nor places after a color change', () => {
     const redraw = renderThenClear()
-    setView(withReadEncoding(view, { color: { field: 'mapping_quality' } }))
+    setView(withReadColor(view, 'mapping_quality'))
     redraw()
     expect(layoutTopology).not.toHaveBeenCalled()
     expect(placeFacets).not.toHaveBeenCalled()
@@ -451,11 +454,11 @@ describe('tubemap.create — node labels', () => {
   })
 
   afterEach(() => {
-    setView(withNodeEncoding(view, { text: { field: 'sequence' } }))
+    setView(withNodeLabels(view, 'sequence'))
   })
 
   it('labels every node, each with a highlight rect sized to its text', () => {
-    setView(withNodeEncoding(view, { text: { field: 'id' } }))
+    setView(withNodeLabels(view, 'id'))
     const { nodes, tracks } = dataForExample('1')
     const svg = render(nodes, tracks)
 
@@ -474,7 +477,7 @@ describe('tubemap.create — node labels', () => {
   })
 
   it('counter-scales every label to the zoom after a zoom', async () => {
-    setView(withNodeEncoding(view, { text: { field: 'id' } }))
+    setView(withNodeLabels(view, 'id'))
     const { nodes, tracks } = dataForExample('1')
     const svg = render(nodes, tracks)
     tubeMap.zoomBy(0.5)
@@ -690,10 +693,10 @@ describe('tubemap.create — reads', () => {
   })
 
   it('fades every shape of a read alike, its turnarounds too', () => {
-    setView(withReadEncoding(view, { opacity: { field: 'mapping_quality' } }))
+    setView(withReadOpacity(view, { field: 'mapping_quality' }))
     const { nodes, tracks, reads } = dataForExample('7')
     const svg = render(nodes, tracks, reads)
-    setView(withReadEncoding(view, { opacity: undefined }))
+    setView(withReadOpacity(view, undefined))
     for (const { id } of reads) {
       const opacities = new Set(
         [...svg.querySelectorAll<SVGElement>(`[trackID="${id}"]`)].map(
@@ -962,7 +965,7 @@ describe('tubemap.create — banded haplotypes', () => {
 
   afterEach(() => {
     setView(withMerge(view, true))
-    setView({ ...view, haplotypes: { stat: 'identity' } })
+    setView(withTubeStat(view, 'identity'))
     setView(withMappingQualityCutoff(view, 0))
   })
 
@@ -972,7 +975,7 @@ describe('tubemap.create — banded haplotypes', () => {
   ): string[] {
     setupSvg()
     setView(withMerge(view, false))
-    setView({ ...view, haplotypes: { stat: 'band' } })
+    setView(withTubeStat(view, 'band'))
     const svg = render(nodes, inputTracks, reads)
     return [
       ...new Set(
@@ -1025,7 +1028,7 @@ describe('tubemap.create — banded haplotypes', () => {
     ]
     setupSvg()
     setView(withMerge(view, false))
-    setView({ ...view, haplotypes: { stat: 'band' } })
+    setView(withTubeStat(view, 'band'))
     const svg = render(nodes, bubble)
     const colorOf = (name: string) =>
       svg.querySelector(`[trackName$="${name}"]`)?.getAttribute('color')
@@ -1071,7 +1074,7 @@ describe('tubemap.create — banded haplotypes', () => {
   it('draws each band a gap thinner than its lane', () => {
     setupSvg()
     setView(withMerge(view, false))
-    setView({ ...view, haplotypes: { stat: 'band' } })
+    setView(withTubeStat(view, 'band'))
     const svg = render(nodes, tracks)
     const widest = svg.querySelector('rect[trackName^="3 haplotypes"]')
     expect(Number(widest?.getAttribute('height'))).toBeCloseTo(59)
@@ -1186,15 +1189,15 @@ describe('tubemap.create — banded haplotypes with reads on screen', () => {
 
   afterEach(() => {
     setView(withMerge(view, true))
-    setView({ ...view, haplotypes: { stat: 'identity' } })
+    setView(withTubeStat(view, 'identity'))
     setView(withReads(view, { stat: 'identity' }))
-    setView(withReadEncoding(view, { color: { field: 'strand' } }))
+    setView(withReadColor(view, 'strand'))
   })
 
   function draw(coarsenReads: boolean) {
     setupSvg()
     setView(withMerge(view, false))
-    setView({ ...view, haplotypes: { stat: 'band' } })
+    setView(withTubeStat(view, 'band'))
     setView(withReads(view, { stat: coarsenReads ? 'band' : 'identity' }))
     const svg = render(nodes, tracks, reads)
     const names = new Set(
@@ -1210,7 +1213,7 @@ describe('tubemap.create — banded haplotypes with reads on screen', () => {
   }
 
   it('draws the reads one by one under haplotype bands, and keys both', () => {
-    setView(withReadEncoding(view, { color: { field: 'mapping_quality' } }))
+    setView(withReadColor(view, 'mapping_quality'))
     const { svg, names, coloring, legend } = draw(false)
     expect(
       names.flatMap(name => (name?.includes('→') ? [name] : [])).toSorted(),
@@ -1291,7 +1294,7 @@ describe('tubemap.create — facets', () => {
   afterEach(() => {
     setView(withFacet(view, null))
     setView(withMerge(view, true))
-    setView(withReadEncoding(view, { color: { field: 'strand' } }))
+    setView(withReadColor(view, 'strand'))
   })
 
   function draw(by: 'read_group' | 'sample_name' | null) {
@@ -1483,7 +1486,7 @@ describe('tubemap.create — facets', () => {
     render(nodes, tracks, reads)
     expect(layoutTopology).not.toHaveBeenCalled()
     expect(placeFacets).toHaveBeenCalledTimes(1)
-    setView(withReadEncoding(view, { color: { field: 'mapping_quality' } }))
+    setView(withReadColor(view, 'mapping_quality'))
     render(nodes, tracks, reads)
     expect(layoutTopology).not.toHaveBeenCalled()
     expect(placeFacets).toHaveBeenCalledTimes(1)

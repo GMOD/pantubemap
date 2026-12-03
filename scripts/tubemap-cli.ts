@@ -11,7 +11,13 @@
 //   pnpm tubemap-cli --graph my.gbz.db --reads my.gam --region chr1:1-500
 //   pnpm tubemap-cli --url '<a link copied from the app>' --out link.svg
 
-import { existsSync, openAsBlob, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  openAsBlob,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -20,18 +26,12 @@ import type { GBZBaseAPI } from '../src/api/GBZBaseAPI.ts'
 import type { FetchKey } from '../src/components/tubeMapData.ts'
 import type { ColorScheme, Tracks, ViewTarget } from '../src/Types.ts'
 import {
-  DEFAULT_VIEW_SPEC,
-  VIEW_SPEC_PARAMS,
+  problemText,
+  readViewSpecText,
+  STARTING_VIEW_SPEC,
   type ViewSpec,
+  type ViewSpecProblem,
 } from '../src/util/viewSpec.ts'
-
-// One line of help per view setting, from the table a link reads
-function specHelp(): string {
-  return VIEW_SPEC_PARAMS.map(
-    ({ key, values, help }) =>
-      `  --${key} ${values}\n${' '.repeat(6)}${help}\n`,
-  ).join('')
-}
 
 const USAGE = `tubemap-cli --graph <file.gbz.db | file.walks.gz> --region X:S-E
              [--haplotype-index <file>] [--reads <file.gam>]...
@@ -39,6 +39,7 @@ tubemap-cli --url <link>
              [--region X:S-E]
 
 Either form also takes
+             [--spec <json> | --spec-file <file.json>]
              [--out file.svg] [--width N] [--height N]
              [--viewport] [--read-limit N] [--legend] [--context N]
 
@@ -48,12 +49,16 @@ a .gbz.db's companion haplotype index, and --reads can be given more than once.
 A gfa-to-tabix .walks.gz needs its .idx beside it.
 
 --url takes a link the app itself produced (its Copy link button, or the
-address bar), and draws what that link describes. --region and the view
-settings below override what it carries.
+address bar), and draws what that link describes. --region and --spec override
+what it carries.
 
-View settings, each the link parameter of the same name, and the setting the
-app's View menu writes there; one left out keeps its default:
-${specHelp()}
+--spec states the view spec as JSON, the object a link carries in spec= and the
+app's View menu writes there (docs/urlparams.md, View spec); --spec-file reads
+it from a file. Every key is optional and one left out takes the grammar's
+default, so {} draws the graph with no steps at all. Without either, a --url
+draws the spec its link states, and otherwise the app's starting view,
+{"transform":[{"type":"merge"}]}. A key or value the spec does not have is
+refused, each named by its path, and nothing is drawn.
 --context N keeps N bp of the reference past each end of the region when the
 graph is a gfa-to-tabix .walks.gz, where a cut keeps 1000 by default, so a
 narrow region draws narrow: --context 100 frames it as a .gbz.db is framed. A
@@ -72,11 +77,12 @@ viewport the map is laid out in, which only reaches the output through
 Every read in the region is drawn unless --read-limit caps it, in which case
 reads are evenly subsampled the way the app's read-render limit does.
 
---nodes.encoding.width.scale.type log is the setting to reach for whenever a
-figure comes out unreadably wide. Node width scales with sequence length, so any region spanning many bases
-lays out far wider than tall and the detail disappears; making width
-logarithmic pulls it back. snp1kg-BRCA1 at 17:1-1000 goes from 9839 units
-across to 892, at the same height.
+A log node width, {"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":
+{"scale":{"type":"log"}}}}}, is the setting to reach for whenever a figure comes
+out unreadably wide. Node width scales with sequence length, so any region
+spanning many bases lays out far wider than tall and the detail disappears;
+making width logarithmic pulls it back. snp1kg-BRCA1 at 17:1-1000 goes from
+9839 units across to 892, at the same height.
 `
 
 const TARGET_KINDS = ['graph', 'url'] as const
@@ -105,9 +111,8 @@ interface CliArgs {
   // bp of reference a walk file's cut keeps past the region, or undefined for
   // what the target says.
   context: number | undefined
-  // The view settings this run names, as `[key, value]`, laid over the link's
-  // view or the defaults.
-  spec: [string, string][]
+  // The spec --spec or --spec-file states, over whatever the target says
+  spec: ViewSpec | undefined
 }
 
 function parsePositive(name: string, raw: string): number {
@@ -126,19 +131,28 @@ function parseCount(name: string, raw: string): number {
   return value
 }
 
-// The view settings this run names, each checked against the table, so a
-// misspelled value fails rather than drawing the default
-function specArgs(values: Record<string, unknown>): [string, string][] {
-  return VIEW_SPEC_PARAMS.flatMap(({ key, values: allowed, read }) => {
-    const raw = values[key]
-    if (typeof raw !== 'string') {
-      return []
-    }
-    if (read(DEFAULT_VIEW_SPEC, raw) === undefined) {
-      throw new Error(`--${key} takes ${allowed}, got "${raw}"`)
-    }
-    return [[key, raw]]
-  })
+function refusedSpec(source: string, problems: ViewSpecProblem[]) {
+  return new Error(
+    [
+      `${source} is not a view spec:`,
+      ...problems.map(problem => `  ${problemText(problem)}`),
+    ].join('\n'),
+  )
+}
+
+// The spec this run states, read as a link's is, so a misspelled key or value
+// fails rather than drawing the default
+function specArg(text: string | undefined, file: string | undefined) {
+  if (text !== undefined && file !== undefined) {
+    throw new Error('pass one of --spec and --spec-file, not both')
+  }
+  const source = file ?? '--spec'
+  const stated = file === undefined ? text : readFileSync(file, 'utf8')
+  const read = stated === undefined ? undefined : readViewSpecText(stated)
+  if (read !== undefined && 'problems' in read) {
+    throw refusedSpec(source, read.problems)
+  }
+  return read?.spec
 }
 
 function parseTarget(
@@ -173,10 +187,9 @@ function parseCli(): CliArgs {
       legend: { type: 'boolean', default: false },
       'read-limit': { type: 'string' },
       context: { type: 'string' },
+      spec: { type: 'string' },
+      'spec-file': { type: 'string' },
       help: { type: 'boolean', default: false },
-      ...Object.fromEntries(
-        VIEW_SPEC_PARAMS.map(({ key }) => [key, { type: 'string' as const }]),
-      ),
     },
   })
   if (values.help) {
@@ -209,7 +222,7 @@ function parseCli(): CliArgs {
       values.context === undefined
         ? undefined
         : Math.round(parseCount('context', values.context)),
-    spec: specArgs(values),
+    spec: specArg(values.spec, values['spec-file']),
   }
 }
 
@@ -434,17 +447,18 @@ function absoluteUrl(link: string): string {
     : `http://localhost/${link.replace(/^\//, '')}`
 }
 
-// The view a link carries, under the settings this run names. A setting is the
-// more explicit of the two, so it wins.
+// The spec this run states, else the one its link states, else the app's
+// starting view. A link whose spec does not read draws nothing.
 async function renderSpec(args: CliArgs): Promise<ViewSpec> {
   const { urlParamsToViewSpec } = await import('../src/urlViewTarget.ts')
-  const { applyViewSpecParams } = await import('../src/util/viewSpec.ts')
-  const base =
-    args.target.kind === 'url'
-      ? urlParamsToViewSpec(absoluteUrl(args.target.value), DEFAULT_VIEW_SPEC)
-      : DEFAULT_VIEW_SPEC
-  const named = new Map(args.spec)
-  return applyViewSpecParams(base, key => named.get(key))
+  const linked =
+    args.spec === undefined && args.target.kind === 'url'
+      ? urlParamsToViewSpec(absoluteUrl(args.target.value))
+      : undefined
+  if (linked !== undefined && 'problems' in linked) {
+    throw refusedSpec("the link's spec=", linked.problems)
+  }
+  return args.spec ?? linked?.spec ?? STARTING_VIEW_SPEC
 }
 
 interface Render {
@@ -505,7 +519,7 @@ async function main(): Promise<void> {
   const { subsampleReads } = await import('../src/util/array.ts')
   const { exportSvg } = await import('../src/util/svgExport.ts')
   const { applyDrawView } = await import('../src/util/drawView.ts')
-  const { drawnViewSpec, foldThreshold } =
+  const { drawnViewSpec, foldThreshold, readStat } =
     await import('../src/util/viewSpec.ts')
 
   const api = new GBZBaseAPI()
@@ -536,7 +550,7 @@ async function main(): Promise<void> {
       )
     }
     if (spec.facet !== undefined) {
-      console.error('warning: --facet.field does not apply to a folded render')
+      console.error('warning: facet does not apply to a folded render')
     }
   }
 
@@ -555,10 +569,10 @@ async function main(): Promise<void> {
   // would quietly redraw the picture rather than thin it. The app doesn't apply
   // its own read limit there either.
   const { readLimit } = args
-  const readsBanded = spec.reads.stat === 'band'
+  const readsBanded = readStat(spec) === 'band'
   if (readLimit !== undefined && readsBanded) {
     console.error(
-      'warning: --read-limit does not apply where --reads.stat is band',
+      'warning: --read-limit does not apply where reads.stat is band',
     )
   }
   const reads =

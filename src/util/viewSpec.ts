@@ -1,33 +1,28 @@
-// How a view draws its graph, as a grammar of graphics: ggplot2's layers,
-// stats and facets (ggtubemap draws the same layout as ggplot2 layers), with
-// the channels, scales and filters spelt as jbrowse-components' displays spell
-// them (its agent-docs/reference/GRAMMAR_OF_GRAPHICS.md). Each part holds its
-// `stat`, `filter` and `encoding`, and the graph-wide steps run first as
-// `transform`. The View menu, a link,
-// the stored preference and the CLI all read and write this one object.
-import { FACET_FIELDS, type FacetField } from '@jbrowse/tubemap-core'
+// How a view draws its graph, spelt as bandage-core's graph grammar spells it
+// (its agent-docs/graph-grammar.md), the words tubemap-core's TubeMapSpec
+// shares: the graph-wide steps run first as `transform`, and each part holds
+// its `stat`, `filter` and `encoding`. Every key is optional and unset takes
+// the grammar's default. The View menu, a link, the stored preference and the
+// CLI all read and write this one object, through readViewSpec and
+// statedViewSpec.
+import {
+  FACET_FIELDS,
+  type FacetField,
+  type ReadPredicate,
+  type Stat,
+} from '@jbrowse/tubemap-core'
 import { FOLD_THRESHOLDS } from './foldVariants.ts'
 import { isRecord } from './isRecord.ts'
 import { MAX_MAPPING_QUALITY } from './mappingQuality.ts'
 
-// A step over the graph before layout. `merge` merges chains of nodes with no
-// branch between them; `fold` merges every variant under `threshold` bp into
-// the reference; `unstrand` drops the strand of every read and band, so
+// A step over the graph before layout. `fold` merges every variant under
+// `threshold` bp into the reference; `merge` merges chains of nodes with no
+// branch between them; `unstrand` drops the strand of every read and band, so
 // banding merges (+A→+B) with (-B→-A) and nothing is colored by strand.
 export type GraphStep =
-  | { type: 'merge' }
   | { type: 'fold'; threshold: number }
+  | { type: 'merge' }
   | { type: 'unstrand' }
-
-// What a part draws from, as ggplot2's stat: each walk or read as it is, or
-// one band per node-to-node edge, computed from the walks or reads taking it
-// (its count and its share of them), drawn as thick as they are many
-export type PartStat = 'identity' | 'band'
-
-export interface ReadPredicate {
-  field: 'mapping_quality'
-  gte: number
-}
 
 // The fields a link or a stored preference can color reads by. `read_set`,
 // the set of reads the user picked that holds a read, colors them while any
@@ -36,28 +31,36 @@ export const READ_COLOR_FIELDS = ['strand', 'mapping_quality'] as const
 
 export type ReadColorField = (typeof READ_COLOR_FIELDS)[number] | 'read_set'
 
+const NODE_WIDTH_SCALES = ['linear', 'log'] as const
+const NODE_LABEL_FIELDS = ['sequence', 'id'] as const
+const STATS = ['identity', 'band'] as const
+const STEP_TYPES = ['fold', 'merge', 'unstrand'] as const
+const MAPPING_QUALITY = ['mapping_quality'] as const
+const FOLD_THRESHOLDS_BP = FOLD_THRESHOLDS.filter(threshold => threshold > 0)
+
 export interface ViewSpec {
-  transform: GraphStep[]
-  nodes: {
-    encoding: {
+  // Run in the order fold, merge, unstrand; unset runs none
+  transform?: GraphStep[]
+  nodes?: {
+    encoding?: {
       // A node's width maps its length through this scale
-      width: { scale: { type: 'linear' | 'log' } }
+      width?: { scale: { type: (typeof NODE_WIDTH_SCALES)[number] } }
       // The fill's opacity, 0 leaving only the outline
-      opacity: { value: number }
-      // What a node is labelled with: its bases, or its id
-      text: { field: 'sequence' | 'id' }
+      opacity?: { value: number }
     }
   }
-  haplotypes: {
-    stat: PartStat
-  }
-  reads: {
-    show: boolean
-    stat: PartStat
-    filter: ReadPredicate[]
-    softclips: boolean
-    encoding: {
-      color: { field: ReadColorField }
+  // What a node is labelled with: its bases, or its id
+  labels?: { nodes?: { field: (typeof NODE_LABEL_FIELDS)[number] } }
+  // ggplot2's stat: each walk as it is, or one band per node-to-node edge,
+  // drawn as thick as the walks taking it
+  tubes?: { stat?: Stat }
+  reads?: {
+    show?: boolean
+    stat?: Stat
+    filter?: ReadPredicate[]
+    softclips?: { show: boolean }
+    encoding?: {
+      color?: { field: ReadColorField }
       opacity?: { field: 'mapping_quality' }
     }
   }
@@ -65,75 +68,95 @@ export interface ViewSpec {
   facet?: { field: FacetField }
 }
 
-export const DEFAULT_VIEW_SPEC: ViewSpec = {
-  transform: [{ type: 'merge' }],
-  nodes: {
-    encoding: {
-      width: { scale: { type: 'linear' } },
-      opacity: { value: 1 },
-      text: { field: 'sequence' },
-    },
-  },
-  haplotypes: { stat: 'identity' },
-  reads: {
-    show: true,
-    stat: 'identity',
-    filter: [],
-    softclips: true,
-    encoding: { color: { field: 'strand' } },
-  },
-}
+// What haplotubemap opens on before a link or a preference says otherwise
+export const STARTING_VIEW_SPEC: ViewSpec = { transform: [{ type: 'merge' }] }
+
+const stepsOf = (spec: ViewSpec) => spec.transform ?? []
 
 export function mergesNodes(spec: ViewSpec) {
-  return spec.transform.some(step => step.type === 'merge')
+  return stepsOf(spec).some(step => step.type === 'merge')
 }
 
 export function ignoresStrand(spec: ViewSpec) {
-  return spec.transform.some(step => step.type === 'unstrand')
+  return stepsOf(spec).some(step => step.type === 'unstrand')
 }
 
 // 0 when the spec folds nothing
 export function foldThreshold(spec: ViewSpec) {
-  return spec.transform.reduce(
+  return stepsOf(spec).reduce(
     (threshold, step) => (step.type === 'fold' ? step.threshold : threshold),
     0,
   )
 }
 
 export function mappingQualityCutoff(spec: ViewSpec) {
-  return spec.reads.filter.reduce(
+  return (spec.reads?.filter ?? []).reduce(
     (cutoff, predicate) => Math.max(cutoff, predicate.gte),
     0,
   )
 }
 
-// The steps in the order they run: the fold, which leaves no chain to merge,
-// then the merge, then the strand
-const STEP_ORDER: GraphStep['type'][] = ['fold', 'merge', 'unstrand']
+export function nodeWidthScale(spec: ViewSpec) {
+  return spec.nodes?.encoding?.width?.scale.type ?? 'linear'
+}
+
+export function nodeOpacity(spec: ViewSpec) {
+  return spec.nodes?.encoding?.opacity?.value ?? 1
+}
+
+export function nodeLabelField(spec: ViewSpec) {
+  return spec.labels?.nodes?.field ?? 'sequence'
+}
+
+export function tubeStat(spec: ViewSpec) {
+  return spec.tubes?.stat ?? 'identity'
+}
+
+export function showsReads(spec: ViewSpec) {
+  return spec.reads?.show ?? true
+}
+
+export function readStat(spec: ViewSpec) {
+  return spec.reads?.stat ?? 'identity'
+}
+
+export function showsSoftclips(spec: ViewSpec) {
+  return spec.reads?.softclips?.show ?? true
+}
+
+// The reads' channels with their defaults filled in, as the colorer takes them
+export function readEncoding(spec: ViewSpec) {
+  const field: ReadColorField = spec.reads?.encoding?.color?.field ?? 'strand'
+  const opacity = spec.reads?.encoding?.opacity
+  return {
+    color: { field },
+    ...(opacity === undefined ? {} : { opacity }),
+  }
+}
 
 function withStep(
   spec: ViewSpec,
   step: GraphStep | undefined,
   type: GraphStep['type'],
 ) {
-  const others = spec.transform.filter(s => s.type !== type)
+  const others = stepsOf(spec).filter(s => s.type !== type)
   return {
     ...spec,
     transform: (step === undefined ? others : [...others, step]).toSorted(
-      (a, b) => STEP_ORDER.indexOf(a.type) - STEP_ORDER.indexOf(b.type),
+      (a, b) => STEP_TYPES.indexOf(a.type) - STEP_TYPES.indexOf(b.type),
     ),
   }
 }
 
-export function withMerge(spec: ViewSpec, merge: boolean): ViewSpec {
+export function withMerge(spec: ViewSpec, merge: boolean) {
   return withStep(spec, merge ? { type: 'merge' } : undefined, 'merge')
 }
 
-export function withUnstrand(spec: ViewSpec, unstrand: boolean): ViewSpec {
+export function withUnstrand(spec: ViewSpec, unstrand: boolean) {
   return withStep(spec, unstrand ? { type: 'unstrand' } : undefined, 'unstrand')
 }
 
-export function withFold(spec: ViewSpec, threshold: number): ViewSpec {
+export function withFold(spec: ViewSpec, threshold: number) {
   return withStep(
     spec,
     threshold > 0 ? { type: 'fold', threshold } : undefined,
@@ -141,51 +164,58 @@ export function withFold(spec: ViewSpec, threshold: number): ViewSpec {
   )
 }
 
-export function withMappingQualityCutoff(
-  spec: ViewSpec,
-  cutoff: number,
-): ViewSpec {
-  return {
-    ...spec,
-    reads: {
-      ...spec.reads,
-      filter: cutoff > 0 ? [{ field: 'mapping_quality', gte: cutoff }] : [],
-    },
-  }
-}
-
 export function withReads(
   spec: ViewSpec,
-  reads: Partial<ViewSpec['reads']>,
-): ViewSpec {
+  reads: NonNullable<ViewSpec['reads']>,
+) {
   return { ...spec, reads: { ...spec.reads, ...reads } }
 }
 
-export function withReadEncoding(
-  spec: ViewSpec,
-  encoding: Partial<ViewSpec['reads']['encoding']>,
-): ViewSpec {
-  const { opacity: _replaced, ...kept } = spec.reads.encoding
-  const next = { ...kept, ...encoding }
+export function withMappingQualityCutoff(spec: ViewSpec, cutoff: number) {
   return withReads(spec, {
-    encoding:
-      'opacity' in encoding && encoding.opacity === undefined
-        ? { color: next.color }
-        : next,
+    filter: cutoff > 0 ? [{ field: 'mapping_quality', gte: cutoff }] : [],
   })
 }
 
-export function withNodeEncoding(
+type ReadEncoding = NonNullable<NonNullable<ViewSpec['reads']>['encoding']>
+
+export function withReadColor(spec: ViewSpec, field: ReadColorField) {
+  return withReads(spec, {
+    encoding: { ...spec.reads?.encoding, color: { field } },
+  })
+}
+
+export function withReadOpacity(
   spec: ViewSpec,
-  encoding: Partial<ViewSpec['nodes']['encoding']>,
-): ViewSpec {
+  opacity: ReadEncoding['opacity'],
+) {
+  const { opacity: _replaced, ...kept } = spec.reads?.encoding ?? {}
+  return withReads(spec, {
+    encoding: opacity === undefined ? kept : { ...kept, opacity },
+  })
+}
+
+type NodeEncoding = NonNullable<NonNullable<ViewSpec['nodes']>['encoding']>
+
+export function withNodeEncoding(spec: ViewSpec, encoding: NodeEncoding) {
   return {
     ...spec,
-    nodes: { encoding: { ...spec.nodes.encoding, ...encoding } },
+    nodes: { encoding: { ...spec.nodes?.encoding, ...encoding } },
   }
 }
 
-export function withFacet(spec: ViewSpec, field: FacetField | null): ViewSpec {
+export function withNodeLabels(
+  spec: ViewSpec,
+  field: (typeof NODE_LABEL_FIELDS)[number],
+) {
+  return { ...spec, labels: { nodes: { field } } }
+}
+
+export function withTubeStat(spec: ViewSpec, stat: Stat) {
+  return { ...spec, tubes: { stat } }
+}
+
+export function withFacet(spec: ViewSpec, field: FacetField | null) {
   const { facet: _replaced, ...rest } = spec
   return field === null ? rest : { ...rest, facet: { field } }
 }
@@ -193,264 +223,404 @@ export function withFacet(spec: ViewSpec, field: FacetField | null): ViewSpec {
 // What a folded graph draws: a folded tube stands for many haplotypes, so no
 // facet holds it and nothing bands it, and the reads went with the nodes the
 // fold merged away
-export function drawnViewSpec(spec: ViewSpec, folded: boolean): ViewSpec {
+export function drawnViewSpec(spec: ViewSpec, folded: boolean) {
   return folded
     ? withFacet(
-        {
-          ...spec,
-          haplotypes: { stat: 'identity' },
-          reads: { ...spec.reads, stat: 'identity' },
-        },
+        withReads(withTubeStat(spec, 'identity'), { stat: 'identity' }),
         null,
       )
     : spec
 }
 
-const asBoolean = (raw: string) =>
-  raw === 'true' ? true : raw === 'false' ? false : undefined
-
-function oneOf<T extends string>(known: readonly T[], raw: unknown) {
-  return known.find(value => value === raw)
+function nonEmpty<T extends object>(part: T) {
+  return Object.keys(part).length > 0 ? part : undefined
 }
 
-const STATS = ['identity', 'band'] as const
-
-function stepFrom(raw: string): GraphStep | undefined {
-  const [type, value] = raw.split(':')
-  const threshold = Number(value)
-  return type === 'merge' || type === 'unstrand'
-    ? { type }
-    : type === 'fold' && FOLD_THRESHOLDS.some(t => t > 0 && t === threshold)
-      ? { type, threshold }
-      : undefined
-}
-
-const stepText = (step: GraphStep) =>
-  step.type === 'fold' ? `fold:${step.threshold}` : step.type
-
-// One setting a link or the CLI can name: its key, the path into the spec it
-// writes, how its value reads and writes as text, and a line of help.
-// `write` gives undefined where the spec holds the default, which a link
-// leaves out.
-export interface ViewSpecParam {
-  key: string
-  help: string
-  values: string
-  read: (spec: ViewSpec, raw: string) => ViewSpec | undefined
-  write: (spec: ViewSpec) => string | undefined
-}
-
-function differs<T>(value: T, fallback: T, text: (value: T) => string) {
-  return JSON.stringify(value) === JSON.stringify(fallback)
-    ? undefined
-    : text(value)
-}
-
-const D = DEFAULT_VIEW_SPEC
-
-export const VIEW_SPEC_PARAMS: ViewSpecParam[] = [
-  {
-    key: 'transform',
-    values: 'merge,fold:<bp>,unstrand',
-    help: 'graph steps before layout: merge node chains, fold variants under <bp> into the reference, drop strand',
-    read: (spec, raw) => {
-      const steps = raw === '' ? [] : raw.split(',').map(stepFrom)
-      const cleared: ViewSpec = { ...spec, transform: [] }
-      return steps.every(step => step !== undefined)
-        ? STEP_ORDER.reduce(
-            (next, type) =>
-              withStep(
-                next,
-                steps.findLast(step => step.type === type),
-                type,
-              ),
-            cleared,
-          )
-        : undefined
-    },
-    write: spec =>
-      differs(spec.transform, D.transform, steps =>
-        steps.map(stepText).join(','),
-      ),
-  },
-  {
-    key: 'nodes.encoding.width.scale.type',
-    values: 'linear|log',
-    help: 'scale from a node length to its width',
-    read: (spec, raw) => {
-      const type = oneOf(['linear', 'log'] as const, raw)
-      return type === undefined
-        ? undefined
-        : withNodeEncoding(spec, { width: { scale: { type } } })
-    },
-    write: spec =>
-      differs(
-        spec.nodes.encoding.width.scale.type,
-        D.nodes.encoding.width.scale.type,
-        String,
-      ),
-  },
-  {
-    key: 'nodes.encoding.opacity.value',
-    values: '0..1',
-    help: "the opacity of a node's fill, 0 drawing outlines alone",
-    read: (spec, raw) => {
-      const value = raw === '' ? Number.NaN : Number(raw)
-      return value >= 0 && value <= 1
-        ? withNodeEncoding(spec, { opacity: { value } })
-        : undefined
-    },
-    write: spec =>
-      differs(
-        spec.nodes.encoding.opacity.value,
-        D.nodes.encoding.opacity.value,
-        String,
-      ),
-  },
-  {
-    key: 'nodes.encoding.text.field',
-    values: 'sequence|id',
-    help: 'label each node with its bases or its id',
-    read: (spec, raw) => {
-      const field = oneOf(['sequence', 'id'] as const, raw)
-      return field === undefined
-        ? undefined
-        : withNodeEncoding(spec, { text: { field } })
-    },
-    write: spec =>
-      differs(
-        spec.nodes.encoding.text.field,
-        D.nodes.encoding.text.field,
-        String,
-      ),
-  },
-  {
-    key: 'haplotypes.stat',
-    values: STATS.join('|'),
-    help: 'one tube per haplotype, or bands of the haplotypes beside the reference, one per edge',
-    read: (spec, raw) => {
-      const stat = oneOf(STATS, raw)
-      return stat === undefined ? undefined : { ...spec, haplotypes: { stat } }
-    },
-    write: spec => differs(spec.haplotypes.stat, D.haplotypes.stat, String),
-  },
-  {
-    key: 'reads.show',
-    values: 'true|false',
-    help: 'draw the read alignments',
-    read: (spec, raw) => {
-      const show = asBoolean(raw)
-      return show === undefined ? undefined : withReads(spec, { show })
-    },
-    write: spec => differs(spec.reads.show, D.reads.show, String),
-  },
-  {
-    key: 'reads.stat',
-    values: STATS.join('|'),
-    help: 'one tube per read, or one band per edge as thick as the reads taking it',
-    read: (spec, raw) => {
-      const stat = oneOf(STATS, raw)
-      return stat === undefined ? undefined : withReads(spec, { stat })
-    },
-    write: spec => differs(spec.reads.stat, D.reads.stat, String),
-  },
-  {
-    key: 'reads.filter.mapping_quality.gte',
-    values: `0..${MAX_MAPPING_QUALITY}`,
-    help: 'draw only the reads mapped at least this well',
-    read: (spec, raw) => {
-      const gte = raw === '' ? Number.NaN : Number(raw)
-      return Number.isInteger(gte) && gte >= 0 && gte <= MAX_MAPPING_QUALITY
-        ? withMappingQualityCutoff(spec, gte)
-        : undefined
-    },
-    write: spec => differs(mappingQualityCutoff(spec), 0, String),
-  },
-  {
-    key: 'reads.softclips',
-    values: 'true|false',
-    help: 'draw the soft-clipped ends of reads',
-    read: (spec, raw) => {
-      const softclips = asBoolean(raw)
-      return softclips === undefined
-        ? undefined
-        : withReads(spec, { softclips })
-    },
-    write: spec => differs(spec.reads.softclips, D.reads.softclips, String),
-  },
-  {
-    key: 'reads.encoding.color.field',
-    values: READ_COLOR_FIELDS.join('|'),
-    help: 'what colors a read: its strand or its mapping quality',
-    read: (spec, raw) => {
-      const field = oneOf(READ_COLOR_FIELDS, raw)
-      return field === undefined
-        ? undefined
-        : withReadEncoding(spec, { color: { field } })
-    },
-    write: spec =>
-      differs(
-        spec.reads.encoding.color.field,
-        D.reads.encoding.color.field,
-        String,
-      ),
-  },
-  {
-    key: 'reads.encoding.opacity.field',
-    values: 'mapping_quality|none',
-    help: 'what fades a read: its mapping quality, or nothing',
-    read: (spec, raw) =>
-      raw === 'none'
-        ? withReadEncoding(spec, { opacity: undefined })
-        : raw === 'mapping_quality'
-          ? withReadEncoding(spec, { opacity: { field: raw } })
-          : undefined,
-    write: spec => spec.reads.encoding.opacity?.field,
-  },
-  {
-    key: 'facet.field',
-    values: `${FACET_FIELDS.join('|')}|none`,
-    help: 'one panel per value of this field, stacked under one zoom',
-    read: (spec, raw) => {
-      const field = raw === 'none' ? null : oneOf(FACET_FIELDS, raw)
-      return field === undefined ? undefined : withFacet(spec, field)
-    },
-    write: spec => spec.facet?.field,
-  },
-]
-
-// The spec `base` with every setting `named` holds laid over it. A value that
-// does not parse leaves its setting as `base` has it.
-export function applyViewSpecParams(
-  base: ViewSpec,
-  named: (key: string) => string | undefined,
-): ViewSpec {
-  return VIEW_SPEC_PARAMS.reduce((spec, param) => {
-    const raw = named(param.key)
-    return raw === undefined ? spec : (param.read(spec, raw) ?? spec)
-  }, base)
-}
-
-// Each setting that differs from the default, as `[key, value]`
-export function viewSpecParams(spec: ViewSpec): [string, string][] {
-  return VIEW_SPEC_PARAMS.flatMap(param => {
-    const value = param.write(spec)
-    return value === undefined ? [] : [[param.key, value]]
+// The spec as a link, the stored preference or the CLI states it: only what
+// differs from the grammar's defaults, in one key order
+export function statedViewSpec(spec: ViewSpec) {
+  const transform = stepsOf(spec)
+  const width = nodeWidthScale(spec)
+  const opacity = nodeOpacity(spec)
+  const label = nodeLabelField(spec)
+  const tubes = tubeStat(spec)
+  const filter = spec.reads?.filter ?? []
+  const color = readEncoding(spec).color.field
+  const readOpacity = spec.reads?.encoding?.opacity
+  const nodeEncoding = nonEmpty({
+    ...(width === 'linear' ? {} : { width: { scale: { type: width } } }),
+    ...(opacity === 1 ? {} : { opacity: { value: opacity } }),
   })
+  const encoding = nonEmpty({
+    ...(color === 'strand' ? {} : { color: { field: color } }),
+    ...(readOpacity === undefined ? {} : { opacity: readOpacity }),
+  })
+  const reads = nonEmpty({
+    ...(showsReads(spec) ? {} : { show: false }),
+    ...(readStat(spec) === 'identity' ? {} : { stat: readStat(spec) }),
+    ...(filter.length === 0 ? {} : { filter }),
+    ...(showsSoftclips(spec) ? {} : { softclips: { show: false } }),
+    ...(encoding === undefined ? {} : { encoding }),
+  })
+  return {
+    ...(transform.length === 0 ? {} : { transform }),
+    ...(nodeEncoding === undefined
+      ? {}
+      : { nodes: { encoding: nodeEncoding } }),
+    ...(label === 'sequence' ? {} : { labels: { nodes: { field: label } } }),
+    ...(tubes === 'identity' ? {} : { tubes: { stat: tubes } }),
+    ...(reads === undefined ? {} : { reads }),
+    ...(spec.facet === undefined ? {} : { facet: spec.facet }),
+  }
 }
 
-// The stored preference holds what a link would, so one table reads both: a
-// value from an older build or a hand edit that does not parse takes the
-// default
-export function storedViewSpec(spec: ViewSpec): Record<string, string> {
-  return Object.fromEntries(viewSpecParams(spec))
+// What a reader refuses: the key or value at `path`, and why
+export interface ViewSpecProblem {
+  path: string
+  message: string
 }
 
-export function viewSpecFrom(value: unknown): ViewSpec | undefined {
-  return isRecord(value)
-    ? applyViewSpecParams(DEFAULT_VIEW_SPEC, key => {
-        const raw = value[key]
-        return typeof raw === 'string' ? raw : undefined
-      })
-    : undefined
+const at = (path: string, key: string) => (path === '' ? key : `${path}.${key}`)
+
+const shown = (value: unknown) =>
+  value === undefined ? 'missing' : JSON.stringify(value)
+
+const listed = (values: readonly unknown[]) =>
+  values.map(value => JSON.stringify(value)).join(', ')
+
+// A spec from what a link, a stored preference or the CLI holds, or every
+// key and value in it that the grammar does not have. Nothing unreadable is
+// read as unset.
+export function readViewSpec(
+  value: unknown,
+): { spec: ViewSpec } | { problems: ViewSpecProblem[] } {
+  const problems: ViewSpecProblem[] = []
+
+  // `value`, or a problem at `path` where there is none
+  function accepted<T>(read: T | undefined, path: string, message: string) {
+    if (read === undefined) {
+      problems.push({ path, message })
+    }
+    return read
+  }
+
+  function part<K extends string>(
+    raw: unknown,
+    path: string,
+    keys: readonly K[],
+  ): Partial<Record<K, unknown>> | undefined {
+    const record = accepted(
+      isRecord(raw) ? raw : undefined,
+      path,
+      `is ${shown(raw)}, where it takes an object`,
+    )
+    const known: Partial<Record<K, unknown>> = {}
+    for (const [key, entry] of Object.entries(record ?? {})) {
+      const name = accepted(
+        keys.find(k => k === key),
+        at(path, key),
+        `is no key of ${path || 'the spec'}, which takes ${keys.join(', ')}`,
+      )
+      if (name !== undefined) {
+        known[name] = entry
+      }
+    }
+    return record === undefined ? undefined : known
+  }
+
+  function oneOf<T extends string | number>(
+    raw: unknown,
+    path: string,
+    table: readonly T[],
+  ) {
+    return accepted(
+      table.find(entry => entry === raw),
+      path,
+      `is ${shown(raw)}, where it takes one of ${listed(table)}`,
+    )
+  }
+
+  function bool(raw: unknown, path: string) {
+    return accepted(
+      typeof raw === 'boolean' ? raw : undefined,
+      path,
+      `is ${shown(raw)}, where it takes true or false`,
+    )
+  }
+
+  function list<T>(
+    raw: unknown,
+    path: string,
+    item: (entry: unknown, path: string) => T | undefined,
+  ) {
+    return accepted(
+      Array.isArray(raw)
+        ? raw.flatMap((entry, i) => {
+            const read = item(entry, `${path}[${i}]`)
+            return read === undefined ? [] : [read]
+          })
+        : undefined,
+      path,
+      `is ${shown(raw)}, where it takes a list`,
+    )
+  }
+
+  function fold(raw: unknown, path: string): GraphStep | undefined {
+    const fields = part(raw, path, ['type', 'threshold'])
+    const threshold =
+      fields === undefined
+        ? undefined
+        : oneOf(fields.threshold, at(path, 'threshold'), FOLD_THRESHOLDS_BP)
+    return threshold === undefined ? undefined : { type: 'fold', threshold }
+  }
+
+  function step(raw: unknown, path: string): GraphStep | undefined {
+    const type = isRecord(raw)
+      ? oneOf(raw.type, at(path, 'type'), STEP_TYPES)
+      : undefined
+    return type === 'fold'
+      ? fold(raw, path)
+      : part(raw, path, ['type']) === undefined || type === undefined
+        ? undefined
+        : { type }
+  }
+
+  function transform(raw: unknown) {
+    const steps = list(raw, 'transform', step)
+    const ordered = steps?.every(
+      (s, i) =>
+        i === 0 ||
+        STEP_TYPES.indexOf(steps[i - 1]!.type) < STEP_TYPES.indexOf(s.type),
+    )
+    return ordered === undefined
+      ? undefined
+      : accepted(
+          ordered ? steps : undefined,
+          'transform',
+          `holds each step once, in the order ${STEP_TYPES.join(', ')}`,
+        )
+  }
+
+  function nodes(raw: unknown) {
+    const fields = part(raw, 'nodes', ['encoding'])
+    const encoding =
+      fields?.encoding === undefined
+        ? undefined
+        : part(fields.encoding, 'nodes.encoding', ['width', 'opacity'])
+    const width =
+      encoding?.width === undefined
+        ? undefined
+        : part(encoding.width, 'nodes.encoding.width', ['scale'])
+    const scale =
+      width === undefined
+        ? undefined
+        : part(width.scale, 'nodes.encoding.width.scale', ['type'])
+    const type =
+      scale === undefined
+        ? undefined
+        : oneOf(
+            scale.type,
+            'nodes.encoding.width.scale.type',
+            NODE_WIDTH_SCALES,
+          )
+    const opacityPart =
+      encoding?.opacity === undefined
+        ? undefined
+        : part(encoding.opacity, 'nodes.encoding.opacity', ['value'])
+    const stated = opacityPart?.value
+    const opacity =
+      opacityPart === undefined
+        ? undefined
+        : accepted(
+            typeof stated === 'number' && stated >= 0 && stated <= 1
+              ? stated
+              : undefined,
+            'nodes.encoding.opacity.value',
+            `is ${shown(stated)}, where it takes a number from 0 to 1`,
+          )
+    return fields === undefined
+      ? undefined
+      : encoding === undefined
+        ? {}
+        : {
+            encoding: {
+              ...(type === undefined ? {} : { width: { scale: { type } } }),
+              ...(opacity === undefined ? {} : { opacity: { value: opacity } }),
+            },
+          }
+  }
+
+  function labels(raw: unknown) {
+    const fields = part(raw, 'labels', ['nodes'])
+    const nodeLabels =
+      fields?.nodes === undefined
+        ? undefined
+        : part(fields.nodes, 'labels.nodes', ['field'])
+    const field =
+      nodeLabels === undefined
+        ? undefined
+        : oneOf(nodeLabels.field, 'labels.nodes.field', NODE_LABEL_FIELDS)
+    return fields === undefined
+      ? undefined
+      : field === undefined
+        ? {}
+        : { nodes: { field } }
+  }
+
+  function tubes(raw: unknown) {
+    const fields = part(raw, 'tubes', ['stat'])
+    const stat =
+      fields?.stat === undefined
+        ? undefined
+        : oneOf(fields.stat, 'tubes.stat', STATS)
+    return fields === undefined ? undefined : stat === undefined ? {} : { stat }
+  }
+
+  function predicate(raw: unknown, path: string): ReadPredicate | undefined {
+    const fields = part(raw, path, ['field', 'gte'])
+    const field =
+      fields === undefined
+        ? undefined
+        : oneOf(fields.field, at(path, 'field'), MAPPING_QUALITY)
+    const stated = fields?.gte
+    const gte =
+      fields === undefined
+        ? undefined
+        : accepted(
+            typeof stated === 'number' &&
+              Number.isInteger(stated) &&
+              stated >= 0 &&
+              stated <= MAX_MAPPING_QUALITY
+              ? stated
+              : undefined,
+            at(path, 'gte'),
+            `is ${shown(stated)}, where it takes a whole number from 0 to ${MAX_MAPPING_QUALITY}`,
+          )
+    return field === undefined || gte === undefined ? undefined : { field, gte }
+  }
+
+  function reads(raw: unknown) {
+    const fields = part(raw, 'reads', [
+      'show',
+      'stat',
+      'filter',
+      'softclips',
+      'encoding',
+    ])
+    const show =
+      fields?.show === undefined ? undefined : bool(fields.show, 'reads.show')
+    const stat =
+      fields?.stat === undefined
+        ? undefined
+        : oneOf(fields.stat, 'reads.stat', STATS)
+    const filter =
+      fields?.filter === undefined
+        ? undefined
+        : list(fields.filter, 'reads.filter', predicate)
+    const softclips =
+      fields?.softclips === undefined
+        ? undefined
+        : part(fields.softclips, 'reads.softclips', ['show'])
+    const softclipsShow =
+      softclips === undefined
+        ? undefined
+        : bool(softclips.show, 'reads.softclips.show')
+    const encoding =
+      fields?.encoding === undefined
+        ? undefined
+        : part(fields.encoding, 'reads.encoding', ['color', 'opacity'])
+    const color =
+      encoding?.color === undefined
+        ? undefined
+        : part(encoding.color, 'reads.encoding.color', ['field'])
+    const colorField =
+      color === undefined
+        ? undefined
+        : oneOf(color.field, 'reads.encoding.color.field', READ_COLOR_FIELDS)
+    const opacity =
+      encoding?.opacity === undefined
+        ? undefined
+        : part(encoding.opacity, 'reads.encoding.opacity', ['field'])
+    const opacityField =
+      opacity === undefined
+        ? undefined
+        : oneOf(opacity.field, 'reads.encoding.opacity.field', MAPPING_QUALITY)
+    return fields === undefined
+      ? undefined
+      : {
+          ...(show === undefined ? {} : { show }),
+          ...(stat === undefined ? {} : { stat }),
+          ...(filter === undefined ? {} : { filter }),
+          ...(softclipsShow === undefined
+            ? {}
+            : { softclips: { show: softclipsShow } }),
+          ...(encoding === undefined
+            ? {}
+            : {
+                encoding: {
+                  ...(colorField === undefined
+                    ? {}
+                    : { color: { field: colorField } }),
+                  ...(opacityField === undefined
+                    ? {}
+                    : { opacity: { field: opacityField } }),
+                },
+              }),
+        }
+  }
+
+  function facet(raw: unknown) {
+    const fields = part(raw, 'facet', ['field'])
+    const field =
+      fields === undefined
+        ? undefined
+        : oneOf(fields.field, 'facet.field', FACET_FIELDS)
+    return field === undefined ? undefined : { field }
+  }
+
+  const top = part(value, '', [
+    'transform',
+    'nodes',
+    'labels',
+    'tubes',
+    'reads',
+    'facet',
+  ])
+  const steps =
+    top?.transform === undefined ? undefined : transform(top.transform)
+  const nodeSpec = top?.nodes === undefined ? undefined : nodes(top.nodes)
+  const labelSpec = top?.labels === undefined ? undefined : labels(top.labels)
+  const tubeSpec = top?.tubes === undefined ? undefined : tubes(top.tubes)
+  const readSpec = top?.reads === undefined ? undefined : reads(top.reads)
+  const facetSpec = top?.facet === undefined ? undefined : facet(top.facet)
+  const spec: ViewSpec = {
+    ...(steps === undefined ? {} : { transform: steps }),
+    ...(nodeSpec === undefined ? {} : { nodes: nodeSpec }),
+    ...(labelSpec === undefined ? {} : { labels: labelSpec }),
+    ...(tubeSpec === undefined ? {} : { tubes: tubeSpec }),
+    ...(readSpec === undefined ? {} : { reads: readSpec }),
+    ...(facetSpec === undefined ? {} : { facet: facetSpec }),
+  }
+  return problems.length > 0 ? { problems } : { spec }
+}
+
+// The same, from JSON text
+export function readViewSpecText(text: string) {
+  try {
+    return readViewSpec(JSON.parse(text))
+  } catch (e) {
+    return {
+      problems: [
+        {
+          path: '',
+          message: `is not JSON (${e instanceof Error ? e.message : String(e)})`,
+        },
+      ],
+    }
+  }
+}
+
+// One problem as a line a person reads
+export function problemText({ path, message }: ViewSpecProblem) {
+  return `${path === '' ? 'The spec' : path} ${message}`
 }
