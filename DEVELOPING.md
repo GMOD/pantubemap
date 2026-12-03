@@ -373,7 +373,7 @@ Invariants to know before editing `src/util/tubemap.ts`:
   `i`), and index 0 has no sign, so it must never be used.
   `forEach`/`map`/`filter` skip holes; `for...of`, `find` and `Array.from` do
   not. An array allocated with `new Array(n)` is all holes, so `forEach` passes
-  over it do nothing and raise no error, as happened with `nodeOrders`.
+  over it do nothing and raise no error.
 - **`create()` is the only render trigger.** Every `set*` function just mutates
   `config`, so a batch of visOptions changes triggers one layout, not one per
   option. `changeTrackVisibility` / `changeAllTracksVisibility` /
