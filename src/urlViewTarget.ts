@@ -1,12 +1,10 @@
 import {
-  DEFAULT_VIS_OPTIONS,
-  facetByFrom,
-  mappingQualityCutoffFrom,
-  VIS_OPTION_FLAGS,
-  type StoredVisOptions,
-} from './util/visOptions.ts'
+  applyViewSpecParams,
+  VIEW_SPEC_PARAMS,
+  viewSpecParams,
+  type ViewSpec,
+} from './util/viewSpec.ts'
 import { isRecord } from './util/isRecord.ts'
-import { foldThresholdFrom } from './util/foldVariants.ts'
 import {
   DEFAULT_AVAILABLE_COLORS,
   type ColorScheme,
@@ -57,10 +55,6 @@ const VIEW_PARAM_KEYS = [
   'tracks',
   'tracksJson',
   'colors',
-  'vis',
-  'mapq',
-  'facet',
-  'fold',
   'bedFile',
   'name',
   'dataType',
@@ -74,7 +68,10 @@ const VIEW_PARAM_KEYS = [
 
 type ViewParamKey = (typeof VIEW_PARAM_KEYS)[number]
 
-const viewParamKeys = new Set<string>(VIEW_PARAM_KEYS)
+const viewParamKeys = new Set<string>([
+  ...VIEW_PARAM_KEYS,
+  ...VIEW_SPEC_PARAMS.map(param => param.key),
+])
 
 function asString(value: unknown) {
   return typeof value === 'string' ? value : undefined
@@ -112,6 +109,11 @@ function encodeParam(value: string) {
 
 function scalarParam(key: ViewParamKey, value: string) {
   return `${key}=${encodeParam(value)}`
+}
+
+// A spec value names no file, so a comma in it is a list's and stays raw
+function specParam(key: string, value: string) {
+  return `${key}=${encodeParam(value).replace(/%2C/g, ',')}`
 }
 
 function listParam(key: ViewParamKey, values: readonly string[]) {
@@ -351,37 +353,16 @@ export function urlParamsToViewTarget(
       : null
 }
 
-// Parse the View menu settings out of the URL. Every option is optional, so
-// this returns the ones the URL actually names and leaves the rest to the
-// stored preference.
-export function urlParamsToVisOptions(
+// The view spec `base` with every setting the URL names laid over it
+export function urlParamsToViewSpec(
   url: string | Location,
-): Partial<StoredVisOptions> {
+  base: ViewSpec,
+): ViewSpec {
   const params = parseUrlParams(url)
-  const flags: Partial<Record<(typeof VIS_OPTION_FLAGS)[number], boolean>> = {}
-
-  // `vis=compressedView,-showReads`: named to turn on, `-` prefixed to turn
-  // off. Later entries win, so a list that names one flag twice is not an
-  // error.
-  for (const entry of readList(params, 'vis') ?? []) {
-    const enabled = !entry.startsWith('-')
-    const flag = VIS_OPTION_FLAGS.find(
-      known => known === (enabled ? entry : entry.slice(1)),
-    )
-    if (flag !== undefined) {
-      flags[flag] = enabled
-    }
-  }
-
-  const cutoff = mappingQualityCutoffFrom(Number(readScalar(params, 'mapq')))
-  const facetBy = facetByFrom(readScalar(params, 'facet'))
-  const foldVariantsBp = foldThresholdFrom(readScalar(params, 'fold'))
-  return {
-    ...flags,
-    ...(cutoff !== undefined && { mappingQualityCutoff: cutoff }),
-    ...(facetBy !== undefined && { facetBy }),
-    ...(foldVariantsBp !== undefined && { foldVariantsBp }),
-  }
+  return applyViewSpecParams(base, key => {
+    const raw = params.get(key)
+    return raw === undefined ? undefined : decodeParam(raw)
+  })
 }
 
 // The short `tracks=`/`colors=` form cannot say everything a Track can: a
@@ -418,27 +399,9 @@ function tracksToParams(tracks: Tracks) {
     : [scalarParam('tracksJson', JSON.stringify(tracks))]
 }
 
-function visOptionsToParams(visOptions: StoredVisOptions) {
-  const flags = VIS_OPTION_FLAGS.filter(
-    flag => visOptions[flag] !== DEFAULT_VIS_OPTIONS[flag],
-  ).map(flag => (visOptions[flag] ? flag : `-${flag}`))
-  return [
-    ...(flags.length > 0 ? [listParam('vis', flags)] : []),
-    ...(visOptions.mappingQualityCutoff !==
-    DEFAULT_VIS_OPTIONS.mappingQualityCutoff
-      ? [scalarParam('mapq', String(visOptions.mappingQualityCutoff))]
-      : []),
-    ...(visOptions.facetBy !== DEFAULT_VIS_OPTIONS.facetBy
-      ? [scalarParam('facet', visOptions.facetBy ?? 'none')]
-      : []),
-    ...(visOptions.foldVariantsBp !== DEFAULT_VIS_OPTIONS.foldVariantsBp
-      ? [scalarParam('fold', String(visOptions.foldVariantsBp))]
-      : []),
-  ]
-}
-
-// Serialize a ViewTarget, and optionally the View menu settings, into a
-// URL-safe query string for the "copy link" feature.
+// Serialize a ViewTarget, and optionally the view spec, into a URL-safe query
+// string for the "copy link" feature. The spec writes only the settings that
+// differ from its defaults.
 //
 // Only what differs from a default is written. `simplify` and
 // `removeSequences` are false in nearly every view and the app treats false
@@ -447,7 +410,7 @@ function visOptionsToParams(visOptions: StoredVisOptions) {
 // a ViewTarget, so a link never had a use for it at all.
 export function viewTargetToUrlParams(
   target: ViewTarget,
-  visOptions?: StoredVisOptions,
+  spec?: ViewSpec,
 ): string {
   return [
     scalarParam('region', target.region),
@@ -470,6 +433,8 @@ export function viewTargetToUrlParams(
     ...(target.marks === undefined || target.marks.length === 0
       ? []
       : [listParam('mark', target.marks.map(String))]),
-    ...(visOptions === undefined ? [] : visOptionsToParams(visOptions)),
+    ...(spec === undefined
+      ? []
+      : viewSpecParams(spec).map(([key, value]) => specParam(key, value))),
   ].join('&')
 }

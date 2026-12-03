@@ -9,8 +9,14 @@ import {
   type DrawnTrack,
   drawnTrack,
   encodingFor,
-  readEncodingFrom,
 } from './encoding.ts'
+import {
+  DEFAULT_VIEW_SPEC,
+  ignoresStrand,
+  mappingQualityCutoff,
+  mergesNodes,
+  type ViewSpec,
+} from './viewSpec.ts'
 import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
 import {
   branchSummary,
@@ -51,7 +57,6 @@ import type {
   CoarsenedEdgeMeta,
   Coarsenings,
   Facet,
-  FacetBy,
   FacetedLayout,
   FacetOptions,
   FacetPanel,
@@ -144,27 +149,17 @@ export interface InfoContent {
 }
 
 interface TubeMapConfig {
-  mergeNodesFlag: boolean
-  transparentNodesFlag: boolean
-  nodeWidthOption: NodeWidthOption
-  showNodeLabels: boolean
-  showReads: boolean
-  showSoftClips: boolean
-  coarsenedReadView: boolean
-  coarsenedHaplotypeView: boolean
-  ignoreStrand: boolean
-  colorReadsByMappingQuality: boolean
-  alphaReadsByMappingQuality: boolean
+  view: ViewSpec
+  // Whether the nodes carry their bases, without which nothing sizes them
+  nodeSequences: boolean
   colorSchemes: Record<number, Scheme>
   coloredNodes: string[]
-  mappingQualityCutoff: number
   nodeIntervalThreshold: number
   showInfoCallback: (info: InfoContent) => void
   readContextMenuCallback: (menu: ReadContextMenuState | null) => void
   nodeContextMenuCallback: (menu: NodeContextMenuState | null) => void
   trackFollowCallback: (name: string) => void
   focusReadNames: string[] | null
-  facetBy: FacetBy | null
   readGroups: ReadGroup[]
   otherReadsColor: string
 }
@@ -225,25 +220,10 @@ let zoom: d3.ZoomBehavior<Element, unknown>
 let zoomRoot: AnySelection | null = null
 
 const config: TubeMapConfig = {
-  mergeNodesFlag: true,
-  transparentNodesFlag: false,
-  // Options for the width of sequence nodes:
-  // normal...scale node width linear with number of bases within node
-  // compressed...scale node width with log2 of number of bases within node
-  // small...scale node width with 1% of number of bases within node
-  // fixed...set fixed node width to 1 base
-  nodeWidthOption: 'normal',
-  showNodeLabels: false,
-  showReads: true,
-  showSoftClips: true,
-  coarsenedReadView: false,
-  coarsenedHaplotypeView: false,
-  ignoreStrand: false,
-  colorReadsByMappingQuality: false,
-  alphaReadsByMappingQuality: false,
-  colorSchemes: {},
+  view: DEFAULT_VIEW_SPEC,
+  nodeSequences: true,
   // colors corresponds with tracks(input files), [haplotype, read1, read2, ...]
-  mappingQualityCutoff: 0,
+  colorSchemes: {},
   // How far apart can nodes be before making a break in the coordinate bar?
   nodeIntervalThreshold: 150,
   showInfoCallback: function (info: InfoContent) {
@@ -254,7 +234,6 @@ const config: TubeMapConfig = {
   trackFollowCallback: function () {},
   coloredNodes: [],
   focusReadNames: null,
-  facetBy: null,
   // Array of { color, reads: Set<string> }. Reads matching a group's set are
   // drawn in that color, overriding the default strand/palette coloring. The
   // last group in the array wins for reads belonging to multiple groups.
@@ -415,94 +394,37 @@ function emitTrackVisibility(): void {
 }
 
 // Every setter below only mutates `config`. `create()` is the single render
-// trigger, so a batch of visOptions changes costs one draw, and one that
+// trigger, so a batch of view changes costs one draw, and one that
 // changes only the coloring costs no layout.
 
-// sets the flag for whether redundant nodes should be automatically removed or not
-export function setMergeNodesFlag(value: boolean): void {
-  config.mergeNodesFlag = value
+export function setViewSpec(view: ViewSpec, nodeSequences: boolean): void {
+  config.view = view
+  config.nodeSequences = nodeSequences
 }
 
-// sets the flag for whether nodes should be fully transparent or not
-export function setTransparentNodesFlag(value: boolean): void {
-  config.transparentNodesFlag = value
-}
-
-// sets the flag for whether read soft clips should be displayed or not
-export function setSoftClipsFlag(value: boolean): void {
-  config.showSoftClips = value
-}
-
-// sets the flag for whether reads should be displayed or not
-export function setShowReadsFlag(value: boolean): void {
-  config.showReads = value
-}
-
-// Toggles the Sankey-style coarsened read view: one aggregated band per edge
-// instead of per-read ribbons.
-export function setCoarsenedReadViewFlag(value: boolean): void {
-  config.coarsenedReadView = value
-}
-
-// Bands the haplotypes beside the reference even with reads on screen, which
-// then band only under the coarsened read view
-export function setCoarsenedHaplotypeViewFlag(value: boolean): void {
-  config.coarsenedHaplotypeView = value
-}
-
-// Haplotypes band only under Band haplotypes and reads only under the
-// coarsened read view, whatever else the graph holds
-function layersFromConfig(): Layer[] {
+// Each part bands under its own stat, whatever else the graph holds
+function layersFromView(): Layer[] {
+  const { haplotypes, reads } = config.view
   return [
     {
       data: 'haplotypes',
-      ...(config.coarsenedHaplotypeView ? { stat: 'coarsen' as const } : {}),
+      ...(haplotypes.stat === 'band' ? { stat: 'coarsen' as const } : {}),
     },
     {
       data: 'reads',
-      ...(config.coarsenedReadView ? { stat: 'coarsen' as const } : {}),
+      ...(reads.stat === 'band' ? { stat: 'coarsen' as const } : {}),
     },
   ]
-}
-
-// Treat forward and reverse strands as equivalent. In normal mode this drops
-// the reverse-strand palette; in coarsened mode this merges
-// (+A→+B) and (-B→-A) into one band.
-export function setIgnoreStrandFlag(value: boolean): void {
-  config.ignoreStrand = value
-}
-
-export function setColorReadsByMappingQualityFlag(value: boolean): void {
-  config.colorReadsByMappingQuality = value
-}
-
-export function setAlphaReadsByMappingQualityFlag(value: boolean): void {
-  config.alphaReadsByMappingQuality = value
 }
 
 export function setColorSet(fileID: number | string, newColor: Scheme): void {
   config.colorSchemes[Number(fileID)] = newColor
 }
 
-// sets which option should be used for calculating the node width from its sequence length
-/*
-  - normal: Node lengths are computed based on the sequence length, and the sequences are displayed
-  - compressed: Node lengths are computed based on the log of the sequence length, and the sequences aren't displayed
-  - small: Node lengths are computed based on the sequence length / 100, and the sequences aren't displayed
-  - fixed: Node lengths are set to 1 base unit, and the sequences aren't displayed
- */
-export function setNodeWidthOption(value: NodeWidthOption): void {
-  config.nodeWidthOption = value
-}
-
 export function setColoredNodes(value: unknown): void {
   config.coloredNodes = Array.isArray(value)
     ? value.filter((v): v is string => typeof v === 'string')
     : []
-}
-
-export function setShowNodeLabels(value: boolean): void {
-  config.showNodeLabels = value
 }
 
 // sets callback function that would generate React popup of track information. The callback would
@@ -593,16 +515,6 @@ export function setOtherReadsColor(value: string | null | undefined): void {
   config.otherReadsColor = value && value.length > 0 ? value : 'greys'
 }
 
-export function setMappingQualityCutoff(value: number): void {
-  config.mappingQualityCutoff = value
-}
-
-// One panel per value of the reads' field, stacked top to bottom; null draws
-// one panel
-export function setFacetBy(value: FacetBy | null | undefined): void {
-  config.facetBy = value ?? null
-}
-
 interface RenderedColoring extends Coloring {
   // Indexed by source track: what the UI set, else the default the draw fell
   // back to, with holes only where a track drew nothing.
@@ -617,10 +529,10 @@ interface RenderedColoring extends Coloring {
 // The View menu's flags in config, as the coloring they pick
 function currentColoring(): Coloring {
   return {
-    read: readEncodingFrom(config),
+    read: config.view.reads.encoding,
     readGroups: config.readGroups,
     otherReadsColor: config.otherReadsColor,
-    ignoreStrand: config.ignoreStrand,
+    ignoreStrand: ignoresStrand(config.view),
   }
 }
 
@@ -636,11 +548,11 @@ export function getRenderedColoring(): RenderedColoring {
     colorSchemes[source] ??= scheme
   }
   return {
-    read: readEncodingFrom(config),
+    read: config.view.reads.encoding,
     colorSchemes,
     readGroups: config.readGroups.map(({ reads, ...group }) => group),
     otherReadsColor: config.otherReadsColor,
-    ignoreStrand: config.ignoreStrand,
+    ignoreStrand: ignoresStrand(config.view),
     drawn,
   }
 }
@@ -842,12 +754,13 @@ function drawPanel(panel: FacetPanel, first: boolean): void {
 
   const nodeGroup = target.append('g').attr('class', 'node')
   drawNodes(dNodes, nodeGroup)
-  if (nodeWidthOption() === 'normal' && !config.showNodeLabels)
+  const nodeText = config.view.nodes.encoding.text.field
+  if (nodeWidthOption() === 'normal' && nodeText === 'sequence')
     drawLabels(dNodes, target)
   if (first && layout.trackForRuler !== undefined) drawRuler(layout, target)
   if (nodeWidthOption() === 'normal') drawMismatches(layout, target)
   // Drawn last so the labels paint above ruler/mismatches/reads
-  if (config.showNodeLabels) drawNodeLabels(dNodes, target)
+  if (nodeText === 'id') drawNodeLabels(dNodes, target)
   if (branchLabels !== undefined) drawBranchLabels(branchLabels, target)
 }
 
@@ -919,10 +832,15 @@ function drawFacetLabel(
 
 // A folded node is tens of kb with no sequence to show, so where an unfolded
 // one is a character to the base, it is drawn to a scale that fits the map
-function nodeWidthOption(): TubeMapConfig['nodeWidthOption'] {
-  return foldView !== undefined && config.nodeWidthOption === 'normal'
-    ? 'small'
-    : config.nodeWidthOption
+// A graph whose nodes carry no bases has nothing to size them by
+function nodeWidthOption(): NodeWidthOption {
+  return !config.nodeSequences
+    ? 'fixed'
+    : config.view.nodes.encoding.width.scale.type === 'log'
+      ? 'compressed'
+      : foldView === undefined
+        ? 'normal'
+        : 'small'
 }
 
 // What a folded map is fitted to: most of the viewport, less a gap per node
@@ -951,19 +869,19 @@ function layOut(): FacetedLayout | undefined {
   const topologyOptions: TopologyOptions = {
     // A folded node is named in the fold's branches and members, and a merge
     // would drop the name
-    mergeNodes: config.mergeNodesFlag && foldView === undefined,
-    showReads: config.showReads,
-    coarsenedReadView: config.coarsenedReadView,
-    layers: layersFromConfig(),
-    ignoreStrand: config.ignoreStrand,
+    mergeNodes: mergesNodes(config.view) && foldView === undefined,
+    showReads: config.view.reads.show,
+    coarsenedReadView: config.view.reads.stat === 'band',
+    layers: layersFromView(),
+    ignoreStrand: ignoresStrand(config.view),
     nodeWidthOption: nodeWidthOption(),
     charWidth: nodeWidthOption() === 'normal' ? measureCharWidth() : undefined,
     basesPerPixel: foldedBasesPerPixel(),
   }
   const placementOptions: FacetOptions = {
-    mappingQualityCutoff: config.mappingQualityCutoff,
+    mappingQualityCutoff: mappingQualityCutoff(config.view),
     focusReadNames: config.focusReadNames,
-    facetBy: config.facetBy,
+    facetBy: config.view.facet?.field ?? null,
   }
   topologyCache = cached(
     topologyCache,
@@ -1061,7 +979,7 @@ function attachZoom(
   // undefined until the first time we attach a zoom behaviour. By capturing it
   // before re-attaching, we can distinguish a first-time draw (needs the
   // centred initial transform) from a re-draw (should preserve the user's
-  // pan/zoom across a re-create that was triggered by, e.g., a visOptions
+  // pan/zoom across a re-create that was triggered by, e.g., a view spec
   // change or a spurious parent re-render).
   const storedTransform: unknown = Reflect.get(svgElement, '__zoom')
   const previousTransform =
@@ -1228,7 +1146,7 @@ function attachZoom(
   }
 
   // On the first draw, fit vertically and centre horizontally. On subsequent
-  // draws (e.g. visOptions changes, or any parent re-render that gives us a
+  // draws (e.g. view spec changes, or any parent re-render that gives us a
   // new prop reference) preserve the user's existing pan/zoom — recreating
   // the tube map should not silently reset the viewport.
   //
@@ -1403,13 +1321,10 @@ function foldedNodeAttributes(name: string): InfoAttribute[] {
 
 function colorNodes(nodeName: string) {
   const colored = config.coloredNodes.includes(nodeName)
+  const opacity = config.view.nodes.encoding.opacity.value
   return {
-    fill: config.transparentNodesFlag
-      ? 'none'
-      : colored
-        ? '#ffc0cb'
-        : '#ffffff',
-    fillOpacity: '0.4',
+    fill: opacity === 0 ? 'none' : colored ? '#ffc0cb' : '#ffffff',
+    fillOpacity: String(0.4 * opacity),
     outline: colored ? '#ff0000' : '#000000',
   }
 }
@@ -2954,7 +2869,7 @@ function drawMismatches(layout: TubeMapLayout, target: AnySelection): void {
   detailHidden = false
   readMismatches(layout).forEach(mm => {
     if (mm.type === 'insertion') {
-      if (config.showSoftClips || !mm.softClip) {
+      if (config.view.reads.softclips || !mm.softClip) {
         drawInsertion(layer, mm.x - 3, mm.y + READ_WIDTH, mm.nodeY)
       }
     } else if (mm.type === 'deletion') {

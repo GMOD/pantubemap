@@ -4,45 +4,42 @@ description: Finish the grammar of graphics already latent in the encodings: lay
 metadata:
   category: ready
   area: encodings
-  first_move: "Per-region facets: turn src/util/tubemap.ts's module state into an instance so separate layouts can share one zoom and legend."
+  first_move: "Spell trackColorSettings' main/aux pair as each part's encoding.color scale, which fixes the Haplotypes picker that sets a palette nothing reads."
   order: 3
 ---
 
 # Encodings as a grammar of graphics
 
-The app already has the pieces of a grammar of graphics, but hard-wires how they
-combine. The coarsened view is a stat: it turns walks into per-edge bands with
-computed `count`, `share` and strand. `mergeNodes`, `ignoreStrand` and the
-mapping-quality cutoff are data transforms. The View menu's mapping-quality
-color and opacity, read groups and strand palettes are aesthetic mappings;
-palettes, the mapping-quality scale and the share ramp are scales; and
-`nodeWidthOption` is the x scale.
-
+The view is one spec now, `ViewSpec` in `src/util/viewSpec.ts`: graph steps in
+`transform`, a ggplot2 `stat` per part, the reads' `filter` and channels in
+`encoding`, and `facet.field`, with one table (`VIEW_SPEC_PARAMS`) that every
+link, CLI option and stored preference reads.
 [reference/encodings-and-facets.md](../reference/encodings-and-facets.md)
-describes what has landed: the scales and draw-time encoding, the two-phase
-layout, layers, and read and haplotype facets.
+describes it beside the scales, the two-phase layout, layers and facets.
 
-Naming the field each scale reads, and letting a full view spec stand in for the
-flags, would finish the job. A view would then read like:
+What the spec does not hold yet, by value:
 
-```ts
-{
-  x: 'sequence' | 'log' | 'fixed',
-  layers: [
-    { data: 'haplotypes', stat: { edge: { ignoreStrand } },
-      aes: { color: { field: 'share', scale: shareRamp }, width: 'crossings' } },
-    { data: 'reads', filter: { mapq: '>= 20' },
-      aes: { color: { field: 'strand', scale: strandPalettes },
-             alpha: { field: 'mapq', scale: mapqAlpha } } },
-  ],
-}
-```
-
-Layers made coarsening a per-layer choice rather than "the reads, or the
-haplotypes when no reads are loaded", so haplotypes now band with reads on
-screen. New encodings (`color ← population`, `alpha ← share`) become entries
-rather than flags, and the URL could carry the spec instead of a growing flag
-list.
+- **Per-file palettes.** `trackColorSettings` (`colors=`) is a
+  `mainPalette`/`auxPalette` pair whose meaning changes with the file: the
+  reference and the other paths on a graph, forward and reverse on reads. A
+  haplotype file's tracks are `path` marks, colored from `auxPalette`
+  (`pathScale`), while its picker sets `mainPalette`, so the Haplotypes picker
+  changes nothing. Spell each part's colors as its own `encoding.color` with a
+  `scale` (`scheme`, or a `range` of palettes keyed by `strand`), per source
+  file.
+- **Marks.** `mark=` positions become `encoding.x.rules[]`, as
+  jbrowse-components spells a value axis's rules (`{ value, label }`), which
+  also frees the word from the internal `Mark` track class.
+- **Field names.** `DrawnTrack` spells `reverse`, `mappingQuality`, `group` and
+  `share`, where tubemap-core and ggtubemap spell `strand` (`+`/`-`),
+  `mapping_quality` and `read_group` (the read's RG tag, which the app's read
+  sets are not). ggtubemap's `freq` is a walk's haplotype count, not a band's
+  share.
+- **A shared layout spec.** The layout part (node width, `merge`, `fold`, each
+  part's `stat` and `filter`, `facet.field`) could be a `TubeMapSpec` in
+  tubemap-core that ggtubemap and bandage-core also read, kept beside the flat
+  options until both have moved. The colors stay each app's: ggplot2 owns them
+  in ggtubemap.
 
 ## Open gaps
 
@@ -55,24 +52,25 @@ list.
   not the panel's.
 - A stack of hundreds of panels draws every one; nothing pages or filters the
   samples.
-- Read-group coloring has no CLI or URL surface, so no figure shows it.
+- Read sets are the sitting's own, so no link, CLI option or figure shows them.
 
 ## What remains
 
 - The layers are a topology option, because the topology measures x from placing
   every layer as configured. A facet that draws a different layer set at the
   shared x would need the measuring placement to draw the union.
-- The scales don't yet name the field they read.
+- The reads' channels name their field; the per-file palettes don't yet.
 
 Order of work:
 
-1. **Per-region facets.** Separate layouts with shared scales and legend. First
+1. **Per-file palettes as encodings**, above, which fixes the Haplotypes picker.
+2. **Per-region facets.** Separate layouts with shared scales and legend. First
    turn `src/util/tubemap.ts` state (about 20 module-level `let`s, `config`,
    hover state, subscriber stores, one `svgID` and one zoom) into an instance,
    so several layouts can draw under one zoom. Each panel costs another
    placement pass, so this ties to
    [wide-pangenome-windows](wide-pangenome-windows.md).
-2. **A sample subset.** Choose which samples a haplotype facet draws, through
+3. **A sample subset.** Choose which samples a haplotype facet draws, through
    the haplotype selection the wide-windows work brings, rather than one panel
    per sample in the window.
 

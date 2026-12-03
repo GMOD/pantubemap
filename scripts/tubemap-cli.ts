@@ -18,87 +18,19 @@ import { parseArgs } from 'node:util'
 import { JSDOM } from 'jsdom'
 import type { GBZBaseAPI } from '../src/api/GBZBaseAPI.ts'
 import type { FetchKey } from '../src/components/tubeMapData.ts'
-import type {
-  ColorScheme,
-  Tracks,
-  ViewTarget,
-  VisOptionFlag,
-} from '../src/Types.ts'
-import { FACET_FIELDS, type FacetBy } from '@jbrowse/tubemap-core'
+import type { ColorScheme, Tracks, ViewTarget } from '../src/Types.ts'
 import {
-  facetByFrom,
-  VIS_OPTION_FLAGS,
-  type StoredVisOptions,
-} from '../src/util/visOptions.ts'
+  DEFAULT_VIEW_SPEC,
+  VIEW_SPEC_PARAMS,
+  type ViewSpec,
+} from '../src/util/viewSpec.ts'
 
-// Every View-menu flag, as the CLI spelling that sets it. Keyed by the option
-// so a new one added to the app cannot quietly go missing here.
-const FLAG_OPTIONS: Record<
-  VisOptionFlag,
-  { flag: string; value: boolean; help: string }
-> = {
-  compressedView: {
-    flag: 'compressed',
-    value: true,
-    help: 'logarithmic node widths',
-  },
-  showReads: {
-    flag: 'no-reads',
-    value: false,
-    help: 'draw the graph without read alignments',
-  },
-  showSoftClips: {
-    flag: 'no-soft-clips',
-    value: false,
-    help: 'hide soft-clipped read ends',
-  },
-  removeRedundantNodes: {
-    flag: 'no-merge-nodes',
-    value: false,
-    help: 'keep redundant nodes instead of merging chains',
-  },
-  showNodeLabels: {
-    flag: 'node-labels',
-    value: true,
-    help: 'label nodes with their ids',
-  },
-  transparentNodes: {
-    flag: 'transparent-nodes',
-    value: true,
-    help: 'draw node outlines without fill',
-  },
-  coarsenedReadView: {
-    flag: 'coarsened',
-    value: true,
-    help: 'band the reads: one band per node-to-node transition, not per read',
-  },
-  coarsenedHaplotypeView: {
-    flag: 'banded-haplotypes',
-    value: true,
-    help: 'band the haplotypes beside the reference, one band per edge',
-  },
-  ignoreStrand: {
-    flag: 'ignore-strand',
-    value: true,
-    help: 'treat forward and reverse as equivalent',
-  },
-  colorReadsByMappingQuality: {
-    flag: 'color-by-mapq',
-    value: true,
-    help: 'colour reads by mapping quality',
-  },
-  alphaReadsByMappingQuality: {
-    flag: 'alpha-by-mapq',
-    value: true,
-    help: 'fade reads by mapping quality',
-  },
-}
-
-function flagHelp(): string {
-  return VIS_OPTION_FLAGS.map(option => {
-    const { flag, help } = FLAG_OPTIONS[option]
-    return `  --${flag.padEnd(18)}${help}\n`
-  }).join('')
+// One line of help per view setting, from the table a link reads
+function specHelp(): string {
+  return VIEW_SPEC_PARAMS.map(
+    ({ key, values, help }) =>
+      `  --${key} ${values}\n${' '.repeat(6)}${help}\n`,
+  ).join('')
 }
 
 const USAGE = `tubemap-cli --graph <file.gbz.db | file.walks.gz> --region X:S-E
@@ -116,16 +48,12 @@ a .gbz.db's companion haplotype index, and --reads can be given more than once.
 A gfa-to-tabix .walks.gz needs its .idx beside it.
 
 --url takes a link the app itself produced (its Copy link button, or the
-address bar), and draws what that link describes. --region and the view options
-below override what it carries.
+address bar), and draws what that link describes. --region and the view
+settings below override what it carries.
 
-View options, mirroring the app's View menu:
-${flagHelp()}  --mapq N            drop reads below mapping quality N
-  --facet-by F        one panel per read_group, sample_name or
-                      haplotype_sample (the PanSN sample), stacked
-  --fold-variants N   merge every variant under N bp into the reference and
-                      label the ones kept; draws no reads and no facets
-
+View settings, each the link parameter of the same name, and the setting the
+app's View menu writes there; one left out keeps its default:
+${specHelp()}
 --context N keeps N bp of the reference past each end of the region when the
 graph is a gfa-to-tabix .walks.gz, where a cut keeps 1000 by default, so a
 narrow region draws narrow: --context 100 frames it as a .gbz.db is framed. A
@@ -144,8 +72,8 @@ viewport the map is laid out in, which only reaches the output through
 Every read in the region is drawn unless --read-limit caps it, in which case
 reads are evenly subsampled the way the app's read-render limit does.
 
---compressed is the flag to reach for whenever a figure comes out unreadably
-wide. Node width scales with sequence length, so any region spanning many bases
+--nodes.encoding.width.scale.type log is the setting to reach for whenever a
+figure comes out unreadably wide. Node width scales with sequence length, so any region spanning many bases
 lays out far wider than tall and the detail disappears; making width
 logarithmic pulls it back. snp1kg-BRCA1 at 17:1-1000 goes from 9839 units
 across to 892, at the same height.
@@ -177,8 +105,9 @@ interface CliArgs {
   // bp of reference a walk file's cut keeps past the region, or undefined for
   // what the target says.
   context: number | undefined
-  // View-menu settings this render departs from the app's defaults on.
-  visOptions: Partial<StoredVisOptions>
+  // The view settings this run names, as `[key, value]`, laid over the link's
+  // view or the defaults.
+  spec: [string, string][]
 }
 
 function parsePositive(name: string, raw: string): number {
@@ -197,39 +126,19 @@ function parseCount(name: string, raw: string): number {
   return value
 }
 
-function parseFacet(raw: string): FacetBy | null {
-  const facet = facetByFrom(raw)
-  if (facet === undefined) {
-    throw new Error(
-      `--facet-by takes ${FACET_FIELDS.join(', ')} or none, got "${raw}"`,
-    )
-  }
-  return facet
-}
-
-// Booleans parseArgs is told to accept, one per View-menu option.
-function flagArgOptions(): Record<
-  string,
-  { type: 'boolean'; default: boolean }
-> {
-  return Object.fromEntries(
-    VIS_OPTION_FLAGS.map(option => [
-      FLAG_OPTIONS[option].flag,
-      { type: 'boolean' as const, default: false },
-    ]),
-  )
-}
-
-function flagOverrides(
-  values: Record<string, unknown>,
-): Partial<StoredVisOptions> {
-  const overrides: Partial<StoredVisOptions> = {}
-  for (const option of VIS_OPTION_FLAGS) {
-    if (values[FLAG_OPTIONS[option].flag] === true) {
-      overrides[option] = FLAG_OPTIONS[option].value
+// The view settings this run names, each checked against the table, so a
+// misspelled value fails rather than drawing the default
+function specArgs(values: Record<string, unknown>): [string, string][] {
+  return VIEW_SPEC_PARAMS.flatMap(({ key, values: allowed, read }) => {
+    const raw = values[key]
+    if (typeof raw !== 'string') {
+      return []
     }
-  }
-  return overrides
+    if (read(DEFAULT_VIEW_SPEC, raw) === undefined) {
+      throw new Error(`--${key} takes ${allowed}, got "${raw}"`)
+    }
+    return [[key, raw]]
+  })
 }
 
 function parseTarget(
@@ -263,12 +172,11 @@ function parseCli(): CliArgs {
       viewport: { type: 'boolean', default: false },
       legend: { type: 'boolean', default: false },
       'read-limit': { type: 'string' },
-      mapq: { type: 'string' },
-      'facet-by': { type: 'string' },
-      'fold-variants': { type: 'string' },
       context: { type: 'string' },
       help: { type: 'boolean', default: false },
-      ...flagArgOptions(),
+      ...Object.fromEntries(
+        VIEW_SPEC_PARAMS.map(({ key }) => [key, { type: 'string' as const }]),
+      ),
     },
   })
   if (values.help) {
@@ -301,21 +209,7 @@ function parseCli(): CliArgs {
       values.context === undefined
         ? undefined
         : Math.round(parseCount('context', values.context)),
-    visOptions: {
-      ...flagOverrides(values),
-      ...(values.mapq !== undefined && {
-        // 0 is the default "no cutoff", so it has to be accepted.
-        mappingQualityCutoff: parseCount('mapq', values.mapq),
-      }),
-      ...(values['facet-by'] !== undefined && {
-        facetBy: parseFacet(values['facet-by']),
-      }),
-      ...(values['fold-variants'] !== undefined && {
-        foldVariantsBp: Math.round(
-          parseCount('fold-variants', values['fold-variants']),
-        ),
-      }),
-    },
+    spec: specArgs(values),
   }
 }
 
@@ -540,34 +434,31 @@ function absoluteUrl(link: string): string {
     : `http://localhost/${link.replace(/^\//, '')}`
 }
 
-// The View-menu settings a link carries, under the flags this run passed. A
-// flag is the more explicit of the two, so it wins.
-async function urlVisOptions(
-  target: RenderTarget,
-): Promise<Partial<StoredVisOptions>> {
-  const { urlParamsToVisOptions } = await import('../src/urlViewTarget.ts')
-  return target.kind === 'url'
-    ? urlParamsToVisOptions(absoluteUrl(target.value))
-    : {}
+// The view a link carries, under the settings this run names. A setting is the
+// more explicit of the two, so it wins.
+async function renderSpec(args: CliArgs): Promise<ViewSpec> {
+  const { urlParamsToViewSpec } = await import('../src/urlViewTarget.ts')
+  const { applyViewSpecParams } = await import('../src/util/viewSpec.ts')
+  const base =
+    args.target.kind === 'url'
+      ? urlParamsToViewSpec(absoluteUrl(args.target.value), DEFAULT_VIEW_SPEC)
+      : DEFAULT_VIEW_SPEC
+  const named = new Map(args.spec)
+  return applyViewSpecParams(base, key => named.get(key))
 }
 
 interface Render {
   // The SWR key the web app would use for this render.
   key: FetchKey
   viewTarget: ViewTarget
-  visOptions: StoredVisOptions
+  spec: ViewSpec
   colorSchemes: ColorScheme[]
 }
 
 async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
   const { defaultTrackColors } = await import('../src/common.ts')
-  const { DEFAULT_VIS_OPTIONS, fetchTargetFor } =
-    await import('../src/util/visOptions.ts')
-  const visOptions = {
-    ...DEFAULT_VIS_OPTIONS,
-    ...(await urlVisOptions(args.target)),
-    ...args.visOptions,
-  }
+  const { fetchTargetFor } = await import('../src/util/drawView.ts')
+  const spec = await renderSpec(args)
 
   const { kind, value } = args.target
   const target =
@@ -580,9 +471,9 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
     `querying ${viewTarget.name ?? 'the link'} @ ${viewTarget.region} ...`,
   )
   return {
-    key: ['tubeMap.api', api.mode, fetchTargetFor(viewTarget, visOptions)],
+    key: ['tubeMap.api', api.mode, fetchTargetFor(viewTarget, spec)],
     viewTarget,
-    visOptions,
+    spec,
     // Derived exactly as App does, so a link that pins its palettes renders
     // here in those palettes too.
     colorSchemes: viewTarget.tracks.map(
@@ -613,17 +504,15 @@ async function main(): Promise<void> {
   const { GBZBaseAPI } = await import('../src/api/GBZBaseAPI.ts')
   const { subsampleReads } = await import('../src/util/array.ts')
   const { exportSvg } = await import('../src/util/svgExport.ts')
-  const { applyVisOptions, foldedVisOptions } =
-    await import('../src/util/visOptions.ts')
+  const { applyDrawView } = await import('../src/util/drawView.ts')
+  const { drawnViewSpec, foldThreshold } =
+    await import('../src/util/viewSpec.ts')
 
   const api = new GBZBaseAPI()
-  const { key, viewTarget, visOptions, colorSchemes } = await resolveRender(
-    api,
-    args,
-  )
+  const { key, viewTarget, spec, colorSchemes } = await resolveRender(api, args)
   const unfolded = await fetchTubeMapData(key, api)
   const data = {
-    ...foldTubeMapData(unfolded, visOptions.foldVariantsBp),
+    ...foldTubeMapData(unfolded, foldThreshold(spec)),
     ...(viewTarget.genes === undefined
       ? {}
       : await referenceGenes(unfolded, viewTarget.genes)),
@@ -646,16 +535,16 @@ async function main(): Promise<void> {
         `warning: ${data.hiddenReads.toLocaleString()} read(s) are not drawn, since reads map to the nodes the fold merged away`,
       )
     }
-    if (visOptions.facetBy !== null) {
-      console.error('warning: --facet-by does not apply to a folded render')
+    if (spec.facet !== undefined) {
+      console.error('warning: --facet.field does not apply to a folded render')
     }
   }
 
   // Configure the renderer through the same path the app does, rather than
   // leaning on tubemap's module defaults happening to agree with it.
-  applyVisOptions(
+  applyDrawView(
     {
-      ...foldedVisOptions(visOptions, fold !== undefined),
+      spec: drawnViewSpec(spec, fold !== undefined),
       colorSchemes,
       coloredNodes: data.coloredNodes,
     },
@@ -666,11 +555,14 @@ async function main(): Promise<void> {
   // would quietly redraw the picture rather than thin it. The app doesn't apply
   // its own read limit there either.
   const { readLimit } = args
-  if (readLimit !== undefined && visOptions.coarsenedReadView) {
-    console.error('warning: --read-limit does not apply to --coarsened renders')
+  const readsBanded = spec.reads.stat === 'band'
+  if (readLimit !== undefined && readsBanded) {
+    console.error(
+      'warning: --read-limit does not apply where --reads.stat is band',
+    )
   }
   const reads =
-    readLimit === undefined || visOptions.coarsenedReadView
+    readLimit === undefined || readsBanded
       ? data.reads
       : subsampleReads(data.reads, readLimit)
   if (reads.length < data.reads.length) {

@@ -26,13 +26,17 @@ import type { InfoContent, InputTrack } from '../util/tubemap.ts'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 import type {
   ColorPaletteName,
+  ColorSchemes,
   Palette,
   Tracks,
   ViewTarget,
-  VisOptions,
 } from '../Types.ts'
 import { mergeUnique, subsampleReads } from '../util/array.ts'
-import { foldedVisOptions } from '../util/visOptions.ts'
+import {
+  drawnViewSpec,
+  withReadEncoding,
+  type ViewSpec,
+} from '../util/viewSpec.ts'
 import { bpLabel } from '@jbrowse/graph-fold'
 import type { FoldView } from '../util/foldVariants.ts'
 import { errorMessage } from '../util/error.ts'
@@ -99,10 +103,8 @@ export function graphNodeVisits(tracks: InputTrack[]): number {
   return tracks.reduce((sum, track) => sum + track.sequence.length, 0)
 }
 
-export function graphRenderLimit(
-  visOptions: Pick<VisOptions, 'coarsenedHaplotypeView'>,
-) {
-  return visOptions.coarsenedHaplotypeView
+export function graphRenderLimit(spec: Pick<ViewSpec, 'haplotypes'>) {
+  return spec.haplotypes.stat === 'band'
     ? COARSENED_GRAPH_RENDER_LIMIT
     : GRAPH_RENDER_LIMIT
 }
@@ -358,7 +360,8 @@ interface NodeContextMenuState {
 interface TubeMapContainerProps {
   viewTarget: ViewTarget
   dataOrigin: DataOrigin
-  visOptions: VisOptions
+  spec: ViewSpec
+  colorSchemes: ColorSchemes
   // The fetch lives in App (see its useSWR call) so the Go button can show
   // that a load is in flight and the previous region can stay on screen while
   // the next one arrives.
@@ -391,7 +394,8 @@ interface TubeMapContainerProps {
 function TubeMapContainer({
   viewTarget,
   dataOrigin,
-  visOptions,
+  spec,
+  colorSchemes,
   data,
   error,
   isValidating,
@@ -684,9 +688,15 @@ function TubeMapContainer({
   // then only until the user says to draw it anyway.
   // After the last hook, where the compiler can keep its identity: the map
   // redraws whenever it changes
-  const shownVisOptions = foldedVisOptions(visOptions, fold !== undefined)
+  // Read sets are the sitting's own, so while any exists it colors the reads
+  // whatever the spec names
+  const folded = drawnViewSpec(spec, fold !== undefined)
+  const shownSpec =
+    readGroups.length > 0
+      ? withReadEncoding(folded, { color: { field: 'read_set' } })
+      : folded
   const nodeVisits = tracks === undefined ? 0 : graphNodeVisits(tracks)
-  const renderLimit = graphRenderLimit(shownVisOptions)
+  const renderLimit = graphRenderLimit(shownSpec)
   const graphTooLarge = nodeVisits > renderLimit && !drawLargeGraph
   const coarseningWouldDraw =
     renderLimit < COARSENED_GRAPH_RENDER_LIMIT &&
@@ -700,14 +710,15 @@ function TubeMapContainer({
   // The coarsened view collapses reads to one band per edge, so the per-read
   // cap doesn't apply. The compiler memoizes the subsample on these three
   // values alone, so a View menu change keeps the array and the layout cache.
-  const { coarsenedReadView } = shownVisOptions
+  const readsBanded = shownSpec.reads.stat === 'band'
   const shownReads =
-    reads !== undefined && readRenderLimit !== null && !coarsenedReadView
+    reads !== undefined && readRenderLimit !== null && !readsBanded
       ? subsampleReads(reads, readRenderLimit)
       : reads
-  const drawnVisOptions = {
+  const drawnView = {
+    spec: shownSpec,
+    colorSchemes,
     coloredNodes,
-    ...shownVisOptions,
     focusReadNames,
     readGroups,
     otherReadsColor,
@@ -819,7 +830,7 @@ function TubeMapContainer({
         <FoldNotice
           fold={fold}
           hiddenReads={hiddenReads}
-          compressed={shownVisOptions.compressedView}
+          compressed={shownSpec.nodes.encoding.width.scale.type === 'log'}
         />
       ) : null}
       {foldRefused !== undefined ? (
@@ -843,7 +854,7 @@ function TubeMapContainer({
       ) : null}
       {reads !== undefined &&
       reads.length > readBannerThreshold &&
-      !coarsenedReadView &&
+      !readsBanded &&
       !graphTooLarge ? (
         <ReadRenderLimitBanner
           totalReads={reads.length}
@@ -909,7 +920,7 @@ function TubeMapContainer({
                   fold={fold}
                   genes={genes}
                   marks={viewTarget.marks}
-                  visOptions={drawnVisOptions}
+                  view={drawnView}
                   nodeSequences={!viewTarget.removeSequences}
                 />
               </div>

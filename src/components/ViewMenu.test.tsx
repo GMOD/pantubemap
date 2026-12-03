@@ -1,25 +1,25 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ViewMenu } from './ViewMenu.tsx'
-import { DEFAULT_VIS_OPTIONS } from '../util/visOptions.ts'
-import type { VisOptions } from '../Types.ts'
+import {
+  DEFAULT_VIEW_SPEC,
+  foldThreshold,
+  withFold,
+  withReads,
+  type ViewSpec,
+} from '../util/viewSpec.ts'
 
-async function openMenu(folded: boolean, foldVariantsBp = 0) {
-  const handleFoldVariantsChange = vi.fn<(value: number) => void>()
+async function openMenu(folded: boolean, threshold = 0) {
+  const onSpecChange = vi.fn<(spec: ViewSpec) => void>()
   render(
     <ViewMenu
       legendVisible={false}
       toggleLegend={() => {}}
-      visOptions={{
-        ...DEFAULT_VIS_OPTIONS,
-        coarsenedHaplotypeView: true,
-        foldVariantsBp,
-        colorSchemes: [],
-      }}
-      toggleVisOptionFlag={() => {}}
-      handleMappingQualityCutoffChange={() => {}}
-      handleFacetByChange={() => {}}
-      handleFoldVariantsChange={handleFoldVariantsChange}
+      spec={withFold(
+        { ...DEFAULT_VIEW_SPEC, haplotypes: { stat: 'band' } },
+        threshold,
+      )}
+      onSpecChange={onSpecChange}
       folded={folded}
       hasReads
       bandageJsViewTarget={undefined}
@@ -27,7 +27,7 @@ async function openMenu(folded: boolean, foldVariantsBp = 0) {
     />,
   )
   await userEvent.click(screen.getByTestId('viewMenuButton'))
-  return handleFoldVariantsChange
+  return onSpecChange
 }
 
 const item = (name: RegExp) => screen.getByRole('menuitem', { name })
@@ -55,7 +55,8 @@ describe('the View menu, folding variants', () => {
     )
     await userEvent.click(screen.getByRole('option', { name: '10 kb' }))
 
-    expect(onChange).toHaveBeenCalledWith(10_000)
+    expect(onChange).toHaveBeenCalledOnce()
+    expect(foldThreshold(onChange.mock.calls[0]![0])).toBe(10_000)
   })
 
   it('leaves out what a folded graph cannot use', async () => {
@@ -103,16 +104,13 @@ it('opens a titled Path visibility dialog', async () => {
 })
 
 describe('the Reads menu', () => {
-  function renderMenus(hasReads: boolean, options: Partial<VisOptions> = {}) {
+  function renderMenus(hasReads: boolean, spec = DEFAULT_VIEW_SPEC) {
     render(
       <ViewMenu
         legendVisible={false}
         toggleLegend={() => {}}
-        visOptions={{ ...DEFAULT_VIS_OPTIONS, ...options, colorSchemes: [] }}
-        toggleVisOptionFlag={() => {}}
-        handleMappingQualityCutoffChange={() => {}}
-        handleFacetByChange={() => {}}
-        handleFoldVariantsChange={() => {}}
+        spec={spec}
+        onSpecChange={() => {}}
         folded={false}
         hasReads={hasReads}
         bandageJsViewTarget={undefined}
@@ -127,7 +125,7 @@ describe('the Reads menu', () => {
   })
 
   it('offers only to show the reads while they are hidden', async () => {
-    renderMenus(true, { showReads: false })
+    renderMenus(true, withReads(DEFAULT_VIEW_SPEC, { show: false }))
     await userEvent.click(screen.getByTestId('readsMenuButton'))
     expect(
       screen.getAllByRole('menuitem').map(entry => entry.textContent),
@@ -135,7 +133,7 @@ describe('the Reads menu', () => {
   })
 
   it('leaves out the per-read options while the reads are banded', async () => {
-    renderMenus(true, { coarsenedReadView: true })
+    renderMenus(true, withReads(DEFAULT_VIEW_SPEC, { stat: 'band' }))
     await userEvent.click(screen.getByTestId('readsMenuButton'))
     expect(
       screen.getAllByRole('menuitem').map(entry => entry.textContent),
@@ -144,5 +142,26 @@ describe('the Reads menu', () => {
       'Coarsened (Sankey) view',
       'Ignore strand',
     ])
+    // The cutoff drops reads before they band, so it still applies
+    expect(screen.getByText('Mapping quality cutoff')).toBeInTheDocument()
+  })
+})
+
+describe('Ignore strand', () => {
+  it('shows under banded haplotypes with no reads, which it merges too', async () => {
+    render(
+      <ViewMenu
+        legendVisible={false}
+        toggleLegend={() => {}}
+        spec={{ ...DEFAULT_VIEW_SPEC, haplotypes: { stat: 'band' } }}
+        onSpecChange={() => {}}
+        folded={false}
+        hasReads={false}
+        bandageJsViewTarget={undefined}
+        trackFileBaseURI={undefined}
+      />,
+    )
+    await userEvent.click(screen.getByTestId('viewMenuButton'))
+    expect(item(/Ignore strand/)).toBeInTheDocument()
   })
 })

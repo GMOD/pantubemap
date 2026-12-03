@@ -12,6 +12,22 @@ description:
 The open work on this thread is in
 [todo/encodings-as-layers.md](../todo/encodings-as-layers.md).
 
+## The view spec
+
+`src/util/viewSpec.ts` holds the view as one object, `ViewSpec`: the graph steps
+(`transform`: `merge`, `fold`, `unstrand`), the node channels
+(`nodes.encoding.width.scale.type`, `.opacity.value`, `.text.field`), each
+part's ggplot2 stat (`haplotypes.stat`, `reads.stat`: `identity` or `band`), the
+reads' `show`, `filter`, `softclips` and `encoding`, and `facet.field`.
+`VIEW_SPEC_PARAMS` is the one table that reads and writes it as text: a link
+names each setting by its path, the CLI takes the same keys as options, and the
+stored preference holds what a link would. A key that would be camelCase is a
+part, a channel and a field run together, so it is split into the path.
+
+`read_set` colors the reads while the user has made any read set, set by the
+container over the spec: the sets are the sitting's, so no link or stored
+preference names that field.
+
 ## Draw-time encoding
 
 The legend doesn't restate the renderer. `src/util/scales.ts` holds scale
@@ -20,13 +36,11 @@ tracks they colored, so a value nothing in view takes gets no row.
 `src/util/encoding.ts` projects each layout track onto the variables the scales
 read (`DrawnTrack`: mark, strand, mapping quality, group, share) and lays the
 aesthetic mapping out as a table, `encodingFor`: one `{ color, alpha }` entry
-per mark. A small spec, `Coloring.read`
-(`{ color: 'group' | 'mapq' | 'strand', alpha?: 'mapq' }`), picks the read
-entry; `readEncodingFrom` derives it from the View menu's flags (read groups
-over mapping quality over strand, bands apart), which the `vis=` URL parameter
-still holds. The renderer's colorer and `legendSections` both read the table,
-and the renderer reports the projected tracks it placed, so the key can't
-disagree with the picture.
+per mark. `Coloring.read` is the spec's `reads.encoding`
+(`{ color: { field }, opacity?: { field: 'mapping_quality' } }`), and picks the
+read entry; bands keep their own. The renderer's colorer and `legendSections`
+both read the table, and the renderer reports the projected tracks it placed, so
+the key can't disagree with the picture.
 
 The renderer applies the encoding at draw time. Each layout shape holds only its
 track's `id`; `src/util/tubemap.ts` paints each from that track's `DrawnTrack`
@@ -66,7 +80,7 @@ topology on the inputs and `TopologyOptions` and the placement on that topology
 and `PlacementOptions`, so a mapping-quality or focus change costs a placement
 only and a color change costs neither. Above the read render limit, the
 container subsamples the reads outside the JSX, where the React Compiler keys
-the subsample on the reads, the limit and `coarsenedReadView`; inline in the
+the subsample on the reads, the limit and whether the reads band; inline in the
 `<TubeMap>` element it shared that element's scope, so any View menu change
 handed the renderer a new array and missed both caches.
 
@@ -100,12 +114,12 @@ id therefore shifts when the haplotypes band too. Each layer sizes its bands on
 its own scale, so a two-read band can draw as wide as an eight-haplotype one
 ([shared-band-scale](../ideas/waiting-on-a-call/shared-band-scale.md)).
 
-The View menu's "Band haplotypes (Sankey)" sets `coarsenedHaplotypeView`
-(`vis=coarsenedHaplotypeView`, `--banded-haplotypes` in the CLI), which asks
-`layOut()` in `src/util/tubemap.ts` for a banded haplotype layer over the reads,
-banded as well under `coarsenedReadView`. The legend keys every drawn track by
-mark and source, so the graph's section shows the share ramp and the read file's
-its strand, mapping-quality or band rows. The node dialog leaves out read counts
+The View menu's "Band haplotypes (Sankey)" sets `haplotypes.stat` to `band`
+(`--haplotypes.stat band` in the CLI), which asks `layOut()` in
+`src/util/tubemap.ts` for a banded haplotype layer over the reads, banded as
+well under `reads.stat=band`. The legend keys every drawn track by mark and
+source, so the graph's section shows the share ramp and the read file's its
+strand, mapping-quality or band rows. The node dialog leaves out read counts
 once any layer bands, since its nodes then hold bands. Goldens
 `example-6.banded-haplotypes` and `example-6.banded-haplotypes-and-reads` pin
 the combination; the other datasets with reads have one haplotype, so their new
@@ -148,10 +162,10 @@ highlights it in every panel. Node outline ids repeat across panels. A facet
 change places again on the cached topology, and a color change does neither.
 
 The View menu's **Facet by** (none, read group, read sample, haplotype sample)
-sets `facetBy`, which the `facet=` URL parameter holds beside `mapq=`, since
-`vis=` holds only on/off flags; the CLI takes `--facet-by`. No bundled alignment
-file has more than one read group or sample, so the goldens
-(`example-6.facet-*`) give example 6's reads made-up ones, and
+sets the spec's `facet.field`, a link parameter and CLI option of the same name,
+which the renderer hands tubemap-core as `facetBy`. No bundled alignment file
+has more than one read group or sample, so the goldens (`example-6.facet-*`)
+give example 6's reads made-up ones, and
 `exampleData/hprc-chrM-3samples.sorted.gam`, reads simulated from three HPRC
 samples' chrM haplotypes, backs the figures in `docs/images/facets-*.png`.
 
@@ -201,9 +215,9 @@ totals while the label (`haplotypeCount`) counts it once.
 
 gbz-base's `haplotypes: 'distinct'` collapses identical walks into one named for
 whichever sorted first, which would file the others under that walk's sample.
-`fetchTargetFor` in `src/util/visOptions.ts` sets `ViewTarget.allHaplotypes`
-under a haplotype facet, App and the CLI key their fetch on it, and `GBZBaseAPI`
-asks for `'all'`. The server backend ignores the field. The cost is one tube per
+`fetchTargetFor` in `src/util/drawView.ts` sets `ViewTarget.allHaplotypes` under
+a haplotype facet, App and the CLI key their fetch on it, and `GBZBaseAPI` asks
+for `'all'`. The server backend ignores the field. The cost is one tube per
 haplotype: a hosted HPRC window brings in all of its several hundred.
 
 The renderer labels a sample panel `Sample HG02886 · 2 haplotypes`, the unnamed

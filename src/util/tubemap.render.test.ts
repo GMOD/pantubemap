@@ -5,6 +5,17 @@
 import * as d3 from 'd3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as tubeMap from './tubemap.ts'
+import {
+  DEFAULT_VIEW_SPEC,
+  withFacet,
+  withMappingQualityCutoff,
+  withMerge,
+  withNodeEncoding,
+  withReadEncoding,
+  withReads,
+  withUnstrand,
+  type ViewSpec,
+} from './viewSpec.ts'
 import { haplotypeShareColor } from './palettes.ts'
 import { legendSections } from './legend.ts'
 import { defaultTrackColors } from '../common.ts'
@@ -18,6 +29,20 @@ import * as demo from './demo-data.js'
 import { measureSvgContent } from './svgBounds.ts'
 import { layoutTopology, placeFacets } from '@jbrowse/tubemap-core'
 import type * as TubeMapCore from '@jbrowse/tubemap-core'
+
+// The view the renderer draws with, changed one setting at a time
+let view: ViewSpec = DEFAULT_VIEW_SPEC
+let nodeSequences = true
+
+function setView(next: ViewSpec, sequences = nodeSequences) {
+  view = next
+  nodeSequences = sequences
+  tubeMap.setViewSpec(view, nodeSequences)
+}
+
+function withNodeWidth(spec: ViewSpec, type: 'linear' | 'log') {
+  return withNodeEncoding(spec, { width: { scale: { type } } })
+}
 
 vi.mock('@jbrowse/tubemap-core', async importOriginal => {
   const core = await importOriginal<typeof TubeMapCore>()
@@ -117,7 +142,7 @@ describe('tubemap.create — structural details', () => {
     const { nodes, tracks } = dataForExample('1')
     // Node merging collapses chains, so the 1:1 correspondence only holds with
     // it disabled.
-    tubeMap.setMergeNodesFlag(false)
+    setView(withMerge(view, false))
     try {
       const svg = render(nodes, tracks)
       const nodePaths = svg.querySelectorAll('g.node path[data-node]')
@@ -127,13 +152,13 @@ describe('tubemap.create — structural details', () => {
       expect(new Set(drawnNames).size).toBe(nodes.length)
       expect(new Set(drawnNames)).toEqual(new Set(nodes.map(n => n.name)))
     } finally {
-      tubeMap.setMergeNodesFlag(true)
+      setView(withMerge(view, true))
     }
   })
 
   it('lays the reference path out left to right', () => {
     const { nodes, tracks } = dataForExample('1')
-    tubeMap.setMergeNodesFlag(false)
+    setView(withMerge(view, false))
     try {
       const svg = render(nodes, tracks)
       const startX = new Map<string, number>()
@@ -154,7 +179,7 @@ describe('tubemap.create — structural details', () => {
         expect(xs[i]!).toBeGreaterThan(xs[i - 1]!)
       }
     } finally {
-      tubeMap.setMergeNodesFlag(true)
+      setView(withMerge(view, true))
     }
   })
 
@@ -316,11 +341,11 @@ describe('tubemap.create — a redraw of the same data', () => {
         d3.select(svg),
         d3.zoomIdentity.translate(900 - 8 * 4000, 600 - 8 * 100).scale(8),
       )
-    tubeMap.setNodeWidthOption('compressed')
+    setView(withNodeWidth(view, 'log'), true)
     try {
       render(nodes, tracks)
     } finally {
-      tubeMap.setNodeWidthOption('normal')
+      setView(withNodeWidth(view, 'linear'), true)
     }
     const box = measureSvgContent(svg).box!
     expect(box.x).toBeLessThan(0)
@@ -330,9 +355,9 @@ describe('tubemap.create — a redraw of the same data', () => {
 
 describe('tubemap.create — a recolor', () => {
   afterEach(() => {
-    tubeMap.setColorReadsByMappingQualityFlag(false)
-    tubeMap.setMergeNodesFlag(true)
-    tubeMap.setMappingQualityCutoff(0)
+    setView(withReadEncoding(view, { color: { field: 'strand' } }))
+    setView(withMerge(view, true))
+    setView(withMappingQualityCutoff(view, 0))
   })
 
   const fills = (svg: SVGSVGElement) =>
@@ -345,13 +370,13 @@ describe('tubemap.create — a recolor', () => {
     const before = fills(svg)
     vi.mocked(layoutTopology).mockClear()
 
-    tubeMap.setColorReadsByMappingQualityFlag(true)
+    setView(withReadEncoding(view, { color: { field: 'mapping_quality' } }))
     render(nodes, tracks, reads)
     expect(layoutTopology).not.toHaveBeenCalled()
     expect(fills(svg)).toHaveLength(before.length)
     expect(fills(svg)).not.toEqual(before)
 
-    tubeMap.setMergeNodesFlag(false)
+    setView(withMerge(view, false))
     render(nodes, tracks, reads)
     expect(layoutTopology).toHaveBeenCalledTimes(1)
 
@@ -371,7 +396,7 @@ describe('tubemap.create — a recolor', () => {
 
   it('places again on the same topology after a mapping-quality change', () => {
     const redraw = renderThenClear()
-    tubeMap.setMappingQualityCutoff(30)
+    setView(withMappingQualityCutoff(view, 30))
     redraw()
     expect(layoutTopology).not.toHaveBeenCalled()
     expect(placeFacets).toHaveBeenCalledTimes(1)
@@ -379,7 +404,7 @@ describe('tubemap.create — a recolor', () => {
 
   it('neither lays out nor places after a color change', () => {
     const redraw = renderThenClear()
-    tubeMap.setColorReadsByMappingQualityFlag(true)
+    setView(withReadEncoding(view, { color: { field: 'mapping_quality' } }))
     redraw()
     expect(layoutTopology).not.toHaveBeenCalled()
     expect(placeFacets).not.toHaveBeenCalled()
@@ -387,7 +412,7 @@ describe('tubemap.create — a recolor', () => {
 
   it('lays out and places after a merge change', () => {
     const redraw = renderThenClear()
-    tubeMap.setMergeNodesFlag(false)
+    setView(withMerge(view, false))
     redraw()
     expect(layoutTopology).toHaveBeenCalledTimes(1)
     expect(placeFacets).toHaveBeenCalledTimes(1)
@@ -399,9 +424,13 @@ describe('tubemap.create — node width options', () => {
     setupSvg()
   })
 
-  for (const option of ['normal', 'compressed', 'small', 'fixed'] as const) {
-    it(`accepts nodeWidthOption=${option}`, () => {
-      tubeMap.setNodeWidthOption(option)
+  for (const [type, sequences] of [
+    ['linear', true],
+    ['log', true],
+    ['linear', false],
+  ] as const) {
+    it(`draws a ${type} width scale ${sequences ? 'with' : 'without'} node sequences`, () => {
+      setView(withNodeWidth(view, type), sequences)
       const { nodes, tracks } = dataForExample('1')
       const svg = render(nodes, tracks)
       expect(svg.querySelectorAll('path').length).toBeGreaterThan(0)
@@ -410,8 +439,8 @@ describe('tubemap.create — node width options', () => {
 
   it('reverts to the default node-width path for subsequent tests', () => {
     // Leave the module in a known state — every other test in this file
-    // assumes nodeWidthOption='normal' (the initial default).
-    tubeMap.setNodeWidthOption('normal')
+    // assumes a linear width over the nodes' sequences (the initial default).
+    setView(withNodeWidth(view, 'linear'), true)
     expect(true).toBe(true)
   })
 })
@@ -422,11 +451,11 @@ describe('tubemap.create — node labels', () => {
   })
 
   afterEach(() => {
-    tubeMap.setShowNodeLabels(false)
+    setView(withNodeEncoding(view, { text: { field: 'sequence' } }))
   })
 
   it('labels every node, each with a highlight rect sized to its text', () => {
-    tubeMap.setShowNodeLabels(true)
+    setView(withNodeEncoding(view, { text: { field: 'id' } }))
     const { nodes, tracks } = dataForExample('1')
     const svg = render(nodes, tracks)
 
@@ -445,7 +474,7 @@ describe('tubemap.create — node labels', () => {
   })
 
   it('counter-scales every label to the zoom after a zoom', async () => {
-    tubeMap.setShowNodeLabels(true)
+    setView(withNodeEncoding(view, { text: { field: 'id' } }))
     const { nodes, tracks } = dataForExample('1')
     const svg = render(nodes, tracks)
     tubeMap.zoomBy(0.5)
@@ -546,14 +575,14 @@ describe('tubemap.create — track visibility', () => {
       const before = JSON.stringify([nodes, tracks, reads])
       render(nodes, tracks, reads)
       try {
-        tubeMap.setCoarsenedReadViewFlag(true)
+        setView(withReads(view, { stat: 'band' }))
         render(nodes, tracks, reads)
-        tubeMap.setCoarsenedReadViewFlag(false)
-        tubeMap.setMergeNodesFlag(false)
+        setView(withReads(view, { stat: 'identity' }))
+        setView(withMerge(view, false))
         render(nodes, tracks, reads)
       } finally {
-        tubeMap.setCoarsenedReadViewFlag(false)
-        tubeMap.setMergeNodesFlag(true)
+        setView(withReads(view, { stat: 'identity' }))
+        setView(withMerge(view, true))
       }
       svg
         .querySelector(`[trackID="${tracks.at(-1)!.id}"]`)
@@ -661,10 +690,10 @@ describe('tubemap.create — reads', () => {
   })
 
   it('fades every shape of a read alike, its turnarounds too', () => {
-    tubeMap.setAlphaReadsByMappingQualityFlag(true)
+    setView(withReadEncoding(view, { opacity: { field: 'mapping_quality' } }))
     const { nodes, tracks, reads } = dataForExample('7')
     const svg = render(nodes, tracks, reads)
-    tubeMap.setAlphaReadsByMappingQualityFlag(false)
+    setView(withReadEncoding(view, { opacity: undefined }))
     for (const { id } of reads) {
       const opacities = new Set(
         [...svg.querySelectorAll<SVGElement>(`[trackID="${id}"]`)].map(
@@ -695,12 +724,12 @@ describe('tubemap.create — reads', () => {
 
 describe('tubemap.create — mismatches', () => {
   afterEach(() => {
-    tubeMap.setMergeNodesFlag(true)
+    setView(withMerge(view, true))
   })
 
   it('draws hover guides that take no hover of their own', () => {
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
+    setView(withMerge(view, false))
     const nodes: InputNode[] = [
       { name: '1', seq: 'AAAAAAAA' },
       { name: '2', seq: 'CCCCCCCC' },
@@ -753,7 +782,7 @@ describe('tubemap.create — mismatches', () => {
 
   it('places a reverse visit’s mismatch from the node’s right end', () => {
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
+    setView(withMerge(view, false))
     const nodes: InputNode[] = [
       { name: '1', seq: 'AAAAAAAA' },
       { name: '2', seq: 'CCCCCCCC' },
@@ -796,7 +825,7 @@ describe('tubemap.create — mismatches', () => {
   })
 
   it('draws a revisited node’s mismatch on the row of the visit that has it', () => {
-    tubeMap.setMergeNodesFlag(false)
+    setView(withMerge(view, false))
     const nodes: InputNode[] = [
       { name: '1', seq: 'ACGT' },
       { name: '2', seq: 'A' },
@@ -881,13 +910,13 @@ describe('tubemap.create — coarsened view normalises orientation', () => {
   // transition under test with it.
   function coarsenedBands(ignoreStrand: boolean): string[] {
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedReadViewFlag(true)
-    tubeMap.setIgnoreStrandFlag(ignoreStrand)
+    setView(withMerge(view, false))
+    setView(withReads(view, { stat: 'band' }))
+    setView(withUnstrand(view, ignoreStrand))
     const svg = render(nodes, reference, reads)
-    tubeMap.setMergeNodesFlag(true)
-    tubeMap.setCoarsenedReadViewFlag(false)
-    tubeMap.setIgnoreStrandFlag(false)
+    setView(withMerge(view, true))
+    setView(withReads(view, { stat: 'identity' }))
+    setView(withUnstrand(view, false))
     const names = [...svg.querySelectorAll('[trackName]')]
       .map(el => el.getAttribute('trackName') ?? '')
       .filter(name => name.includes('\u2192'))
@@ -932,9 +961,9 @@ describe('tubemap.create — banded haplotypes', () => {
   ]
 
   afterEach(() => {
-    tubeMap.setMergeNodesFlag(true)
-    tubeMap.setCoarsenedHaplotypeViewFlag(false)
-    tubeMap.setMappingQualityCutoff(0)
+    setView(withMerge(view, true))
+    setView({ ...view, haplotypes: { stat: 'identity' } })
+    setView(withMappingQualityCutoff(view, 0))
   })
 
   function trackNames(
@@ -942,8 +971,8 @@ describe('tubemap.create — banded haplotypes', () => {
     reads: InputTrack[] = [],
   ): string[] {
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedHaplotypeViewFlag(true)
+    setView(withMerge(view, false))
+    setView({ ...view, haplotypes: { stat: 'band' } })
     const svg = render(nodes, inputTracks, reads)
     return [
       ...new Set(
@@ -995,8 +1024,8 @@ describe('tubemap.create — banded haplotypes', () => {
       { id: 4, name: 'alt4', sequence: ['1', '3', '4'], sourceTrackID: 0 },
     ]
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedHaplotypeViewFlag(true)
+    setView(withMerge(view, false))
+    setView({ ...view, haplotypes: { stat: 'band' } })
     const svg = render(nodes, bubble)
     const colorOf = (name: string) =>
       svg.querySelector(`[trackName$="${name}"]`)?.getAttribute('color')
@@ -1041,8 +1070,8 @@ describe('tubemap.create — banded haplotypes', () => {
 
   it('draws each band a gap thinner than its lane', () => {
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedHaplotypeViewFlag(true)
+    setView(withMerge(view, false))
+    setView({ ...view, haplotypes: { stat: 'band' } })
     const svg = render(nodes, tracks)
     const widest = svg.querySelector('rect[trackName^="3 haplotypes"]')
     expect(Number(widest?.getAttribute('height'))).toBeCloseTo(59)
@@ -1063,10 +1092,10 @@ describe('tubemap.create — banded haplotypes', () => {
   // graph has reads, they're just all hidden right now.
   it('leaves the haplotypes unbanded under the coarsened read view with no reads loaded', () => {
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedReadViewFlag(true)
+    setView(withMerge(view, false))
+    setView(withReads(view, { stat: 'band' }))
     const svg = render(nodes, tracks)
-    tubeMap.setCoarsenedReadViewFlag(false)
+    setView(withReads(view, { stat: 'identity' }))
     const names = [...svg.querySelectorAll('[trackName]')].map(el =>
       el.getAttribute('trackName'),
     )
@@ -1075,7 +1104,7 @@ describe('tubemap.create — banded haplotypes', () => {
   })
 
   it('leaves the haplotypes unbanded under the coarsened read view, even with every read filtered out', () => {
-    tubeMap.setMappingQualityCutoff(100)
+    setView(withMappingQualityCutoff(view, 100))
     const reads: InputTrack[] = [
       {
         id: 4,
@@ -1087,10 +1116,10 @@ describe('tubemap.create — banded haplotypes', () => {
       },
     ]
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedReadViewFlag(true)
+    setView(withMerge(view, false))
+    setView(withReads(view, { stat: 'band' }))
     const svg = render(nodes, tracks, reads)
-    tubeMap.setCoarsenedReadViewFlag(false)
+    setView(withReads(view, { stat: 'identity' }))
     const names = [
       ...new Set(
         [...svg.querySelectorAll('[trackName]')].map(
@@ -1156,17 +1185,17 @@ describe('tubemap.create — banded haplotypes with reads on screen', () => {
   ]
 
   afterEach(() => {
-    tubeMap.setMergeNodesFlag(true)
-    tubeMap.setCoarsenedHaplotypeViewFlag(false)
-    tubeMap.setCoarsenedReadViewFlag(false)
-    tubeMap.setColorReadsByMappingQualityFlag(false)
+    setView(withMerge(view, true))
+    setView({ ...view, haplotypes: { stat: 'identity' } })
+    setView(withReads(view, { stat: 'identity' }))
+    setView(withReadEncoding(view, { color: { field: 'strand' } }))
   })
 
   function draw(coarsenReads: boolean) {
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
-    tubeMap.setCoarsenedHaplotypeViewFlag(true)
-    tubeMap.setCoarsenedReadViewFlag(coarsenReads)
+    setView(withMerge(view, false))
+    setView({ ...view, haplotypes: { stat: 'band' } })
+    setView(withReads(view, { stat: coarsenReads ? 'band' : 'identity' }))
     const svg = render(nodes, tracks, reads)
     const names = new Set(
       [...svg.querySelectorAll('[trackName]')].map(el =>
@@ -1181,7 +1210,7 @@ describe('tubemap.create — banded haplotypes with reads on screen', () => {
   }
 
   it('draws the reads one by one under haplotype bands, and keys both', () => {
-    tubeMap.setColorReadsByMappingQualityFlag(true)
+    setView(withReadEncoding(view, { color: { field: 'mapping_quality' } }))
     const { svg, names, coloring, legend } = draw(false)
     expect(
       names.flatMap(name => (name?.includes('→') ? [name] : [])).toSorted(),
@@ -1260,15 +1289,15 @@ describe('tubemap.create — facets', () => {
   ]
 
   afterEach(() => {
-    tubeMap.setFacetBy(null)
-    tubeMap.setMergeNodesFlag(true)
-    tubeMap.setColorReadsByMappingQualityFlag(false)
+    setView(withFacet(view, null))
+    setView(withMerge(view, true))
+    setView(withReadEncoding(view, { color: { field: 'strand' } }))
   })
 
   function draw(by: 'read_group' | 'sample_name' | null) {
     setupSvg()
-    tubeMap.setMergeNodesFlag(false)
-    tubeMap.setFacetBy(by)
+    setView(withMerge(view, false))
+    setView(withFacet(view, by))
     return render(nodes, tracks, reads)
   }
 
@@ -1381,11 +1410,11 @@ describe('tubemap.create — facets', () => {
     ].map(track => ({ sourceTrackID: 0, ...track }))
     const sampleReads = reads.map(read => ({ ...read, id: read.id + 3 }))
 
-    function drawSamples(withReads: boolean) {
+    function drawSamples(drawsReads: boolean) {
       setupSvg()
-      tubeMap.setMergeNodesFlag(false)
-      tubeMap.setFacetBy('haplotype_sample')
-      return render(nodes, samples, withReads ? sampleReads : [])
+      setView(withMerge(view, false))
+      setView(withFacet(view, 'haplotype_sample'))
+      return render(nodes, samples, drawsReads ? sampleReads : [])
     }
 
     it('stacks a panel per sample with the reference, the unnamed next and the reads last', () => {
@@ -1450,11 +1479,11 @@ describe('tubemap.create — facets', () => {
     draw(null)
     vi.mocked(layoutTopology).mockClear()
     vi.mocked(placeFacets).mockClear()
-    tubeMap.setFacetBy('read_group')
+    setView(withFacet(view, 'read_group'))
     render(nodes, tracks, reads)
     expect(layoutTopology).not.toHaveBeenCalled()
     expect(placeFacets).toHaveBeenCalledTimes(1)
-    tubeMap.setColorReadsByMappingQualityFlag(true)
+    setView(withReadEncoding(view, { color: { field: 'mapping_quality' } }))
     render(nodes, tracks, reads)
     expect(layoutTopology).not.toHaveBeenCalled()
     expect(placeFacets).toHaveBeenCalledTimes(1)
@@ -1463,7 +1492,7 @@ describe('tubemap.create — facets', () => {
 
 describe('tubemap.subscribeRenderedColoring', () => {
   afterEach(() => {
-    tubeMap.setIgnoreStrandFlag(false)
+    setView(withUnstrand(view, false))
   })
 
   it('notifies only when a draw changes the coloring', () => {
@@ -1477,7 +1506,7 @@ describe('tubemap.subscribeRenderedColoring', () => {
       render(nodes, tracks)
       expect(onChange).not.toHaveBeenCalled()
       expect(tubeMap.getRenderedColoringSnapshot()).toBe(snapshot)
-      tubeMap.setIgnoreStrandFlag(true)
+      setView(withUnstrand(view, true))
       render(nodes, tracks)
       expect(onChange).toHaveBeenCalledTimes(1)
       expect(tubeMap.getRenderedColoringSnapshot().ignoreStrand).toBe(true)
@@ -1490,7 +1519,7 @@ describe('tubemap.subscribeRenderedColoring', () => {
 describe('tubemap.getRenderedColoring', () => {
   afterEach(() => {
     tubeMap.setReadGroups(null)
-    tubeMap.setIgnoreStrandFlag(false)
+    setView(withUnstrand(view, false))
   })
 
   it('reports what the drawing was colored with, groups and their names', () => {
@@ -1498,7 +1527,7 @@ describe('tubemap.getRenderedColoring', () => {
     tubeMap.setColorSet(1, { mainPalette: 'blues', auxPalette: 'reds' })
     tubeMap.setReadGroups([{ name: 'Carriers', color: 'reds', reads: ['r1'] }])
     tubeMap.setOtherReadsColor('greys')
-    tubeMap.setIgnoreStrandFlag(true)
+    setView(withUnstrand(view, true))
 
     const coloring = tubeMap.getRenderedColoring()
     // Indexed by source track, which is how a legend lines rows up with the
@@ -1641,11 +1670,11 @@ describe('tubemap.create — folded variants', () => {
 
   beforeEach(() => {
     setupSvg()
-    tubeMap.setNodeWidthOption('compressed')
+    setView(withNodeWidth(view, 'log'), true)
   })
 
   afterEach(() => {
-    tubeMap.setNodeWidthOption('normal')
+    setView(withNodeWidth(view, 'linear'), true)
   })
 
   it('labels each kept branch by its kind, size and carriers', () => {
@@ -1687,7 +1716,7 @@ describe('tubemap.create — folded variants', () => {
     'keeps the ruler labels apart in a window %i px wide',
     width => {
       setupSvg(width)
-      tubeMap.setNodeWidthOption('normal')
+      setView(withNodeWidth(view, 'linear'), true)
       const data = foldedExample()
       const svg = renderFolded({
         ...data,
@@ -1954,7 +1983,7 @@ describe('tubemap.create — folded variants', () => {
   })
 
   it('draws each node as wide as it is long, at a scale that fits the viewport', () => {
-    tubeMap.setNodeWidthOption('normal')
+    setView(withNodeWidth(view, 'linear'), true)
     const svg = renderFolded(invertedExample())
     const widthOf = (name: string) => {
       const xs = [

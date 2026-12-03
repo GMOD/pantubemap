@@ -73,23 +73,23 @@ function tabix(tracks) {
 }
 
 function concept(name) {
-  return `?tracks=graph:exampleData/concepts/${name}.A.walks.gz&colors=%23555555/plainColors&region=A%231%23chr1:0-30&vis=-removeRedundantNodes`
+  return `?tracks=graph:exampleData/concepts/${name}.A.walks.gz&colors=%23555555/plainColors&region=A%231%23chr1:0-30&transform=`
 }
 
 const allShots = [
   gallery(
     'gallery-cfhr.png',
-    `${V21_WALKS}&region=GRCh38%23chr1:196745000-196850000&fold=1000${REFSEQ}`,
+    `${V21_WALKS}&region=GRCh38%23chr1:196745000-196850000&transform=fold:1000,merge${REFSEQ}`,
     foldLabelled,
   ),
   gallery(
     'gallery-flna.png',
-    `${V21_WALKS}&region=GRCh38%23chrX:154320000-154420000&fold=1000${REFSEQ}`,
+    `${V21_WALKS}&region=GRCh38%23chrX:154320000-154420000&transform=fold:1000,merge${REFSEQ}`,
     foldLabelled,
   ),
   gallery(
     'gallery-facets.png',
-    `${CHRM}&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&colors=,blues/blues&facet=sample_name&mark=146,152`,
+    `${CHRM}&haplotypes.stat=band&reads.stat=band&transform=merge,unstrand&colors=,blues/blues&facet.field=sample_name&mark=146,152`,
     drawn,
     1500,
   ),
@@ -98,30 +98,30 @@ const allShots = [
   { out: 'example3.png', query: concept('inversion'), detail: '#svg' },
   {
     out: 'facets-by-sample-app.png',
-    query: `${CHRM}&vis=coarsenedHaplotypeView,ignoreStrand&facet=sample_name`,
+    query: `${CHRM}&haplotypes.stat=band&transform=merge,unstrand&facet.field=sample_name`,
     width: 1600,
   },
   {
     out: 'fold-chr1-before.png',
-    query: `${V21_WALKS}&region=${CHR1_DELETION}&vis=coarsenedHaplotypeView,compressedView`,
+    query: `${V21_WALKS}&region=${CHR1_DELETION}&haplotypes.stat=band&nodes.encoding.width.scale.type=log`,
   },
   {
     out: 'fold-variants-chr1.png',
-    query: `${V21_WALKS}&region=${CHR1_DELETION}&fold=1000`,
+    query: `${V21_WALKS}&region=${CHR1_DELETION}&transform=fold:1000,merge`,
     until: foldLabelled,
   },
   {
     out: 'fold-variants-chr16.png',
-    query: `${V21_WALKS}&region=${CHR16_INVERSION}&fold=1000`,
+    query: `${V21_WALKS}&region=${CHR16_INVERSION}&transform=fold:1000,merge`,
     until: foldLabelled,
   },
   {
     out: 'hprc-v2.1-gstm1-deletion-start.png',
-    query: `?name=${V21}&region=GRCh38%23chr1:109683700-109684100&vis=coarsenedReadView,compressedView`,
+    query: `?name=${V21}&region=GRCh38%23chr1:109683700-109684100&reads.stat=band&nodes.encoding.width.scale.type=log`,
   },
   {
     out: 'hprc-v2.1-gstm1-deletion-end.png',
-    query: `?name=${V21}&region=GRCh38%23chr1:109702200-109702600&vis=coarsenedReadView,compressedView`,
+    query: `?name=${V21}&region=GRCh38%23chr1:109702200-109702600&reads.stat=band&nodes.encoding.width.scale.type=log`,
   },
   {
     // 73,282 node visits, so the app refuses the window rather than freezing

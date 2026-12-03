@@ -13,9 +13,9 @@ no generator, so edit it when an entry changes.
 
 ## Ready to take
 
-| Item                                                              | Area      | First move                                                                                                                                     |
-| ----------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Wide pangenome windows](todo/wide-pangenome-windows.md)          | rendering | Select a haplotype set through gbz-base's subgraphInInterval({ keep }) or gfa-tabix's keep.                                                    |
-| [The layout engine](todo/layout-engine-cleanup.md)                | layout    | In tubemap-core, choose a deliberate draw order to replace the non-transitive compareTrackByInitialOrdering and review the 60 changed goldens. |
-| [Encodings as a grammar of graphics](todo/encodings-as-layers.md) | encodings | Per-region facets: turn src/util/tubemap.ts's module state into an instance so separate layouts can share one zoom and legend.                 |
-| [The docs' figures](todo/doc-figures.md)                          | docs      | Extend scripts/check-doc-links.mjs to fail on an image no figure script writes or no doc uses.                                                 |
+| Item                                                              | Area      | First move                                                                                                                                        |
+| ----------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Wide pangenome windows](todo/wide-pangenome-windows.md)          | rendering | Select a haplotype set through gbz-base's subgraphInInterval({ keep }) or gfa-tabix's keep.                                                       |
+| [The layout engine](todo/layout-engine-cleanup.md)                | layout    | In tubemap-core, choose a deliberate draw order to replace the non-transitive compareTrackByInitialOrdering and review the 60 changed goldens.    |
+| [Encodings as a grammar of graphics](todo/encodings-as-layers.md) | encodings | Spell trackColorSettings' main/aux pair as each part's encoding.color scale, which fixes the Haplotypes picker that sets a palette nothing reads. |
+| [The docs' figures](todo/doc-figures.md)                          | docs      | Extend scripts/check-doc-links.mjs to fail on an image no figure script writes or no doc uses.                                                    |

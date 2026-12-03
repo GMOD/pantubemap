@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import * as tubeMap from '../util/tubemap.ts'
 import type { InputNode, InputTrack, InputRegion } from '../util/tubemap.ts'
-import { applyVisOptions, type TubeMapVisOptions } from '../util/visOptions.ts'
+import { applyDrawView, type DrawView } from '../util/drawView.ts'
 import type { FoldView } from '../util/foldVariants.ts'
 import type { ReferenceGenes } from '../genes/readGenes.ts'
 
@@ -13,7 +13,7 @@ interface TubeMapProps {
   fold?: FoldView
   genes?: ReferenceGenes
   marks?: readonly number[]
-  visOptions: TubeMapVisOptions
+  view: DrawView
   nodeSequences?: boolean
 }
 
@@ -25,11 +25,11 @@ function TubeMap({
   fold,
   genes,
   marks,
-  visOptions,
+  view,
   nodeSequences = true,
 }: TubeMapProps) {
   useEffect(() => {
-    applyVisOptions(visOptions, nodeSequences)
+    applyDrawView(view, nodeSequences)
     tubeMap.create({
       svgID: '#svg',
       nodes,
@@ -41,17 +41,7 @@ function TubeMap({
       marks,
     })
     return tubeMap.releaseDomBindings
-  }, [
-    nodes,
-    tracks,
-    reads,
-    region,
-    fold,
-    genes,
-    marks,
-    visOptions,
-    nodeSequences,
-  ])
+  }, [nodes, tracks, reads, region, fold, genes, marks, view, nodeSequences])
 
   // On unmount only, since a redraw of the same data keeps the hidden tracks,
   // track order and viewport

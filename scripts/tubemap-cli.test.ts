@@ -29,7 +29,8 @@ const SAMPLE_ARGS: Record<string, string[]> = {
     ...BRCA1,
     '--region',
     '17:1-1000',
-    '--compressed',
+    '--nodes.encoding.width.scale.type',
+    'log',
   ],
   cactus: [
     '--graph',
@@ -153,7 +154,7 @@ describe('tubemap-cli', () => {
     expect(preset === bare).toBe(true)
   }, 60_000)
 
-  it.concurrent('folds variants under --fold-variants, drawing no reads and saying so', async () => {
+  it.concurrent('folds variants under a fold step, drawing no reads and saying so', async () => {
     const out = path.join(outDir, 'folded.svg')
     const { stderr } = await run(
       process.execPath,
@@ -166,8 +167,8 @@ describe('tubemap-cli', () => {
         'exampleData/internal/NA12878-BRCA1.sorted.gam',
         '--region',
         '17:1-1000',
-        '--fold-variants',
-        '50',
+        '--transform',
+        'fold:50,merge',
         '--out',
         out,
       ],

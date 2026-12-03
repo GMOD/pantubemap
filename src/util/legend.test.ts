@@ -1,11 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
-import {
-  type DrawnTrack,
-  type ReadColoringFlags,
-  readEncodingFrom,
-} from './encoding.ts'
+import type { DrawnTrack } from './encoding.ts'
 import {
   type LegendColoring,
   legendSections,
@@ -56,20 +52,25 @@ function read(id: number, extra: Partial<DrawnTrack> = {}): DrawnTrack {
 
 const bothStrands = [read(1), read(2, { reverse: true })]
 
-// The View menu's flags pick the read encoding, as they do for the renderer
+// Reads colored by strand unless `extra` names another encoding
 function rowsFor(
   tracks: Tracks,
   drawn: DrawnTrack[],
-  extra: Partial<LegendColoring> & ReadColoringFlags = {},
+  extra: Partial<LegendColoring> = {},
 ) {
   return legendSections({
     tracks,
     colorSchemes: [GREYS, READS],
     drawn,
-    read: readEncodingFrom(extra),
+    read: BY_STRAND,
     ...extra,
   }).map(s => s.rows.map(describeRow))
 }
+
+const BY_STRAND = { color: { field: 'strand' } } as const
+const BY_READ_SET = { color: { field: 'read_set' } } as const
+const BY_QUALITY = { color: { field: 'mapping_quality' } } as const
+const FADED = { field: 'mapping_quality' } as const
 
 describe('legendSections', () => {
   it('keys only what the draw placed, so a graph with one path has no other-path row', () => {
@@ -120,11 +121,12 @@ describe('legendSections', () => {
     ).toEqual(['Reads=blues'])
   })
 
-  it('describes read groups instead of strands once any group exists', () => {
-    // Every read is colored through the group system while a group is active,
-    // so the strand rows would name colors nothing is drawn in.
+  it('describes read sets instead of strands where they color the reads', () => {
+    // Every read is colored through the set it is in, so the strand rows would
+    // name colors nothing is drawn in.
     expect(
       rowsFor(GRAPH_AND_READS, [read(1, { group: 0 }), read(2)], {
+        read: BY_READ_SET,
         readGroups: [{ name: 'Carriers', color: 'blues' }],
         otherReadsColor: 'greys',
       })[1],
@@ -134,6 +136,7 @@ describe('legendSections', () => {
   it('leaves out a group none of the drawn reads belong to', () => {
     expect(
       rowsFor(GRAPH_AND_READS, [read(1, { group: 1 })], {
+        read: BY_READ_SET,
         readGroups: [
           { name: 'Carriers', color: 'blues' },
           { name: 'Controls', color: 'reds' },
@@ -147,7 +150,7 @@ describe('legendSections', () => {
       tracks: GRAPH_AND_READS,
       colorSchemes: [GREYS, READS],
       drawn: bothStrands,
-      read: { color: 'mapq' },
+      read: BY_QUALITY,
     })
     expect(reads?.rows).toEqual([
       {
@@ -157,19 +160,10 @@ describe('legendSections', () => {
     ])
   })
 
-  it('lets read groups win over mapping-quality color, as the drawing does', () => {
-    expect(
-      rowsFor(GRAPH_AND_READS, [read(1, { group: 0 }), read(2)], {
-        colorReadsByMappingQuality: true,
-        readGroups: [{ name: 'Carriers', color: 'blues' }],
-      })[1],
-    ).toEqual(['Carriers=blues', 'Other reads=greys'])
-  })
-
   it('adds an opacity row under whatever colors the reads', () => {
     expect(
       rowsFor(GRAPH_AND_READS, bothStrands, {
-        alphaReadsByMappingQuality: true,
+        read: { ...BY_STRAND, opacity: FADED },
       })[1],
     ).toEqual([
       'Forward reads=blues',
@@ -187,8 +181,7 @@ describe('legendSections', () => {
     ]
     expect(
       rowsFor(GRAPH_AND_READS, [reference, ...bands], {
-        colorReadsByMappingQuality: true,
-        alphaReadsByMappingQuality: true,
+        read: { ...BY_READ_SET, opacity: FADED },
         readGroups: [{ name: 'Carriers', color: 'blues' }],
       }),
     ).toEqual([
@@ -251,7 +244,7 @@ describe('legendSections', () => {
       rowsFor(
         GRAPH_AND_READS,
         [reference, band, read(1, { mappingQuality: 60 })],
-        { colorReadsByMappingQuality: true },
+        { read: BY_QUALITY },
       ),
     ).toEqual([graphRows, ['Mapping quality 0–60=ramp']])
     expect(
@@ -273,7 +266,7 @@ describe('legendSections', () => {
           ...[1, 2, 3, 4, 5, 6, 7, 8].map(id => path(id)),
           ...bothStrands,
         ],
-        read: { color: 'strand' },
+        read: BY_STRAND,
       }).map(s => s.rows.map(describeRow)),
     ).toEqual([
       ['Reference path 17=#6baed6', '8 other paths=greys'],
@@ -289,7 +282,7 @@ describe('legendSections', () => {
       ],
       colorSchemes: [GREYS, READS],
       drawn: [],
-      read: { color: 'strand' },
+      read: BY_STRAND,
     })
     expect(sections.map(s => s.label)).toEqual(['x.gbz.db', 'mine.gam'])
   })

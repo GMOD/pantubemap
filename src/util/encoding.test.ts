@@ -8,7 +8,6 @@ import {
   drawnTrack,
   encodingFor,
   markOf,
-  readEncodingFrom,
 } from './encoding.ts'
 import { paletteColors } from './palettes.ts'
 
@@ -20,7 +19,7 @@ function read(id: number, extra: Partial<ColorableTrack> = {}): ColorableTrack {
 
 const NO_GROUPS: never[] = []
 
-const BY_STRAND: Coloring = { read: { color: 'strand' } }
+const BY_STRAND: Coloring = { read: { color: { field: 'strand' } } }
 
 // Every color a scale draws is in a palette one of its rows names
 function keyed(coloring: Coloring, drawn: DrawnTrack[]) {
@@ -59,7 +58,7 @@ describe('encoding', () => {
     expect(
       keyed(
         {
-          read: { color: 'group' },
+          read: { color: { field: 'read_set' } },
           readGroups: groups,
           otherReadsColor: '#123456',
         },
@@ -110,23 +109,6 @@ describe('encoding', () => {
     })
   })
 
-  it('derives the read encoding from the View menu flags', () => {
-    expect(readEncodingFrom({})).toEqual({ color: 'strand' })
-    expect(readEncodingFrom({ colorReadsByMappingQuality: true })).toEqual({
-      color: 'mapq',
-    })
-    expect(
-      readEncodingFrom({
-        readGroups: groups,
-        colorReadsByMappingQuality: true,
-        alphaReadsByMappingQuality: true,
-      }),
-    ).toEqual({ color: 'group', alpha: 'mapq' })
-    expect(
-      readEncodingFrom({ readGroups: [], colorReadsByMappingQuality: true }),
-    ).toEqual({ color: 'mapq' })
-  })
-
   it('picks a read scale by the view, and leaves groups and quality off bands', () => {
     const datum = drawnTrack(
       read(1, { name: 'r1', mapping_quality: 0 }),
@@ -134,9 +116,11 @@ describe('encoding', () => {
       groups,
     )
     const byStrand = encodingFor(SCHEME, BY_STRAND)
-    const byQuality = encodingFor(SCHEME, { read: { color: 'mapq' } })
+    const byQuality = encodingFor(SCHEME, {
+      read: { color: { field: 'mapping_quality' } },
+    })
     const byGroup = encodingFor(SCHEME, {
-      read: { color: 'group' },
+      read: { color: { field: 'read_set' } },
       readGroups: groups,
     })
     expect(byStrand.read.color.map(datum)).toBe(paletteColors('blues')[1])
@@ -151,7 +135,10 @@ describe('encoding', () => {
 
   it('sets opacity only when the view asks for it, and only on reads', () => {
     const faded = encodingFor(SCHEME, {
-      read: { color: 'strand', alpha: 'mapq' },
+      read: {
+        color: { field: 'strand' },
+        opacity: { field: 'mapping_quality' },
+      },
     })
     expect(faded.read.alpha).toBeDefined()
     expect(faded.readBand.alpha).toBeUndefined()

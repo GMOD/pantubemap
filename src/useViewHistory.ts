@@ -6,12 +6,12 @@ import { isRecord } from './util/isRecord.ts'
 import {
   fragmentWithoutView,
   queryWithoutView,
+  urlParamsToViewSpec,
   urlParamsToViewTarget,
-  urlParamsToVisOptions,
   viewTargetToUrlParams,
 } from './urlViewTarget.ts'
 import type { APIMode } from './api/APIInterface.ts'
-import type { StoredVisOptions } from './util/visOptions.ts'
+import { DEFAULT_VIEW_SPEC, type ViewSpec } from './util/viewSpec.ts'
 import type { ViewTarget } from './Types.ts'
 
 // No view: nothing to fetch, nothing to draw, and nothing to put in a link.
@@ -53,12 +53,12 @@ function modeFrom(state: unknown): APIMode | undefined {
 // writing `region=&tracks=` over it.
 function writeViewToUrl(
   target: ViewTarget,
-  visOptions: StoredVisOptions,
+  spec: ViewSpec,
   state: HistoryPosition & { mode: APIMode },
 ) {
   const url = new URL(window.location.href)
   const view =
-    target.tracks.length === 0 ? '' : viewTargetToUrlParams(target, visOptions)
+    target.tracks.length === 0 ? '' : viewTargetToUrlParams(target, spec)
   // Params the app does not own (analytics, an embedder's own) came with the
   // link and stay with it.
   url.search = [view, queryWithoutView(url.search)].filter(Boolean).join('&')
@@ -71,16 +71,16 @@ function writeViewToUrl(
 
 interface ViewHistoryOptions {
   viewTarget: ViewTarget
-  visOptions: StoredVisOptions
+  spec: ViewSpec
   apiMode: APIMode
   // Back or Forward moved to another entry. The view it describes is parsed
-  // out of the params the same way the initial one is, along with the View
-  // menu settings it names: every one that differs from the defaults, since
-  // the address bar is rewritten whenever a setting changes. `apiMode` is the
+  // out of the params the same way the initial one is, along with its spec:
+  // the entry names every setting that differs from the defaults, since the
+  // address bar is rewritten whenever a setting changes. `apiMode` is the
   // backend the entry was read through, when it recorded one.
   onRestore: (
     target: ViewTarget,
-    visOptions: Partial<StoredVisOptions>,
+    spec: ViewSpec,
     apiMode: APIMode | undefined,
   ) => void
 }
@@ -91,7 +91,7 @@ interface ViewHistoryOptions {
 // the browser's buttons and the app's own alike.
 export function useViewHistory({
   viewTarget,
-  visOptions,
+  spec,
   apiMode,
   onRestore,
 }: ViewHistoryOptions) {
@@ -103,8 +103,8 @@ export function useViewHistory({
   // view as well as every later one, so this belongs in an effect rather than
   // in the commit path.
   useEffect(() => {
-    writeViewToUrl(viewTarget, visOptions, { ...position, mode: apiMode })
-  }, [viewTarget, visOptions, position, apiMode])
+    writeViewToUrl(viewTarget, spec, { ...position, mode: apiMode })
+  }, [viewTarget, spec, position, apiMode])
 
   useEffect(() => {
     const restore = (event: PopStateEvent) => {
@@ -113,7 +113,7 @@ export function useViewHistory({
       onRestore(
         urlParamsToViewTarget(window.location, config.DATA_SOURCES) ??
           EMPTY_VIEW_TARGET,
-        urlParamsToVisOptions(window.location),
+        urlParamsToViewSpec(window.location, DEFAULT_VIEW_SPEC),
         modeFrom(event.state),
       )
     }

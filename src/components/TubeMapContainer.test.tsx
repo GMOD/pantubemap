@@ -6,7 +6,12 @@ import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 import { subsampleReads } from '../util/array.ts'
 import { foldTubeMapData, type TubeMapData } from './tubeMapData.ts'
 import type { InputTrack } from '../util/tubemap.ts'
-import type { ViewTarget, VisOptions } from '../Types.ts'
+import type { ViewTarget } from '../Types.ts'
+import {
+  DEFAULT_VIEW_SPEC,
+  withMappingQualityCutoff,
+  type ViewSpec,
+} from '../util/viewSpec.ts'
 
 interface ReadMenu {
   readName: string
@@ -36,20 +41,20 @@ const mocks = vi.hoisted(() => {
     menus,
     coloring: { colorSchemes: [], drawn: [] },
     drawnReads: [] as (InputTrack[] | null | undefined)[],
-    drawnVisOptions: [] as unknown[],
+    drawnViews: [] as unknown[],
   }
 })
 
 vi.mock('./TubeMap.tsx', () => ({
   default: ({
     reads,
-    visOptions,
+    view,
   }: {
     reads?: InputTrack[] | null
-    visOptions: unknown
+    view: unknown
   }) => {
     mocks.drawnReads.push(reads)
-    mocks.drawnVisOptions.push(visOptions)
+    mocks.drawnViews.push(view)
     return <div data-testid="tubeMap" />
   },
 }))
@@ -72,23 +77,7 @@ vi.mock('../util/tubemap.ts', () => ({
   getRenderedColoringSnapshot: () => mocks.coloring,
 }))
 
-const VIS_OPTIONS: VisOptions = {
-  removeRedundantNodes: true,
-  compressedView: false,
-  transparentNodes: false,
-  showNodeLabels: false,
-  showReads: true,
-  showSoftClips: true,
-  colorReadsByMappingQuality: false,
-  alphaReadsByMappingQuality: false,
-  colorSchemes: [],
-  mappingQualityCutoff: 0,
-  coarsenedReadView: false,
-  coarsenedHaplotypeView: false,
-  ignoreStrand: false,
-  facetBy: null,
-  foldVariantsBp: 0,
-}
+const BANDED: ViewSpec = { ...DEFAULT_VIEW_SPEC, haplotypes: { stat: 'band' } }
 
 const VIEW_TARGET: ViewTarget = {
   region: 'x:1-100',
@@ -132,7 +121,7 @@ interface RenderOptions {
   isValidating?: boolean
   viewTarget?: ViewTarget
   readRenderLimit?: number | null
-  visOptions?: VisOptions
+  spec?: ViewSpec
   onRetry?: () => void
   onReadRenderLimitChange?: (limit: number | null) => void
   onCoarsen?: () => void
@@ -146,7 +135,8 @@ function renderContainer(options: RenderOptions = {}) {
   const props = {
     viewTarget: options.viewTarget ?? VIEW_TARGET,
     dataOrigin: dataOriginTypes.API,
-    visOptions: options.visOptions ?? VIS_OPTIONS,
+    spec: options.spec ?? DEFAULT_VIEW_SPEC,
+    colorSchemes: [],
     data: options.data,
     error: options.error,
     isValidating: options.isValidating ?? false,
@@ -248,7 +238,7 @@ describe('TubeMapContainer', () => {
   it('keeps the subsampled reads across a View menu change', () => {
     const { rerenderWith } = renderContainer({ data: makeData(150) })
     const first = mocks.drawnReads.at(-1)
-    rerenderWith({ visOptions: { ...VIS_OPTIONS, mappingQualityCutoff: 20 } })
+    rerenderWith({ spec: withMappingQualityCutoff(DEFAULT_VIEW_SPEC, 20) })
     expect(first).toHaveLength(100)
     expect(mocks.drawnReads.at(-1)).toBe(first)
   })
@@ -333,7 +323,7 @@ describe('TubeMapContainer', () => {
     expect(onCoarsen).toHaveBeenCalled()
 
     rerenderWith({
-      visOptions: { ...VIS_OPTIONS, coarsenedHaplotypeView: true },
+      spec: BANDED,
     })
     expect(screen.getByTestId('tubeMap')).toBeInTheDocument()
   })
@@ -342,7 +332,7 @@ describe('TubeMapContainer', () => {
     const walks = Array.from({ length: 2 }, (_, i) => makeWalk(i, 600_000))
     renderContainer({
       data: makeData(0, walks),
-      visOptions: { ...VIS_OPTIONS, coarsenedHaplotypeView: true },
+      spec: BANDED,
     })
 
     expect(
@@ -364,7 +354,7 @@ describe('TubeMapContainer', () => {
     const walks = Array.from({ length: 40 }, (_, i) => makeWalk(i, 1000))
     renderContainer({
       data: makeData(5, walks),
-      visOptions: { ...VIS_OPTIONS, coarsenedHaplotypeView: true },
+      spec: BANDED,
     })
 
     expect(screen.getByTestId('tubeMap')).toBeInTheDocument()
@@ -624,11 +614,11 @@ describe('TubeMapContainer, with variants folded', () => {
     const { rerenderWith } = renderContainer({
       data: foldTubeMapData(foldableData(), 1000),
     })
-    const first = mocks.drawnVisOptions.at(-1)
+    const first = mocks.drawnViews.at(-1)
 
     rerenderWith({ legendVisible: true })
 
-    expect(mocks.drawnVisOptions.at(-1)).toBe(first)
+    expect(mocks.drawnViews.at(-1)).toBe(first)
   })
 
   it('gives the reason a graph was not folded, and draws it with its reads', () => {

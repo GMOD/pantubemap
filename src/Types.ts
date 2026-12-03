@@ -1,5 +1,3 @@
-import type { FacetBy } from '@jbrowse/tubemap-core'
-
 // Shared types used across the frontend.
 
 // Possible track filetypes taken from the request.
@@ -136,41 +134,6 @@ export type PaletteField = keyof ColorScheme
 // Stores the assigned color schemes of all tracks. Index `i` corresponds to
 // the track at key `i` in [[Tracks]].
 export type ColorSchemes = ColorScheme[]
-
-// Visualization options state shared by App and the customization UI.
-export interface VisOptions {
-  removeRedundantNodes: boolean
-  compressedView: boolean
-  transparentNodes: boolean
-  showNodeLabels: boolean
-  showReads: boolean
-  showSoftClips: boolean
-  colorReadsByMappingQuality: boolean
-  alphaReadsByMappingQuality: boolean
-  colorSchemes: ColorSchemes
-  mappingQualityCutoff: number
-  // Sankey-style coarsened view: collapse per-read ribbons into one
-  // edge-count-weighted band per node→node transition. Trades per-read detail
-  // for the ability to browse much higher-coverage regions.
-  coarsenedReadView: boolean
-  // Band the non-reference haplotypes whether or not reads are loaded, with
-  // the reads, banded or not, stacked under them
-  coarsenedHaplotypeView: boolean
-  // Treat forward and reverse strands as equivalent: normal reads stop using
-  // the reverse-strand auxPalette, and the Sankey view merges (+A→+B) and
-  // (-B→-A) into a single band. Useful when strand isn't relevant.
-  ignoreStrand: boolean
-  // One panel per value of this read field, stacked; null draws one panel
-  facetBy: FacetBy | null
-  // Merge every variant under this many bp into the reference, so the
-  // structural variants are what is left; 0 draws the graph as it is
-  foldVariantsBp: number
-}
-
-// Keys of VisOptions that hold a boolean, i.e. the ones that can be toggled.
-export type VisOptionFlag = {
-  [K in keyof VisOptions]: VisOptions[K] extends boolean ? K : never
-}[keyof VisOptions]
 
 // A path entry returned by the API for a graph track.
 export interface PathInfo {

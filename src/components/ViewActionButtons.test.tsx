@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ViewActionButtons from './ViewActionButtons.tsx'
 import * as tubeMap from '../util/tubemap.ts'
+import { DEFAULT_VIEW_SPEC, withReadEncoding } from '../util/viewSpec.ts'
 import type { Tracks, ViewTarget } from '../Types.ts'
 
 const VIEW_TARGET: ViewTarget = {
@@ -81,6 +82,7 @@ beforeEach(() => {
   tubeMap.setColorSet(0, { mainPalette: 'greys', auxPalette: 'ygreys' })
   tubeMap.setColorSet(1, { mainPalette: 'blues', auxPalette: 'reds' })
   tubeMap.setReadGroups(null)
+  tubeMap.setViewSpec(DEFAULT_VIEW_SPEC, true)
 })
 
 it('saves the color key the render is actually using', async () => {
@@ -97,6 +99,11 @@ it('saves the color key the render is actually using', async () => {
 
 it('describes read groups once the user has made some', async () => {
   tubeMap.setReadGroups([{ name: 'Carriers', color: 'reds', reads: ['r1'] }])
+  // The container colors by read set while one exists
+  tubeMap.setViewSpec(
+    withReadEncoding(DEFAULT_VIEW_SPEC, { color: { field: 'read_set' } }),
+    true,
+  )
   // The app redraws when groups change, and the key describes the drawing
   drawSomething()
   const saved = captureDownload()

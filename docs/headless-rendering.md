@@ -25,7 +25,7 @@ pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr2
                  --region 'GRCh38#chr20:48000640-48000720' --out chr20.svg
 
 # whatever a link from the app describes, with its palettes and view options
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/internal/snp1kg-BRCA1.17.walks.gz&region=17:1-1000&vis=compressedView' \
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/internal/snp1kg-BRCA1.17.walks.gz&region=17:1-1000&nodes.encoding.width.scale.type=log' \
                  --out brca1.svg
 ```
 
@@ -87,53 +87,59 @@ of the cropped figure.
 
 ## View options
 
-Every option in the app's View and Reads menus has a flag: `--compressed`,
-`--no-reads`, `--no-soft-clips`, `--no-merge-nodes`, `--node-labels`,
-`--transparent-nodes`, `--coarsened`, `--banded-haplotypes`, `--ignore-strand`,
-`--color-by-mapq`, `--alpha-by-mapq`, `--mapq N`, `--facet-by F` and
-`--fold-variants N`. `--help` prints the list from the table the CLI parses the
-flags with, so the list always matches the flags. The mapping-quality flags show
-up only when the reads differ in mapping quality.
+Every option in the app's View and Reads menus has a flag named by its key in a
+link's view settings, and each takes a value:
+`--nodes.encoding.width.scale.type log`, `--reads.show false`,
+`--reads.softclips false`, `--transform ''` (no merging),
+`--nodes.encoding.text.field id`, `--nodes.encoding.opacity.value 0`,
+`--reads.stat band`, `--haplotypes.stat band`, `--transform merge,unstrand`,
+`--reads.encoding.color.field mapping_quality`,
+`--reads.encoding.opacity.field mapping_quality`,
+`--reads.filter.mapping_quality.gte N`, `--facet.field F` and
+`--transform fold:N,merge`. `--help` prints the list from the table the CLI
+parses the flags with, so the list always matches the flags. The mapping-quality
+flags show up only when the reads differ in mapping quality.
 
-`--ignore-strand` moves the reads the renderer marked `is_reverse`, and it marks
-a read that way only when _every_ node visit is reversed — a mixed-orientation
-read is drawn as if forward. On snp1kg-BRCA1 at `17:1-400` the flag moves all
-118 reverse-strand reads out of the blue auxiliary palette and into the red main
-one.
+`--transform merge,unstrand` moves the reads the renderer marked `is_reverse`,
+and it marks a read that way only when _every_ node visit is reversed — a
+mixed-orientation read is drawn as if forward. On snp1kg-BRCA1 at `17:1-400` the
+flag moves all 118 reverse-strand reads out of the blue auxiliary palette and
+into the red main one.
 
-Under `--coarsened` the flag rarely changes anything. The layout turns reads,
-and haplotypes stored back to front, around before it bands them, so both
+Under `--reads.stat band` the flag rarely changes anything. The layout turns
+reads, and haplotypes stored back to front, around before it bands them, so both
 traversals of an edge have usually merged into one band already. The flag still
 moves a band that runs against the reference, such as haplotypes through an
 inversion, merging it into the forward band and dropping its purple.
 
-`--banded-haplotypes` draws the reference in a separate lane, so the ruler still
-works, and merges every other haplotype into one band per node-to-node edge, the
-same way `--coarsened` bands reads. Without the flag, a graph with hundreds of
-haplotypes draws one lane per haplotype, and at that count the lanes blur into
-solid color; [Hosted graphs](#hosted-graphs) below has a worked example. Reads
-stack under the bands, one by one, or banded under `--coarsened`, which bands
-only reads. The legend keys the haplotype bands by their share and the reads by
-whatever colors them.
+`--haplotypes.stat band` draws the reference in a separate lane, so the ruler
+still works, and merges every other haplotype into one band per node-to-node
+edge, the same way `--reads.stat band` bands reads. Without it, a graph with
+hundreds of haplotypes draws one lane per haplotype, and at that count the lanes
+blur into solid color; [Hosted graphs](#hosted-graphs) below has a worked
+example. Reads stack under the bands, one by one, or banded under
+`--reads.stat band`, which bands only reads. The legend keys the haplotype bands
+by their share and the reads by whatever colors them.
 
-`--fold-variants N` merges every variant under N bp into the reference and
-labels the ones kept, as the View menu's **Fold variants under** does, though it
-takes any threshold and not only the menu's three. A folded figure is drawn with
-one tube per walk, even under `--banded-haplotypes`, `--coarsened` or
-`--facet-by`, with every node as wide as it is long at a scale that fits
-`--width`, or logarithmic under `--compressed`, and with no reads; the CLI
-prints to stderr how many reads it left out, or why a graph was not folded. See
+`--transform fold:N,merge` merges every variant under N bp into the reference
+and labels the ones kept, as the View menu's **Fold variants under** does,
+though it takes any threshold and not only the menu's three. A folded figure is
+drawn with one tube per walk, even under `--haplotypes.stat band`,
+`--reads.stat band` or `--facet.field`, with every node as wide as it is long at
+a scale that fits `--width`, or logarithmic under
+`--nodes.encoding.width.scale.type log`, and with no reads; the CLI prints to
+stderr how many reads it left out, or why a graph was not folded. See
 [views.md](views.md#folding-small-variants).
 
 ![The chr16 inversion folded at 1 kb, drawn headlessly](images/fold-chr16-folded.png)
 
-`--facet-by read_group` (or `sample_name`) draws the graph once per read group
-or sample, stacked top to bottom under a label naming the group and its read
-count, with each panel holding only that group's reads. Every panel takes the
-same node positions, so a node lines up down the stack and a branch one group's
-reads take and another's skip shows at a glance. The ruler draws once, at the
-top, and one legend keys every panel, since a track keeps its color in every
-panel it appears in. `--facet-by none` turns faceting off.
+`--facet.field read_group` (or `sample_name`) draws the graph once per read
+group or sample, stacked top to bottom under a label naming the group and its
+read count, with each panel holding only that group's reads. Every panel takes
+the same node positions, so a node lines up down the stack and a branch one
+group's reads take and another's skip shows at a glance. The ruler draws once,
+at the top, and one legend keys every panel, since a track keeps its color in
+every panel it appears in. `--facet.field none` turns faceting off.
 
 The figures below draw `exampleData/hprc-chrM-3samples.sorted.gam`, reads
 simulated from the chrM haplotypes of three HPRC samples (no bundled alignment
@@ -147,36 +153,38 @@ Split by sample, HG02886's reads leave the reference for the C alleles at chrM
 
 ![Reads faceted by sample](images/facets-by-sample.png)
 
-Under `--coarsened` each panel bands the reads of its sample, so the split by
-sample shows as one band per sample and edge:
+Under `--reads.stat band` each panel bands the reads of its sample, so the split
+by sample shows as one band per sample and edge:
 
 ![Read bands faceted by sample](images/facets-by-sample-banded.png)
 
-Split by read group, with `--compressed`, the two lanes of each sample agree
-with each other and differ from the other samples' lanes in the same places:
+Split by read group, with `--nodes.encoding.width.scale.type log`, the two lanes
+of each sample agree with each other and differ from the other samples' lanes in
+the same places:
 
 ![Read bands faceted by read group](images/facets-by-read-group.png)
 
-Use `--compressed` whenever a figure comes out unreadably wide. Node width
-scales with sequence length, so any region spanning many bases lays out far
-wider than tall and the detail disappears; logarithmic widths keep it visible.
-snp1kg-BRCA1 at `17:1-1000` goes from 9839 units across to 892 at the same
-height, and the flag helps a dense read pileup as much as a graph with long
-nodes.
+Use `--nodes.encoding.width.scale.type log` whenever a figure comes out
+unreadably wide. Node width scales with sequence length, so any region spanning
+many bases lays out far wider than tall and the detail disappears; logarithmic
+widths keep it visible. snp1kg-BRCA1 at `17:1-1000` goes from 9839 units across
+to 892 at the same height, and the flag helps a dense read pileup as much as a
+graph with long nodes.
 
 At natural node widths, scaled to the page
 ([SVG](tubemap-cli-samples/snp1kg-BRCA1-wide.svg)):
 
 ![snp1kg-BRCA1 at 17:1-1000, natural node widths](tubemap-cli-samples/snp1kg-BRCA1-wide.png)
 
-snp1kg-BRCA1 at `17:1-1000` with `--compressed`, readable at the width of a page
+snp1kg-BRCA1 at `17:1-1000` with `--nodes.encoding.width.scale.type log`,
+readable at the width of a page
 ([SVG](tubemap-cli-samples/snp1kg-BRCA1-compressed.svg)):
 
 ![snp1kg-BRCA1 at 17:1-1000, compressed node widths](tubemap-cli-samples/snp1kg-BRCA1-compressed.png)
 
 ### Haplotypes by sample
 
-`--facet-by haplotype_sample` splits the haplotypes instead, by the sample in
+`--facet.field haplotype_sample` splits the haplotypes instead, by the sample in
 their [PanSN](https://github.com/pangenome/PanSN-spec) names
 (`sample#haplotype#contig`): one panel per sample, labelled with the number of
 that sample's haplotypes, each holding the reference and those haplotypes. The
@@ -197,11 +205,11 @@ for whichever sorted first, which would put the rest under the wrong sample. A
 haplotype facet therefore fetches every haplotype under its name, so on a hosted
 graph with hundreds of haplotypes it lays out hundreds of tubes.
 
-Under `--banded-haplotypes` each panel bands the haplotypes of its sample, and a
-band's share is a fraction of that panel's haplotypes rather than of the whole
-cohort. For a diploid sample a band at 50% is a heterozygous allele and one at
-100% a homozygous one. When the panels band different totals, the legend labels
-the band ramp as a share of each panel's haplotypes.
+Under `--haplotypes.stat band` each panel bands the haplotypes of its sample,
+and a band's share is a fraction of that panel's haplotypes rather than of the
+whole cohort. For a diploid sample a band at 50% is a heterozygous allele and
+one at 100% a homozygous one. When the panels band different totals, the legend
+labels the band ramp as a share of each panel's haplotypes.
 
 The three figures below draw real HPRC haplotypes from the bundled graphs, and
 `scripts/make-facet-figures.sh` regenerates them. A stack of one panel per
@@ -213,20 +221,20 @@ of a sample's haplotypes leave the reference, as HG00733's do, the reference is
 the tube that bends:
 
 ```sh
-pnpm tubemap-cli --compressed --legend --out micb.svg --url '?tracksJson=[{"trackFile":"exampleData/micb-kir3dl1.GRCh38.walks.gz","trackType":"graph","trackColorSettings":{"mainPalette":"greys","auxPalette":"plainColors"}}]&region=GRCh38%23chr6:31500700-31500949&context=100&facet=haplotype_sample'
+pnpm tubemap-cli --nodes.encoding.width.scale.type log --legend --out micb.svg --url '?tracksJson=[{"trackFile":"exampleData/micb-kir3dl1.GRCh38.walks.gz","trackType":"graph","trackColorSettings":{"mainPalette":"greys","auxPalette":"plainColors"}}]&region=GRCh38%23chr6:31500700-31500949&context=100&facet.field=haplotype_sample'
 ```
 
 ![MICB-KIR3DL1 haplotypes faceted by sample](images/facets-haplotypes-by-sample.png)
 
-The MICB-KIR3DL1 window with `--banded-haplotypes`, the top of the stack. Dark
-bands are alleles that both of a sample's haplotypes have, and light bands are
-alleles that one has, so HG00733's two haplotypes agree across the window,
+The MICB-KIR3DL1 window with `--haplotypes.stat band`, the top of the stack.
+Dark bands are alleles that both of a sample's haplotypes have, and light bands
+are alleles that one has, so HG00733's two haplotypes agree across the window,
 HG00673's differ at nearly every bubble, and HG00438's differ only at the first:
 
 ```sh
 pnpm tubemap-cli --graph exampleData/micb-kir3dl1.GRCh38.walks.gz \
-  --region 'GRCh38#chr6:31500700-31500949' --context 100 --compressed \
-  --banded-haplotypes --facet-by haplotype_sample --legend \
+  --region 'GRCh38#chr6:31500700-31500949' --context 100 --nodes.encoding.width.scale.type log \
+  --haplotypes.stat band --facet.field haplotype_sample --legend \
   --out micb-banded.svg
 ```
 
@@ -236,13 +244,13 @@ chrM at `GRCh38#chrM:245-255`, banded, the last eight of 42 sample panels above
 the reads panel. Each HPRC sample has one chrM haplotype, so each panel holds
 one tube. Most of these samples share the same few alternate alleles, while
 NA18906 has none of them and has an A and a G further right instead. The reads
-are the simulated three-sample fixture above, banded under `--coarsened`:
+are the simulated three-sample fixture above, banded under `--reads.stat band`:
 
 ```sh
 pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
   --reads exampleData/hprc-chrM-3samples.sorted.gam \
-  --region 'GRCh38#chrM:245-255' --context 100 --banded-haplotypes \
-  --ignore-strand --coarsened --facet-by haplotype_sample --out chrM.svg
+  --region 'GRCh38#chrM:245-255' --context 100 --haplotypes.stat band \
+  --transform merge,unstrand --reads.stat band --facet.field haplotype_sample --out chrM.svg
 ```
 
 ![chrM haplotypes faceted by sample, reads last](images/facets-haplotypes-chrM.png)
@@ -282,9 +290,9 @@ pnpm tubemap-cli --graph exampleData/internal/snp1kg-BRCA1.17.walks.gz \
                  --region 17:1-300 --read-limit 100 --out brca1-sampled.svg
 ```
 
-`--coarsened` ignores the cap, because it weighs each band by how many reads
-traverse it, and thinning the reads would change the bands. The app leaves the
-coarsened view uncapped for the same reason.
+`--reads.stat band` ignores the cap, because it weighs each band by how many
+reads traverse it, and thinning the reads would change the bands. The app leaves
+the coarsened view uncapped for the same reason.
 
 ## Hosted graphs
 
@@ -293,22 +301,23 @@ a figure over HPRC release 2.1 needs no local copy of the graph:
 
 ```bash
 pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
-                 --region 'GRCh38#chr20:48000600-48001000' --banded-haplotypes \
+                 --region 'GRCh38#chr20:48000600-48001000' --haplotypes.stat band \
                  --context 100 --out str.svg
 ```
 
 The region has 464 haplotypes on 240 distinct walks. Drawn at one lane per
 haplotype, the figure is 13917 by 1594 units, too wide for a page, and its 464
-lanes blur into solid color. `--banded-haplotypes` (see
+lanes blur into solid color. `--haplotypes.stat band` (see
 [View options](#view-options) above) merges every haplotype but the reference
 into one band per node-to-node edge, each shaded by its share of the haplotypes,
 and the figure comes out 11784 by 373. Narrowed to the 80 bp of the repeat, with
-`--context 0` and `--compressed`, the whole figure fits a page:
+`--context 0` and `--nodes.encoding.width.scale.type log`, the whole figure fits
+a page:
 
 ```bash
 pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
                  --region 'GRCh38#chr20:48000640-48000720' --context 0 \
-                 --banded-haplotypes --compressed --out str.svg
+                 --haplotypes.stat band --nodes.encoding.width.scale.type log --out str.svg
 ```
 
 ![The chr20 microsatellite, drawn headlessly](images/hprc-v2.1-chr20-str.png)
@@ -326,7 +335,7 @@ The CFHR3–CFHR1 deletion on 139 HPRC v2.1 haplotypes, variants under 1 kb fold
 into the reference:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chr1:196745000-196850000' \
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&transform=fold:1000,merge&region=GRCh38%23chr1:196745000-196850000' \
   --legend --out cfhr.svg
 ```
 
@@ -335,7 +344,7 @@ pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:ht
 The FLNA / EMD inversion on Xq28, which 190 haplotypes have:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chrX:154320000-154420000' \
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&transform=fold:1000,merge&region=GRCh38%23chrX:154320000-154420000' \
   --legend --out flna.svg
 ```
 
@@ -344,7 +353,7 @@ pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:ht
 Three samples' chrM reads, one panel each, reads and haplotypes banded:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name' \
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&haplotypes.stat=band&reads.stat=band&transform=merge,unstrand&facet.field=sample_name' \
   --legend --out facets.svg
 ```
 
@@ -358,7 +367,7 @@ The figures below show banded layers on the small HPRC graphs and GAMs in
 `exampleData/visualization_examples/`. Each block draws its figure's SVG from
 the repo root, after setting `d=exampleData/visualization_examples`.
 
-`--banded-haplotypes` folds the 19 non-reference haplotypes into orange bands
+`--haplotypes.stat band` folds the 19 non-reference haplotypes into orange bands
 shaded by their share, so each SNP's population split is drawn right above one
 sample's reads, which take both alleles at the first SNP and only the upper one
 at the second.
@@ -368,12 +377,12 @@ at the second.
 ```bash
 pnpm tubemap-cli --graph $d/chr5_73149742_73150242.giraffe.chr5.walks.gz \
   --reads $d/normal.chr5_73149742_73150242.sorted.gam --region chr5:1-500 \
-  --compressed --banded-haplotypes --read-limit 40 --legend --out banded.svg
+  --nodes.encoding.width.scale.type log --haplotypes.stat band --read-limit 40 --legend --out banded.svg
 ```
 
 `--read-limit 40` thins the chr5 window's 285 reads so the figure stays one page
-tall. Adding `--coarsened` bands all 285 instead, in red under the orange, so
-the shading shows allele balance across the window; the darker haplotype band
+tall. Adding `--reads.stat band` bands all 285 instead, in red under the orange,
+so the shading shows allele balance across the window; the darker haplotype band
 through the last bubble's node has more haplotypes than the lighter one around
 it.
 
@@ -382,21 +391,21 @@ it.
 ```bash
 pnpm tubemap-cli --graph $d/chr5_73149742_73150242.giraffe.chr5.walks.gz \
   --reads $d/normal.chr5_73149742_73150242.sorted.gam --region chr5:1-500 \
-  --compressed --banded-haplotypes --coarsened --legend --out both.svg
+  --nodes.encoding.width.scale.type log --haplotypes.stat band --reads.stat band --legend --out both.svg
 ```
 
 Drawn per read, the HCC1395 tumor sample's 1,076 reads fill the window with
-stripes; `--coarsened` draws the same window as 6 bands, and the reads that skip
-the node at 1756 become one band to weigh against the rest.
+stripes; `--reads.stat band` draws the same window as 6 bands, and the reads
+that skip the node at 1756 become one band to weigh against the rest.
 
 ![The same tumor pileup per read and banded](images/layers-reads-vs-bands.png)
 
 ```bash
 for view in reads bands; do
-  [ $view = bands ] && extra=--coarsened || extra=
+  [ $view = bands ] && extra=--reads.stat band || extra=
   pnpm tubemap-cli --graph $d/chr7_124051614_124054114__HCC1395.giraffe.ref0.walks.gz \
     --reads $d/Tumor_HCC1395.chr7_124051614_124054114.sorted.gam \
-    --region ref0:1184-2040 --context 100 --compressed $extra --out $view.svg
+    --region ref0:1184-2040 --context 100 --nodes.encoding.width.scale.type log $extra --out $view.svg
 done
 ```
 

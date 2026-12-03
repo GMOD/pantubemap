@@ -7,9 +7,24 @@ import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import type { FacetBy } from '@jbrowse/tubemap-core'
-import type { ViewTarget, VisOptionFlag, VisOptions } from '../Types.ts'
-import { facetByFrom, MAX_MAPPING_QUALITY_CUTOFF } from '../util/visOptions.ts'
+import { FACET_FIELDS } from '@jbrowse/tubemap-core'
+import type { ViewTarget } from '../Types.ts'
+import { MAX_MAPPING_QUALITY } from '../util/mappingQuality.ts'
+import {
+  foldThreshold,
+  ignoresStrand,
+  mappingQualityCutoff,
+  mergesNodes,
+  withFacet,
+  withFold,
+  withMappingQualityCutoff,
+  withMerge,
+  withNodeEncoding,
+  withReadEncoding,
+  withReads,
+  withUnstrand,
+  type ViewSpec,
+} from '../util/viewSpec.ts'
 import { bpLabel } from '@jbrowse/graph-fold'
 import { FOLD_THRESHOLDS } from '../util/foldVariants.ts'
 import { AppBarMenu } from './AppBarMenu.tsx'
@@ -19,7 +34,7 @@ import { PopupDialog } from './PopupDialog.tsx'
 import PathVisibilityPanel from './PathVisibilityPanel.tsx'
 
 const MAPPING_QUALITY_VALUES = Array.from(
-  { length: MAX_MAPPING_QUALITY_CUTOFF + 1 },
+  { length: MAX_MAPPING_QUALITY + 1 },
   (_, i) => i,
 )
 
@@ -65,14 +80,32 @@ function SelectMenuRow({
   )
 }
 
+// Banding merges (+A→+B) with (-B→-A) under it, haplotype bands as well as
+// read bands, so it shows wherever either draws
+function IgnoreStrandItem({
+  spec,
+  onSpecChange,
+}: {
+  spec: ViewSpec
+  onSpecChange: (spec: ViewSpec) => void
+}) {
+  return (
+    <CheckboxMenuItem
+      label="Ignore strand"
+      checked={ignoresStrand(spec)}
+      onToggle={() => {
+        onSpecChange(withUnstrand(spec, !ignoresStrand(spec)))
+      }}
+      helpText="Treat forward and reverse strands as equivalent: reads stop taking their reverse-strand colors, and banding merges (+A→+B) with (-B→-A) into one band, for haplotype bands as well as read bands."
+    />
+  )
+}
+
 interface ViewMenuProps {
   legendVisible: boolean
   toggleLegend: () => void
-  visOptions: VisOptions
-  toggleVisOptionFlag: (flag: VisOptionFlag) => void
-  handleMappingQualityCutoffChange: (value: number) => void
-  handleFacetByChange: (value: FacetBy | null) => void
-  handleFoldVariantsChange: (value: number) => void
+  spec: ViewSpec
+  onSpecChange: (spec: ViewSpec) => void
   // Whether the graph on screen is folded, which a graph the fold refuses is
   // not, whatever the setting
   folded: boolean
@@ -87,11 +120,8 @@ interface ViewMenuProps {
 export function ViewMenu({
   legendVisible,
   toggleLegend,
-  visOptions,
-  toggleVisOptionFlag,
-  handleMappingQualityCutoffChange,
-  handleFacetByChange,
-  handleFoldVariantsChange,
+  spec,
+  onSpecChange,
   folded,
   compressedViewLocked,
   hasReads,
@@ -99,8 +129,11 @@ export function ViewMenu({
   trackFileBaseURI,
 }: ViewMenuProps) {
   const [visibilityDialogOpen, setVisibilityDialogOpen] = useState(false)
-  const readsShown = hasReads && visOptions.showReads
-  const perRead = readsShown && !visOptions.coarsenedReadView
+  const readsShown = hasReads && spec.reads.show
+  const perRead = readsShown && spec.reads.stat === 'identity'
+  const haplotypesBanded = !folded && spec.haplotypes.stat === 'band'
+  const { width, opacity, text } = spec.nodes.encoding
+  const { color, opacity: readOpacity } = spec.reads.encoding
   return (
     <>
       <AppBarMenu label="View" testid="viewMenuButton">
@@ -117,27 +150,43 @@ export function ViewMenu({
             />
             <CheckboxMenuItem
               label="Show node labels"
-              checked={visOptions.showNodeLabels}
+              checked={text.field === 'id'}
               onToggle={() => {
-                toggleVisOptionFlag('showNodeLabels')
+                onSpecChange(
+                  withNodeEncoding(spec, {
+                    text: { field: text.field === 'id' ? 'sequence' : 'id' },
+                  }),
+                )
               }}
               helpText="Displays the numeric node ID on each graph node."
             />
             {compressedViewLocked ? null : (
               <CheckboxMenuItem
                 label="Compressed view"
-                checked={visOptions.compressedView}
+                checked={width.scale.type === 'log'}
                 onToggle={() => {
-                  toggleVisOptionFlag('compressedView')
+                  onSpecChange(
+                    withNodeEncoding(spec, {
+                      width: {
+                        scale: {
+                          type: width.scale.type === 'log' ? 'linear' : 'log',
+                        },
+                      },
+                    }),
+                  )
                 }}
                 helpText="Uses a logarithmic scale for node width instead of a linear one, so very long nodes don't visually dominate short ones. Sequence bases are not rendered in this mode."
               />
             )}
             <CheckboxMenuItem
               label="Fully transparent nodes"
-              checked={visOptions.transparentNodes}
+              checked={opacity.value === 0}
               onToggle={() => {
-                toggleVisOptionFlag('transparentNodes')
+                onSpecChange(
+                  withNodeEncoding(spec, {
+                    opacity: { value: opacity.value === 0 ? 1 : 0 },
+                  }),
+                )
               }}
               helpText="Makes graph nodes fully transparent so only the colored read paths passing through them are visible, giving an unobstructed view of alignment patterns."
             />
@@ -146,22 +195,31 @@ export function ViewMenu({
               <>
                 <CheckboxMenuItem
                   label="Merge node chains"
-                  checked={visOptions.removeRedundantNodes}
+                  checked={mergesNodes(spec)}
                   onToggle={() => {
-                    toggleVisOptionFlag('removeRedundantNodes')
+                    onSpecChange(withMerge(spec, !mergesNodes(spec)))
                   }}
                   helpText="Merges consecutive nodes that only ever connect to each other with no branching, collapsing simple linear paths into single nodes for a cleaner layout."
                 />
                 <CheckboxMenuItem
                   label="Band haplotypes (Sankey)"
-                  checked={visOptions.coarsenedHaplotypeView}
+                  checked={spec.haplotypes.stat === 'band'}
                   onToggle={() => {
-                    toggleVisOptionFlag('coarsenedHaplotypeView')
+                    onSpecChange({
+                      ...spec,
+                      haplotypes: {
+                        stat:
+                          spec.haplotypes.stat === 'band' ? 'identity' : 'band',
+                      },
+                    })
                   }}
                   helpText="Aggregates the non-reference haplotypes into one band per node→node edge, shaded by the share of haplotypes that take it, while reads stay on screen beneath them. Reads → Coarsened (Sankey) view still decides whether those reads draw one by one or as bands."
                 />
               </>
             )}
+            {haplotypesBanded && !readsShown ? (
+              <IgnoreStrandItem spec={spec} onSpecChange={onSpecChange} />
+            ) : null}
             <SelectMenuRow
               label="Fold variants under"
               labelId="foldVariantsLabel"
@@ -170,9 +228,9 @@ export function ViewMenu({
               <Select
                 {...SELECT_PROPS}
                 labelId="foldVariantsLabel"
-                value={visOptions.foldVariantsBp}
+                value={foldThreshold(spec)}
                 onChange={e => {
-                  handleFoldVariantsChange(Number(e.target.value))
+                  onSpecChange(withFold(spec, Number(e.target.value)))
                 }}
                 data-testid="foldVariantsSelect"
               >
@@ -192,9 +250,15 @@ export function ViewMenu({
                 <Select
                   {...SELECT_PROPS}
                   labelId="facetByLabel"
-                  value={visOptions.facetBy ?? 'none'}
+                  value={spec.facet?.field ?? 'none'}
                   onChange={e => {
-                    handleFacetByChange(facetByFrom(e.target.value) ?? null)
+                    onSpecChange(
+                      withFacet(
+                        spec,
+                        FACET_FIELDS.find(field => field === e.target.value) ??
+                          null,
+                      ),
+                    )
                   }}
                   data-testid="facetBySelect"
                 >
@@ -233,78 +297,97 @@ export function ViewMenu({
             <>
               <CheckboxMenuItem
                 label="Show sequence reads"
-                checked={visOptions.showReads}
+                checked={spec.reads.show}
                 onToggle={() => {
-                  toggleVisOptionFlag('showReads')
+                  onSpecChange(withReads(spec, { show: !spec.reads.show }))
                 }}
               />
               {readsShown && !folded ? (
                 <CheckboxMenuItem
                   label="Coarsened (Sankey) view"
-                  checked={visOptions.coarsenedReadView}
+                  checked={spec.reads.stat === 'band'}
                   onToggle={() => {
-                    toggleVisOptionFlag('coarsenedReadView')
+                    onSpecChange(
+                      withReads(spec, {
+                        stat: spec.reads.stat === 'band' ? 'identity' : 'band',
+                      }),
+                    )
                   }}
                   helpText="Aggregates the reads into one band per node→node edge, as thick as the number of reads that take it, trading per-read detail for regions of much higher coverage."
                 />
               ) : null}
               {readsShown ? (
-                <CheckboxMenuItem
-                  label="Ignore strand"
-                  checked={visOptions.ignoreStrand}
-                  onToggle={() => {
-                    toggleVisOptionFlag('ignoreStrand')
-                  }}
-                  helpText="Treat forward and reverse strands as equivalent. Normal reads stop being colored by their auxPalette for reverse, and the Sankey view merges (+A→+B) with (-B→-A) into one band."
-                />
+                <IgnoreStrandItem spec={spec} onSpecChange={onSpecChange} />
               ) : null}
               {perRead ? (
                 <>
                   <CheckboxMenuItem
                     label="Show soft clips"
-                    checked={visOptions.showSoftClips}
+                    checked={spec.reads.softclips}
                     onToggle={() => {
-                      toggleVisOptionFlag('showSoftClips')
+                      onSpecChange(
+                        withReads(spec, { softclips: !spec.reads.softclips }),
+                      )
                     }}
                     helpText="Renders the soft-clipped portions of reads — bases that were not aligned to the reference — as colored extensions beyond the aligned segment."
                   />
                   <CheckboxMenuItem
                     label="Color by mapping quality"
-                    checked={visOptions.colorReadsByMappingQuality}
+                    checked={color.field === 'mapping_quality'}
                     onToggle={() => {
-                      toggleVisOptionFlag('colorReadsByMappingQuality')
+                      onSpecChange(
+                        withReadEncoding(spec, {
+                          color: {
+                            field:
+                              color.field === 'mapping_quality'
+                                ? 'strand'
+                                : 'mapping_quality',
+                          },
+                        }),
+                      )
                     }}
                     helpText="Colors each read by its mapping quality (MAPQ) score. Higher scores (more confident placements) appear darker; lower scores appear lighter."
                   />
                   <CheckboxMenuItem
                     label="Transparency by mapping quality"
-                    checked={visOptions.alphaReadsByMappingQuality}
+                    checked={readOpacity !== undefined}
                     onToggle={() => {
-                      toggleVisOptionFlag('alphaReadsByMappingQuality')
+                      onSpecChange(
+                        withReadEncoding(spec, {
+                          opacity:
+                            readOpacity === undefined
+                              ? { field: 'mapping_quality' }
+                              : undefined,
+                        }),
+                      )
                     }}
                     helpText="Makes reads with lower mapping quality more transparent, so high-confidence alignments stand out visually."
                   />
-                  <SelectMenuRow
-                    label="Mapping quality cutoff"
-                    labelId="mappingQualityCutoffLabel"
-                    helpText="Hides reads whose mapping quality (MAPQ) score falls below this value (0–60). Higher values show only the most confidently placed reads."
-                  >
-                    <Select
-                      {...SELECT_PROPS}
-                      labelId="mappingQualityCutoffLabel"
-                      value={visOptions.mappingQualityCutoff}
-                      onChange={e => {
-                        handleMappingQualityCutoffChange(Number(e.target.value))
-                      }}
-                    >
-                      {MAPPING_QUALITY_VALUES.map(value => (
-                        <MenuItem value={value} key={value}>
-                          {value}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </SelectMenuRow>
                 </>
+              ) : null}
+              {readsShown ? (
+                <SelectMenuRow
+                  label="Mapping quality cutoff"
+                  labelId="mappingQualityCutoffLabel"
+                  helpText="Hides reads whose mapping quality (MAPQ) score falls below this value (0–60). Higher values show only the most confidently placed reads."
+                >
+                  <Select
+                    {...SELECT_PROPS}
+                    labelId="mappingQualityCutoffLabel"
+                    value={mappingQualityCutoff(spec)}
+                    onChange={e => {
+                      onSpecChange(
+                        withMappingQualityCutoff(spec, Number(e.target.value)),
+                      )
+                    }}
+                  >
+                    {MAPPING_QUALITY_VALUES.map(value => (
+                      <MenuItem value={value} key={value}>
+                        {value}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </SelectMenuRow>
               ) : null}
             </>
           )}

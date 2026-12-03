@@ -20,40 +20,19 @@ import {
   strandScale,
 } from './scales.ts'
 
+import type { ReadColorField, ViewSpec } from './viewSpec.ts'
+
 export type { DrawnTrack, Mark } from './scales.ts'
 
-// The variable a read's color shows, and the one its opacity shows
-export interface ReadEncoding {
-  color: 'group' | 'mapq' | 'strand'
-  alpha?: 'mapq'
-}
+// What a read's color and opacity show, as the view spec names them
+export type ReadEncoding = ViewSpec['reads']['encoding']
 
-// The view's coloring: which variables encode a read, and what the scales take
+// The view's coloring: which fields encode a read, and what the scales take
 export interface Coloring {
   read: ReadEncoding
   readGroups?: readonly ReadGroupColor[]
   otherReadsColor?: string
   ignoreStrand?: boolean
-}
-
-// The View menu's read flags, as visOptions and the vis= URL parameter carry them
-export interface ReadColoringFlags {
-  readGroups?: readonly unknown[]
-  colorReadsByMappingQuality?: boolean
-  alphaReadsByMappingQuality?: boolean
-}
-
-// Named read groups win while any exists, then mapping quality, then strand
-export function readEncodingFrom(flags: ReadColoringFlags): ReadEncoding {
-  return {
-    color:
-      (flags.readGroups?.length ?? 0) > 0
-        ? 'group'
-        : flags.colorReadsByMappingQuality
-          ? 'mapq'
-          : 'strand',
-    ...(flags.alphaReadsByMappingQuality ? { alpha: 'mapq' } : {}),
-  }
 }
 
 // A read group as the renderer holds it, with the reads that belong to it
@@ -127,15 +106,15 @@ export interface Aesthetics {
 export type Encoding = Record<Mark, Aesthetics>
 
 function readColorScale(coloring: Coloring, strand: ColorScale): ColorScale {
-  const scales: Record<ReadEncoding['color'], ColorScale> = {
-    group: readGroupScale(
+  const scales: Record<ReadColorField, ColorScale> = {
+    read_set: readGroupScale(
       coloring.readGroups ?? [],
       coloring.otherReadsColor ?? 'greys',
     ),
-    mapq: mappingQualityColorScale,
+    mapping_quality: mappingQualityColorScale,
     strand,
   }
-  return scales[coloring.read.color]
+  return scales[coloring.read.color.field]
 }
 
 // What each mark is drawn with, under one file's scheme and the view's
@@ -150,7 +129,7 @@ export function encodingFor(scheme: Scheme, coloring: Coloring): Encoding {
     path: { color: pathScale(scheme) },
     read: {
       color: readColorScale(coloring, strand),
-      ...(coloring.read.alpha === 'mapq'
+      ...(coloring.read.opacity?.field === 'mapping_quality'
         ? { alpha: mappingQualityAlphaScale }
         : {}),
     },

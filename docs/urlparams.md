@@ -21,7 +21,7 @@ selects the backend: `#local&region=…`.
 Name a configured data source and a region:
 
 ```
-?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&vis=compressedView
+?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000&nodes.encoding.width.scale.type=log
 ```
 
 Spell out your own files:
@@ -98,9 +98,8 @@ Each entry is `mainPalette/auxPalette`, drawn from `greys` `ygreys` `blues`
 cannot express: a track resolved from a BED rather than a path, an uploaded
 track with a display name, or a graph naming a companion haplotype index. Copy
 link writes it when the short form cannot express the view. Mapping-quality
-coloring is a `vis` setting for every read track at once, and the app ignores
-the per-track `colorReadsByMappingQuality` and `alphaReadsByMappingQuality` that
-older links have here.
+coloring is the view's `reads.encoding.color.field`, for every read track at
+once, and the app ignores any other key in a track's `trackColorSettings`.
 
 ```
 tracksJson=[{"trackType":"graph","trackColorSettings":{"mainPalette":"blues","auxPalette":"reds"}}]
@@ -120,55 +119,47 @@ tracksJson=[{"trackType":"graph","trackFile":"https://example.org/graph.gbz.db",
 
 Path or URL to a BED file, or `none`.
 
-### `vis`
+### View settings
 
-`vis` lists the View and Reads menus' settings, comma-separated. Name a flag to
-turn it on, and prefix it with `-` to turn it off:
+The View and Reads menus' settings each have a key. A link writes only the
+settings that differ from the defaults, and a setting missing from the URL keeps
+the value the browser saved last time. A value that does not parse is ignored.
 
-```
-vis=compressedView,coarsenedReadView,-showReads
-```
+| Key                                | Values                                                  | What it does                                                                                             |
+| ---------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `transform`                        | `merge,fold:<bp>,unstrand`                              | Graph steps before layout: merge node chains, fold variants under `<bp>` into the reference, drop strand |
+| `nodes.encoding.width.scale.type`  | `linear`, `log`                                         | Scale from a node length to its width                                                                    |
+| `nodes.encoding.opacity.value`     | `0` to `1`                                              | The opacity of a node's fill, `0` drawing outlines alone                                                 |
+| `nodes.encoding.text.field`        | `sequence`, `id`                                        | Label each node with its bases or its id                                                                 |
+| `haplotypes.stat`                  | `identity`, `band`                                      | One tube per haplotype, or bands of the haplotypes beside the reference, one per edge                    |
+| `reads.show`                       | `true`, `false`                                         | Draw the read alignments                                                                                 |
+| `reads.stat`                       | `identity`, `band`                                      | One tube per read, or one band per edge as thick as the reads taking it                                  |
+| `reads.filter.mapping_quality.gte` | `0` to `60`                                             | Draw only the reads mapped at least this well                                                            |
+| `reads.softclips`                  | `true`, `false`                                         | Draw the soft-clipped ends of reads                                                                      |
+| `reads.encoding.color.field`       | `strand`, `mapping_quality`                             | What colors a read: its strand or its mapping quality                                                    |
+| `reads.encoding.opacity.field`     | `mapping_quality`, `none`                               | What fades a read: its mapping quality, or nothing                                                       |
+| `facet.field`                      | `read_group`, `sample_name`, `haplotype_sample`, `none` | One panel per value of this field, stacked under one zoom                                                |
 
-| Flag                                                      | Default |
-| --------------------------------------------------------- | ------- |
-| `removeRedundantNodes` `showReads` `showSoftClips`        | on      |
-| `compressedView` `coarsenedReadView` `ignoreStrand`       | off     |
-| `coarsenedHaplotypeView`                                  | off     |
-| `transparentNodes` `showNodeLabels`                       | off     |
-| `colorReadsByMappingQuality` `alphaReadsByMappingQuality` | off     |
+`transform` lists its steps in the order fold, merge, unstrand, and the default
+is `merge` alone, so an empty `transform=` draws the graph without merging.
+`fold` takes 50, 1000 or 10000, the View menu's **Fold variants under** choices;
+see [views.md](views.md#folding-small-variants). `haplotypes.stat=band` bands
+the haplotypes beside the reference and stacks the reads under them: one by one,
+or as bands too with `reads.stat=band`.
 
-`coarsenedReadView` bands the reads. `coarsenedHaplotypeView` bands the
-haplotypes beside the reference, and stacks the reads under them: one by one, or
-as bands too with `coarsenedReadView`.
-
-Only the settings that differ from the defaults go in a generated link, and a
-setting missing from the URL keeps the value the browser saved last time. A
-later entry wins over an earlier one, so naming a flag twice is not an error.
+`facet.field` names what the map splits into stacked panels: the read field
+`read_group` or `sample_name`, or `haplotype_sample`, the sample in each
+haplotype's PanSN name, which puts the reads in a separate last panel. `none`,
+or leaving it out, draws one panel. The View menu's **Facet by** sets it.
 
 The read subsample limit is a per-browser preference, set from the banner above
 the map, and has no URL parameter.
 
-### `mapq`
+For example, a compressed view with banded reads and no soft clips:
 
-The mapping quality cutoff, a whole number from 0 to 60. `mapq=20`. The app
-rounds any other number to the nearest one in that range.
-
-### `facet`
-
-`facet` names what the map splits into stacked panels, one per value: the read
-field `read_group` or `sample_name`, or `haplotype_sample`, the sample in each
-haplotype's PanSN name, which puts the reads in a separate last panel.
-`facet=haplotype_sample`. `none`, or leaving it out, draws one panel. The View
-menu's **Facet by** sets it. `facet` is a separate parameter, like `mapq`,
-because `vis` holds only on/off flags.
-
-### `fold`
-
-`fold` sets the threshold in bp under which variants are folded into the
-reference: `50`, `1000` or `10000`, the View menu's **Fold variants under**
-choices. `fold=1000`. `off`, `0`, or leaving it out, draws the graph as it is,
-and any other number is ignored. See
-[views.md](views.md#folding-small-variants).
+```
+nodes.encoding.width.scale.type=log&reads.stat=band&reads.softclips=false
+```
 
 ### `dataType`
 

@@ -7,10 +7,7 @@ import TubeMapContainer, {
   DEFAULT_READ_RENDER_LIMIT,
   LARGE_REGION_BP,
 } from './components/TubeMapContainer.tsx'
-import {
-  urlParamsToViewTarget,
-  urlParamsToVisOptions,
-} from './urlViewTarget.ts'
+import { urlParamsToViewSpec, urlParamsToViewTarget } from './urlViewTarget.ts'
 import { EMPTY_VIEW_TARGET, useViewHistory } from './useViewHistory.ts'
 import { Footer } from './components/Footer.tsx'
 import { ViewMenu } from './components/ViewMenu.tsx'
@@ -29,7 +26,6 @@ import {
 } from './components/tubeMapData.ts'
 import { readStored, writeStored } from './components/persistedState.ts'
 import { useReferenceGenes } from './components/useReferenceGenes.ts'
-import { isRecord } from './util/isRecord.ts'
 import { dataOriginTypes, type DataOrigin } from './enums.ts'
 import './config-client.js'
 import { config } from './config-global.mjs'
@@ -43,53 +39,19 @@ import {
   regionSpanBp,
 } from './common.ts'
 import { isAbortError } from './util/error.ts'
+import { exampleColorSchemes, fetchTargetFor } from './util/drawView.ts'
 import {
-  DEFAULT_VIS_OPTIONS,
-  exampleColorSchemes,
-  facetByFrom,
-  fetchTargetFor,
-  mappingQualityCutoffFrom,
-  VIS_OPTION_FLAGS,
-  type StoredVisOptions,
-} from './util/visOptions.ts'
-import { foldThresholdFrom } from './util/foldVariants.ts'
-import type {
-  ColorScheme,
-  Tracks,
-  ViewTarget,
-  VisOptionFlag,
-  VisOptions,
-} from './Types.ts'
-import type { FacetBy } from '@jbrowse/tubemap-core'
+  DEFAULT_VIEW_SPEC,
+  foldThreshold,
+  storedViewSpec,
+  viewSpecFrom,
+  type ViewSpec,
+} from './util/viewSpec.ts'
+import type { ColorScheme, Tracks, ViewTarget } from './Types.ts'
 
-const VIS_OPTIONS_KEY = 'visOptions'
+const VIEW_SPEC_KEY = 'viewSpec'
 const LEGEND_VISIBLE_KEY = 'legendVisible'
 const READ_RENDER_LIMIT_KEY = 'readRenderLimit'
-
-// A stored preference comes from an older build or a hand-edited value, so
-// keep only the fields that still have the expected type and default the rest.
-function validateVisOptions(value: unknown): StoredVisOptions | undefined {
-  if (isRecord(value)) {
-    const flags: Partial<Record<VisOptionFlag, boolean>> = {}
-    for (const flag of VIS_OPTION_FLAGS) {
-      const stored = value[flag]
-      if (typeof stored === 'boolean') {
-        flags[flag] = stored
-      }
-    }
-    const cutoff = mappingQualityCutoffFrom(value.mappingQualityCutoff)
-    const facetBy = facetByFrom(value.facetBy)
-    const foldVariantsBp = foldThresholdFrom(value.foldVariantsBp)
-    return {
-      ...DEFAULT_VIS_OPTIONS,
-      ...flags,
-      ...(cutoff !== undefined && { mappingQualityCutoff: cutoff }),
-      ...(facetBy !== undefined && { facetBy }),
-      ...(foldVariantsBp !== undefined && { foldVariantsBp }),
-    }
-  }
-  return undefined
-}
 
 // The width of a view's region in bases, or undefined when it is a node
 // region or not a region at all, neither of which this measures.
@@ -153,10 +115,6 @@ const defaultViewTarget: ViewTarget = urlViewTarget
 const startsInBrowser =
   !hasSelfHostedServer || isLocalCompatibleDataSource(defaultViewTarget)
 
-// View menu settings named by the URL win over the stored preference, so a
-// shared link shows the view its author was looking at.
-const urlVisOptions = urlParamsToVisOptions(document.location)
-
 interface AppProps {
   apiUrl?: string
   // Lets tests drive the app with stub backends instead of the real APIs; it
@@ -181,12 +139,13 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
       return stored === undefined ? DEFAULT_READ_RENDER_LIMIT : stored
     },
   )
-  const [storedVisOptions, setStoredVisOptions] = useState<StoredVisOptions>(
-    () => ({
-      ...(readStored(VIS_OPTIONS_KEY, validateVisOptions) ??
-        DEFAULT_VIS_OPTIONS),
-      ...urlVisOptions,
-    }),
+  // The settings a link names win over the stored preference, so a shared
+  // link shows the view its author was looking at.
+  const [spec, setSpec] = useState<ViewSpec>(() =>
+    urlParamsToViewSpec(
+      document.location,
+      readStored(VIEW_SPEC_KEY, viewSpecFrom) ?? DEFAULT_VIEW_SPEC,
+    ),
   )
   const [apiInterface, setApiInterface] = useState<APIInterface>(
     () =>
@@ -236,7 +195,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
             apiInterface.mode,
             fetchTargetFor(
               expand.length > 0 ? { ...viewTarget, expand } : viewTarget,
-              storedVisOptions,
+              spec,
             ),
           ]
       : ['tubeMap.example', dataOrigin]
@@ -266,7 +225,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   const folded =
     unfolded === undefined
       ? undefined
-      : foldTubeMapData(unfolded, storedVisOptions.foldVariantsBp)
+      : foldTubeMapData(unfolded, foldThreshold(spec))
   const data = folded === undefined ? undefined : { ...folded, ...genes }
 
   const apiModes: Record<APIMode, () => APIInterface> = {
@@ -282,9 +241,9 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
 
   const viewHistory = useViewHistory({
     viewTarget,
-    visOptions: storedVisOptions,
+    spec,
     apiMode: apiInterface.mode,
-    onRestore: (restored, restoredVisOptions, restoredMode) => {
+    onRestore: (restored, restoredSpec, restoredMode) => {
       const target = normalizeViewTarget(restored)
       if (restoredMode !== undefined && restoredMode !== apiInterface.mode) {
         setApiInterface(apiFor(restoredMode))
@@ -294,11 +253,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
       // An entry that holds a view names every setting that differs from the
       // defaults, so a setting it leaves out is a default. One with no view
       // names none, and the settings on screen stay.
-      setStoredVisOptions(v =>
-        target.tracks.length > 0
-          ? { ...DEFAULT_VIS_OPTIONS, ...restoredVisOptions }
-          : v,
-      )
+      setSpec(v => (target.tracks.length > 0 ? restoredSpec : v))
       setSeedViewTarget(target)
     },
   })
@@ -334,28 +289,9 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
     })
   }
 
-  const updateVisOptions = (next: StoredVisOptions) => {
-    setStoredVisOptions(next)
-    writeStored(VIS_OPTIONS_KEY, next)
-  }
-
-  const toggleVisOptionFlag = (flagName: VisOptionFlag) => {
-    updateVisOptions({
-      ...storedVisOptions,
-      [flagName]: !storedVisOptions[flagName],
-    })
-  }
-
-  const handleMappingQualityCutoffChange = (value: number) => {
-    updateVisOptions({ ...storedVisOptions, mappingQualityCutoff: value })
-  }
-
-  const handleFacetByChange = (value: FacetBy | null) => {
-    updateVisOptions({ ...storedVisOptions, facetBy: value })
-  }
-
-  const handleFoldVariantsChange = (value: number) => {
-    updateVisOptions({ ...storedVisOptions, foldVariantsBp: value })
+  const updateSpec = (next: ViewSpec) => {
+    setSpec(next)
+    writeStored(VIEW_SPEC_KEY, storedViewSpec(next))
   }
 
   const setLegend = (visible: boolean) => {
@@ -388,13 +324,10 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   // own rather than inherit whatever the last loaded data source left behind.
   // Built after the last hook, where the compiler can keep its identity: the
   // map redraws whenever it changes.
-  const visOptions: VisOptions = {
-    ...storedVisOptions,
-    colorSchemes:
-      dataOrigin === dataOriginTypes.API
-        ? getColorSchemesFromTracks(viewTarget.tracks)
-        : exampleColorSchemes(dataOrigin),
-  }
+  const colorSchemes =
+    dataOrigin === dataOriginTypes.API
+      ? getColorSchemesFromTracks(viewTarget.tracks)
+      : exampleColorSchemes(dataOrigin)
 
   return (
     <div>
@@ -422,11 +355,8 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
             toggleLegend={() => {
               setLegend(!legendVisible)
             }}
-            visOptions={visOptions}
-            toggleVisOptionFlag={toggleVisOptionFlag}
-            handleMappingQualityCutoffChange={handleMappingQualityCutoffChange}
-            handleFacetByChange={handleFacetByChange}
-            handleFoldVariantsChange={handleFoldVariantsChange}
+            spec={spec}
+            onSpecChange={updateSpec}
             folded={data?.fold !== undefined}
             compressedViewLocked={viewTarget.removeSequences}
             hasReads={hasReads}
@@ -443,7 +373,8 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
         <TubeMapContainer
           viewTarget={viewTarget}
           dataOrigin={dataOrigin}
-          visOptions={visOptions}
+          spec={spec}
+          colorSchemes={colorSchemes}
           data={data}
           // The view an aborted fetch was for is gone, and SWR refetches it
           // on the way back.
@@ -473,10 +404,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
             setLegend(false)
           }}
           onCoarsen={() => {
-            updateVisOptions({
-              ...storedVisOptions,
-              coarsenedHaplotypeView: true,
-            })
+            updateSpec({ ...spec, haplotypes: { stat: 'band' } })
           }}
           expanded={expand}
           onExpandedChange={names => {

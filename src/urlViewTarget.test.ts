@@ -7,10 +7,18 @@ import {
   fragmentWithoutView,
   queryWithoutView,
   urlParamsToViewTarget,
-  urlParamsToVisOptions,
+  urlParamsToViewSpec,
   viewTargetToUrlParams,
 } from './urlViewTarget.ts'
-import { DEFAULT_VIS_OPTIONS, VIS_OPTION_FLAGS } from './util/visOptions.ts'
+import {
+  DEFAULT_VIEW_SPEC,
+  VIEW_SPEC_PARAMS,
+  withFacet,
+  withFold,
+  withMappingQualityCutoff,
+  withNodeEncoding,
+  withReads,
+} from './util/viewSpec.ts'
 import type { Track, ViewTarget } from './Types.ts'
 
 const roundTrip = (target: ViewTarget) =>
@@ -171,28 +179,57 @@ describe('urlViewTarget round trip', () => {
   })
 })
 
-describe('urlViewTarget vis options', () => {
-  it('round trips only the options that differ from the defaults', () => {
+const specOf = (query: string, base = DEFAULT_VIEW_SPEC) =>
+  urlParamsToViewSpec(`http://localhost/?${query}`, base)
+
+const LOG_WIDTH = withNodeEncoding(DEFAULT_VIEW_SPEC, {
+  width: { scale: { type: 'log' } },
+})
+
+describe('urlViewTarget view spec', () => {
+  it('round trips only the settings that differ from the defaults', () => {
+    const spec = withReads(LOG_WIDTH, { stat: 'band' })
     const params = viewTargetToUrlParams(
       { region: 'x:1-100', tracks: [] },
-      { ...DEFAULT_VIS_OPTIONS, compressedView: true, coarsenedReadView: true },
+      spec,
     )
 
-    expect(params).toContain('vis=compressedView,coarsenedReadView')
-    expect(params).not.toContain('showReads')
-    expect(urlParamsToVisOptions(`http://localhost/?${params}`)).toEqual({
-      compressedView: true,
-      coarsenedReadView: true,
-    })
+    expect(params).toBe(
+      'region=x:1-100&tracks=&nodes.encoding.width.scale.type=log&reads.stat=band',
+    )
+    expect(specOf(params)).toEqual(spec)
   })
 
-  it('leaves the options the URL does not name to the stored preference', () => {
-    expect(urlParamsToVisOptions('http://localhost/?region=x:1-100')).toEqual(
-      {},
-    )
+  it('lays the settings the URL names over the stored preference', () => {
+    const stored = withFold(DEFAULT_VIEW_SPEC, 1000)
+    expect(specOf('region=x:1-100', stored)).toBe(stored)
     expect(
-      urlParamsToVisOptions('http://localhost/?vis=-showReads&mapq=20'),
-    ).toEqual({ showReads: false, mappingQualityCutoff: 20 })
+      specOf('reads.show=false&reads.filter.mapping_quality.gte=20', stored),
+    ).toEqual(withMappingQualityCutoff(withReads(stored, { show: false }), 20))
+  })
+
+  it('round trips a cutoff, a fold and each facet', () => {
+    for (const spec of [
+      withMappingQualityCutoff(DEFAULT_VIEW_SPEC, 30),
+      withFold(DEFAULT_VIEW_SPEC, 10_000),
+      ...(['read_group', 'sample_name', 'haplotype_sample'] as const).map(
+        field => withFacet(DEFAULT_VIEW_SPEC, field),
+      ),
+    ]) {
+      const params = viewTargetToUrlParams(
+        { region: 'x:1-100', tracks: [] },
+        spec,
+      )
+      expect(specOf(params)).toEqual(spec)
+    }
+  })
+
+  it('keeps a setting the URL spells wrong as the base has it', () => {
+    expect(specOf('reads.filter.mapping_quality.gte=99')).toBe(
+      DEFAULT_VIEW_SPEC,
+    )
+    expect(specOf('facet.field=population')).toBe(DEFAULT_VIEW_SPEC)
+    expect(specOf('transform=fold:123')).toBe(DEFAULT_VIEW_SPEC)
   })
 })
 
@@ -239,7 +276,7 @@ describe('gallery links', () => {
 describe('urlViewTarget fragment params', () => {
   it('reads a view out of the fragment', () => {
     const parsed = urlParamsToViewTarget(
-      'http://localhost/#?region=x:1-100&tracks=graph:x.vg&vis=compressedView',
+      'http://localhost/#?region=x:1-100&tracks=graph:x.vg&nodes.encoding.width.scale.type=log',
     )
 
     expect(parsed).toEqual({
@@ -254,12 +291,13 @@ describe('urlViewTarget fragment params', () => {
     })
   })
 
-  it('reads vis options out of the fragment, past the #local dev flag', () => {
+  it('reads the view spec out of the fragment, past the #local dev flag', () => {
     expect(
-      urlParamsToVisOptions(
-        'http://localhost/#local&region=x:1-100&vis=compressedView',
+      urlParamsToViewSpec(
+        'http://localhost/#local&region=x:1-100&nodes.encoding.width.scale.type=log',
+        DEFAULT_VIEW_SPEC,
       ),
-    ).toEqual({ compressedView: true })
+    ).toEqual(LOG_WIDTH)
   })
 
   it('reads a fragment view past an appended tracking param', () => {
@@ -284,7 +322,7 @@ describe('fragmentWithoutView', () => {
   it('drops the view params and keeps the dev flag valueless', () => {
     expect(
       fragmentWithoutView(
-        '#local&region=x:1-100&tracks=graph:x.vg&vis=compressedView',
+        '#local&region=x:1-100&tracks=graph:x.vg&nodes.encoding.width.scale.type=log',
       ),
     ).toBe('local')
   })
@@ -307,7 +345,9 @@ describe('fragmentWithoutView', () => {
 describe('queryWithoutView', () => {
   it('keeps what the app does not own and drops what it does', () => {
     expect(
-      queryWithoutView('?region=x:1-100&utm_source=email&vis=compressedView'),
+      queryWithoutView(
+        '?region=x:1-100&utm_source=email&nodes.encoding.width.scale.type=log',
+      ),
     ).toBe('utm_source=email')
   })
 
@@ -333,23 +373,20 @@ describe('queryWithoutView', () => {
         removeSequences: true,
         context: 50,
       },
-      {
-        ...DEFAULT_VIS_OPTIONS,
-        compressedView: !DEFAULT_VIS_OPTIONS.compressedView,
-        mappingQualityCutoff: 10,
-        facetBy: 'sample_name',
-        foldVariantsBp: 1000,
-      },
+      withFacet(
+        withMappingQualityCutoff(withFold(LOG_WIDTH, 1000), 10),
+        'sample_name',
+      ),
     )
 
-    expect(params).toContain('fold=1000')
+    expect(params).toContain('transform=fold:1000,merge')
     expect(queryWithoutView(`?${params}&utm_source=email`)).toBe(
       'utm_source=email',
     )
   })
 
-  it('drops a stale fold so a rewrite does not stack a second one', () => {
-    expect(queryWithoutView('?fold=1000')).toBe('')
+  it('drops a stale setting so a rewrite does not stack a second one', () => {
+    expect(queryWithoutView('?transform=fold:1000&facet.field=none')).toBe('')
   })
 })
 
@@ -527,85 +564,6 @@ describe('tracksJson escape hatch', () => {
   })
 })
 
-describe('vis short form', () => {
-  const visOf = (query: string) =>
-    urlParamsToVisOptions(`http://localhost/?${query}`)
-
-  it('turns a default-on flag off with a - prefix', () => {
-    expect(visOf('vis=compressedView,-showReads')).toEqual({
-      compressedView: true,
-      showReads: false,
-    })
-  })
-
-  it('lets the last mention of a flag win', () => {
-    expect(visOf('vis=showReads,-showReads')).toEqual({ showReads: false })
-  })
-
-  it('ignores an unknown flag name', () => {
-    expect(visOf('vis=bogus,compressedView')).toEqual({ compressedView: true })
-  })
-
-  it('reads the mapping quality cutoff from mapq', () => {
-    expect(visOf('mapq=20')).toEqual({ mappingQualityCutoff: 20 })
-  })
-
-  it('pulls a cutoff the View menu cannot show onto one it can', () => {
-    expect(visOf('mapq=20.6')).toEqual({ mappingQualityCutoff: 21 })
-    expect(visOf('mapq=99')).toEqual({ mappingQualityCutoff: 60 })
-    expect(visOf('mapq=-5')).toEqual({ mappingQualityCutoff: 0 })
-    expect(visOf('mapq=high')).toEqual({})
-  })
-
-  it('round trips a cutoff', () => {
-    const params = viewTargetToUrlParams(
-      { region: 'x:1-100', tracks: [] },
-      { ...DEFAULT_VIS_OPTIONS, mappingQualityCutoff: 30 },
-    )
-
-    expect(params).toContain('mapq=30')
-    expect(visOf(params)).toEqual({ mappingQualityCutoff: 30 })
-  })
-
-  it('reads the facet from facet, ignoring a field it cannot split by', () => {
-    expect(visOf('facet=read_group')).toEqual({ facetBy: 'read_group' })
-    expect(visOf('facet=sample_name')).toEqual({ facetBy: 'sample_name' })
-    expect(visOf('facet=haplotype_sample')).toEqual({
-      facetBy: 'haplotype_sample',
-    })
-    expect(visOf('facet=none')).toEqual({ facetBy: null })
-    expect(visOf('facet=population')).toEqual({})
-  })
-
-  it('reads the fold threshold from fold, ignoring one the View menu lacks', () => {
-    expect(visOf('fold=1000')).toEqual({ foldVariantsBp: 1000 })
-    expect(visOf('fold=off')).toEqual({ foldVariantsBp: 0 })
-    expect(visOf('fold=123')).toEqual({})
-    expect(visOf('fold=')).toEqual({})
-  })
-
-  it('round trips a fold threshold', () => {
-    const params = viewTargetToUrlParams(
-      { region: 'x:1-100', tracks: [] },
-      { ...DEFAULT_VIS_OPTIONS, foldVariantsBp: 10_000 },
-    )
-
-    expect(params).toContain('fold=10000')
-    expect(visOf(params)).toEqual({ foldVariantsBp: 10_000 })
-  })
-
-  it('round trips a facet', () => {
-    for (const facetBy of ['sample_name', 'haplotype_sample'] as const) {
-      const params = viewTargetToUrlParams(
-        { region: 'x:1-100', tracks: [] },
-        { ...DEFAULT_VIS_OPTIONS, facetBy },
-      )
-      expect(params).toContain(`facet=${facetBy}`)
-      expect(visOf(params)).toEqual({ facetBy })
-    }
-  })
-})
-
 describe('name resolution against configured data sources', () => {
   const dataSources: ViewTarget[] = [
     {
@@ -679,26 +637,31 @@ describe('docs/urlparams.md examples', () => {
     expect(target?.tracks.length).toBeGreaterThan(0)
   })
 
-  // Every flag a `vis=` example names, not merely one of them: a doc that
-  // renames a flag still parses, because the entries it got right carry it.
-  it.each(examples.filter(example => /(^|&)vis=/.test(example)))(
-    '%s names only real View menu flags',
-    example => {
-      const named = /(?:^|&)vis=([^&]*)/
-        .exec(example)![1]!
-        .split(',')
-        .map(entry => entry.replace(/^-/, ''))
-      const unknown = named.filter(
-        flag => !VIS_OPTION_FLAGS.some(known => known === flag),
-      )
+  // Every setting an example names, not merely one of them: a doc that
+  // misspells a key or a value still makes a view, because the settings it got
+  // right carry it.
+  it.each(
+    examples.filter(example =>
+      VIEW_SPEC_PARAMS.some(({ key }) =>
+        new RegExp(`(^|&)${key.replaceAll('.', '\\.')}=`).test(example),
+      ),
+    ),
+  )('%s names only real view settings, with values they take', example => {
+    const wrong = Array.from(new URLSearchParams(example))
+      .filter(([key]) => key.includes('.') || key === 'transform')
+      .filter(([key, value]) => {
+        const param = VIEW_SPEC_PARAMS.find(p => p.key === key)
+        return param?.read(DEFAULT_VIEW_SPEC, value) === undefined
+      })
 
-      expect(unknown).toEqual([])
-    },
-  )
+    expect(wrong).toEqual([])
+  })
 
-  it('documents every View menu flag', () => {
+  it('documents every view setting', () => {
     const doc = readFileSync('docs/urlparams.md', 'utf8')
-    const undocumented = VIS_OPTION_FLAGS.filter(flag => !doc.includes(flag))
+    const undocumented = VIEW_SPEC_PARAMS.filter(
+      ({ key }) => !doc.includes(key),
+    ).map(({ key }) => key)
 
     expect(undocumented).toEqual([])
   })

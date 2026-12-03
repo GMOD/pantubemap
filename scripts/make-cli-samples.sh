@@ -32,7 +32,7 @@ brca1() {
 
 brca1 snp1kg-BRCA1 --region 17:1-100 --legend
 brca1 snp1kg-BRCA1-wide --region 17:1-1000
-brca1 snp1kg-BRCA1-compressed --region 17:1-1000 --compressed
+brca1 snp1kg-BRCA1-compressed --region 17:1-1000 --nodes.encoding.width.scale.type log
 render cactus --graph exampleData/cactus.ref.walks.gz \
   --reads exampleData/cactus-NA12879.sorted.gam --region ref:1-100 \
   --context 100 --legend

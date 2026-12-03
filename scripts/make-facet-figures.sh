@@ -20,16 +20,16 @@ render() {
   shift
   pnpm --silent tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
     --reads exampleData/hprc-chrM-3samples.sorted.gam \
-    --region 'GRCh38#chrM:140-160' --context 0 --banded-haplotypes \
-    --ignore-strand --legend "$@" --out "$work/$name.svg"
+    --region 'GRCh38#chrM:140-160' --context 0 --haplotypes.stat band \
+    --transform merge,unstrand --legend "$@" --out "$work/$name.svg"
   rsvg-convert -b white "$work/$name.svg" -o "$work/$name.png"
   pngquant --force --strip --quality 80-98 --output "$out/$name.png" \
     "$work/$name.png"
 }
 
-render facets-by-sample --facet-by sample_name
-render facets-by-sample-banded --facet-by sample_name --coarsened
-render facets-by-read-group --facet-by read_group --coarsened --compressed
+render facets-by-sample --facet.field sample_name
+render facets-by-sample-banded --facet.field sample_name --reads.stat band
+render facets-by-read-group --facet.field read_group --reads.stat band --nodes.encoding.width.scale.type log
 
 # figure <basename> <gravity> <crop> <width> <tubemap-cli args...>
 figure() {
@@ -52,15 +52,15 @@ micbGraph='"trackFile":"exampleData/micb-kir3dl1.GRCh38.walks.gz","trackType":"g
 
 # Each haplotype in a palette color, so a sample's two tell apart
 figure facets-haplotypes-by-sample NorthWest 1800x1400+0+0 1800 \
-  --url "?tracksJson=[{$micbGraph,\"trackColorSettings\":{\"mainPalette\":\"greys\",\"auxPalette\":\"plainColors\"}}]&region=$micb&facet=haplotype_sample" \
-  --compressed
+  --url "?tracksJson=[{$micbGraph,\"trackColorSettings\":{\"mainPalette\":\"greys\",\"auxPalette\":\"plainColors\"}}]&region=$micb&facet.field=haplotype_sample" \
+  --nodes.encoding.width.scale.type log
 
 figure facets-haplotypes-banded NorthWest 1490x1900+0+0 1490 \
-  --url "?tracksJson=[{$micbGraph}]&region=$micb&facet=haplotype_sample" \
-  --compressed --banded-haplotypes
+  --url "?tracksJson=[{$micbGraph}]&region=$micb&facet.field=haplotype_sample" \
+  --nodes.encoding.width.scale.type log --haplotypes.stat band
 
 figure facets-haplotypes-chrM SouthWest 2000x1400+0+0 1800 \
   --graph exampleData/hprc-chrM.GRCh38.walks.gz \
   --reads exampleData/hprc-chrM-3samples.sorted.gam \
-  --region 'GRCh38#chrM:245-255' --banded-haplotypes --ignore-strand \
-  --coarsened --facet-by haplotype_sample
+  --region 'GRCh38#chrM:245-255' --haplotypes.stat band --transform merge,unstrand \
+  --reads.stat band --facet.field haplotype_sample

@@ -1,3 +1,4 @@
+import '../config-client.js'
 import { GENERIC_SAMPLE } from '@gmod/gbz-base'
 import { pathQueryFor } from '../api/gbz/pathQuery.ts'
 import { isUploadId } from '../api/local/fileRegistry.ts'

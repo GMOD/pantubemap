@@ -184,8 +184,8 @@ it('puts the committed view in the address bar', async () => {
 
 // App reads the URL once, at module scope, so a URL-driven start needs the
 // module re-imported after the address bar is set.
-it('starts from the view options in the URL', async () => {
-  window.history.replaceState(null, '', '/?vis=compressedView')
+it('starts from the view settings in the URL', async () => {
+  window.history.replaceState(null, '', '/?nodes.encoding.width.scale.type=log')
   vi.resetModules()
   const { default: UrlApp } = await import('./App.tsx')
   render(
@@ -270,9 +270,11 @@ it('puts the View menu settings in the address bar, and only the changed ones', 
   )
 
   await waitFor(() => {
-    expect(window.location.search).toContain('vis=compressedView')
+    expect(window.location.search).toContain(
+      'nodes.encoding.width.scale.type=log',
+    )
   })
-  expect(window.location.search).not.toContain('showNodeLabels')
+  expect(window.location.search).not.toContain('nodes.encoding.text')
 })
 
 // The legend accompanies a drawn map, and the synthetic examples draw one
@@ -322,15 +324,15 @@ describe('remembered preferences', () => {
 
     await userEvent.click(screen.getByRole('menuitem', { name: /node labels/ }))
     expect(
-      JSON.parse(localStorage.getItem('sequenceTubeMap.visOptions') ?? '{}'),
-    ).toMatchObject({ showNodeLabels: true })
+      JSON.parse(localStorage.getItem('sequenceTubeMap.viewSpec') ?? '{}'),
+    ).toMatchObject({ 'nodes.encoding.text.field': 'id' })
   })
 
   it('starts from what was written last time', async () => {
     localStorage.setItem('sequenceTubeMap.legendVisible', 'false')
     localStorage.setItem(
-      'sequenceTubeMap.visOptions',
-      JSON.stringify({ showNodeLabels: true, removeRedundantNodes: false }),
+      'sequenceTubeMap.viewSpec',
+      JSON.stringify({ 'nodes.encoding.text.field': 'id', transform: '' }),
     )
     renderApp()
     await drawSyntheticExample()
@@ -340,7 +342,7 @@ describe('remembered preferences', () => {
 
   it('ignores a stored value it cannot use', async () => {
     localStorage.setItem('sequenceTubeMap.legendVisible', 'not-a-boolean')
-    localStorage.setItem('sequenceTubeMap.visOptions', '{"showReads": 7}')
+    localStorage.setItem('sequenceTubeMap.viewSpec', '{"reads.show": 7}')
     renderApp()
     await drawSyntheticExample()
 
@@ -522,7 +524,7 @@ describe('the address bar', () => {
     await userEvent.click(screen.getByRole('option', { name: '1 kb' }))
 
     await waitFor(() => {
-      expect(window.location.search).toContain('fold=1000')
+      expect(window.location.search).toContain('transform=fold:1000,merge')
     })
     localStorage.clear()
   })
@@ -537,7 +539,9 @@ describe('the address bar', () => {
       screen.getByRole('menuitem', { name: /Compressed view/ }),
     )
     await waitFor(() => {
-      expect(window.location.search).toContain('vis=compressedView')
+      expect(window.location.search).toContain(
+        'nodes.encoding.width.scale.type=log',
+      )
     })
 
     window.history.back()

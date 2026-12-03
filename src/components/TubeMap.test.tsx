@@ -4,11 +4,12 @@ import { computeExampleData } from './tubeMapData.ts'
 import { dataOriginTypes } from '../enums.ts'
 import * as demo from '../util/demo-data.js'
 import * as tubeMap from '../util/tubemap.ts'
-import { DEFAULT_VIS_OPTIONS, exampleColorSchemes } from '../util/visOptions.ts'
+import { exampleColorSchemes } from '../util/drawView.ts'
+import { DEFAULT_VIEW_SPEC, withNodeEncoding } from '../util/viewSpec.ts'
 
 const example = computeExampleData(dataOriginTypes.EXAMPLE_1, demo)
-const visOptions = {
-  ...DEFAULT_VIS_OPTIONS,
+const view = {
+  spec: DEFAULT_VIEW_SPEC,
   colorSchemes: exampleColorSchemes(dataOriginTypes.EXAMPLE_1),
 }
 
@@ -24,7 +25,7 @@ function tubeMapElement() {
       nodes={example.nodes}
       tracks={example.tracks}
       reads={example.reads}
-      visOptions={visOptions}
+      view={view}
     />
   )
 }
@@ -69,7 +70,10 @@ describe('TubeMap', () => {
         nodes={example.nodes}
         tracks={example.tracks}
         reads={example.reads}
-        visOptions={{ ...visOptions, showNodeLabels: true }}
+        view={{
+          ...view,
+          spec: withNodeEncoding(view.spec, { text: { field: 'id' } }),
+        }}
       />,
     )
     expect(container.querySelectorAll('.node-label-group').length).toBe(

@@ -27,7 +27,7 @@ one node in both directions.
 
 **View → Facet by** draws one panel per read sample, read group or haplotype
 sample (taken from PanSN names). Node positions line up across panels. In a
-link, `facet=sample_name`.
+link, `facet.field=sample_name`.
 
 ![Reads faceted by sample over the HPRC chrM graph](images/facets-by-sample-app.png)
 
@@ -40,8 +40,9 @@ more figures.
 
 A pangenome window can have thousands of SNPs and short indels around a few
 structural variants. **View → Fold variants under** (50 bp, 1 kb or 10 kb)
-merges the smaller variants into the reference. In a link, use `fold=1000`. The
-CLI's `--fold-variants` takes any threshold in bp.
+merges the smaller variants into the reference. In a link, use
+`transform=fold:1000,merge`. The CLI's `--transform fold:N,merge` takes any
+threshold in bp.
 
 Unfolded, a 51 kb window of chr1 has 1,906 nodes, and one screen shows a few
 hundred bases of it:
