@@ -212,8 +212,8 @@ describe('urlViewTarget view spec', () => {
     for (const spec of [
       withMappingQualityCutoff(DEFAULT_VIEW_SPEC, 30),
       withFold(DEFAULT_VIEW_SPEC, 10_000),
-      ...(['read_group', 'sample_name', 'haplotype_sample'] as const).map(
-        field => withFacet(DEFAULT_VIEW_SPEC, field),
+      ...(['read_group', 'sample_name', 'sample'] as const).map(field =>
+        withFacet(DEFAULT_VIEW_SPEC, field),
       ),
     ]) {
       const params = viewTargetToUrlParams(

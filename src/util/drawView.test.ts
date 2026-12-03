@@ -44,9 +44,7 @@ describe('fetchTargetFor', () => {
   const target = { region: 'x:1-100', tracks: [] }
 
   it('asks for every haplotype only under a haplotype facet', () => {
-    expect(
-      fetchTargetFor(target, { facet: { field: 'haplotype_sample' } }),
-    ).toEqual({
+    expect(fetchTargetFor(target, { facet: { field: 'sample' } })).toEqual({
       ...target,
       allHaplotypes: true,
     })

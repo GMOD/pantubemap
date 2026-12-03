@@ -269,7 +269,7 @@ export function ViewMenu({
                   {readsShown ? (
                     <MenuItem value="sample_name">read sample</MenuItem>
                   ) : null}
-                  <MenuItem value="haplotype_sample">haplotype sample</MenuItem>
+                  <MenuItem value="sample">haplotype sample</MenuItem>
                 </Select>
               </SelectMenuRow>
             )}

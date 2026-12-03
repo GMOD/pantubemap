@@ -125,20 +125,20 @@ The View and Reads menus' settings each have a key. A link writes only the
 settings that differ from the defaults, and a setting missing from the URL keeps
 the value the browser saved last time. A value that does not parse is ignored.
 
-| Key                                | Values                                                  | What it does                                                                                             |
-| ---------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `transform`                        | `merge,fold:<bp>,unstrand`                              | Graph steps before layout: merge node chains, fold variants under `<bp>` into the reference, drop strand |
-| `nodes.encoding.width.scale.type`  | `linear`, `log`                                         | Scale from a node length to its width                                                                    |
-| `nodes.encoding.opacity.value`     | `0` to `1`                                              | The opacity of a node's fill, `0` drawing outlines alone                                                 |
-| `nodes.encoding.text.field`        | `sequence`, `id`                                        | Label each node with its bases or its id                                                                 |
-| `haplotypes.stat`                  | `identity`, `band`                                      | One tube per haplotype, or bands of the haplotypes beside the reference, one per edge                    |
-| `reads.show`                       | `true`, `false`                                         | Draw the read alignments                                                                                 |
-| `reads.stat`                       | `identity`, `band`                                      | One tube per read, or one band per edge as thick as the reads taking it                                  |
-| `reads.filter.mapping_quality.gte` | `0` to `60`                                             | Draw only the reads mapped at least this well                                                            |
-| `reads.softclips`                  | `true`, `false`                                         | Draw the soft-clipped ends of reads                                                                      |
-| `reads.encoding.color.field`       | `strand`, `mapping_quality`                             | What colors a read: its strand or its mapping quality                                                    |
-| `reads.encoding.opacity.field`     | `mapping_quality`, `none`                               | What fades a read: its mapping quality, or nothing                                                       |
-| `facet.field`                      | `read_group`, `sample_name`, `haplotype_sample`, `none` | One panel per value of this field, stacked under one zoom                                                |
+| Key                                | Values                                        | What it does                                                                                             |
+| ---------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `transform`                        | `merge,fold:<bp>,unstrand`                    | Graph steps before layout: merge node chains, fold variants under `<bp>` into the reference, drop strand |
+| `nodes.encoding.width.scale.type`  | `linear`, `log`                               | Scale from a node length to its width                                                                    |
+| `nodes.encoding.opacity.value`     | `0` to `1`                                    | The opacity of a node's fill, `0` drawing outlines alone                                                 |
+| `nodes.encoding.text.field`        | `sequence`, `id`                              | Label each node with its bases or its id                                                                 |
+| `haplotypes.stat`                  | `identity`, `band`                            | One tube per haplotype, or bands of the haplotypes beside the reference, one per edge                    |
+| `reads.show`                       | `true`, `false`                               | Draw the read alignments                                                                                 |
+| `reads.stat`                       | `identity`, `band`                            | One tube per read, or one band per edge as thick as the reads taking it                                  |
+| `reads.filter.mapping_quality.gte` | `0` to `60`                                   | Draw only the reads mapped at least this well                                                            |
+| `reads.softclips`                  | `true`, `false`                               | Draw the soft-clipped ends of reads                                                                      |
+| `reads.encoding.color.field`       | `strand`, `mapping_quality`                   | What colors a read: its strand or its mapping quality                                                    |
+| `reads.encoding.opacity.field`     | `mapping_quality`, `none`                     | What fades a read: its mapping quality, or nothing                                                       |
+| `facet.field`                      | `read_group`, `sample_name`, `sample`, `none` | One panel per value of this field, stacked under one zoom                                                |
 
 `transform` lists its steps in the order fold, merge, unstrand, and the default
 is `merge` alone, so an empty `transform=` draws the graph without merging.
@@ -148,9 +148,9 @@ the haplotypes beside the reference and stacks the reads under them: one by one,
 or as bands too with `reads.stat=band`.
 
 `facet.field` names what the map splits into stacked panels: the read field
-`read_group` or `sample_name`, or `haplotype_sample`, the sample in each
-haplotype's PanSN name, which puts the reads in a separate last panel. `none`,
-or leaving it out, draws one panel. The View menu's **Facet by** sets it.
+`read_group` or `sample_name`, or `sample`, the sample in each haplotype's PanSN
+name, which puts the reads in a separate last panel. `none`, or leaving it out,
+draws one panel. The View menu's **Facet by** sets it.
 
 The read subsample limit is a per-browser preference, set from the banner above
 the map, and has no URL parameter.

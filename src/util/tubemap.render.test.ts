@@ -1413,7 +1413,7 @@ describe('tubemap.create — facets', () => {
     function drawSamples(drawsReads: boolean) {
       setupSvg()
       setView(withMerge(view, false))
-      setView(withFacet(view, 'haplotype_sample'))
+      setView(withFacet(view, 'sample'))
       return render(nodes, samples, drawsReads ? sampleReads : [])
     }
 

@@ -52,15 +52,15 @@ micbGraph='"trackFile":"exampleData/micb-kir3dl1.GRCh38.walks.gz","trackType":"g
 
 # Each haplotype in a palette color, so a sample's two tell apart
 figure facets-haplotypes-by-sample NorthWest 1800x1400+0+0 1800 \
-  --url "?tracksJson=[{$micbGraph,\"trackColorSettings\":{\"mainPalette\":\"greys\",\"auxPalette\":\"plainColors\"}}]&region=$micb&facet.field=haplotype_sample" \
+  --url "?tracksJson=[{$micbGraph,\"trackColorSettings\":{\"mainPalette\":\"greys\",\"auxPalette\":\"plainColors\"}}]&region=$micb&facet.field=sample" \
   --nodes.encoding.width.scale.type log
 
 figure facets-haplotypes-banded NorthWest 1490x1900+0+0 1490 \
-  --url "?tracksJson=[{$micbGraph}]&region=$micb&facet.field=haplotype_sample" \
+  --url "?tracksJson=[{$micbGraph}]&region=$micb&facet.field=sample" \
   --nodes.encoding.width.scale.type log --haplotypes.stat band
 
 figure facets-haplotypes-chrM SouthWest 2000x1400+0+0 1800 \
   --graph exampleData/hprc-chrM.GRCh38.walks.gz \
   --reads exampleData/hprc-chrM-3samples.sorted.gam \
   --region 'GRCh38#chrM:245-255' --haplotypes.stat band --transform merge,unstrand \
-  --reads.stat band --facet.field haplotype_sample
+  --reads.stat band --facet.field sample

@@ -2,7 +2,7 @@
 // laid out as one table. The renderer reads a drawn track's channels off it,
 // and the legend reads the rows keying each loaded file off the same entries,
 // so the key can't disagree with the picture.
-import { isCoarsenedId } from '@jbrowse/tubemap-core'
+import { isBandId } from '@jbrowse/tubemap-core'
 import type { ColorableTrack } from '@jbrowse/tubemap-core'
 import {
   type AlphaScale,
@@ -48,7 +48,7 @@ export function markOf(
 ): Mark {
   if (track.haplotypeShare !== undefined) {
     return 'haplotypeBand'
-  } else if (isCoarsenedId(track.id)) {
+  } else if (isBandId(track.id)) {
     return 'readBand'
   } else if (track.type === 'read') {
     return 'read'

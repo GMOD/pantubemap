@@ -184,8 +184,8 @@ readable at the width of a page
 
 ### Haplotypes by sample
 
-`--facet.field haplotype_sample` splits the haplotypes instead, by the sample in
-their [PanSN](https://github.com/pangenome/PanSN-spec) names
+`--facet.field sample` splits the haplotypes instead, by the sample in their
+[PanSN](https://github.com/pangenome/PanSN-spec) names
 (`sample#haplotype#contig`): one panel per sample, labelled with the number of
 that sample's haplotypes, each holding the reference and those haplotypes. The
 haplotypes whose names have no sample (`unknown#3#chrM`, `thread_7`, `Track A`)
@@ -221,7 +221,7 @@ of a sample's haplotypes leave the reference, as HG00733's do, the reference is
 the tube that bends:
 
 ```sh
-pnpm tubemap-cli --nodes.encoding.width.scale.type log --legend --out micb.svg --url '?tracksJson=[{"trackFile":"exampleData/micb-kir3dl1.GRCh38.walks.gz","trackType":"graph","trackColorSettings":{"mainPalette":"greys","auxPalette":"plainColors"}}]&region=GRCh38%23chr6:31500700-31500949&context=100&facet.field=haplotype_sample'
+pnpm tubemap-cli --nodes.encoding.width.scale.type log --legend --out micb.svg --url '?tracksJson=[{"trackFile":"exampleData/micb-kir3dl1.GRCh38.walks.gz","trackType":"graph","trackColorSettings":{"mainPalette":"greys","auxPalette":"plainColors"}}]&region=GRCh38%23chr6:31500700-31500949&context=100&facet.field=sample'
 ```
 
 ![MICB-KIR3DL1 haplotypes faceted by sample](images/facets-haplotypes-by-sample.png)
@@ -234,7 +234,7 @@ HG00673's differ at nearly every bubble, and HG00438's differ only at the first:
 ```sh
 pnpm tubemap-cli --graph exampleData/micb-kir3dl1.GRCh38.walks.gz \
   --region 'GRCh38#chr6:31500700-31500949' --context 100 --nodes.encoding.width.scale.type log \
-  --haplotypes.stat band --facet.field haplotype_sample --legend \
+  --haplotypes.stat band --facet.field sample --legend \
   --out micb-banded.svg
 ```
 
@@ -250,7 +250,7 @@ are the simulated three-sample fixture above, banded under `--reads.stat band`:
 pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
   --reads exampleData/hprc-chrM-3samples.sorted.gam \
   --region 'GRCh38#chrM:245-255' --context 100 --haplotypes.stat band \
-  --transform merge,unstrand --reads.stat band --facet.field haplotype_sample --out chrM.svg
+  --transform merge,unstrand --reads.stat band --facet.field sample --out chrM.svg
 ```
 
 ![chrM haplotypes faceted by sample, reads last](images/facets-haplotypes-chrM.png)

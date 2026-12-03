@@ -5,7 +5,7 @@
 // `stat`, `filter` and `encoding`, and the graph-wide steps run first as
 // `transform`. The View menu, a link,
 // the stored preference and the CLI all read and write this one object.
-import { FACET_FIELDS, type FacetBy } from '@jbrowse/tubemap-core'
+import { FACET_FIELDS, type FacetField } from '@jbrowse/tubemap-core'
 import { FOLD_THRESHOLDS } from './foldVariants.ts'
 import { isRecord } from './isRecord.ts'
 import { MAX_MAPPING_QUALITY } from './mappingQuality.ts'
@@ -62,7 +62,7 @@ export interface ViewSpec {
     }
   }
   // One panel per value of this field, stacked; unset draws one panel
-  facet?: { field: FacetBy }
+  facet?: { field: FacetField }
 }
 
 export const DEFAULT_VIEW_SPEC: ViewSpec = {
@@ -185,7 +185,7 @@ export function withNodeEncoding(
   }
 }
 
-export function withFacet(spec: ViewSpec, field: FacetBy | null): ViewSpec {
+export function withFacet(spec: ViewSpec, field: FacetField | null): ViewSpec {
   const { facet: _replaced, ...rest } = spec
   return field === null ? rest : { ...rest, facet: { field } }
 }

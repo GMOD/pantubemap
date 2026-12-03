@@ -41,7 +41,7 @@ export function fetchTargetFor(
       ({ trackColorSettings: _drawnOnly, ...track }) => track,
     ),
   }
-  return spec.facet?.field === 'haplotype_sample'
+  return spec.facet?.field === 'sample'
     ? { ...target, allHaplotypes: true }
     : target
 }

@@ -10,13 +10,7 @@ import {
   drawnTrack,
   encodingFor,
 } from './encoding.ts'
-import {
-  DEFAULT_VIEW_SPEC,
-  ignoresStrand,
-  mappingQualityCutoff,
-  mergesNodes,
-  type ViewSpec,
-} from './viewSpec.ts'
+import { DEFAULT_VIEW_SPEC, ignoresStrand, type ViewSpec } from './viewSpec.ts'
 import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
 import {
   branchSummary,
@@ -41,7 +35,7 @@ import {
   clampedXCoordinateOfBaseWithinNode,
   curvePaths,
   forward,
-  isCoarsenedId,
+  isBandId,
   isReverse,
   FACET_GAP,
   FACET_LABEL_HEIGHT,
@@ -51,25 +45,25 @@ import {
   nodePixelCoordinatesInX,
   placeFacets,
   READ_WIDTH,
+  topologySpec,
   readMismatches,
 } from '@jbrowse/tubemap-core'
 import type {
-  CoarsenedEdgeMeta,
-  Coarsenings,
+  BandMeta,
+  Bandings,
   Facet,
   FacetedLayout,
-  FacetOptions,
   FacetPanel,
-  ReadFacetBy,
-  Layer,
+  ReadFacetField,
   ColorableTrack,
   ImageBounds,
   InputNode,
   InputTrack,
   Mismatch,
-  NodeWidthOption,
+  NodeWidth,
   Node,
-  TopologyOptions,
+  TubeMapSpec,
+  TubeMapStep,
   Track,
   TrackCorner,
   TrackCurve,
@@ -177,6 +171,10 @@ interface CreateParams {
   marks?: readonly number[]
 }
 
+// How a node's width is set: a base to the character, by log or linear length,
+// or one value for every node
+type NodeSizing = 'character' | 'log' | 'linear' | 'value'
+
 type AnySelection = d3.Selection<Element, unknown, HTMLElement, unknown>
 type SvgGroupSelection = d3.Selection<
   SVGGElement,
@@ -249,8 +247,8 @@ const config: TubeMapConfig = {
 let imageBounds: ImageBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 }
 // The coarsened bands' read counts and labels, across panels, for the hover
 // and click handlers
-let coarsenedEdgeMeta = new Map<number, CoarsenedEdgeMeta>()
-let coarsened: Coarsenings = {}
+let bandMeta = new Map<number, BandMeta>()
+let banded: Bandings = {}
 // What the last draw placed, projected for the legend, and the scheme each
 // source's tracks were colored with
 let drawn: DrawnTrack[] = []
@@ -400,21 +398,6 @@ function emitTrackVisibility(): void {
 export function setViewSpec(view: ViewSpec, nodeSequences: boolean): void {
   config.view = view
   config.nodeSequences = nodeSequences
-}
-
-// Each part bands under its own stat, whatever else the graph holds
-function layersFromView(): Layer[] {
-  const { haplotypes, reads } = config.view
-  return [
-    {
-      data: 'haplotypes',
-      ...(haplotypes.stat === 'band' ? { stat: 'coarsen' as const } : {}),
-    },
-    {
-      data: 'reads',
-      ...(reads.stat === 'band' ? { stat: 'coarsen' as const } : {}),
-    },
-  ]
 }
 
 export function setColorSet(fileID: number | string, newColor: Scheme): void {
@@ -586,7 +569,7 @@ function emitRenderedColoring(): void {
 }
 
 // The sequence is drawn in `FONT`, which is monospace, so one character's
-// width sizes every node under nodeWidthOption 'normal'.
+// width sizes every node drawn a base to the character.
 function measureCharWidth(): number {
   const probe = svg
     .append('text')
@@ -626,7 +609,7 @@ function createTubeMap(preserveViewport = true): void {
     branchLabels = undefined
     geneLane = undefined
     imageBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 }
-    coarsened = {}
+    banded = {}
     drawn = []
     drawnSchemes = new Map()
     paints = new Map()
@@ -640,12 +623,10 @@ function createTubeMap(preserveViewport = true): void {
       layouts.flatMap(layout => layout.tracks.map(t => [t.id, t] as const)),
     ).values(),
   ]
-  coarsenedEdgeMeta = new Map(
-    layouts.flatMap(layout => [...layout.coarsenedEdgeMeta]),
-  )
-  coarsened = {}
+  bandMeta = new Map(layouts.flatMap(layout => [...layout.bandMeta]))
+  banded = {}
   for (const layout of layouts) {
-    Object.assign(coarsened, layout.coarsened)
+    Object.assign(banded, layout.banded)
   }
   const marks = placeMarks(panels[0]!.layout, faceted.bounds)
   geneLane = placeGenes(panels[0]!.layout, {
@@ -755,29 +736,29 @@ function drawPanel(panel: FacetPanel, first: boolean): void {
   const nodeGroup = target.append('g').attr('class', 'node')
   drawNodes(dNodes, nodeGroup)
   const nodeText = config.view.nodes.encoding.text.field
-  if (nodeWidthOption() === 'normal' && nodeText === 'sequence')
+  if (nodeSizing() === 'character' && nodeText === 'sequence')
     drawLabels(dNodes, target)
   if (first && layout.trackForRuler !== undefined) drawRuler(layout, target)
-  if (nodeWidthOption() === 'normal') drawMismatches(layout, target)
+  if (nodeSizing() === 'character') drawMismatches(layout, target)
   // Drawn last so the labels paint above ruler/mismatches/reads
   if (nodeText === 'id') drawNodeLabels(dNodes, target)
   if (branchLabels !== undefined) drawBranchLabels(branchLabels, target)
 }
 
-const READ_FACET_NOUNS: Record<ReadFacetBy, string> = {
+const READ_FACET_NOUNS: Record<ReadFacetField, string> = {
   read_group: 'read group',
   sample_name: 'sample',
 }
 
 function facetLabel(facet: Facet, panel: FacetPanel): string {
-  if (facet.by === 'haplotype_sample') {
+  if (facet.field === 'sample') {
     if ('reads' in facet) {
       return `Reads · ${plural(panel.readCount, 'read')}`
     }
     const name = facet.key === null ? 'No PanSN sample' : `Sample ${facet.key}`
     return `${name} · ${plural(panel.haplotypeCount, 'haplotype')}`
   }
-  const noun = READ_FACET_NOUNS[facet.by]
+  const noun = READ_FACET_NOUNS[facet.field]
   const name =
     facet.key === null ? `No ${noun}` : `${capitalize(noun)} ${facet.key}`
   return `${name} · ${plural(panel.readCount, 'read')}`
@@ -833,14 +814,14 @@ function drawFacetLabel(
 // A folded node is tens of kb with no sequence to show, so where an unfolded
 // one is a character to the base, it is drawn to a scale that fits the map
 // A graph whose nodes carry no bases has nothing to size them by
-function nodeWidthOption(): NodeWidthOption {
+function nodeSizing(): NodeSizing {
   return !config.nodeSequences
-    ? 'fixed'
+    ? 'value'
     : config.view.nodes.encoding.width.scale.type === 'log'
-      ? 'compressed'
+      ? 'log'
       : foldView === undefined
-        ? 'normal'
-        : 'small'
+        ? 'character'
+        : 'linear'
 }
 
 // What a folded map is fitted to: most of the viewport, less a gap per node
@@ -851,7 +832,7 @@ const FOLDED_MIN_SHARE = 0.25
 // The scale at which the folded map about fits the viewport, in whole bases
 // and no finer than one to the px. The branch nodes are counted as if end to
 // end with the reference, which is as wide as they can make it.
-function foldedBasesPerPixel(): number | undefined {
+function foldedBasesPerPixel(): number {
   const nodes = foldView?.nodes ?? []
   const bp = nodes.reduce((sum, node) => sum + node.sequenceLength, 0)
   const measured = getSvgParent()?.clientWidth ?? 0
@@ -860,39 +841,65 @@ function foldedBasesPerPixel(): number | undefined {
     width * FOLDED_MIN_SHARE,
     width * FOLDED_MAP_SHARE - nodes.length * FOLDED_NODE_GAP,
   )
-  return foldView === undefined || nodeWidthOption() !== 'small'
-    ? undefined
-    : Math.max(1, Math.ceil(bp / nodePx))
+  return Math.max(1, Math.ceil(bp / nodePx))
+}
+
+// sequenceTubeMap's width for every node of a graph with no bases
+const UNSIZED_NODE_PX = 84
+
+function nodeWidth(): NodeWidth {
+  const sizing = nodeSizing()
+  return sizing === 'value'
+    ? { value: UNSIZED_NODE_PX }
+    : sizing === 'log'
+      ? { scale: { type: 'log' } }
+      : sizing === 'linear'
+        ? { scale: { domain: [0, foldedBasesPerPixel()], range: [0, 1] } }
+        : {}
+}
+
+// The view as tubemap-core draws it. The fold ran on the graph before it got
+// here, and a folded node is named in the fold's branches and members, which
+// a merge would drop.
+function tubeMapSpec() {
+  const { view } = config
+  return {
+    transform: view.transform.filter(
+      (step): step is TubeMapStep =>
+        step.type === 'unstrand' ||
+        (step.type === 'merge' && foldView === undefined),
+    ),
+    nodes: { encoding: { width: nodeWidth() } },
+    tubes: { stat: view.haplotypes.stat },
+    reads: {
+      show: view.reads.show,
+      stat: view.reads.stat,
+      filter: view.reads.filter,
+    },
+    ...(view.facet === undefined ? {} : { facet: view.facet }),
+  } satisfies TubeMapSpec
 }
 
 function layOut(): FacetedLayout | undefined {
-  const topologyOptions: TopologyOptions = {
-    // A folded node is named in the fold's branches and members, and a merge
-    // would drop the name
-    mergeNodes: mergesNodes(config.view) && foldView === undefined,
-    showReads: config.view.reads.show,
-    coarsenedReadView: config.view.reads.stat === 'band',
-    layers: layersFromView(),
-    ignoreStrand: ignoresStrand(config.view),
-    nodeWidthOption: nodeWidthOption(),
-    charWidth: nodeWidthOption() === 'normal' ? measureCharWidth() : undefined,
-    basesPerPixel: foldedBasesPerPixel(),
-  }
-  const placementOptions: FacetOptions = {
-    mappingQualityCutoff: mappingQualityCutoff(config.view),
-    focusReadNames: config.focusReadNames,
-    facetBy: config.view.facet?.field ?? null,
-  }
+  const spec = tubeMapSpec()
+  const host =
+    nodeSizing() === 'character' ? { charWidth: measureCharWidth() } : {}
   topologyCache = cached(
     topologyCache,
-    [inputNodes, inputTracks, inputReads, JSON.stringify(topologyOptions)],
-    () => layoutTopology(inputNodes, inputTracks, inputReads, topologyOptions),
+    [
+      inputNodes,
+      inputTracks,
+      inputReads,
+      JSON.stringify([topologySpec(spec), host]),
+    ],
+    () => layoutTopology(inputNodes, inputTracks, inputReads, spec, host),
   )
   const topology = topologyCache.value
+  const placementHost = { focusReadNames: config.focusReadNames }
   placementCache = cached(
     placementCache,
-    [topology, JSON.stringify(placementOptions)],
-    () => topology && placeFacets(topology, placementOptions),
+    [topology, JSON.stringify([spec.reads, spec.facet, placementHost])],
+    () => topology && placeFacets(topology, spec, placementHost),
   )
   return placementCache.value
 }
@@ -1352,7 +1359,7 @@ function nodeSingleClick(_path: SVGElement, _event: MouseEvent, node: Node) {
   ]
   // Once any layer is banded the reads a node holds include bands, and a band
   // counts an edge's crossings, which miss reads that stay inside the node
-  if (Object.keys(coarsened).length === 0) {
+  if (Object.keys(banded).length === 0) {
     nodeAttributes.push(
       [
         'Aligned reads',
@@ -2093,7 +2100,7 @@ function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
 
   // How often should we have a tick in bp?
   let markingInterval = 100
-  if (nodeWidthOption() === 'normal') markingInterval = 20
+  if (nodeSizing() === 'character') markingInterval = 20
 
   // We need to call drawRulerMarking(base pair number, layout X coordinate)
   // for each tick mark we want in our legend. But we can't just walk the path
@@ -2130,7 +2137,7 @@ function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
       : // Otherwise, add them to the left side
         indexIntoVisitToMark
 
-    if (nodeWidthOption() !== 'normal' && !is_region) {
+    if (nodeSizing() !== 'character' && !is_region) {
       // Actually always mark at an edge of the node, if we are scaling the node nonlinearly
       // and if we are not highlighting the input region
       offsetIntoNodeForward = currentNodeIsReverse ? nodeSeqLen - 1 : 0
@@ -2213,7 +2220,7 @@ function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
         currentNodeIsReverse,
       )
 
-      if (nodeWidthOption() === 'normal' || !alreadyMarkedNode) {
+      if (nodeSizing() === 'character' || !alreadyMarkedNode) {
         // This is a mark we are not filtering due to node compression.
         // Make the mark
         ticks.push([nextUnmarkedIndex, xCoordOfMarking])
@@ -2455,7 +2462,7 @@ function groupBy<T, K>(items: readonly T[], key: (item: T) => K): Map<K, T[]> {
 const BAND_GAP = 1
 
 function insetBandRectangle(rect: TrackRectangle): TrackRectangle {
-  return isCoarsenedId(rect.id)
+  return isBandId(rect.id)
     ? {
         ...rect,
         yStart: rect.yStart + BAND_GAP / 2,
@@ -2465,7 +2472,7 @@ function insetBandRectangle(rect: TrackRectangle): TrackRectangle {
 }
 
 function insetBandCurve(curve: TrackCurve): TrackCurve {
-  return isCoarsenedId(curve.id)
+  return isBandId(curve.id)
     ? {
         ...curve,
         yStart: curve.yStart + BAND_GAP / 2,
@@ -2717,8 +2724,8 @@ function trackMouseOver(id: number, event: MouseEvent) {
   d3.selectAll(highlightedTrack).style('fill', 'url(#patternA)')
 
   const el = ensureHoverTooltip()
-  if (isCoarsenedId(id)) {
-    const meta = coarsenedEdgeMeta.get(id)
+  if (isBandId(id)) {
+    const meta = bandMeta.get(id)
     el.textContent = meta?.label ?? ''
   } else {
     el.textContent = trackTooltipText(id)
@@ -2766,7 +2773,7 @@ function getPathInfo(sequence: readonly string[]): string {
 }
 
 function trackSingleClick(trackID: number) {
-  if (isCoarsenedId(trackID)) {
+  if (isBandId(trackID)) {
     // Coarsened band: the hover tooltip already shows the count + endpoints;
     // skip the info dialog so a heavy edge doesn't overload on click.
     return
@@ -2814,9 +2821,7 @@ function trackSingleClick(trackID: number) {
 // click coordinates, so the React layer can render a menu. A coarsened band is
 // drawn as a read but names an edge.
 function trackRightClick(trackID: number, event: MouseEvent) {
-  const current_track = isCoarsenedId(trackID)
-    ? undefined
-    : getTrackByID(trackID)
+  const current_track = isBandId(trackID) ? undefined : getTrackByID(trackID)
   if (current_track?.type === 'read') {
     event.preventDefault()
     config.readContextMenuCallback({

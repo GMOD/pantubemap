@@ -149,7 +149,7 @@ describe('drawnViewSpec', () => {
       haplotypes: { stat: 'band' },
       reads: { ...DEFAULT_VIEW_SPEC.reads, stat: 'band' },
     },
-    'haplotype_sample',
+    'sample',
   )
 
   it('folds nothing by default', () => {
