@@ -66,6 +66,16 @@ the first SNP and only the upper one at the second.
 - [Headless rendering](docs/headless-rendering.md)
 - [Differences from upstream](docs/differences-from-upstream.md)
 
+## See also
+
+- [ggtubemap](https://github.com/GMOD/ggtubemap): tube maps in R with ggplot2,
+  for scripted and publication figures
+- [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core): the layout
+  engine haplotubemap and ggtubemap share, with no DOM, to draw tube maps your
+  own way
+- [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): converts a pangenome GFA
+  into the indexed walk files haplotubemap reads by range request
+
 ## Thanks
 
 Big thanks to the [MemPanG26](https://pangenome.github.io/MemPanG26/) organizers

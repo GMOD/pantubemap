@@ -1,8 +1,16 @@
 # Headless rendering (CLI)
 
-The same d3 layout the web UI uses can also run under Node + jsdom and emit a
-static SVG — useful for scripting, headless servers, or pasting a tube map into
-a paper without a browser screenshot.
+> **For figures in a script, a notebook or a paper, use
+> [ggtubemap](https://github.com/GMOD/ggtubemap).** It runs the same layout,
+> from [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core), and draws
+> it as ggplot2 layers, so a tube map takes scales, themes, `patchwork` and
+> vector output like any other plot, and every tube, node and base comes back as
+> a data frame. It reads the same walk files, by URL too.
+
+`pnpm tubemap-cli` runs the web UI's d3 layout under Node + jsdom and draws an
+app link or a region to a static SVG with no browser. For one figure, the app's
+**Download Image** saves the same file; for anything programmatic, reach for
+ggtubemap first.
 
 ```bash
 # your own files: a gfa-to-tabix walk file with its .idx beside it, a region,
