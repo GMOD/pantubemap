@@ -12,27 +12,27 @@ upstream:
 
 ## The in-browser data path
 
-The biggest divergence. Upstream's demo needs a server running `vg`; its
-in-browser fallback shells a WASM build of `gbz-base query` through a WASI shim,
-over a whole local file, and returns `gam: []` — graphs only, no reads. This
-fork replaces that:
+Upstream's demo needs a server running `vg`; its in-browser fallback shells a
+WASM build of `gbz-base query` through a WASI shim over a whole local file and
+returns `gam: []`, so it draws graphs but no reads. This fork's largest change
+replaces that fallback with:
 
 - **gfa-to-tabix walk files** read by range request through
   [`@gmod/gfa-tabix`](https://github.com/GMOD/gfa-tabix-js): one file per
   reference sample, every haplotype under its `sample#haplotype#contig` name
   with no companion index. This is the format the bundled examples use.
 - **Legacy `.gbz.db` read in pure TypeScript** via
-  [`@gmod/gbz-base`](https://github.com/GMOD/gbz-base-js) — no WASM, no Rust
-  toolchain, no vendored binary. It walks the SQLite b-trees directly and
-  touches only the pages a query needs.
+  [`@gmod/gbz-base`](https://github.com/GMOD/gbz-base-js), with no WASM, Rust
+  toolchain or vendored binary. It walks the SQLite b-trees directly and touches
+  only the pages a query needs.
 - **HTTP range requests on hosted graphs.** A 500 bp window into HPRC release
-  2.1's 10 GB database costs 15 requests and a megabyte, so a whole pangenome
-  browses from an object store without a download.
+  2.1's 10 GB database takes 15 requests and a megabyte, so the app browses a
+  whole pangenome from an object store without a download.
 - **Reads in the browser too.** A from-scratch GAM reader (`src/api/gam/`):
   BGZF, libvgio type-tagged message framing, a hand-rolled protobuf `Alignment`
   decoder, and a parser for vg's `.gam.gai` binary-tree index, so a region query
   reads only the virtual-offset runs that can overlap the node range.
-- **Real haplotype names.** A walk file carries them. For a `.gbz.db`, with an
+- **Real haplotype names.** A walk file holds them. For a `.gbz.db`, with an
   optional companion index written by `gbz-haplotype-index`, paths report as
   `sample#haplotype#contig` instead of `unknown#N`, and the paths panel shows
   exact lengths.
@@ -52,35 +52,35 @@ backend, that makes three ways to load data. See [data.md](data.md).
 
 `pnpm tubemap-cli` runs the same d3 layout under Node + jsdom and writes an SVG,
 with no browser involved, through the same export the **Download Image** button
-uses — so a figure made headlessly and one saved from the app are the same file.
-Samples in [tubemap-cli-samples/](tubemap-cli-samples/). See
+uses, so a figure made headlessly and one saved from the app are the same file.
+Sample figures are in [tubemap-cli-samples/](tubemap-cli-samples/). See
 [headless-rendering.md](headless-rendering.md).
 
 ## Visualization
 
-- **Coarsened (Sankey) read view** — collapses per-read ribbons into one band
-  per node→node edge, thickness scaled by how often reads cross it, so rendering
-  is O(edges) rather than O(reads). The bands go through the normal `placeReads`
+- **Coarsened (Sankey) read view** — merges per-read ribbons into one band per
+  node→node edge, thickness scaled by how often reads cross it, so rendering is
+  O(edges) rather than O(reads). The bands go through the normal `placeReads`
   pipeline and inherit lane assignment, loop topology and strand coloring. With
   no reads loaded it bands the haplotypes instead, shaded by the share of them
   that take each edge.
 - **Fold variants** — merges every variant under a threshold into the reference
   with `@jbrowse/graph-fold`, so a window of thousands of nodes draws as its
-  structural variants, each labelled with its size and carriers. See
-  [views.md](views.md#folding-small-variants).
+  structural variants, each labelled with its size and how many haplotypes have
+  it. See [views.md](views.md#folding-small-variants).
 - **Genes** — a GFF3, GTF or BED file's genes drawn in a lane under the map
   along the reference, and named in fold labels by what each variant does to
   them (see [Genes](views.md#genes)).
 - **Read strand colors** — forward reads red and reverse reads blue, as
   JBrowse's alignments track colors strands, from `@jbrowse/tubemap-core`'s read
-  ramps so every tube map reader paints reads alike. Upstream has drawn forward
-  reads blue since 2023, to match the UCSC Genome Browser.
+  ramps so every tube map reader colors reads the same way. Upstream has drawn
+  forward reads blue since 2023, to match the UCSC Genome Browser.
 - **Ignore strand** — drops the reverse-strand aux palette (purple, for
   haplotype bands), and merges (+A→+B) with (−B→−A) into one Sankey band.
 - **Node labels** — node IDs on the graph, counter-scaled to stay readable at
   any zoom.
-- **Named read groups** — each with its own palette, built by right-clicking a
-  read ("show only this read", "add to group") or a node ("add the N reads
+- **Named read groups** — each with a separate palette, built by right-clicking
+  a read ("show only this read", "add to group") or a node ("add the N reads
   through this node"). Pending sets show as removable chips.
 - **Legend** for the active color schemes, including per-group palettes, drawn
   into a saved figure as well as onto the screen.
@@ -90,10 +90,10 @@ Samples in [tubemap-cli-samples/](tubemap-cli-samples/). See
 ## Interface
 
 Upstream puts every control in one long form down the page. This fork moves them
-into a MUI AppBar — File / Examples / View / Reads menus, with contextual
-enable-disable and inline help per option (View holds the display and graph
-options and opens the path visibility checklist as a dialog, Reads the read
-options) — plus:
+into a MUI AppBar with File, Examples, View and Reads menus, and gives each
+option contextual enable-disable and inline help. View holds the display and
+graph options and opens the path visibility checklist as a dialog, and Reads
+holds the read options. The fork also adds:
 
 - a **paths panel** listing the contigs in the graph, so a region can be clicked
   rather than typed (with a warning before loading a slow path);
@@ -115,11 +115,11 @@ options) — plus:
 | Worker IPC | `worker-rpc`                                              | Comlink                                                  |
 | Routing    | react-router                                              | none — query params only                                 |
 
-## What is unchanged
+## Unchanged from upstream
 
 The layout's passes — node ordering, lane assignment, loop handling, read
-placement — are upstream's, ported to TypeScript rather than rewritten. They now
-live in [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core), whose
+placement — are upstream's, ported to TypeScript rather than rewritten. They are
+now in [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core), whose
 [differences-from-upstream.md](https://github.com/GMOD/tubemap-core/blob/main/docs/differences-from-upstream.md)
 lists what it draws differently, the upstream bugs it fixes, and what it adds.
 

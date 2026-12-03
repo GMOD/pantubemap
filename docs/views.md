@@ -1,7 +1,6 @@
 # Views
 
-How to read a tube map and change what it draws. A link can hold the view
-settings ([urlparams.md](urlparams.md)).
+A link can hold the view settings ([urlparams.md](urlparams.md)).
 
 ## Reading a tube map
 
@@ -54,7 +53,7 @@ Folded at 1 kb, the whole window is 9 nodes:
 - **Variants:** an insertion is a box off the reference, a deletion is a tube
   that skips ahead and an inversion is a tube that runs backward.
 - **Labels** under the map give each variant's kind, size and haplotype count. A
-  variant with no box or jump of its own is listed at the foot of the map.
+  variant drawn with no box or jump is listed at the foot of the map.
 - **A dashed box** holds all the insertion alleles at one site. It is drawn at
   the most common size, and its label gives the size range and allele count.
 - **Tubes** are wider the more haplotypes they hold, on a log scale. Those
@@ -84,22 +83,23 @@ chevrons:
 
 ## Genes
 
-A gene file on the reference assembly draws its genes in a lane under the map,
-each with its name, exons and strand, and names them in the labels of folded
-variants: the CFHR deletion's label reads `deletes CFHR3, CFHR1`, and the FLNA
-inversion's `inverts FLNA, EMD`. A label says `cuts` or `breaks` where a variant
-ends inside a gene, and `in an intron of` or `in an exon of` where it lies
-inside one. The HPRC data sources in the Examples menu load NCBI RefSeq genes
-for GRCh38. In a link, use `genes=` with the file's URL.
+The app draws the genes from a gene file on the reference assembly in a lane
+under the map, each with its name, exons and strand, and names them in the
+labels of folded variants: the CFHR deletion's label reads
+`deletes CFHR3, CFHR1`, and the FLNA inversion's label reads
+`inverts FLNA, EMD`. A label reads `cuts` or `breaks` where a variant ends
+inside a gene, and `in an intron of` or `in an exon of` where it lies inside
+one. The HPRC data sources in the Examples menu load NCBI RefSeq genes for
+GRCh38. In a link, use `genes=` with the file's URL.
 
 - **Files:** GFF3, GTF or BED. A bgzipped file is read by range through its
   `.tbi` or `.csi` index; any other is read whole, once.
 - **Placement:** genes are placed along the reference path by its coordinates,
-  each node's bases spread evenly over its width. A view whose backend gives the
-  reference no start coordinate draws none and says why. Hiding the reference
-  hides the lane.
+  each node's bases spread evenly over its width. When the backend gives the
+  reference no start coordinate, the app draws no genes and a notice says why.
+  Hiding the reference hides the lane.
 - **Strand:** the arrowhead at a gene's end is its strand on the reference. On
-  an inversion it is not the strand the inverted haplotypes carry.
+  an inversion, the inverted haplotypes have the gene on the opposite strand.
 - **Contig names:** a file may name the contig with or without `chr`, so `chr1`
   and `1` both match a path named `GRCh38#0#chr1`.
 

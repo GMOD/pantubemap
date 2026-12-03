@@ -9,8 +9,8 @@ the app for the first two.
 | [In-browser](#option-2--in-browser)                 | your browser            | none          | one-time walk-file conversion |
 | [Self-hosted server](#option-3--self-hosted-server) | your machine            | none          | Docker or a local checkout    |
 
-Whichever way a graph arrives, the region's nodes and walks are drawn the same
-way from there on:
+However a graph is loaded, the app draws the region's nodes and walks the same
+way:
 
 ![How a region becomes a tube map](images/pipeline.svg)
 
@@ -18,24 +18,25 @@ way from there on:
   GFA, once, into an indexed _walk file_ per reference sample
   ([format](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/walks-format.md)).
 - **[@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js)** reads a region of
-  it by range request, so a whole-pangenome file browses from a bucket.
+  it by range request, so the app can browse a whole-pangenome file hosted in a
+  bucket.
 - **[@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)** folds small
-  variants into the reference when the View menu asks
-  ([views.md](views.md#folding-small-variants)).
+  variants into the reference when you choose **Fold variants under** in the
+  View menu ([views.md](views.md#folding-small-variants)).
 - **[@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core)** lays the
   graph out, with no DOM, and **d3** draws it as SVG.
 
-Running the Express backend yourself unlocks a further set of options — built-in
-`Examples` entries, pre-extracted chunks, tabix indexes. Those are under
+Running the Express backend yourself adds built-in `Examples` entries,
+pre-extracted chunks and tabix indexes; see
 [Option 3](#option-3--self-hosted-server).
 
 ---
 
 ## Option 1 — vgteam server
 
-The default. Files are uploaded to `api.tubemap.graphs.vg` (run by the vgteam),
-processed by `vg` server-side, and deleted after 24 hours. **5 MB limit per
-file.**
+The app uses this server by default. Files are uploaded to
+`api.tubemap.graphs.vg` (run by the vgteam), processed by `vg` server-side, and
+deleted after 24 hours. **5 MB limit per file.**
 
 **Accepted formats**
 
@@ -45,10 +46,10 @@ file.**
 | Reads     | `.gam`                             |
 | Haplotype | `.gbwt`                            |
 
-A `.gam.gai` may be included but is ignored — the server sorts and indexes the
-`.gam` itself. `.gaf` is not accepted here: it has to be sorted and
-tabix-indexed beforehand, which the upload route cannot do, so a `.gaf` read
-track only works when it is already mounted in a server's data directory.
+The server ignores a `.gam.gai`, since it sorts and indexes the `.gam` itself. A
+`.gaf` read track works only when it is mounted in a server's data directory,
+because a GAF has to be sorted and tabix-indexed beforehand and the upload route
+cannot do that.
 
 **Prepare your graph** (if you don't have an `.xg` already):
 
@@ -66,8 +67,8 @@ Drop the graph and read files in the dialog and click **Upload & use**.
 
 ## Option 2 — In-browser
 
-Everything runs in your browser — no server, no upload. Files never leave your
-machine and there is no size limit. The browser reads a graph from
+Everything runs in your browser, so files never leave your machine and there is
+no size limit. The browser reads a graph from
 [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) walk files, and fetches
 only the tiles a region needs; see
 [Reading gfa-to-tabix walk files](#reading-gfa-to-tabix-walk-files).
@@ -80,8 +81,8 @@ only the tiles a region needs; see
 | Graph | legacy: `.gbz.db` or `.db`, with an optional `.haplotype-index.db` |
 | Reads | `.gam` (unsorted) or `.sorted.gam` + `.sorted.gam.gai` (indexed)   |
 
-Drop a graph's companion files in with it: the upload dialog pairs a walk file
-with its `.idx`, and `graph.haplotype-index.db` with `graph.gbz.db`.
+The upload dialog pairs a graph with the companion files dropped in with it: a
+walk file with its `.idx`, and `graph.gbz.db` with `graph.haplotype-index.db`.
 
 ### Reading gfa-to-tabix walk files
 
@@ -101,35 +102,36 @@ gfa-to-tabix graph.gfa --walks --refs GRCh38 --sequences -o graph
 - The command writes `graph.GRCh38.walks.gz` and its directory `.idx`. Give the
   walk file as the graph track, with its `.idx` dropped in beside it or at the
   same URL plus `.idx`
-- The reader takes walk format 8, which gfa-to-tabix writes from 5.0, and asks
-  for a rebuild of an older file
+- The reader takes walk format 8, which gfa-to-tabix writes from 5.0, and
+  reports that an older file needs a rebuild
 - `--sequences` adds the nodes' bases, which the tube map shows as node labels.
   Without it, nodes draw at the right width with no bases
-- `--refs` takes several samples and writes a file for each. A file takes
+- `--refs` takes several samples and writes a file for each. Query a file with
   regions on the sample it was written for: `GRCh38#chr20:1000-2000`,
   `GRCh38#0#chr20:1000-2000`, or plain `chr20:1000-2000`
-- A graph whose paths have no PanSN sample takes the reference path's name:
+- For a graph whose paths have no PanSN sample, give the reference path's name:
   `--refs 17` on the bundled snp1kg-BRCA1 graph writes
   `snp1kg-BRCA1.17.walks.gz`, and its regions read `17:1-100`
-- A walk file takes no node region (`node:42-55`), since gfa-to-tabix indexes it
-  by reference position
-- Node ids are the GFA's, and a `.gam` read track draws over the walk file only
-  where they are the ids the reads were aligned to. A GBZ built from a GFA whose
-  segments it chopped or renamed writes the GFA's names back by default, so
-  `--no-translation` is what keeps the GBZ's own ids
+- A walk file cannot be queried by node region (`node:42-55`), since
+  gfa-to-tabix indexes it by reference position
+- A walk file keeps the GFA's node ids, and a `.gam` read track draws over it
+  only where those are the ids the reads were aligned to. When building a GBZ
+  chopped or renamed the GFA's segments, `vg convert` writes the GFA's names
+  back by default, and `--no-translation` keeps the GBZ's ids
 
-The cut is gfa-tabix's browser preset: the reference over the region plus 1,000
-bp either side, and each haplotype from its first step there to its last. The
+gfa-tabix's browser preset cuts the reference over the region plus 1,000 bp
+either side, and each haplotype from its first step there to its last. The
 `.gbz.db` reader keeps 100 bp either side, so the same region draws 1,800 bp
 wider from a walk file, and holds the same nodes and walks where the two
-overlap. Where a haplotype leaves the reference at the edge for sequence of its
-own, and the cut holds all of it, up to 65,536 bp, its walk runs on through
-those nodes. Two of a contig's W lines that meet with none of its sequence
-missing between them draw as one walk. A walk stops at the edge where the cut
-holds only part of that sequence, or the graph lacks some of it, and a
-haplotype's sequence past either end of the reference path is not drawn. On the
-bundled chrM graph both readers name the same 44 haplotypes. A walk file can
-also list a haplotype as [abridged](#abridged-walks) until it is read in full.
+overlap. Where a haplotype leaves the reference at the edge for sequence the
+reference lacks, and the cut holds all of that sequence, up to 65,536 bp, the
+walk continues through those nodes. The app draws two W lines of one contig as
+one walk when no sequence is missing between them. A walk stops at the edge
+where the cut holds only part of that sequence, or the graph lacks some of it,
+and a haplotype's sequence past either end of the reference path is not drawn.
+On the bundled chrM graph both readers name the same 44 haplotypes. A walk file
+can also list a haplotype as [abridged](#abridged-walks) until it is read in
+full.
 
 A view can keep another context than the preset's 1,000 bp:
 
@@ -137,24 +139,23 @@ A view can keep another context than the preset's 1,000 bp:
   `"context": 100` on a `DATA_SOURCES` entry in `config.json`, or
   `--context 100` on `pnpm tubemap-cli`, in bp. A region changed in the app
   keeps the context its link or data source set
-- At 100 bp a region is framed as the `.gbz.db` reader frames it, which is what
-  keeps a figure of a narrow window narrow: BRCA1 at `17:1-100` draws 2,296
-  units across in place of 9,395
-- The default is unchanged, and it is the one to keep outside a figure. Every
-  gfa-tabix reader cuts by the same preset, so the same region draws the same
-  graph in JBrowse, BandageJS and here, and a view with its own context no
-  longer matches them
-- A smaller context can also draw less of a haplotype. A cut attaches a
-  departure's own nodes only where it leaves or rejoins the reference on the
-  region or its context, so a haplotype that leaves inside the region and
-  rejoins past a narrow context stops where it leaves, where a wider one would
-  have drawn it through
-- A `.gbz.db` ignores the setting
+- At 100 bp a region is framed as the `.gbz.db` reader frames it, so a figure of
+  a narrow window stays narrow: BRCA1 at `17:1-100` draws 2,296 units across in
+  place of 9,395
+- Keep the default outside a figure. Every gfa-tabix reader cuts by the same
+  preset, so the same region draws the same graph in JBrowse, BandageJS and
+  here, and a view with a different context no longer matches them
+- A smaller context can also draw less of a haplotype. A cut includes the nodes
+  of a haplotype's departure from the reference only where the departure leaves
+  or rejoins the reference on the region or its context, so a haplotype that
+  leaves inside the region and rejoins past a narrow context stops where it
+  leaves, where a wider context would have drawn it through
+- The `.gbz.db` reader ignores the setting
 
-A window past gfa-tabix's budgets, 4,000,000 steps or 8 MB of walk rows, or the
-node limit is refused, with the width that would fit where one does. One whose
-departure records come to more than 2 MB, usually at a collapsed repeat, is
-refused at any width.
+A window over gfa-tabix's budgets of 4,000,000 steps or 8 MB of walk rows, or
+over the node limit, is refused, with the width that would fit where one does. A
+window whose departure records come to more than 2 MB, usually at a collapsed
+repeat, is refused at any width.
 
 HPRC release 2.1 has a hosted walk file, which the **HPRC v2.1 whole genome
 (gfa-to-tabix walks, URL-hosted)** example reads. It was written without
@@ -175,31 +176,32 @@ that a window doesn't read
 ([walks-format.md](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/walks-format.md#abridged-tiles)).
 
 - A bar over the tube map lists each abridged walk as a block, such as
-  `HG00133#1: 170 kb off the reference not loaded`: the bp of the walk's runs
-  off the reference that the window did not load, in the words gfa-tabix's
-  `abridgedText` gives every reader. The map leaves out a walk with such a run
+  `HG00133#1: 170 kb off the reference not loaded`, which gives the bp of the
+  walk's runs off the reference that the window did not load. Every gfa-tabix
+  reader shows the same wording, from `abridgedText`. The map leaves out a walk
+  with such a run
 - Clicking a block reads that walk in full and redraws. Double-clicking a walk
   to follow it does the same when the window abridged it
-- A walk read in full stays so for every region of that file, until its × under
-  **Read in full** abridges it again
+- A walk read in full stays so for every region of that file, until you click
+  its × under **Read in full** to abridge it again
 - The node limit and the draw limit apply to the cut with the walk in full
 
 At HPRC v2.1's LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, read in full,
-HG00133#1 runs 150 kb through the array, and HG00133#2 166 kb.
+HG00133#1 runs 150 kb through the array, and HG00133#2 runs 166 kb.
 
 ### Converting a graph to `.gbz.db`
 
-`.gbz.db` is the legacy format: the browser still reads it, through
+The browser still reads the legacy `.gbz.db` format, through
 [`@gmod/gbz-base`](https://github.com/GMOD/gbz-base-js), but new graphs should
-be walk files. Three things only a `.gbz.db` does here:
+be walk files. Only a `.gbz.db` gives you:
 
 - a node region (`node:42-55`)
 - the Reads column of the paths panel, which counts an uploaded GAM's reads on
   each path
-- a haplotype's own sequence past the end of the reference path, which a walk
-  file's cut leaves out
+- a haplotype's sequence past the end of the reference path, which a walk file's
+  cut leaves out
 
-This needs [`gbz-base`](https://github.com/jltsiren/gbz-base)
+Converting needs [`gbz-base`](https://github.com/jltsiren/gbz-base)
 (`cargo install --git https://github.com/jltsiren/gbz-base`), and
 [`vg`](https://github.com/vgteam/vg) (`mamba install -c bioconda vg`) if you are
 not starting from a `.gbz`:
@@ -220,15 +222,14 @@ Releases up to 0.5.1 call the binary `gbz2db` instead of `gbz-base construct`.
 `exampleData/`.
 
 The app recognizes any graph track ending in `.db`, not only `.gbz.db`, since
-`--output` will call the database whatever you like. The reader refuses a file
-that turns out not to be a gbz-base database when it opens it, not when it is
-named.
+`--output` will call the database whatever you like. A `.db` file that is not a
+gbz-base database is refused when the reader opens it.
 
 The reader accepts exactly one schema tag, `GBZ-base version 4`
 (`SCHEMA_VERSION` in `@gmod/gbz-base`), which every `gbz-base` release from
 0.5.0 on writes. It refuses anything else, older or newer, with a
-`SchemaVersionError` rather than reading it on a guess, so a future upstream
-version 5 would need a matching reader release first.
+`SchemaVersionError`, so a future upstream version 5 would need a matching
+reader release first.
 
 ### Naming haplotypes (optional)
 
@@ -237,9 +238,10 @@ are reported as `unknown#N#contig`. The Rust tool `gbz-haplotype-index` writes a
 companion haplotype index (tables `HaplotypeSamples`, `HaplotypeLengths`,
 `HaplotypeAnchors`) beside the database; with it, every haplotype through a
 window is reported under its real `sample#haplotype#contig` name, and the paths
-panel shows exact lengths. The tool never touches the database, which stays
-exactly what `gbz-base construct` wrote. What the tables hold is in the
-[gbz-base docs](https://github.com/GMOD/gbz-base-js/blob/main/docs/haplotype-index.md).
+panel shows exact lengths. The tool leaves the database as `gbz-base construct`
+wrote it. The
+[gbz-base docs](https://github.com/GMOD/gbz-base-js/blob/main/docs/haplotype-index.md)
+describe the tables.
 
 ```bash
 cargo install gbz-haplotype-index
@@ -251,24 +253,26 @@ gbz-haplotype-index --from-db graph.gbz.db graph.haplotype-index.db
 Naming `graph.gbz.db` between the GBZ and the index checks that the two match.
 The tool refuses to replace an existing index without `--overwrite`.
 
-Build cost scales with total path length, not graph size: the full HPRC v2.1
-graph (5.5 GB GBZ, 53,150 paths, 1,305 Gbp walked) takes about 13 minutes on 24
-cores and yields a 7.9 GB companion. The bundled examples take seconds.
+Build time scales with total path length rather than graph size. The full HPRC
+v2.1 graph (5.5 GB GBZ, 53,150 paths, 1,305 Gbp walked) takes about 13 minutes
+on 24 cores and yields a 7.9 GB companion, and the bundled examples take
+seconds.
 
-`--interval` (default 4096 bp) is the size/latency knob: it sets how far apart
-the samples along each path are, so halving it roughly doubles the table and
-halves the `lf()` walk needed to name a path that missed every sample. Small
-graphs like the bundled examples are fine at the default; the published HPRC
-v2.1 index was built at 16384. `--anchor-spacing` (default 32768 bp in 0.3.0)
-does the same for `HaplotypeAnchors`.
+`--interval` (default 4096 bp) trades index size against latency by setting how
+far apart the samples along each path are, so halving it roughly doubles the
+table and halves the `lf()` walk needed to name a path that missed every sample.
+Small graphs like the bundled examples are fine at the default; the published
+HPRC v2.1 index was built at 16384. `--anchor-spacing` (default 32768 bp in
+0.3.0) does the same for `HaplotypeAnchors`.
 
 gbz-base 7 reads the index only from a companion, and only format 3, which
-`gbz-haplotype-index` 0.3 writes; it refuses any other. A database built by an
-older `gbz-haplotype-index` with the tables inside it now reports `unknown#N`
-like any other; `--from-db` builds its companion without the GBZ. The bundled
-`exampleData/hprc-chrM.gbz.db` (110 kB) and `exampleData/micb-kir3dl1.gbz.db`
-(an HPRC slice from the package's test data) each have a `.haplotype-index.db`
-beside them, which `scripts/rebuild-bundled-dbs.sh` regenerates.
+`gbz-haplotype-index` 0.3 writes; it refuses any other. For a database that an
+older `gbz-haplotype-index` wrote the tables into, the app reports `unknown#N`
+as for a database with no companion; `--from-db` builds its companion without
+the GBZ. The bundled `exampleData/hprc-chrM.gbz.db` (110 kB) and
+`exampleData/micb-kir3dl1.gbz.db` (an HPRC slice from the package's test data)
+each have a `.haplotype-index.db` beside them, which
+`scripts/rebuild-bundled-dbs.sh` regenerates.
 
 #### Pointing a track at a companion index
 
@@ -283,12 +287,11 @@ The graph track names the companion beside the database:
 ```
 
 `haplotypeIndexFile` works wherever a graph track is spelled out for the
-in-browser backend — `DATA_SOURCES` in `src/config.json`, or `tracksJson=` in a
-link — and the browser reads it by range request like the database itself. Only
-that backend uses it: a vg server ignores it, since the graph it chunks carries
-the path names already.
+in-browser backend, in `DATA_SOURCES` in `src/config.json` or in `tracksJson=`
+in a link, and the browser reads it by range request like the database itself. A
+vg server ignores it, since the graph it chunks already has the path names.
 
-The published HPRC release 2.1 graph shows why the index is a file of its own.
+The published HPRC release 2.1 graph shows why the index is a separate file.
 HPRC hosts the 10 GB database, JBrowse hosts the 7.9 GB companion, and the
 bundled "HPRC v2.1 whole genome" example reads both:
 
@@ -300,16 +303,17 @@ bundled "HPRC v2.1 whole genome" example reads both:
 }
 ```
 
-Measured against those two files from a home connection, 500 bp inside _LPA_'s
-KIV-2 array (`GRCh38#chr6:160620000-160620500`, the example's default region): 2
-s, 15 range requests, 1 MB, for 57 nodes and 23 distinct haplotype walks — named
-`HG03942#2#CM088404.1` rather than `unknown#2`.
+From a home connection, loading 500 bp inside _LPA_'s KIV-2 array
+(`GRCh38#chr6:160620000-160620500`, the example's default region) from those two
+files took 2 s, 15 range requests and 1 MB, for 57 nodes and 23 distinct
+haplotype walks, with names such as `HG03942#2#CM088404.1` in place of
+`unknown#2`.
 
-The paths panel is the other reason to name the index. It asks for a length per
-indexed path, and the companion answers that out of `HaplotypeLengths` instead
-of walking the graph to the end of each one: the release 2.1 graph's 292 indexed
-paths cost 2.3 s and 3.6 MB with the companion open, and 6 s and 41 MB without
-it.
+The paths panel is the other reason to name the index. The panel needs a length
+for each indexed path, which the reader takes from the companion's
+`HaplotypeLengths` table instead of walking the graph to the end of each path.
+For the release 2.1 graph's 292 indexed paths, that takes 2.3 s and 3.6 MB with
+the companion open, and 6 s and 41 MB without it.
 
 ### Indexing reads for region queries
 
@@ -322,7 +326,7 @@ vg gamsort input.gam -i input.sorted.gam.gai > input.sorted.gam
 
 Drop both `.sorted.gam` and `.sorted.gam.gai` into the dialog together. A
 `.sorted.gam` dropped again on its own is read unindexed, since the index
-dropped earlier describes the earlier file.
+dropped earlier was built for the earlier file.
 
 ### Loading
 
@@ -333,31 +337,30 @@ object, and it never leaves your machine.
 A walk-file set or `.gbz.db` hosted on an HTTPS server with CORS
 (`Access-Control-Allow-Origin`) and range support, which S3 and CloudFront
 provide, can instead be given as a track URL. The browser reads it by range
-requests rather than downloading it, so a whole-pangenome graph works without
-pulling the whole file. The bundled **HPRC v2.1 whole genome** examples are
-exactly that: a 1.6 GB walk file on jbrowse.org, and the legacy 10 GB `.gbz.db`
-on HPRC's S3, where a 500 bp window costs 15 requests and a megabyte. Bigger
-windows cost proportionally more; the gbz-base reader's README has numbers for
-MHC- and LPA-scale queries.
+requests, so a whole-pangenome graph works without downloading the whole file.
+The bundled **HPRC v2.1 whole genome** examples read a 1.6 GB walk file on
+jbrowse.org and the legacy 10 GB `.gbz.db` on HPRC's S3, where a 500 bp window
+takes 15 requests and a megabyte. Bigger windows take proportionally more; the
+gbz-base reader's README has numbers for MHC- and LPA-scale queries.
 
 ### Which bundled examples read in the browser
 
 The **Examples** menu groups its entries by backend. A `(gfa-to-tabix walks)` in
-the name marks a graph the browser reads itself, and `(gbz-base)` the legacy
-`.gbz.db` copy of the same graph.
+the name marks a graph the browser reads itself, and `(gbz-base)` marks the
+legacy `.gbz.db` copy of the same graph.
 
 ![The Examples menu, grouped by backend](images/examples-menu-grouped.png)
 
-That is the menu with a server configured. In-browser mode shows the first group
-alone, since it is the only one it can open — `Discovered` is whatever
-`manifest.json` files the server's data directory holds
-([Option 3](#option-3--self-hosted-server)). The in-browser entries, from
+The screenshot shows the menu with a server configured. In-browser mode shows
+only the first group, since the browser can open only those entries.
+`Discovered` lists whatever `manifest.json` files the server's data directory
+holds ([Option 3](#option-3--self-hosted-server)). The in-browser entries, from
 `DATA_SOURCES` in `src/config.json`:
 
 | Example                                                 | Graph                                 | Haplotype names                                                                |
 | ------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------ |
 | snp1kg-BRCA1 (gfa-to-tabix walks)                       | bundled, with a `.gam` read track     | the path `17`                                                                  |
-| cactus (gfa-to-tabix walks)                             | bundled, with a `.gam` read track     | the three paths' own                                                           |
+| cactus (gfa-to-tabix walks)                             | bundled, with a `.gam` read track     | the three paths' names                                                         |
 | backward (gfa-to-tabix walks)                           | bundled, `fwd` and `rev` paths        | `fwd` and `rev`                                                                |
 | HPRC chrM (gfa-to-tabix walks)                          | bundled, PanSN sample names           | real, from the walk file                                                       |
 | HPRC MICB-KIR3DL1 (gfa-to-tabix walks)                  | bundled, an HPRC slice of 46 samples  | real, from the walk file                                                       |
@@ -367,13 +370,13 @@ alone, since it is the only one it can open — `Discovered` is whatever
 | HPRC v2.1 whole genome (gbz-base, URL-hosted)           | hosted, 10 GB, read by range request  | real, from the [companion index](#pointing-a-track-at-a-companion-index)       |
 
 `exampleData/build.sh` rebuilds the bundled walk files. The `rev` path of the
-backward graph runs 200 bp past the start of `fwd`, which only its `.gbz.db`
-draws.
+backward graph runs 200 bp past the start of `fwd`, which only the `.gbz.db`
+copy draws.
 
-Everything else in the menu — `snp1kg-BRCA1`, `vg "small" example`, `cactus`,
-`cactus multiple reads`, `Lancet example` — is an `.xg`/`.vg`/`.gbz` graph that
-`vg chunk` has to cut, so it needs the vgteam server or a self-hosted one and
-the in-browser mode hides it.
+The other entries in the menu (`snp1kg-BRCA1`, `vg "small" example`, `cactus`,
+`cactus multiple reads`, `Lancet example`) are `.xg`/`.vg`/`.gbz` graphs that
+`vg chunk` has to cut, so they need the vgteam server or a self-hosted one, and
+in-browser mode hides them.
 
 ---
 
@@ -421,7 +424,7 @@ docker tag sequencetubemap quay.io/jmonlong/sequencetubemap:vg1.74.1
 docker push quay.io/jmonlong/sequencetubemap:vg1.74.1
 ```
 
-From a checkout, `pnpm start` runs the same server behind the Vite dev server —
+From a checkout, `pnpm start` runs the same server behind the Vite dev server;
 see [DEVELOPING.md](../DEVELOPING.md).
 
 ### The data path
@@ -448,9 +451,9 @@ do:
   chunkix processes and stops its downloads after this long, or as soon as its
   client disconnects.
 - `maxRegionBp` (default 2,000,000): the widest path region `vg chunk` is asked
-  to cut. The app holds a region wider than 200 kb until the user says to load
-  it, and this is the ceiling on what Load anyway can ask for. A pre-fetched BED
-  chunk is served whatever its width.
+  to cut. The app holds a region wider than 200 kb until the user clicks **Load
+  anyway**, and `maxRegionBp` caps the region that button can request. A
+  pre-fetched BED chunk is served whatever its width.
 - `fetchTimeout` (seconds, default 15): the longest a single download from a URL
   may take.
 - `maxFileSizeBytes` (default 1 GB): the most the files of one chunk downloaded
@@ -483,15 +486,15 @@ map; see [Genes](views.md#genes).
 
 ### Preparing full graphs
 
-Indexing a `.vg` into an `.xg` makes access faster:
+`prepare_vg.sh` indexes a `.vg` into an `.xg` for faster access:
 
 ```bash
 cd scripts/
 ./prepare_vg.sh <vg_file>
 ```
 
-If `.vcf.gz` and `.vcf.gz.tbi` files sit next to the `.vg`, they are used to
-build a GBWT index of haplotypes from the VCF. That requires the `.vg` to
+If `.vcf.gz` and `.vcf.gz.tbi` files sit next to the `.vg`, the script also
+builds a GBWT index of haplotypes from the VCF. That requires the `.vg` to
 contain alt paths, from `vg construct -a`.
 
 To index a GAM for region queries:
@@ -501,8 +504,8 @@ cd scripts/
 ./prepare_gam.sh <gam_file>
 ```
 
-Both scripts write their output next to the input files, so move the results
-into `dataPath` afterwards.
+`prepare_vg.sh` and `prepare_gam.sh` write their output next to the input files,
+so move the results into `dataPath` afterwards.
 
 ### Pre-fetching subgraphs
 
@@ -521,20 +524,20 @@ cd exampleData/
   -d 'Region B' -o chunk-chr1-100-200 -g mygam1.gam -g mygam2.gam >> mychunks.bed
 ```
 
-The BED file it appends to carries two nonstandard columns — a description of
-the region (column 4) and the chunk's output directory (column 5), tab
-separated:
+The BED file the script appends to has two nonstandard, tab-separated columns, a
+description of the region (column 4) and the chunk's output directory (column
+5):
 
 ```
 chr1	1	100	Region A	chunk-chr1-1-100
 chr1	101	200	Region B	chunk-chr2-101-200
 ```
 
-It must live in `dataPath`, or be hosted on the web alongside its chunk
+The BED file must be in `dataPath`, or be hosted on the web alongside its chunk
 directories and given as a URL.
 
-The server fetches a URL only from a public address: it checks every address it
-connects to, redirects included, so a URL can't reach the server's own loopback
+The server checks every address it connects to, redirects included, and fetches
+only from public addresses, so a URL can't reach the server's own loopback
 interface or the private network it runs on. To fetch from hosts on a private
 network, list their addresses or CIDR ranges in `src/config.json`:
 
@@ -544,7 +547,7 @@ network, list their addresses or CIDR ranges in `src/config.json`:
 
 #### Colouring specific nodes
 
-A `nodeColors.tsv` inside a chunk directory — one node name per line — makes
+A `nodeColors.tsv` inside a chunk directory, with one node name per line, makes
 those nodes render in a different colour. `prepare_chunks.sh` writes it from a
 space-delimited `-n` argument:
 
@@ -560,8 +563,8 @@ extracted from a larger graph, rather than a full graph. It supports most of
 `prepare_chunks.sh`'s options, apart from haplotype files, and also accepts
 `.gaf` files (converted to GAM with `vg convert`).
 
-It assumes the graph covers some region along a reference path present in the
-graph, given with `-r`. Path names in the subgraph must _not_ use
+The script assumes the graph covers some region along a reference path present
+in the graph, given with `-r`. Path names in the subgraph must _not_ use
 bracket-enclosed subregion suffixes, and the name in the region must match a
 path in the graph exactly.
 
@@ -582,17 +585,15 @@ alignments that jump around absurdly are the symptom.
 Leave the original subgraph file in place under `dataPath` — the tube map reads
 it when listing the paths it contains, and errors if it has moved.
 
-The result is that selecting the BED file and its region shows a precomputed
-view of the subgraph, with coordinates computed as if it covers the region
-passed to `-r`.
+Selecting the BED file and its region then shows a precomputed view of the
+subgraph, with coordinates computed as if it covers the region passed to `-r`.
 
 #### Node ID renaming in GFA files
 
 vg keeps node IDs unchanged when every node name is a strictly positive integer.
-String-named nodes trigger renaming: it begins at the first string-named node,
-using the highest integer seen so far (+1), or 1 if the very first node is
-string-named, and every node after that is renumbered sequentially regardless of
-its original name.
+Renaming starts at the first string-named node, which gets the highest integer
+seen so far plus 1, or 1 if it is the very first node, and every node after it
+is renumbered sequentially regardless of its original name.
 
 ```
 Original -> Renamed
@@ -607,27 +608,25 @@ Account for this when interpreting the visualization.
 
 ### Tabix-based pangenome indexes
 
-Contributed by [Jean Monlong](https://github.com/jmonlong). An alternative to
-`vg chunk` for whole pangenomes: instead of indexing the graph, the server
-queries three tabix-indexed flat files directly.
+Contributed by [Jean Monlong](https://github.com/jmonlong). For whole
+pangenomes, the server can query three tabix-indexed flat files directly in
+place of running `vg chunk` on an indexed graph.
 
 #### The index files
 
 Three files are used, each one indexed with tabix (additional `.tbi` file):
 
-1. `nodes.tsv.gz` contains the sequence of each node.
-2. `pos.bed.gz` contains the position (as node intervals) of regions on each
-   haplotype.
-3. `haps.gaf.gz` contains the path followed by each haplotype (split in pieces).
+- `nodes.tsv.gz` contains the sequence of each node.
+- `pos.bed.gz` contains the position (as node intervals) of regions on each
+  haplotype.
+- `haps.gaf.gz` contains the path followed by each haplotype (split in pieces).
 
-Briefly, these three index files can be quickly queried to extract a subgraph
-covering a region of interest: the `pos.bed.gz` index can first tell us which
-nodes are covered, then the `nodes.tsv.gz` index gives us the sequence of these
-nodes, and finally we can stitch the haplotype pieces in those nodes from the
-`haps.gaf.gz` index. This approach was implemented in a
-[`chunkix.py`](../scripts/chunkix.py) script which can produce a GFA file or
-files used by the sequenceTubeMap. The sequenceTubeMap uses this script
-internally when given tabix-based index files.
+The [`chunkix.py`](../scripts/chunkix.py) script extracts the subgraph covering
+a region with three quick queries. It looks up the covered nodes in
+`pos.bed.gz`, their sequences in `nodes.tsv.gz`, and the haplotype pieces in
+those nodes in `haps.gaf.gz`, then stitches the pieces together. The script can
+write a GFA file or the files the sequenceTubeMap reads, and the sequenceTubeMap
+runs it internally when given tabix-based index files.
 
 #### Using tabix-based index files in the sequenceTubeMap
 
@@ -640,7 +639,7 @@ which groups the files by the type they can be read as:
 - the `haps.gaf.gz` index under _haplotype_
 
 Once they are mounted, query any region on any haplotype in the form
-_HAPNAME_CONTIG:START-END_. Here the HPRC chrM graph, indexed by
+_HAPNAME_CONTIG:START-END_. Below is the HPRC chrM graph, indexed by
 `exampleData/build-tabix.sh`, at `GRCh38#0#chrM:100-200`:
 
 ![The HPRC chrM tabix index, drawn by a local server](images/tabix-index.png)
@@ -650,28 +649,28 @@ are added as _read_ tracks:
 
 ![Manage tracks with the three index files and a GAF of reads](images/tabix-index-tracks.png)
 
-Each track can take one of the palettes or a solid color of its own, from its
-**Colors** column in Manage tracks. The map takes a new color at once, without
-loading the data again:
+In the **Colors** column of Manage tracks, pick one of the palettes or a solid
+color for each track. The map redraws in the new color at once, without loading
+the data again:
 
 ![The reads drawn in a color picked for their track](images/tabix-index-reads-color.png)
 
 #### The tabix Docker image
 
-`quay.io/jmonlong/sequencetubemap:tabix_dev` carries all the dependencies, and
+`quay.io/jmonlong/sequencetubemap:tabix_dev` contains all the dependencies, and
 runs like the main image:
 
 ```sh
 docker run -it -p 3210:3000 -v `pwd`:/data quay.io/jmonlong/sequencetubemap:tabix_dev
 ```
 
-Note: For mounted files, this assumes all files (pangenomes, reads, annotations)
-are in the current working directory or in subdirectories. To test with the
-files that are already prepared, download all the files (see below). Then,
-either use them as _custom_ Data adding the tracks with the _Configure Tracks_
-button, or use the prepared Data set "HPRC Minigraph-Cactus v1.1". For info, the
-files for this Dataset were defined in the
-[config.json file](../docker/config.json) used to build the docker.
+For mounted files, this command assumes all files (pangenomes, reads,
+annotations) are in the current working directory or in subdirectories. To test
+with the files that are already prepared, download all the files (see below).
+Then, either use them as _custom_ Data adding the tracks with the _Configure
+Tracks_ button, or use the prepared Data set "HPRC Minigraph-Cactus v1.1". The
+[config.json file](../docker/config.json) used to build the image defines the
+files for this data set.
 
 #### Available tabix-based index files for the Minigraph-Cactus v1.1 pangenome
 
@@ -702,11 +701,11 @@ wget https://public.gi.ucsc.edu/~jmonlong/sequencetubemap_tabix/rm.gaf.gz.tbi
 
 ##### Optional: make a GFA from a GBZ file
 
-In some cases, you will want to use exactly the same pangenome space as a
-specific GBZ file. For example, to visualize reads or annotation on that
-pangenome. The GFA provided in the HPRC repo might not match exactly because
-some nodes may have been split when making the GBZ file. You can convert a GBZ
-to a GFA (and not translate the nodes back to the original GFA) with:
+To visualize reads or annotations on the pangenome of a specific GBZ file, use a
+GFA in exactly the same pangenome space. The GFA provided in the HPRC repo might
+not match exactly because some nodes may have been split when making the GBZ
+file. You can convert a GBZ to a GFA (and not translate the nodes back to the
+original GFA) with:
 
 ```sh
 vg convert --no-translation -f -t 4 hprc-v1.1-mc-grch38.gbz | gzip >  hprc-v1.1-mc-grch38.gfa.gz
@@ -722,8 +721,8 @@ Docker container `quay.io/jmonlong/sequencetubemap:tabix_dev`.
 python3 pgtabix.py -g hprc-v1.1-mc-grch38.gfa.gz -o output.prefix
 ```
 
-It takes about 1h30-2h to build index files for the Minigraph-Cactus v1.1
-pangenome. This process should scale linearly with the number of haplotypes.
+Building index files for the Minigraph-Cactus v1.1 pangenome takes about
+1h30-2h, and the time should scale linearly with the number of haplotypes.
 
 #### Making your own annotation files
 
@@ -732,13 +731,12 @@ annotation files at the haplotype level (e.g. BED, GFF) onto a pangenome (e.g.
 GBZ). Once the projected GAF files are sorted, bgzipped and indexed, they can be
 queried fast, for example by sequenceTubeMap.
 
-The pipeline is described in the
-[manuscript](https://jmonlong.github.io/manu-vggafannot/) and script/docs was
-deposited in
+The [manuscript](https://jmonlong.github.io/manu-vggafannot/) describes the
+pipeline, and the scripts and docs are in
 [the GitHub repository](https://github.com/jmonlong/manu-vggafannot?tab=readme-ov-file).
-In particular, example on how annotation files were projected for this
-manuscript are described in
-[this section](https://github.com/jmonlong/manu-vggafannot/tree/main/analysis/annotate).
+[This section](https://github.com/jmonlong/manu-vggafannot/tree/main/analysis/annotate)
+of the repository shows how the annotation files for the manuscript were
+projected.
 
 ---
 
@@ -767,29 +765,32 @@ browser its walks are named only when the graph has a
 
 ### Region syntax for PanSN graphs
 
-`<contig>:<start>-<end>` queries the generic (`_gbwt_ref`) path;
-`<sample>#<contig>:<start>-<end>` a PanSN reference path (haplotype 0);
-`<sample>#<haplotype>#<contig>:<start>-<end>` a specific haplotype. Only paths
-the database indexed for random access (generic paths and the samples in the
-GBWT `reference_samples` tag) can be queried, whichever form is used.
+- `<contig>:<start>-<end>` queries the generic (`_gbwt_ref`) path
+- `<sample>#<contig>:<start>-<end>` queries a PanSN reference path (haplotype 0)
+- `<sample>#<haplotype>#<contig>:<start>-<end>` queries a specific haplotype
+
+Whichever form is used, only paths the database indexed for random access
+(generic paths and the samples in the GBWT `reference_samples` tag) can be
+queried.
 
 ### Fragmented contigs
 
-A graph that splits a contig into fragments lists one row per fragment, all
-under the contig's name, so each row also carries the offset it starts at —
-which is what **Load** and **Copy to region** put in the Region field. HPRC
-release 2.1 does this heavily: 292 indexed paths under 219 distinct names.
+When a graph splits a contig into fragments, the paths panel lists one row per
+fragment, all under the contig's name, and each row also shows the offset the
+fragment starts at, which **Load** and **Copy to region** put in the Region
+field. HPRC release 2.1 does this heavily: 292 indexed paths under 219 distinct
+names.
 
 ![Four fragments of CHM13#chr1 in the paths panel](images/paths-panel-fragments.png)
 
 ## How wide a region will draw
 
-A tube map draws every haplotype through the window, and the cost of that is the
-number of nodes those haplotypes visit between them rather than the number of
-bases or nodes on their own: one node that 464 haplotypes walk is 464 ribbon
-segments. On a pangenome graph it climbs fast, and superlinearly, because a
-wider window is also a window more haplotypes diverge in. Measured on HPRC
-release 2.1, which carries 464:
+A tube map draws every haplotype through the window, so the drawing work grows
+with the number of nodes those haplotypes visit between them rather than with
+the number of bases or nodes. One node that 464 haplotypes walk is 464 ribbon
+segments. On a pangenome graph the node visits climb fast, and superlinearly,
+because more haplotypes diverge inside a wider window. Measured on HPRC release
+2.1, which has 464 haplotypes:
 
 | Region                                     | Nodes | Distinct walks | Node visits |
 | ------------------------------------------ | ----: | -------------: | ----------: |
@@ -800,49 +801,50 @@ release 2.1, which carries 464:
 | `GRCh38#chr6:31500000-31550000` (50 kb)    | 2,498 |            300 |     495,391 |
 | `GRCh38#chr6:31500000-31650000` (150 kb)   | 6,651 |            450 |   1,975,561 |
 
-Above 30,000 node visits the app stops before drawing and says what the region
-came to:
+Above 30,000 node visits the app stops before drawing and reports the region's
+count:
 
 ![The render cap refusing a 10 kb window](images/graph-render-cap.png)
 
 Measured in Chrome, the 10 kb row draws in a second but then takes 400 ms per
-zoom step, and the 50 kb row takes 10 s to draw. **Draw anyway** is there when
-you mean it.
+zoom step, and the 50 kb row takes 10 s to draw. Click **Draw anyway** to draw
+such a window regardless.
 
-The count is of what is drawn, so a window folded with the View menu's **Fold
+The cap counts what is drawn, so a window folded with the View menu's **Fold
 variants under** ([views.md](views.md#folding-small-variants)) is counted after
 the fold: the 51 kb window in [views.md](views.md#folding-small-variants) is 9
 nodes and 35 visits folded at 1 kb.
 
-**Coarsen** is the better answer: it bands the haplotypes, one band per
-node-to-node edge instead of one ribbon per visit, so it gets a cap of 1,000,000
-visits instead. Coarsened, the 10 kb row draws in 0.6 s and zooms at 30 ms a
-step; the 50 kb row draws in 1.3 s and zooms at 85 ms a step; the 150 kb row
-takes 4 s and 300 ms or more a step, so it stays refused.
+For a wide window, use **Coarsen** instead. It bands the haplotypes, one band
+per node-to-node edge instead of one ribbon per visit, so a coarsened window has
+a cap of 1,000,000 visits. Coarsened, the 10 kb row draws in 0.6 s and zooms at
+30 ms a step; the 50 kb row draws in 1.3 s and zooms at 85 ms a step; the 150 kb
+row takes 4 s and 300 ms or more a step, so it stays refused.
 
 ### How wide a region will load
 
-The render cap counts what arrived, and past a point the fetch is the problem:
-in the browser the same MHC locus is 76 MB of JSON at 150 kb and 221 MB at 500
-kb, and 1 Mb is more than a tab holds. So a region wider than 200 kb is held
-before its fetch, with a notice and a **Load anyway** button, whether it was
-typed or arrived in a shared link. Width says little about size on its own (a
-sparse graph loads far wider windows), so this is the only guard that asks
-rather than refuses. Two backstops sit behind it: the browser stops reading a
-path region at 50,000 nodes, before it has read a haplotype, and says how wide a
-region would have fit; and the vgteam server refuses a region wider than its
-`maxRegionBp` (2 Mb by default, see [request limits](#request-limits)).
+The render cap applies only after the fetch, and past some width the fetch is
+too large on its own. In the browser, the chr6 MHC locus from the table above is
+76 MB of JSON at 150 kb and 221 MB at 500 kb, and 1 Mb is more than a tab holds.
+The app therefore holds a region wider than 200 kb before fetching it, with a
+notice and a **Load anyway** button, whether the region was typed or came from a
+shared link. Width alone predicts size poorly, since a sparse graph loads far
+wider windows, so this is the only guard that asks rather than refuses. Two more
+limits apply after it: the browser stops reading a path region at 50,000 nodes,
+before it has read a haplotype, and reports how wide a region would have fit;
+and the vgteam server refuses a region wider than its `maxRegionBp` (2 Mb by
+default, see [request limits](#request-limits)).
 
 A coarsened window wide enough to hold a structural variant is still far wider
 than a page, so look at it one breakpoint at a time. Across the 30 kb window
 `GRCh38#chr1:109675000-109705000`, about 70% of the HPRC v2.1 haplotypes skip
 GSTM1, the common 18 kb deletion. The dark band leaves the reference near
-109,683,900, where a paler band of the haplotypes that keep the gene carries on
+109,683,900, where a paler band of the haplotypes that keep the gene continues
 through it:
 
 ![Start of the GSTM1 deletion](images/hprc-v2.1-gstm1-deletion-start.png)
 
-The same band rejoins near 109,702,400:
+The dark band rejoins near 109,702,400:
 
 ![End of the GSTM1 deletion](images/hprc-v2.1-gstm1-deletion-end.png)
 
@@ -851,11 +853,12 @@ so each figure is a 400 bp window around one breakpoint.
 
 The cap resets with each new region, and `pnpm tubemap-cli` ignores it.
 
-To see the shape of a window too wide to draw, **View → Open in BandageJS**
-shows it as a force-directed graph, which costs nodes rather than node visits.
+To see the structure of a window too wide to draw, **View → Open in BandageJS**
+shows it as a force-directed graph, whose drawing work grows with nodes rather
+than node visits.
 
 Reads are capped separately and subsampled rather than refused, since dropping
-reads still leaves a true picture of the graph; the banner above the map says
+reads still leaves a true picture of the graph; the banner above the map shows
 how many of them are drawn.
 
 ## Graph requirements

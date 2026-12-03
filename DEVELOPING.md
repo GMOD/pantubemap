@@ -26,8 +26,8 @@ taken, and proxies `/api` (including websockets) to the backend. The backend
 listens on `SERVER_PORT`, else `serverPort` in `src/config.json`, else 3000;
 Vite reads the same two to find it.
 
-Use this rather than `pnpm build` + `pnpm serve` while developing — the build is
-minified and hard to debug.
+Use this rather than `pnpm build` + `pnpm serve` while developing, because the
+build is minified and hard to debug.
 
 To work on the browser-only path without a backend at all:
 
@@ -35,15 +35,15 @@ To work on the browser-only path without a backend at all:
 pnpm start:local
 ```
 
-That launches the Vite dev server alone and opens `/#local`. Both commands open
-on the in-browser backend. In development `config-client.js` normally rewrites
-`BACKEND_URL: false` to `''` so File → Open offers the express backend too; the
-`#local` hash skips that rewrite, leaving `config.json`'s `false` in place, so
-the app never asks for a backend that isn't running.
+`pnpm start:local` launches the Vite dev server alone and opens `/#local`. Both
+commands open on the in-browser backend. In development `config-client.js`
+normally rewrites `BACKEND_URL: false` to `''` so File → Open offers the express
+backend too; the `#local` hash skips that rewrite, leaving `config.json`'s
+`false` in place, so the app never asks for a backend that isn't running.
 
 ## Checks
 
-The same five things CI runs, all runnable alone:
+CI runs these five checks, and each also runs alone:
 
 ```
 pnpm test          # vitest, single run
@@ -56,28 +56,28 @@ pnpm check-docs    # markdown citations of src/... paths still resolve
 `pnpm lint --fix` applies the autofixable subset. `pnpm lint:fast` skips the
 type-aware pass, which is the slower half.
 
-Rules live in `.oxlintrc.json`. The type-aware ones run through `tsrs-lint`,
-which comes with `tsrs` and reads the same `tsconfig.json` `pnpm typecheck`
-does, so a rule like `no-floating-promises` sees real types rather than
-guessing. oxlint picks `tsrs-lint` over `oxlint-tsgolint` whenever both are
+Rules are defined in `.oxlintrc.json`. The type-aware ones run through
+`tsrs-lint`, which comes with `tsrs` and reads the same `tsconfig.json`
+`pnpm typecheck` does, so a rule like `no-floating-promises` checks against real
+types. oxlint picks `tsrs-lint` over `oxlint-tsgolint` whenever both are
 installed; `OXLINT_TSGOLINT_PATH=node_modules/.bin/tsgolint pnpm lint` runs the
 Go one instead.
 
 `tsrs` is the Rust port of `tsc`, here on TypeScript 7.1's beta. Editors still
 use the `typescript` 7.0 package, so code has to compile under both.
 
-Five type-aware rules are switched off for `.mjs` and `.js`, and the config says
-why at the override: TypeScript infers those files narrowly enough that the
-rules misread live code as dead. `config.BACKEND_URL === false` really is how
-the gh-pages build selects the in-browser backend, and the "useless" defaults in
-`scripts/screenshot-ui.mjs`'s shot records really do feed every shot that omits
-a field. Everything else in the type-aware set still applies there.
+Five type-aware rules are switched off for `.mjs` and `.js`, with the reason in
+a comment at the override: TypeScript infers those files narrowly enough that
+the rules misread live code as dead. `config.BACKEND_URL === false` is how the
+gh-pages build selects the in-browser backend, and the "useless" defaults in
+`scripts/screenshot-ui.mjs`'s shot records feed every shot that omits a field.
+Everything else in the type-aware set still applies there.
 
 `import/extensions` requires relative imports to spell out the file extension.
-Node's ESM resolver does not guess at one, and
+Node's ESM resolver needs the extension, and
 [`pnpm tubemap-cli`](docs/headless-rendering.md) hands `src/` straight to node,
-so a bare `../Types` would break that entry point while the Vite build stayed
-happy.
+so a bare `../Types` would break that entry point even though the Vite build
+accepts it.
 
 For one test by name:
 
@@ -98,14 +98,13 @@ so they always run there.
 pnpm format
 ```
 
-oxfmt over `.mjs`, `.js`, `.ts`, `.tsx`, `.css` and `.md`, configured in
-`.oxfmtrc.json` to match what the tree already looks like: single quotes, no
-semicolons, trailing commas, no parens on single-argument arrows. The settings
-came across from `.prettierrc.json` via `oxfmt --migrate=prettier`.
+`pnpm format` runs oxfmt over `.mjs`, `.js`, `.ts`, `.tsx`, `.css` and `.md`,
+configured in `.oxfmtrc.json` to match what the tree already looks like: single
+quotes, no semicolons, trailing commas, no parens on single-argument arrows.
 
-The tree is formatter-clean and CI fails on drift, so run `pnpm format` before
-committing. `.git-blame-ignore-revs` lists the commit that first formatted
-everything; GitHub's blame view skips it, and
+The tree is formatter-clean and CI fails on any unformatted file, so run
+`pnpm format` before committing. `.git-blame-ignore-revs` lists the commit that
+first formatted everything; GitHub's blame view skips it, and
 `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes local blame skip
 it too.
 
@@ -122,8 +121,8 @@ pnpm screenshots tabix     # only the screenshots whose file name holds that wor
 
 Commit the PNGs they rewrite. Adding a figure to the docs means adding it to one
 of these scripts, never committing an image made by hand. Coming back to the
-repo after a break, run `pnpm figures` first: the UI moves, and nothing fails
-when a screenshot goes stale.
+repo after a break, run `pnpm figures` first, because the UI changes and no
+check fails when a screenshot falls out of date.
 
 Show the app whole, chrome and all, rather than a crop of it, and draw a
 headless figure whole over a window narrow enough to fit the page. The only
@@ -136,9 +135,9 @@ Chrome with Puppeteer. Each shot is a record in its `allShots`: the link it
 opens, what it waits for and any clicks before the capture. A shot is the whole
 page, from the app bar to the bottom of the map, with the map's panel shrunk to
 what it draws. The gallery's `gallery-*` shots are narrower, at 1200 px, with
-the paths panel and legend folded away so the map fills a full-width figure.
-views.md's three small figures of what a tube map is are the exception: each is
-cropped to the drawing, of a graph in `exampleData/concepts/`. The tabix shots
+the paths panel and legend folded away so the map fills a full-width figure. The
+exceptions are views.md's three small figures of what a tube map is, each
+cropped to the drawing of a graph in `exampleData/concepts/`. The tabix shots
 draw `exampleData/tabix/`, which `exampleData/build-tabix.sh` rebuilds, and the
 backend needs `tabix` on the `PATH` to read it. Set `PUPPETEER_EXECUTABLE_PATH`
 to use another browser: Puppeteer's own Chrome download is switched off in
@@ -158,9 +157,9 @@ All of them need `pngquant`, and the HPRC figures need the network.
 
 ## Developing against a local tubemap-core
 
-The layout engine lives in
-[GMOD/tubemap-core](https://github.com/GMOD/tubemap-core) and reaches the viewer
-as `@jbrowse/tubemap-core` from npm. To try a layout change here before
+The layout engine is developed in
+[GMOD/tubemap-core](https://github.com/GMOD/tubemap-core) and installed in the
+viewer as `@jbrowse/tubemap-core` from npm. To try a layout change here before
 releasing it, build a clone and link it in place of the npm copy:
 
 ```
@@ -206,9 +205,9 @@ self-hosted backend. See [data.md](docs/data.md#option-2--in-browser).
 
 ## Architecture
 
-How a region in the URL bar becomes a drawn tube map.
+This section follows a region in the URL bar to a drawn tube map.
 
-### The two backends
+### Backends: LocalAPI and ServerAPI
 
 Everything that fetches data goes through `APIInterface`
 (`src/api/APIInterface.ts`). There are two implementations:
@@ -220,15 +219,16 @@ Everything that fetches data goes through `APIInterface`
 
 The page opens on `LocalAPI` and the first in-browser data source, a walk file,
 unless a link names a view whose graph only a vg server reads and a self-hosted
-server is configured. `config.BACKEND_URL` says whether one is: a string (`""`
-for same origin) names it, and literal `false` means there is none.
-`src/App.tsx` reads it once (`hasSelfHostedServer`).
+server is configured. `config.BACKEND_URL` holds that server's address as a
+string (`""` for same origin), or literal `false` when there is no self-hosted
+server. `src/App.tsx` reads it once (`hasSelfHostedServer`).
 
 File → Open switches backends at runtime, between the in-browser reader, a
 `ServerAPI` pointed at the vgteam's public backend, and the self-hosted server
-when there is one. Nothing below `App` knows which implementation it holds. The
-page keeps one `LocalAPI`, so switching back to in-browser mode finds the same
-worker and the files uploaded to it.
+when there is one. Components below `App` receive only the `APIInterface` and
+never check which implementation it is. The page keeps one `LocalAPI`, so
+switching back to in-browser mode finds the same worker and the files uploaded
+to it.
 
 ### Server path
 
@@ -236,10 +236,10 @@ worker and the files uploaded to it.
 ServerAPI ──HTTP──> src/server.mjs ──> vg chunk / vg paths / vg gamsort
 ```
 
-The express server slices graphs and reads with the real `vg` toolchain and
-returns vg-style JSON. It also holds uploads (deleted once unused for
-`fileExpirationTime`), serves mounted data directories, and pushes filename
-changes over a websocket. This is upstream's design, largely unchanged.
+The express server, largely unchanged from upstream, slices graphs and reads
+with the real `vg` toolchain and returns vg-style JSON. It also holds uploads
+(deleted once unused for `fileExpirationTime`), serves mounted data directories,
+and pushes filename changes over a websocket.
 
 ### In-browser path
 
@@ -250,9 +250,9 @@ LocalAPI ──Comlink──> Worker ──> GBZBaseAPI ──┬──> @gmod/g
                                               └──> src/api/gam ──> .gam (+.gai)
 ```
 
-`LocalAPI` is a thin proxy: it wraps a web worker with Comlink so the SQLite
-page reads and GAM decoding stay off the main thread. Everything real happens in
-`GBZBaseAPI` (`src/api/GBZBaseAPI.ts`):
+`LocalAPI` wraps a web worker with Comlink so the SQLite page reads and GAM
+decoding stay off the main thread. `GBZBaseAPI` (`src/api/GBZBaseAPI.ts`) does
+the fetching and decoding:
 
 - **Graphs** come from `@gmod/gfa-tabix`, which cuts a region out of a
   gfa-to-tabix walk file; `src/api/walks/WalkFiles.ts` turns the cut into
@@ -263,26 +263,26 @@ page reads and GAM decoding stay off the main thread. Everything real happens in
   this path. An uploaded file is read from its `Blob`; a URL is read by HTTP
   range requests, so a hosted whole-chromosome database is queried without
   downloading it. `src/api/gbz/schema.ts` converts the result to the same
-  vg-style JSON the server returns, so `TubeMapContainer` cannot tell the two
-  backends apart.
+  vg-style JSON the server returns, so `TubeMapContainer` handles data from
+  either backend the same way.
 - **Reads** come from `src/api/gam/`, a from-scratch GAM reader: BGZF
   decompression, libvgio type-tagged message framing, a protobuf `Alignment`
   decoder, and a `.gam.gai` index parser that narrows a region query to the
   virtual-offset runs that can overlap the node range. Like vg, the reader takes
   those runs in file order and stops at the first group that lies wholly past
-  the range; on the bundled BRCA1 reads that skips about two thirds of what a
-  narrow query used to fetch.
+  the range; on the bundled BRCA1 reads, stopping there skips about two thirds
+  of the runs a narrow query would otherwise fetch.
 
 Uploaded files never leave the browser; `fileRegistry.ts` hands out numeric ids
 that stand in for `trackFile` paths. Any other `trackFile` string resolves
 against `document.baseURI`, which the main thread passes in over Comlink, not
 against the worker script's `assets/` location.
 
-`getBedRegions` and `getChunkTracks` return empty results in this backend, so
-BED-driven navigation and per-chunk track lists need a server. That is a known
-limitation, not a bug.
+`getBedRegions` and `getChunkTracks` return empty results in this backend, a
+known limitation, so BED-driven navigation and per-chunk track lists need a
+server.
 
-#### What the app asks of gbz-base
+#### gbz-base calls the app makes
 
 `GBZBaseAPI` uses a small slice of the reader:
 
@@ -293,8 +293,8 @@ limitation, not a bug.
   `db.getSubgraphs({ path, start, end: end + 1, haplotypes, limit, signal })`
   for a path region. The app throws on a window no fragment covers. `haplotypes`
   is `distinct`, or `all` when the view asks for every copy; either way the app
-  wants every haplotype through the window, never a chosen subset. The `+ 1` is
-  the coordinate convention: the server's `vg chunk -p contig:start-end`
+  fetches every haplotype through the window, never a chosen subset. The `+ 1`
+  is the coordinate convention: the server's `vg chunk -p contig:start-end`
   includes `end`, gbz-base treats it as exclusive, and the Region field means
   the same thing whichever backend answers it.
 - `db.subgraphAroundNodes({ nodeIds, context, haplotypes: 'none' })` for `node:`
@@ -304,15 +304,15 @@ limitation, not a bug.
 - `db.paths()` for the "Paths in this graph" panel. `getPathInfo` takes the
   companion index as well as the graph, because the panel asks by filename
   alone, and a second database opened without the index would walk every path to
-  its end — slow in exactly the place a user waits.
+  its end while the user waits on the panel.
 - `db.subgraphInInterval({ path, start, end, haplotypes: 'none', context: 0 })`
   over each indexed path, for the node-id ranges behind the paths panel's
   per-path read counts on an uploaded read file.
 
-The app never passes `keep` to `subgraphInInterval`, so the `HaplotypeAnchors`
-table — which makes a query for a chosen set of haplotypes cost only that set —
-goes unexercised here. It matters for consumers that draw one lane per selected
-haplotype, such as JBrowse 2; the tube map always draws them all.
+The app never passes `keep` to `subgraphInInterval`, so it never uses the
+`HaplotypeAnchors` table, which limits the work of a query for a chosen set of
+haplotypes to that set. The table matters for consumers that draw one lane per
+selected haplotype, such as JBrowse 2; the tube map always draws them all.
 
 The package comes from npm (`@gmod/gbz-base`); `pnpm-workspace.yaml` lists it,
 like `@jbrowse/tubemap-core`, under `minimumReleaseAgeExclude` so a fresh
@@ -328,8 +328,8 @@ urlViewTarget ──> App ──> HeaderForm        (choose data + region)
 
 A **`ViewTarget`** — tracks, region, BED file, data type — is the unit of
 navigation. `src/urlViewTarget.ts` parses one out of the query string and
-serializes it back, which is what makes every view linkable
-([urlparams.md](docs/urlparams.md)). There is no router.
+serializes it back, so every view is linkable
+([urlparams.md](docs/urlparams.md)) and the app needs no router.
 
 `App` turns the current `ViewTarget` into an SWR key and fetches through
 whichever `APIInterface` it holds. Fetchers return the _processed_ shape, so
@@ -337,8 +337,8 @@ revisiting a view is a cache hit. Starting a fetch aborts the one before it,
 whose view is gone, and `LocalAPI` forwards the abort to the worker so that
 view's work doesn't run ahead of the view on screen. The GAM reader cancels its
 range requests in flight. gbz-base doesn't hand the signal to its page reads, so
-a graph query stops at its next step, once the read under way lands. A
-whole-file download keeps going, since the next view usually wants the same
+a graph query stops at its next step, once the read under way finishes. A
+whole-file download keeps going, since the next view usually needs the same
 file.
 
 ### The layout engine
@@ -349,10 +349,11 @@ The tube map is inherited from upstream and ported to TypeScript, in two parts:
   [GMOD/tubemap-core](https://github.com/GMOD/tubemap-core), is the layout: node
   order, orientation, lanes, read placement and node merging, from input nodes
   and tracks to drawable shapes in layout coordinates, plus the curve and node
-  outline path geometry. It has no DOM or d3, so other apps — the JBrowse graph
-  genome plugin among them — draw its output their own way. Each `layoutTubeMap`
-  call passes its own `LayoutState` through the passes, so calls share nothing.
-  `src/util/layout.golden.test.ts` pins its output on the viewer's datasets, and
+  outline path geometry. It has no DOM or d3 dependency, so other apps, such as
+  the JBrowse graph genome plugin, draw its output with their own renderers.
+  Each `layoutTubeMap` call passes a separate `LayoutState` through the passes,
+  so calls share no state. `src/util/layout.golden.test.ts` pins its output on
+  the viewer's datasets, and
   [Developing against a local tubemap-core](#developing-against-a-local-tubemap-core)
   covers changing both repos together.
 - **`src/util/tubemap.ts`** draws a layout with d3 and handles the interaction.
@@ -365,16 +366,16 @@ The tube map is inherited from upstream and ported to TypeScript, in two parts:
 [layout-engine-cleanup.md](agent-docs/todo/layout-engine-cleanup.md) has the
 clean-up still to do.
 
-Invariants to know before editing it:
+Invariants to know before editing `src/util/tubemap.ts`:
 
 - **The layout's `nodes` are 1-indexed with a real array hole at index 0.** The
   hole lets a _signed_ index encode orientation (`-i` = reverse visit of node
   `i`), and index 0 has no sign, so it must never be used.
   `forEach`/`map`/`filter` skip holes; `for...of`, `find` and `Array.from` do
-  not. This distinction is load-bearing: `nodeOrders` used to be allocated with
-  `new Array(n)` (all holes) and its `forEach` passes silently did nothing.
+  not. An array allocated with `new Array(n)` is all holes, so `forEach` passes
+  over it do nothing and raise no error, as happened with `nodeOrders`.
 - **`create()` is the only render trigger.** Every `set*` function just mutates
-  `config`, so a batch of visOptions changes costs one layout, not one per
+  `config`, so a batch of visOptions changes triggers one layout, not one per
   option. `changeTrackVisibility` / `changeAllTracksVisibility` /
   `trackDoubleClick` call `createTubeMap()` directly because they change the
   input, not the config.
@@ -387,7 +388,7 @@ Invariants to know before editing it:
 - **`getXCoordinateOfBaseWithinNode` returns `null`** for a base past the node's
   end, and `drawMismatches` relies on that to skip stale positions. Callers that
   must produce a coordinate regardless use `clampedXCoordinateOfBaseWithinNode`,
-  which maps out-of-range bases to the nearest node edge — never fall back to
+  which maps out-of-range bases to the nearest node edge. Never fall back to
   `0`, which is the far left of the whole image.
 - **`releaseDomBindings()` releases everything attached outside the SVG**: the
   parent's wheel listener and ResizeObserver, the hover tooltip in `<body>`, and
@@ -398,16 +399,16 @@ Invariants to know before editing it:
 - **Under `'normal'`, `pixelWidth` is one character short of the label.** It
   runs from the first letter to the last; the outline adds 9 px each side and
   `nodePixelCoordinatesInX` about half a character, which puts base i under
-  letter i. Sized to the whole label, it drifts every mismatch right, by up to a
+  letter i. Sized to the whole label, it shifts every mismatch right, by up to a
   base at a node's end, and a 1 bp node's reads overshoot its outline.
 
-`src/util/tubemap.render.test.ts` is the real regression net: it renders all
+`src/util/tubemap.render.test.ts` is the main regression test: it renders all
 nine demo examples, asserts one node `<path>` per input node (with merging off),
 that the reference path lays out strictly left to right, and that no rendered
-attribute ever contains `NaN`. Add to it rather than trusting the unit tests
-alone — most of the historical bugs in this file were geometry, not types.
+attribute ever contains `NaN`. Add to it rather than relying on the unit tests
+alone, because most of the past bugs in this file were in geometry, not types.
 
-Those checks say what a render must never do; two golden tests pin what it does.
+Two golden tests check the exact output of a render.
 `scripts/tubemap-cli.test.ts` compares the CLI's SVGs byte for byte with
 `docs/tubemap-cli-samples/`, at default settings.
 `src/util/layout.golden.test.ts` pins every shape and node position
@@ -415,7 +416,7 @@ Those checks say what a render must never do; two golden tests pin what it does.
 reverse-strand reads, under each option that takes a different layout path, in
 `src/util/layout-golden/`. A refactor that is meant to change nothing leaves
 both unchanged; an intended change rewrites the layout files with
-`pnpm vitest run -u src/util/layout.golden.test.ts`, and the diff names the
+`pnpm vitest run -u src/util/layout.golden.test.ts`, and the diff lists the
 shapes that moved.
 
 ### Traps
