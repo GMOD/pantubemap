@@ -7,9 +7,14 @@
         {
           "trackFile": "exampleData/internal/snp1kg-BRCA1.vg.xg",
           "trackType": "graph",
-          "trackColorSettings": {
-            "mainPalette": "greys",
-            "auxPalette": "ygreys"
+          "encoding": {
+            "color": {
+              "field": "mark",
+              "scale": {
+                "domain": ["reference", "path"],
+                "range": ["greys", "ygreys"]
+              }
+            }
           }
         },
         {
@@ -29,9 +34,14 @@
         {
           "trackFile": "/data/hprc.pos.bed.gz",
           "trackType": "graph",
-          "trackColorSettings": {
-            "mainPalette": "ygreys",
-            "auxPalette": "greys"
+          "encoding": {
+            "color": {
+              "field": "mark",
+              "scale": {
+                "domain": ["reference", "path"],
+                "range": ["ygreys", "greys"]
+              }
+            }
           }
         },
         {
@@ -45,25 +55,34 @@
         {
           "trackFile": "/data/gene_exon.gaf.gz",
           "trackType": "read",
-          "trackColorSettings": {
-            "mainPalette": "reds",
-            "auxPalette": "reds"
+          "encoding": {
+            "color": {
+              "field": "strand",
+              "scale": { "domain": ["+", "-"], "range": ["reds", "reds"] }
+            }
           }
         },
         {
           "trackFile": "/data/rm.gaf.gz",
           "trackType": "read",
-          "trackColorSettings": {
-            "mainPalette": "blues",
-            "auxPalette": "blues"
+          "encoding": {
+            "color": {
+              "field": "strand",
+              "scale": { "domain": ["+", "-"], "range": ["blues", "blues"] }
+            }
           }
         },
         {
           "trackFile": "/data/gwasCatalog.hprc-v1.1-mc-grch38.sorted.gaf.gz",
           "trackType": "read",
-          "trackColorSettings": {
-            "mainPalette": "plainColors",
-            "auxPalette": "plainColors"
+          "encoding": {
+            "color": {
+              "field": "strand",
+              "scale": {
+                "domain": ["+", "-"],
+                "range": ["plainColors", "plainColors"]
+              }
+            }
           }
         }
       ],
@@ -78,9 +97,14 @@
         {
           "trackFile": "exampleData/internal/snp1kg-BRCA1.17.walks.gz",
           "trackType": "graph",
-          "trackColorSettings": {
-            "mainPalette": "greys",
-            "auxPalette": "ygreys"
+          "encoding": {
+            "color": {
+              "field": "mark",
+              "scale": {
+                "domain": ["reference", "path"],
+                "range": ["greys", "ygreys"]
+              }
+            }
           }
         },
         {
@@ -98,9 +122,14 @@
         {
           "trackFile": "exampleData/internal/snp1kg-BRCA1.gbz.db",
           "trackType": "graph",
-          "trackColorSettings": {
-            "mainPalette": "greys",
-            "auxPalette": "ygreys"
+          "encoding": {
+            "color": {
+              "field": "mark",
+              "scale": {
+                "domain": ["reference", "path"],
+                "range": ["greys", "ygreys"]
+              }
+            }
           }
         },
         {
@@ -118,25 +147,34 @@
         {
           "trackFile": null,
           "trackType": "graph",
-          "trackColorSettings": {
-            "mainPalette": "#000000",
-            "auxPalette": "greys"
+          "encoding": {
+            "color": {
+              "field": "mark",
+              "scale": {
+                "domain": ["reference", "path"],
+                "range": ["#000000", "greys"]
+              }
+            }
           }
         },
         {
           "trackFile": null,
           "trackType": "read",
-          "trackColorSettings": {
-            "mainPalette": "blues",
-            "auxPalette": "blues"
+          "encoding": {
+            "color": {
+              "field": "strand",
+              "scale": { "domain": ["+", "-"], "range": ["blues", "blues"] }
+            }
           }
         },
         {
           "trackFile": null,
           "trackType": "read",
-          "trackColorSettings": {
-            "mainPalette": "reds",
-            "auxPalette": "reds"
+          "encoding": {
+            "color": {
+              "field": "strand",
+              "scale": { "domain": ["+", "-"], "range": ["reds", "reds"] }
+            }
           }
         }
       ],
@@ -153,17 +191,10 @@
   "fetchTimeout": 15,
   "requestTimeout": 300,
   "maxFileSizeBytes": 1000000000,
-  "defaultGraphColorPalette": {
-    "mainPalette": "#000000",
-    "auxPalette": "greys"
-  },
-  "defaultHaplotypeColorPalette": {
-    "mainPalette": "plainColors",
-    "auxPalette": "lightColors"
-  },
-  "defaultReadColorPalette": {
-    "mainPalette": "reds",
-    "auxPalette": "blues"
+  "defaultPalettes": {
+    "graph": ["#000000", "greys"],
+    "haplotype": ["lightColors"],
+    "read": ["reds", "blues"]
   },
   "fileTypeToExtensions": {
     "graph": ".xg,.vg,.hg,.pg,.gbz,.gbz.db,.db",

@@ -2,19 +2,39 @@
   {
     "trackFile": "exampleData/visualization_examples/chr5_73149742_73150242.giraffe.gbz",
     "trackType": "graph",
-    "trackColorSettings": {
-      "mainPalette": "#000000",
-      "auxPalette": "greys",
-      "colorReadsByMappingQuality": false
+    "encoding": {
+      "color": {
+        "field": "mark",
+        "scale": {
+          "domain": [
+            "reference",
+            "path"
+          ],
+          "range": [
+            "#000000",
+            "greys"
+          ]
+        }
+      }
     }
   },
   {
     "trackFile": "exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam",
     "trackType": "read",
-    "trackColorSettings": {
-      "mainPalette": "blues",
-      "auxPalette": "reds",
-      "colorReadsByMappingQuality": false
+    "encoding": {
+      "color": {
+        "field": "strand",
+        "scale": {
+          "domain": [
+            "+",
+            "-"
+          ],
+          "range": [
+            "blues",
+            "reds"
+          ]
+        }
+      }
     }
   }
 ]

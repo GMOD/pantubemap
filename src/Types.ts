@@ -35,7 +35,7 @@ export interface AvailableTrack extends BaseTrack {
 
 // Represents a track actually selected to be displayed.
 export interface Track extends BaseTrack {
-  trackColorSettings?: ColorScheme
+  encoding?: TrackEncoding
 }
 
 // A collection of selected tracks to render a view with.
@@ -123,17 +123,21 @@ export type ColorHex = `#${string}`
 // A palette is either a known palette name or a custom hex color.
 export type Palette = ColorPaletteName | ColorHex
 
-// Describes the coloring information for a track.
-export interface ColorScheme {
-  mainPalette: Palette
-  auxPalette: Palette
+// What a file's tracks are told apart by: the reference path from the others
+// on a graph, and a read's strand
+export type ColorKey = 'reference' | 'path' | '+' | '-'
+
+// A file's colors as the graph grammar spells a color scale: its file type
+// fixes the field and the domain, and each value of the domain takes the
+// palette at its place in the range, its tracks cycling through it
+export interface TrackColor {
+  field: 'mark' | 'strand'
+  scale: { domain: ColorKey[]; range: Palette[] }
 }
 
-export type PaletteField = keyof ColorScheme
-
-// Stores the assigned color schemes of all tracks. Index `i` corresponds to
-// the track at key `i` in [[Tracks]].
-export type ColorSchemes = ColorScheme[]
+export interface TrackEncoding {
+  color: TrackColor
+}
 
 // A path entry returned by the API for a graph track.
 export interface PathInfo {
@@ -180,9 +184,8 @@ export interface TubeMapConfig {
   requestTimeout: number
   maxFileSizeBytes: number
   maxRegionBp?: number
-  defaultGraphColorPalette: ColorScheme
-  defaultHaplotypeColorPalette: ColorScheme
-  defaultReadColorPalette: ColorScheme
+  // Each file type's palettes, in the order of its color domain
+  defaultPalettes: Record<'graph' | 'haplotype' | 'read', Palette[]>
   fileTypeToExtensions: Partial<Record<FileType, string>>
   MAXUPLOADSIZE: number
   fileExpirationTime: number

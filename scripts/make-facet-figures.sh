@@ -62,7 +62,7 @@ bySample='"facet":{"field":"sample"}'
 
 # Each haplotype in a palette color, so a sample's two tell apart
 figure facets-haplotypes-by-sample NorthWest 1800x1400+0+0 1800 \
-  --url "?tracksJson=[{$micbGraph,\"trackColorSettings\":{\"mainPalette\":\"greys\",\"auxPalette\":\"plainColors\"}}]&region=$micb" \
+  --url "?tracks=graph:exampleData/micb-kir3dl1.GRCh38.walks.gz&colors=greys/plainColors&region=$micb" \
   --spec "{$merge,$log,$bySample}"
 
 figure facets-haplotypes-banded NorthWest 1490x1900+0+0 1490 \

@@ -21,7 +21,8 @@ import {
 } from './viewSpec.ts'
 import { haplotypeShareColor } from './palettes.ts'
 import { legendSections } from './legend.ts'
-import { defaultTrackColors } from '../common.ts'
+import { defaultTrackColor } from '../common.ts'
+import { trackColor } from './trackColor.ts'
 import type { InfoContent, InputNode, InputTrack } from './tubemap.ts'
 import {
   computeExampleData,
@@ -1526,8 +1527,8 @@ describe('tubemap.getRenderedColoring', () => {
   })
 
   it('reports what the drawing was colored with, groups and their names', () => {
-    tubeMap.setColorSet(0, { mainPalette: 'greys', auxPalette: 'ygreys' })
-    tubeMap.setColorSet(1, { mainPalette: 'blues', auxPalette: 'reds' })
+    tubeMap.setTrackColor(0, trackColor('graph', ['greys', 'ygreys']))
+    tubeMap.setTrackColor(1, trackColor('read', ['blues', 'reds']))
     tubeMap.setReadGroups([{ name: 'Carriers', color: 'reds', reads: ['r1'] }])
     tubeMap.setOtherReadsColor('greys')
     setView(withUnstrand(view, true))
@@ -1535,8 +1536,8 @@ describe('tubemap.getRenderedColoring', () => {
     const coloring = tubeMap.getRenderedColoring()
     // Indexed by source track, which is how a legend lines rows up with the
     // app's own track list.
-    expect(coloring.colorSchemes[0]?.mainPalette).toBe('greys')
-    expect(coloring.colorSchemes[1]?.auxPalette).toBe('reds')
+    expect(coloring.trackColors[0]?.scale.range[0]).toBe('greys')
+    expect(coloring.trackColors[1]?.scale.range[1]).toBe('reds')
     expect(coloring.readGroups).toEqual([{ name: 'Carriers', color: 'reds' }])
     expect(coloring.otherReadsColor).toBe('greys')
     expect(coloring.ignoreStrand).toBe(true)
@@ -1544,9 +1545,9 @@ describe('tubemap.getRenderedColoring', () => {
 
   // The snp1kg example's graph carries one path, so its key has a reference
   // row and no row for other paths
-  it('reports what the draw placed and the scheme each file fell back to', () => {
+  it('reports what the draw placed and the colors each file fell back to', () => {
     setupSvg()
-    tubeMap.setColorSet(0, { mainPalette: 'greys', auxPalette: 'ygreys' })
+    tubeMap.setTrackColor(0, trackColor('graph', ['greys', 'ygreys']))
     const nodes: InputNode[] = [
       { name: '1', seq: 'AAAA' },
       { name: '2', seq: 'CCCC' },
@@ -1576,7 +1577,7 @@ describe('tubemap.getRenderedColoring', () => {
       { mark: 'reference', source: 0, id: 0, name: '17', reverse: false },
       { mark: 'read', source: 2, id: 1, name: 'r1', reverse: false },
     ])
-    expect(coloring.colorSchemes[2]).toEqual(defaultTrackColors('read'))
+    expect(coloring.trackColors[2]).toEqual(defaultTrackColor('read'))
     const sections = legendSections({
       tracks: [
         { trackType: 'graph', trackFile: 'x.xg' },

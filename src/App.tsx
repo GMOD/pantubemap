@@ -33,13 +33,13 @@ import { ServerAPI } from './api/ServerAPI.ts'
 import { LocalAPI } from './api/LocalAPI.ts'
 import type { APIInterface, APIMode } from './api/APIInterface.ts'
 import {
-  defaultTrackColors,
+  trackColorOf,
   isLocalCompatibleDataSource,
   parseRegion,
   regionSpanBp,
 } from './common.ts'
 import { isAbortError } from './util/error.ts'
-import { exampleColorSchemes, fetchTargetFor } from './util/drawView.ts'
+import { exampleTrackColors, fetchTargetFor } from './util/drawView.ts'
 import {
   foldThreshold,
   readViewSpec,
@@ -48,7 +48,7 @@ import {
   withTubeStat,
   type ViewSpec,
 } from './util/viewSpec.ts'
-import type { ColorScheme, Tracks, ViewTarget } from './Types.ts'
+import type { Tracks, ViewTarget } from './Types.ts'
 
 const VIEW_SPEC_KEY = 'spec'
 const LEGEND_VISIBLE_KEY = 'legendVisible'
@@ -81,12 +81,6 @@ function validateReadRenderLimit(value: unknown): number | null | undefined {
     : typeof value === 'number' && Number.isFinite(value) && value > 0
       ? value
       : undefined
-}
-
-function getColorSchemesFromTracks(tracks: Tracks): ColorScheme[] {
-  return tracks.map(
-    t => t.trackColorSettings ?? defaultTrackColors(t.trackType),
-  )
 }
 
 // BACKEND_URL semantics: literal `false` means no self-hosted backend; any
@@ -303,10 +297,8 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
     setViewTarget({
       ...viewTarget,
       tracks: viewTarget.tracks.map((track, i) => {
-        const colors = tracks[i]?.trackColorSettings
-        return colors === undefined
-          ? track
-          : { ...track, trackColorSettings: colors }
+        const encoding = tracks[i]?.encoding
+        return encoding === undefined ? track : { ...track, encoding }
       }),
     })
   }
@@ -347,10 +339,10 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   // own rather than inherit whatever the last loaded data source left behind.
   // Built after the last hook, where the compiler can keep its identity: the
   // map redraws whenever it changes.
-  const colorSchemes =
+  const trackColors =
     dataOrigin === dataOriginTypes.API
-      ? getColorSchemesFromTracks(viewTarget.tracks)
-      : exampleColorSchemes(dataOrigin)
+      ? viewTarget.tracks.map(trackColorOf)
+      : exampleTrackColors(dataOrigin)
 
   return (
     <div>
@@ -398,7 +390,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
           dataOrigin={dataOrigin}
           spec={spec}
           linkSpecProblems={linkSpecProblems}
-          colorSchemes={colorSchemes}
+          trackColors={trackColors}
           data={data}
           // The view an aborted fetch was for is gone, and SWR refetches it
           // on the way back.

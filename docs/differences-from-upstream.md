@@ -75,8 +75,8 @@ Sample figures are in [tubemap-cli-samples/](tubemap-cli-samples/). See
   JBrowse's alignments track colors strands, from `@jbrowse/tubemap-core`'s read
   ramps so every tube map reader colors reads the same way. Upstream has drawn
   forward reads blue since 2023, to match the UCSC Genome Browser.
-- **Ignore strand** — drops the reverse-strand aux palette (purple, for
-  haplotype bands), and merges (+A→+B) with (−B→−A) into one Sankey band.
+- **Ignore strand** — drops the reverse-strand palette (purple, for haplotype
+  bands), and merges (+A→+B) with (−B→−A) into one Sankey band.
 - **Node labels** — node IDs on the graph, counter-scaled to stay readable at
   any zoom.
 - **Named read groups** — each with a separate palette, built by right-clicking

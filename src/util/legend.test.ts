@@ -10,9 +10,10 @@ import {
 import { mappingQualityColor } from './mappingQuality.ts'
 import { paletteColors } from './palettes.ts'
 import type { Tracks } from '../Types.ts'
+import { trackColor } from './trackColor.ts'
 
-const GREYS = { mainPalette: 'greys', auxPalette: 'ygreys' }
-const READS = { mainPalette: 'blues', auxPalette: 'reds' }
+const GREYS = trackColor('graph', ['greys', 'ygreys'])
+const READS = trackColor('read', ['blues', 'reds'])
 
 const describeRow = (row: LegendRow) =>
   `${row.label}=${'ramp' in row ? 'ramp' : row.palette}`
@@ -60,7 +61,7 @@ function rowsFor(
 ) {
   return legendSections({
     tracks,
-    colorSchemes: [GREYS, READS],
+    trackColors: [GREYS, READS],
     drawn,
     read: BY_STRAND,
     ...extra,
@@ -96,7 +97,9 @@ describe('legendSections', () => {
 
   it('files the haplotype paths under the haplotype track they came from', () => {
     expect(
-      rowsFor(GRAPH_AND_HAPLOTYPES, [reference, path(1, 1, 'thread_1')]),
+      rowsFor(GRAPH_AND_HAPLOTYPES, [reference, path(1, 1, 'thread_1')], {
+        trackColors: [GREYS, trackColor('haplotype', ['reds'])],
+      }),
     ).toEqual([['Reference path 17=#d9d9d9'], ['thread 1=#fb6a4a']])
   })
 
@@ -148,7 +151,7 @@ describe('legendSections', () => {
   it('keys mapping-quality color with the ramp the reads are drawn from', () => {
     const [, reads] = legendSections({
       tracks: GRAPH_AND_READS,
-      colorSchemes: [GREYS, READS],
+      trackColors: [GREYS, READS],
       drawn: bothStrands,
       read: BY_QUALITY,
     })
@@ -256,11 +259,14 @@ describe('legendSections', () => {
     ).toEqual([graphRows, ['Reverse read bands=reds']])
   })
 
-  it('names the greys the renderer falls back to without an aux palette', () => {
+  it('names the greys the renderer falls back to where a range leaves a palette out', () => {
     expect(
       legendSections({
         tracks: GRAPH_AND_READS,
-        colorSchemes: [{ mainPalette: 'blues' }, { mainPalette: 'reds' }],
+        trackColors: [
+          trackColor('graph', ['blues']),
+          trackColor('read', ['reds']),
+        ],
         drawn: [
           reference,
           ...[1, 2, 3, 4, 5, 6, 7, 8].map(id => path(id)),
@@ -280,7 +286,7 @@ describe('legendSections', () => {
         { trackType: 'graph', trackFile: 'exampleData/deep/x.gbz.db' },
         { trackType: 'read', trackFile: '7', trackDisplayName: 'mine.gam' },
       ],
-      colorSchemes: [GREYS, READS],
+      trackColors: [GREYS, READS],
       drawn: [],
       read: BY_STRAND,
     })

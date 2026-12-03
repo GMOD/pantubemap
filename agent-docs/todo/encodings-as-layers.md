@@ -4,7 +4,7 @@ description: Finish the grammar of graphics already latent in the encodings: lay
 metadata:
   category: ready
   area: encodings
-  first_move: "Spell trackColorSettings' main/aux pair as each part's encoding.color scale, which fixes the Haplotypes picker that sets a palette nothing reads."
+  first_move: "Move mark= positions into the spec as encoding.x.rules, as jbrowse-components spells a value axis's rules."
   order: 3
 ---
 
@@ -20,16 +20,13 @@ stored preference, and the renderer projects the spec onto tubemap-core 3.0's
 [reference/encodings-and-facets.md](../reference/encodings-and-facets.md)
 describes it beside the scales, the two-phase layout, layers and facets.
 
+Each loaded file's palettes are its own `encoding.color`, beside the file in the
+track list (`colors=` in a link), with the field and domain its type colors by:
+a graph's reference path and other paths, a haplotype file's haplotypes, a read
+file's strands. `src/util/trackColor.ts` holds the table.
+
 What the spec does not hold yet, by value:
 
-- **Per-file palettes.** `trackColorSettings` (`colors=`) is a
-  `mainPalette`/`auxPalette` pair whose meaning changes with the file: the
-  reference and the other paths on a graph, forward and reverse on reads. A
-  haplotype file's tracks are `path` marks, colored from `auxPalette`
-  (`pathScale`), while its picker sets `mainPalette`, so the Haplotypes picker
-  changes nothing. Spell each part's colors as its own `encoding.color` with a
-  `scale` (`scheme`, or a `range` of palettes keyed by `strand`), per source
-  file.
 - **Marks.** `mark=` positions become `encoding.x.rules[]` in the spec, as
   jbrowse-components spells a value axis's rules (`{ value, label }`), which
   also frees the word from the internal `Mark` track class.
@@ -57,18 +54,16 @@ What the spec does not hold yet, by value:
 - The layers are a topology option, because the topology measures x from placing
   every layer as configured. A facet that draws a different layer set at the
   shared x would need the measuring placement to draw the union.
-- The reads' channels name their field; the per-file palettes don't yet.
 
 Order of work:
 
-1. **Per-file palettes as encodings**, above, which fixes the Haplotypes picker.
-2. **Per-region facets.** Separate layouts with shared scales and legend. First
+1. **Per-region facets.** Separate layouts with shared scales and legend. First
    turn `src/util/tubemap.ts` state (about 20 module-level `let`s, `config`,
    hover state, subscriber stores, one `svgID` and one zoom) into an instance,
    so several layouts can draw under one zoom. Each panel costs another
    placement pass, so this ties to
    [wide-pangenome-windows](wide-pangenome-windows.md).
-3. **A sample subset.** Choose which samples a haplotype facet draws, through
+2. **A sample subset.** Choose which samples a haplotype facet draws, through
    the haplotype selection the wide-windows work brings, rather than one panel
    per sample in the window.
 

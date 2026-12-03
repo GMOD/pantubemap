@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ViewActionButtons from './ViewActionButtons.tsx'
 import * as tubeMap from '../util/tubemap.ts'
+import { trackColor } from '../util/trackColor.ts'
 import { STARTING_VIEW_SPEC, withReadColor } from '../util/viewSpec.ts'
 import type { Tracks, ViewTarget } from '../Types.ts'
 
@@ -79,8 +80,8 @@ function drawSomething() {
 
 beforeEach(() => {
   drawSomething()
-  tubeMap.setColorSet(0, { mainPalette: 'greys', auxPalette: 'ygreys' })
-  tubeMap.setColorSet(1, { mainPalette: 'blues', auxPalette: 'reds' })
+  tubeMap.setTrackColor(0, trackColor('graph', ['greys', 'ygreys']))
+  tubeMap.setTrackColor(1, trackColor('read', ['blues', 'reds']))
   tubeMap.setReadGroups(null)
   tubeMap.setViewSpec(STARTING_VIEW_SPEC, true)
 })

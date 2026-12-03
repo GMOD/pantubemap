@@ -6,7 +6,7 @@ import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
-import { defaultTrackColors } from '../common.ts'
+import { defaultTrackColor } from '../common.ts'
 import type { AvailableTrack, Tracks } from '../Types.ts'
 import { TrackFilePicker } from './TrackFilePicker.tsx'
 import { TrackListItem } from './TrackListItem.tsx'
@@ -93,7 +93,7 @@ export function TrackPickerDisplay({
                   {
                     trackType: file.trackType,
                     trackFile: file.trackFile,
-                    trackColorSettings: defaultTrackColors(file.trackType),
+                    encoding: { color: defaultTrackColor(file.trackType) },
                   },
                 ])
               }}

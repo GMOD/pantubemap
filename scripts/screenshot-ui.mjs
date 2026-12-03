@@ -191,7 +191,12 @@ const allShots = [
       ...TABIX_INDEX,
       {
         ...TABIX_READS,
-        trackColorSettings: { mainPalette: '#9c27b0', auxPalette: '#9c27b0' },
+        encoding: {
+          color: {
+            field: 'strand',
+            scale: { domain: ['+', '-'], range: ['#9c27b0', '#9c27b0'] },
+          },
+        },
       },
     ]),
     local: false,

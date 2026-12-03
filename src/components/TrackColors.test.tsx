@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { TrackColors } from './TrackColors.tsx'
+import { trackColor } from '../util/trackColor.ts'
 
 describe('TrackColors', () => {
   it('labels a read track’s two palettes as the legend does', () => {
@@ -7,7 +8,7 @@ describe('TrackColors', () => {
       <TrackColors
         fileType="read"
         trackName="a.gam"
-        colors={{ mainPalette: 'reds', auxPalette: 'blues' }}
+        color={trackColor('read', ['reds', 'blues'])}
         onChange={vi.fn()}
       />,
     )
@@ -31,7 +32,7 @@ describe('TrackColors', () => {
       <TrackColors
         fileType="graph"
         trackName="a.vg"
-        colors={{ mainPalette: '#000000', auxPalette: 'greys' }}
+        color={trackColor('graph', ['#000000', 'greys'])}
         onChange={onChange}
       />,
     )
@@ -41,10 +42,9 @@ describe('TrackColors', () => {
     )
     fireEvent.click(await screen.findByRole('option', { name: 'Light' }))
 
-    expect(onChange).toHaveBeenCalledExactlyOnceWith({
-      mainPalette: '#000000',
-      auxPalette: 'lightColors',
-    })
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+      trackColor('graph', ['#000000', 'lightColors']),
+    )
   })
 
   it('offers one palette for a haplotype track', () => {
@@ -52,7 +52,7 @@ describe('TrackColors', () => {
       <TrackColors
         fileType="haplotype"
         trackName="h.gbwt"
-        colors={{ mainPalette: 'plainColors', auxPalette: 'lightColors' }}
+        color={trackColor('haplotype', ['lightColors'])}
         onChange={vi.fn()}
       />,
     )

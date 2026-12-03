@@ -1,6 +1,6 @@
 import {
   convertRegionToRangeRegion,
-  defaultTrackColors,
+  trackColorOf,
   parseRegion,
 } from '../common.ts'
 
@@ -208,10 +208,6 @@ export function discoverDataSources(
   return out
 }
 
-function colorsOf(track: Track) {
-  return track.trackColorSettings ?? defaultTrackColors(track.trackType)
-}
-
 // The same file read the same way, whatever colors it is drawn in.
 function sameTrackSource(a: Track, b: Track) {
   return (
@@ -221,13 +217,12 @@ function sameTrackSource(a: Track, b: Track) {
   )
 }
 
-// Tracks that draw the same thing. A track without color settings takes its
-// type's default palettes, as the renderer does.
+// Tracks that draw the same thing. A track without colors takes its type's
+// default palettes, as the renderer does.
 function tracksEqual(a: Track, b: Track) {
   return (
     sameTrackSource(a, b) &&
-    colorsOf(a).mainPalette === colorsOf(b).mainPalette &&
-    colorsOf(a).auxPalette === colorsOf(b).auxPalette
+    String(trackColorOf(a).scale.range) === String(trackColorOf(b).scale.range)
   )
 }
 

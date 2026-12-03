@@ -41,7 +41,7 @@ const mocks = vi.hoisted(() => {
   const menus: CapturedMenus = {}
   return {
     menus,
-    coloring: { colorSchemes: [], drawn: [] },
+    coloring: { trackColors: [], drawn: [] },
     drawnReads: [] as (InputTrack[] | null | undefined)[],
     drawnViews: [] as unknown[],
   }
@@ -140,7 +140,7 @@ function renderContainer(options: RenderOptions = {}) {
     dataOrigin: dataOriginTypes.API,
     spec: options.spec ?? STARTING_VIEW_SPEC,
     linkSpecProblems: options.linkSpecProblems ?? [],
-    colorSchemes: [],
+    trackColors: [],
     data: options.data,
     error: options.error,
     isValidating: options.isValidating ?? false,

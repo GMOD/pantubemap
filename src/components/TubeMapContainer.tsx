@@ -26,7 +26,7 @@ import type { InfoContent, InputTrack } from '../util/tubemap.ts'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 import type {
   ColorPaletteName,
-  ColorSchemes,
+  TrackColor,
   Palette,
   Tracks,
   ViewTarget,
@@ -379,7 +379,7 @@ interface TubeMapContainerProps {
   // What is wrong with the spec the link stated, which the map is not drawn
   // with
   linkSpecProblems: ViewSpecProblem[]
-  colorSchemes: ColorSchemes
+  trackColors: TrackColor[]
   // The fetch lives in App (see its useSWR call) so the Go button can show
   // that a load is in flight and the previous region can stay on screen while
   // the next one arrives.
@@ -414,7 +414,7 @@ function TubeMapContainer({
   dataOrigin,
   spec,
   linkSpecProblems,
-  colorSchemes,
+  trackColors,
   data,
   error,
   isValidating,
@@ -735,7 +735,7 @@ function TubeMapContainer({
       : reads
   const drawnView = {
     spec: shownSpec,
-    colorSchemes,
+    trackColors,
     coloredNodes,
     focusReadNames,
     readGroups,

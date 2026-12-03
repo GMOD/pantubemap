@@ -1,34 +1,38 @@
 import { Fragment } from 'react'
 import Box from '@mui/material/Box'
 import { PalettePicker } from './PalettePicker.tsx'
-import type { ColorScheme, FileType, PaletteField } from '../Types.ts'
+import type { ColorKey, FileType, TrackColor } from '../Types.ts'
 
-const ROWS: Partial<Record<FileType, [PaletteField, string][]>> = {
-  graph: [
-    ['mainPalette', 'Reference path'],
-    ['auxPalette', 'Other paths'],
-  ],
-  haplotype: [['mainPalette', 'Haplotypes']],
-  read: [
-    ['mainPalette', 'Forward reads'],
-    ['auxPalette', 'Reverse reads'],
-  ],
+const LABELS: Record<ColorKey, string> = {
+  reference: 'Reference path',
+  path: 'Other paths',
+  '+': 'Forward reads',
+  '-': 'Reverse reads',
 }
+
+// A haplotype file's paths are all haplotypes, with no reference among them
+const labelOf = (fileType: FileType, key: ColorKey) =>
+  fileType === 'graph' || key !== 'path' ? LABELS[key] : 'Haplotypes'
+
+// A node or translation file draws no tracks of its own to color
+const drawsTracks = (fileType: FileType) =>
+  fileType === 'graph' || fileType === 'haplotype' || fileType === 'read'
 
 interface TrackColorsProps {
   fileType: FileType
   trackName: string
-  colors: ColorScheme
-  onChange: (colors: ColorScheme) => void
+  color: TrackColor
+  onChange: (color: TrackColor) => void
 }
 
 export function TrackColors({
   fileType,
   trackName,
-  colors,
+  color,
   onChange,
 }: TrackColorsProps) {
-  return (
+  const { domain, range } = color.scale
+  return !drawsTracks(fileType) ? null : (
     <Box
       sx={{
         display: 'grid',
@@ -39,14 +43,17 @@ export function TrackColors({
         rowGap: 1,
       }}
     >
-      {(ROWS[fileType] ?? []).map(([field, label]) => (
-        <Fragment key={field}>
-          <span>{label}</span>
+      {domain.map((key, i) => (
+        <Fragment key={key}>
+          <span>{labelOf(fileType, key)}</span>
           <PalettePicker
-            value={colors[field]}
-            subject={`${label} of ${trackName}`}
+            value={range[i]!}
+            subject={`${labelOf(fileType, key)} of ${trackName}`}
             onChange={palette => {
-              onChange({ ...colors, [field]: palette })
+              onChange({
+                ...color,
+                scale: { domain, range: range.with(i, palette) },
+              })
             }}
           />
         </Fragment>

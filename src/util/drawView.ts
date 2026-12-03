@@ -7,19 +7,20 @@ import * as tubeMap from './tubemap.ts'
 import type { ReadGroup as TubeMapReadGroup } from './tubemap.ts'
 import type { ViewSpec } from './viewSpec.ts'
 import { dataOriginTypes, type DataOrigin } from '../enums.ts'
-import type { ColorScheme, ColorSchemes, ViewTarget } from '../Types.ts'
+import { trackColor } from './trackColor.ts'
+import type { TrackColor, ViewTarget } from '../Types.ts'
 
 interface ReadGroupInput {
   color: string
   reads: string[] | Set<string>
 }
 
-// The view spec plus what a draw takes beside it: the color schemes, derived
+// The view spec plus what a draw takes beside it: each file's colors, derived
 // from the loaded tracks, and the per-render extras TubeMapContainer layers on
 // top. None of these is persisted, so none is part of the spec.
 export interface DrawView {
   spec: ViewSpec
-  colorSchemes: ColorSchemes
+  trackColors: TrackColor[]
   coloredNodes?: string[]
   focusReadNames?: string[] | null
   readGroups?: (ReadGroupInput | TubeMapReadGroup)[]
@@ -38,7 +39,7 @@ export function fetchTargetFor(
   const target = {
     ...graphTarget,
     tracks: viewTarget.tracks.map(
-      ({ trackColorSettings: _drawnOnly, ...track }) => track,
+      ({ encoding: _drawnOnly, ...track }) => track,
     ),
   }
   return spec.facet?.field === 'sample'
@@ -51,28 +52,17 @@ export function fetchTargetFor(
 // the app used to color an example with whatever the last loaded data source
 // left behind, and the CLI with tubemap's own type defaults.
 //
-// A haplotype takes its color from `auxPalette` — `mainPalette` only supplies
-// the reference path's — so it is the aux one that sets the look. The
-// alignment examples mute the graph to greys so the reads read clearly over
-// it; the rest are structural, and their haplotypes are the subject.
-const MUTED_GRAPH: ColorScheme = {
-  mainPalette: 'greys',
-  auxPalette: 'greys',
-}
+// The alignment examples mute the graph to greys so the reads read clearly
+// over it; the rest are structural, and their haplotypes, the graph's paths
+// beside the reference, are the subject.
+const MUTED_GRAPH = trackColor('graph', ['greys', 'greys'])
 
-const CATEGORICAL_GRAPH: ColorScheme = {
-  mainPalette: 'plainColors',
-  auxPalette: 'lightColors',
-}
+const CATEGORICAL_GRAPH = trackColor('graph', ['plainColors', 'lightColors'])
 
-// Forward reads from the main palette, reverse ones from the aux: the pair the
-// app's own config ships as the read default.
-const EXAMPLE_READS: ColorScheme = {
-  mainPalette: 'reds',
-  auxPalette: 'blues',
-}
+// Forward reads in reds, reverse ones in blues: the app's own read default
+const EXAMPLE_READS = trackColor('read', ['reds', 'blues'])
 
-const EXAMPLE_GRAPH_SCHEMES: Partial<Record<DataOrigin, ColorScheme>> = {
+const EXAMPLE_GRAPH_COLORS: Partial<Record<DataOrigin, TrackColor>> = {
   [dataOriginTypes.EXAMPLE_6]: MUTED_GRAPH,
   [dataOriginTypes.EXAMPLE_7]: MUTED_GRAPH,
 }
@@ -82,8 +72,8 @@ const EXAMPLE_GRAPH_SCHEMES: Partial<Record<DataOrigin, ColorScheme>> = {
 // reverse alignments, and one palette for both strands would hide them.
 // Examples with no reads name the pair anyway, so the legend describes the
 // same colors the renderer would reach for.
-export function exampleColorSchemes(dataOrigin: DataOrigin): ColorScheme[] {
-  return [EXAMPLE_GRAPH_SCHEMES[dataOrigin] ?? CATEGORICAL_GRAPH, EXAMPLE_READS]
+export function exampleTrackColors(dataOrigin: DataOrigin): TrackColor[] {
+  return [EXAMPLE_GRAPH_COLORS[dataOrigin] ?? CATEGORICAL_GRAPH, EXAMPLE_READS]
 }
 
 // `nodeSequences` is false when the backend stripped node sequences, which
@@ -91,11 +81,8 @@ export function exampleColorSchemes(dataOrigin: DataOrigin): ColorScheme[] {
 export function applyDrawView(view: DrawView, nodeSequences: boolean) {
   tubeMap.setViewSpec(view.spec, nodeSequences)
   tubeMap.setColoredNodes(view.coloredNodes)
-  view.colorSchemes.forEach((scheme, idx) => {
-    tubeMap.setColorSet(idx, {
-      mainPalette: scheme.mainPalette,
-      auxPalette: scheme.auxPalette,
-    })
+  view.trackColors.forEach((color, idx) => {
+    tubeMap.setTrackColor(idx, color)
   })
   tubeMap.setFocusReadNames(view.focusReadNames)
   tubeMap.setReadGroups(view.readGroups)

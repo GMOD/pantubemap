@@ -1,7 +1,8 @@
 // @vitest-environment node
 
 import '../config-client.js'
-import { defaultTrackColors } from '../common.ts'
+import { defaultTrackColor } from '../common.ts'
+import { trackColor } from '../util/trackColor.ts'
 import {
   bedRegionRows,
   determineRegionIndex,
@@ -231,7 +232,7 @@ describe('viewTargetsEqual', () => {
         view(graph),
         view({
           ...graph,
-          trackColorSettings: { mainPalette: 'reds', auxPalette: 'blues' },
+          encoding: { color: trackColor('graph', ['reds', 'blues']) },
         }),
       ),
     ).toBe(false)
@@ -241,7 +242,7 @@ describe('viewTargetsEqual', () => {
     expect(
       viewTargetsEqual(
         view(graph),
-        view({ ...graph, trackColorSettings: defaultTrackColors('graph') }),
+        view({ ...graph, encoding: { color: defaultTrackColor('graph') } }),
       ),
     ).toBe(true)
   })

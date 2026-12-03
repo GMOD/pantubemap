@@ -597,11 +597,11 @@ function parseRequestRegion(region) {
 function keepRequestedColors(fetchedTracks, requestedTracks) {
   const fileToColor = new Map()
   for (const track of Object.values(requestedTracks)) {
-    fileToColor.set(track.trackFile, track.trackColorSettings)
+    fileToColor.set(track.trackFile, track.encoding)
   }
   for (const track of fetchedTracks) {
     if (fileToColor.has(track.trackFile)) {
-      track.trackColorSettings = fileToColor.get(track.trackFile)
+      track.encoding = fileToColor.get(track.trackFile)
     }
   }
 }

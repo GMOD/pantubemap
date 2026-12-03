@@ -1,14 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import '../config-client.js'
 import { TrackPickerDisplay } from './TrackPickerDisplay.tsx'
-import { defaultTrackColors } from '../common.ts'
+import { defaultTrackColor } from '../common.ts'
+import { trackColor } from '../util/trackColor.ts'
 import type { AvailableTrack, Tracks } from '../Types.ts'
 
 const TRACKS: Tracks = [
   {
     trackFile: 'dir/fileA1.vg',
     trackType: 'graph',
-    trackColorSettings: { mainPalette: '#000000', auxPalette: 'greys' },
+    encoding: { color: trackColor('graph', ['#000000', 'greys']) },
   },
   { trackFile: 'upload-7', trackDisplayName: 'mine.gam', trackType: 'read' },
 ]
@@ -80,7 +81,7 @@ describe('TrackPickerDisplay', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith([
       {
         ...TRACKS[0],
-        trackColorSettings: { mainPalette: '#000000', auxPalette: 'blues' },
+        encoding: { color: trackColor('graph', ['#000000', 'blues']) },
       },
       TRACKS[1],
     ])
@@ -122,7 +123,7 @@ describe('TrackPickerDisplay', () => {
       {
         trackFile: 'fileB1.gbwt',
         trackType: 'haplotype',
-        trackColorSettings: defaultTrackColors('haplotype'),
+        encoding: { color: defaultTrackColor('haplotype') },
       },
     ])
   })

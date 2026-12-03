@@ -7,20 +7,17 @@
 // colored the tracks the last draw placed from that file. A file that placed
 // nothing gets no rows rather than a key to colors nothing in view has.
 
-import type { FileType, Tracks } from '../Types.ts'
+import { palettesOf } from './trackColor.ts'
+import type { FileType, TrackColor, Tracks } from '../Types.ts'
 import {
   type Coloring,
   type DrawnTrack,
   encodingFor,
   type Mark,
 } from './encoding.ts'
-import type { LegendRow, Scheme } from './scales.ts'
+import type { LegendRow } from './scales.ts'
 
 export type { LegendRow } from './scales.ts'
-
-// Looser than Types' ColorScheme, since a legend describing a render has to
-// take whatever that render was given.
-type LegendScheme = Scheme
 
 export interface LegendSection {
   // The track this describes: its file, or the display name an upload carried.
@@ -33,7 +30,7 @@ export interface LegendSection {
 // What the renderer reports about its last draw
 export interface LegendColoring extends Coloring {
   // Indexed by track, as the renderer indexes them.
-  colorSchemes: (LegendScheme | undefined)[]
+  trackColors: (TrackColor | undefined)[]
   // What the draw placed, which is what the rows key
   drawn: readonly DrawnTrack[]
 }
@@ -80,18 +77,18 @@ function nounFor(type: FileType, mark: Mark): string {
   return nouns[mark]
 }
 
-// The renderer reports a scheme for every file it drew from, so a file
-// without one drew nothing
+// The renderer reports colors for every file it drew from, so a file without
+// them drew nothing
 function rowsFor(
   type: FileType,
-  scheme: LegendScheme | undefined,
+  trackColor: TrackColor | undefined,
   drawn: readonly DrawnTrack[],
   coloring: Coloring,
 ): LegendRow[] {
-  if (scheme === undefined) {
+  if (trackColor === undefined) {
     return []
   }
-  const encoding = encodingFor(scheme, coloring)
+  const encoding = encodingFor(palettesOf(trackColor), coloring)
   return MARKS.flatMap(mark => {
     const ofMark = drawn.filter(track => track.mark === mark)
     if (ofMark.length === 0) {
@@ -111,7 +108,7 @@ export function legendSections(input: LegendInput): LegendSection[] {
     kind: track.trackType,
     rows: rowsFor(
       track.trackType,
-      input.colorSchemes[i],
+      input.trackColors[i],
       input.drawn.filter(drawn => drawn.source === i),
       input,
     ),

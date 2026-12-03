@@ -20,6 +20,7 @@ import {
   type ViewSpec,
 } from './util/viewSpec.ts'
 import type { Track, ViewTarget } from './Types.ts'
+import { trackColor } from './util/trackColor.ts'
 
 const roundTrip = (target: ViewTarget) =>
   urlParamsToViewTarget(`http://localhost/?${viewTargetToUrlParams(target)}`)
@@ -32,10 +33,7 @@ describe('urlViewTarget round trip', () => {
         {
           trackType: 'graph',
           trackFile: 'exampleData/x.vg.xg',
-          trackColorSettings: {
-            mainPalette: 'greys',
-            auxPalette: '#ff0000',
-          },
+          encoding: { color: trackColor('graph', ['greys', '#ff0000']) },
         },
         {
           trackType: 'read',
@@ -175,7 +173,19 @@ describe('urlViewTarget round trip', () => {
       'http://localhost/?region=x:1-100&tracks=graph:x.vg&colors=bogus/reds',
     )
 
-    expect(parsed?.tracks[0]?.trackColorSettings).toBe(undefined)
+    expect(parsed?.tracks[0]?.encoding).toBe(undefined)
+  })
+
+  it('reads one palette for a haplotype file and ignores a pair', () => {
+    const parsed = urlParamsToViewTarget(
+      'http://localhost/?region=x:1-100&tracks=graph:x.vg,haplotype:x.gbwt,haplotype:y.gbwt&colors=,blues,blues/reds',
+    )
+
+    expect(parsed?.tracks.map(track => track.encoding)).toEqual([
+      undefined,
+      { color: trackColor('haplotype', ['blues']) },
+      undefined,
+    ])
   })
 })
 
@@ -380,7 +390,7 @@ describe('queryWithoutView', () => {
           {
             trackType: 'graph',
             trackFile: 'x.vg',
-            trackColorSettings: { mainPalette: 'greys', auxPalette: 'ygreys' },
+            encoding: { color: trackColor('graph', ['greys', 'ygreys']) },
           },
         ],
         bedFile: 'x.bed',
@@ -489,10 +499,7 @@ describe('tracks short form', () => {
       {
         trackType: 'read',
         trackFile: 'b.gam',
-        trackColorSettings: {
-          mainPalette: 'blues',
-          auxPalette: '#ff0000',
-        },
+        encoding: { color: trackColor('read', ['blues', '#ff0000']) },
       },
     ]
     const params = viewTargetToUrlParams({ region: 'x:1-100', tracks })
@@ -527,32 +534,21 @@ describe('tracksJson escape hatch', () => {
     ).toEqual(tracks)
   })
 
-  // Mapping-quality coloring is a View menu setting, so the per-track flags
-  // older links carry never reached the drawing; they parse, and drop out.
-  it('reads an older per-track mapping-quality flag as the palettes alone', () => {
+  it("reads a file's encoding only as its type spells it", () => {
+    const reads = {
+      trackType: 'read',
+      trackFile: 'b.gam',
+      encoding: { color: trackColor('read', ['blues', 'reds']) },
+    }
     const tracksJson = JSON.stringify([
-      {
-        trackType: 'read',
-        trackFile: 'b.gam',
-        trackColorSettings: {
-          mainPalette: 'blues',
-          auxPalette: 'reds',
-          colorReadsByMappingQuality: true,
-          alphaReadsByMappingQuality: false,
-        },
-      },
+      reads,
+      { ...reads, encoding: { color: trackColor('graph', ['blues', 'reds']) } },
     ])
     expect(
       urlParamsToViewTarget(
         `http://localhost/?region=x:1-100&tracksJson=${encodeURIComponent(tracksJson)}`,
       )?.tracks,
-    ).toEqual([
-      {
-        trackType: 'read',
-        trackFile: 'b.gam',
-        trackColorSettings: { mainPalette: 'blues', auxPalette: 'reds' },
-      },
-    ])
+    ).toEqual([reads, { trackType: 'read', trackFile: 'b.gam' }])
   })
 
   // A hosted database whose haplotype names live in a companion index is only

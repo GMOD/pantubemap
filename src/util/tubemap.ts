@@ -3,7 +3,8 @@
 // for the remaining clean-up plan.
 import * as d3 from 'd3'
 import '../config-client.js'
-import { defaultTrackColors } from '../common.ts'
+import { defaultTrackColor } from '../common.ts'
+import { palettesOf } from './trackColor.ts'
 import {
   type Coloring,
   type DrawnTrack,
@@ -30,7 +31,7 @@ import {
   plural,
   type FoldView,
 } from './foldVariants.ts'
-import { capitalize, type Scheme } from './scales.ts'
+import { capitalize } from './scales.ts'
 import { geneEffects } from '../genes/geneEffects.ts'
 import {
   baseXs,
@@ -40,6 +41,7 @@ import {
   type ReferenceVisit,
 } from '../genes/geneLane.ts'
 import type { ReferenceGenes } from '../genes/readGenes.ts'
+import type { TrackColor } from '../Types.ts'
 import { packRows } from './rows.ts'
 import { FONT } from './svgLegend.ts'
 import { formatTrackDisplayName } from './trackName.ts'
@@ -158,7 +160,7 @@ interface TubeMapConfig {
   view: ViewSpec
   // Whether the nodes carry their bases, without which nothing sizes them
   nodeSequences: boolean
-  colorSchemes: Record<number, Scheme>
+  trackColors: Record<number, TrackColor>
   coloredNodes: string[]
   nodeIntervalThreshold: number
   showInfoCallback: (info: InfoContent) => void
@@ -233,7 +235,7 @@ const config: TubeMapConfig = {
   view: STARTING_VIEW_SPEC,
   nodeSequences: true,
   // colors corresponds with tracks(input files), [haplotype, read1, read2, ...]
-  colorSchemes: {},
+  trackColors: {},
   // How far apart can nodes be before making a break in the coordinate bar?
   nodeIntervalThreshold: 150,
   showInfoCallback: function (info: InfoContent) {
@@ -264,7 +266,7 @@ let banded: Bandings = {}
 // What the last draw placed, projected for the legend, and the scheme each
 // source's tracks were colored with
 let drawn: DrawnTrack[] = []
-let drawnSchemes = new Map<number, Scheme>()
+let drawnColors = new Map<number, TrackColor>()
 
 interface Paint {
   color: string
@@ -412,8 +414,8 @@ export function setViewSpec(view: ViewSpec, nodeSequences: boolean): void {
   config.nodeSequences = nodeSequences
 }
 
-export function setColorSet(fileID: number | string, newColor: Scheme): void {
-  config.colorSchemes[Number(fileID)] = newColor
+export function setTrackColor(fileID: number, color: TrackColor): void {
+  config.trackColors[fileID] = color
 }
 
 export function setColoredNodes(value: unknown): void {
@@ -513,7 +515,7 @@ export function setOtherReadsColor(value: string | null | undefined): void {
 interface RenderedColoring extends Coloring {
   // Indexed by source track: what the UI set, else the default the draw fell
   // back to, with holes only where a track drew nothing.
-  colorSchemes: Scheme[]
+  trackColors: TrackColor[]
   readGroups: { name?: string; color: string }[]
   otherReadsColor: string
   ignoreStrand: boolean
@@ -535,16 +537,16 @@ function currentColoring(): Coloring {
 // picture rather than whatever props the component asking happens to hold, and
 // this config is what the picture was drawn from.
 export function getRenderedColoring(): RenderedColoring {
-  const colorSchemes: Scheme[] = []
-  for (const [id, scheme] of Object.entries(config.colorSchemes)) {
-    colorSchemes[Number(id)] = scheme
+  const trackColors: TrackColor[] = []
+  for (const [id, color] of Object.entries(config.trackColors)) {
+    trackColors[Number(id)] = color
   }
-  for (const [source, scheme] of drawnSchemes) {
-    colorSchemes[source] ??= scheme
+  for (const [source, color] of drawnColors) {
+    trackColors[source] ??= color
   }
   return {
     read: readEncoding(config.view),
-    colorSchemes,
+    trackColors,
     readGroups: config.readGroups.map(({ reads, ...group }) => group),
     otherReadsColor: config.otherReadsColor,
     ignoreStrand: ignoresStrand(config.view),
@@ -623,7 +625,7 @@ function createTubeMap(preserveViewport = true): void {
     imageBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 }
     banded = {}
     drawn = []
-    drawnSchemes = new Map()
+    drawnColors = new Map()
     paints = new Map()
     emitRenderedColoring()
     return
@@ -672,15 +674,15 @@ function createTubeMap(preserveViewport = true): void {
   paints = new Map(
     tracks.map((track, i) => [track.id, paintOf(track, drawn[i]!, coloring)]),
   )
-  drawnSchemes = new Map()
+  drawnColors = new Map()
   // A haplotype band is shaded by its share, so it says nothing about the
-  // scheme its file's paths took
+  // palettes its file's paths took
   for (const [i, track] of tracks.entries()) {
     if (
       drawn[i]!.mark !== 'haplotypeBand' &&
-      !drawnSchemes.has(track.sourceTrackID)
+      !drawnColors.has(track.sourceTrackID)
     ) {
-      drawnSchemes.set(track.sourceTrackID, colorSchemeFor(track))
+      drawnColors.set(track.sourceTrackID, trackColorFor(track))
     }
   }
   emitRenderedColoring()
@@ -1216,13 +1218,13 @@ export function zoomBy(zoomFactor: number): void {
   }
 }
 
-// The scheme for a track's source file: whatever the UI last set, else the
-// type-appropriate default. Computed rather than cached into config.colorSchemes
+// The colors of a track's source file: whatever the UI last set, else the
+// type-appropriate default. Computed rather than cached into config.trackColors
 // so coloring stays a pure read of config.
-function colorSchemeFor(track: ColorableTrack): Scheme {
+function trackColorFor(track: ColorableTrack) {
   return (
-    config.colorSchemes[track.sourceTrackID] ??
-    defaultTrackColors(track.type ?? 'haplotype')
+    config.trackColors[track.sourceTrackID] ??
+    defaultTrackColor(track.type ?? 'haplotype')
   )
 }
 
@@ -1248,9 +1250,10 @@ function paintOf(
   datum: DrawnTrack,
   coloring = currentColoring(),
 ): Paint {
-  const { color, alpha } = encodingFor(colorSchemeFor(track), coloring)[
-    datum.mark
-  ]
+  const { color, alpha } = encodingFor(
+    palettesOf(trackColorFor(track)),
+    coloring,
+  )[datum.mark]
   return {
     color: color.map(datum),
     ...(alpha === undefined ? {} : { alpha: alpha.map(datum) }),

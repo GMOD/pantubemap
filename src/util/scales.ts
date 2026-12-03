@@ -14,6 +14,7 @@ import {
   paletteColors,
 } from './palettes.ts'
 import { formatTrackDisplayName } from './trackName.ts'
+import type { ColorKey } from '../Types.ts'
 
 // What a drawn track is, as far as coloring goes
 export type Mark = 'reference' | 'path' | 'read' | 'readBand' | 'haplotypeBand'
@@ -33,11 +34,9 @@ export interface DrawnTrack {
   share?: HaplotypeShare
 }
 
-// Palettes by name, or a bare hex for a single custom color
-export interface Scheme {
-  mainPalette: string
-  auxPalette?: string
-}
+// The palette each value a file's tracks are told apart by takes, by name or
+// as a bare hex for a single custom color
+export type Palettes = ReadonlyMap<ColorKey, string>
 
 export type LegendRow =
   | { label: string; palette: string }
@@ -64,8 +63,12 @@ export interface ReadGroupColor {
 
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-// The palette named when a scheme leaves one unset, as paletteColors falls back
+// The palette named when a file's colors leave one unset, as paletteColors
+// falls back
 const FALLBACK_PALETTE = 'greys'
+
+const paletteFor = (palettes: Palettes, key: ColorKey) =>
+  palettes.get(key) ?? FALLBACK_PALETTE
 
 function staggered(palette: string, id: number): string {
   const colors = paletteColors(palette)
@@ -99,27 +102,28 @@ function strandRows(
 const strandLabel = (strand: string | undefined, noun: string) =>
   strand === undefined ? capitalize(noun) : `${strand} ${noun}`
 
-// Forward from the main palette, reverse from the aux, staggered by id
-export function strandScale(scheme: Scheme, ignoreStrand: boolean): ColorScale {
-  const aux = scheme.auxPalette ?? FALLBACK_PALETTE
+// Each strand from its own palette, staggered by id
+export function strandScale(
+  palettes: Palettes,
+  ignoreStrand: boolean,
+): ColorScale {
+  const forward = paletteFor(palettes, '+')
+  const reverse = paletteFor(palettes, '-')
   return {
     map: track =>
-      staggered(
-        track.reverse && !ignoreStrand ? aux : scheme.mainPalette,
-        track.id,
-      ),
+      staggered(track.reverse && !ignoreStrand ? reverse : forward, track.id),
     rows: (noun, drawn) =>
       strandRows(noun, drawn, ignoreStrand, strand => ({
         label: strandLabel(strand, noun),
-        palette: strand === 'Reverse' ? aux : scheme.mainPalette,
+        palette: strand === 'Reverse' ? reverse : forward,
       })),
   }
 }
 
-// One color, the main palette's first, so its key is a single swatch naming
-// the path
-export function referenceScale(scheme: Scheme): ColorScale {
-  const color = paletteColors(scheme.mainPalette)[0]!
+// One color, its palette's first, so its key is a single swatch naming the
+// path
+export function referenceScale(palettes: Palettes): ColorScale {
+  const color = paletteColors(paletteFor(palettes, 'reference'))[0]!
   return {
     map: () => color,
     rows: (noun, drawn) =>
@@ -136,9 +140,9 @@ export function referenceScale(scheme: Scheme): ColorScale {
 // The paths beside the reference, which leave the reference's color to it.
 // Each gets its own row while the palette can tell them apart; past that the
 // colors repeat, so one row shows the palette they cycle through.
-export function pathScale(scheme: Scheme): ColorScale {
-  const aux = scheme.auxPalette ?? FALLBACK_PALETTE
-  const colors = paletteColors(aux)
+export function pathScale(palettes: Palettes): ColorScale {
+  const palette = paletteFor(palettes, 'path')
+  const colors = paletteColors(palette)
   const color = (track: DrawnTrack) =>
     colors[(track.id - 1 + colors.length) % colors.length]!
   return {
@@ -148,7 +152,7 @@ export function pathScale(scheme: Scheme): ColorScale {
         ? [...drawn]
             .toSorted((a, b) => a.id - b.id)
             .map(track => ({ label: trackLabel(track), palette: color(track) }))
-        : [{ label: `${drawn.length.toLocaleString()} ${noun}`, palette: aux }],
+        : [{ label: `${drawn.length.toLocaleString()} ${noun}`, palette }],
   }
 }
 

@@ -12,10 +12,10 @@ import {
   mappingQualityAlphaScale,
   mappingQualityColorScale,
   pathScale,
+  type Palettes,
   type ReadGroupColor,
   readGroupScale,
   referenceScale,
-  type Scheme,
   shareScale,
   strandScale,
 } from './scales.ts'
@@ -117,16 +117,16 @@ function readColorScale(coloring: Coloring, strand: ColorScale): ColorScale {
   return scales[coloring.read.color.field]
 }
 
-// What each mark is drawn with, under one file's scheme and the view's
+// What each mark is drawn with, under one file's palettes and the view's
 // coloring. A band stands for many reads or haplotypes, so a read group or a
 // mapping quality, which belong to one read, don't color it: a haplotype band
 // takes its share of the haplotypes, a read band its strand.
-export function encodingFor(scheme: Scheme, coloring: Coloring): Encoding {
+export function encodingFor(palettes: Palettes, coloring: Coloring): Encoding {
   const ignoreStrand = coloring.ignoreStrand ?? false
-  const strand = strandScale(scheme, ignoreStrand)
+  const strand = strandScale(palettes, ignoreStrand)
   return {
-    reference: { color: referenceScale(scheme) },
-    path: { color: pathScale(scheme) },
+    reference: { color: referenceScale(palettes) },
+    path: { color: pathScale(palettes) },
     read: {
       color: readColorScale(coloring, strand),
       ...(coloring.read.opacity?.field === 'mapping_quality'

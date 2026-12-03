@@ -24,7 +24,7 @@ import { parseArgs } from 'node:util'
 import { JSDOM } from 'jsdom'
 import type { GBZBaseAPI } from '../src/api/GBZBaseAPI.ts'
 import type { FetchKey } from '../src/components/tubeMapData.ts'
-import type { ColorScheme, Tracks, ViewTarget } from '../src/Types.ts'
+import type { TrackColor, Tracks, ViewTarget } from '../src/Types.ts'
 import {
   problemText,
   readViewSpecText,
@@ -467,11 +467,11 @@ interface Render {
   key: FetchKey
   viewTarget: ViewTarget
   spec: ViewSpec
-  colorSchemes: ColorScheme[]
+  trackColors: TrackColor[]
 }
 
 async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
-  const { defaultTrackColors } = await import('../src/common.ts')
+  const { trackColorOf } = await import('../src/common.ts')
   const { fetchTargetFor } = await import('../src/util/drawView.ts')
   const spec = await renderSpec(args)
 
@@ -491,9 +491,7 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
     spec,
     // Derived exactly as App does, so a link that pins its palettes renders
     // here in those palettes too.
-    colorSchemes: viewTarget.tracks.map(
-      t => t.trackColorSettings ?? defaultTrackColors(t.trackType),
-    ),
+    trackColors: viewTarget.tracks.map(trackColorOf),
   }
 }
 
@@ -524,7 +522,7 @@ async function main(): Promise<void> {
     await import('../src/util/viewSpec.ts')
 
   const api = new GBZBaseAPI()
-  const { key, viewTarget, spec, colorSchemes } = await resolveRender(api, args)
+  const { key, viewTarget, spec, trackColors } = await resolveRender(api, args)
   const unfolded = await fetchTubeMapData(key, api)
   const data = {
     ...foldTubeMapData(unfolded, foldThreshold(spec)),
@@ -560,7 +558,7 @@ async function main(): Promise<void> {
   applyDrawView(
     {
       spec: drawnViewSpec(spec, fold !== undefined),
-      colorSchemes,
+      trackColors,
       coloredNodes: data.coloredNodes,
     },
     viewTarget.removeSequences !== true,

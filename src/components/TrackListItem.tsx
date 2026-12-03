@@ -1,7 +1,7 @@
 import IconButton from '@mui/material/IconButton'
 import TableCell from '@mui/material/TableCell'
 import TableRow from '@mui/material/TableRow'
-import { defaultTrackColors } from '../common.ts'
+import { trackColorOf } from '../common.ts'
 import type { Track } from '../Types.ts'
 import { Icon } from './Icon.tsx'
 import { faTrashCan } from './icons.ts'
@@ -30,11 +30,9 @@ export function TrackListItem({
         <TrackColors
           fileType={track.trackType}
           trackName={name}
-          colors={
-            track.trackColorSettings ?? defaultTrackColors(track.trackType)
-          }
-          onChange={trackColorSettings => {
-            onChange({ ...track, trackColorSettings })
+          color={trackColorOf(track)}
+          onChange={color => {
+            onChange({ ...track, encoding: { color } })
           }}
         />
       </TableCell>

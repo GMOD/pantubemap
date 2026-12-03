@@ -6,7 +6,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import { config } from '../config-global.mjs'
 import {
-  defaultTrackColors,
+  defaultTrackColor,
   isGbzDbFilename,
   isHaplotypeIndexFilename,
 } from '../common.ts'
@@ -96,7 +96,7 @@ async function uploadStaged(
       trackFile: u.id,
       trackDisplayName: u.name,
       trackType: u.type,
-      trackColorSettings: defaultTrackColors(u.type),
+      encoding: { color: defaultTrackColor(u.type) },
       ...(haplotypeIndexFile !== undefined && { haplotypeIndexFile }),
     }
   })

@@ -86,23 +86,41 @@ Leave an entry empty for a track that takes its type's default, and leave the
 whole parameter out when they all do.
 
 ```
-colors=greys/ygreys,,plainColors/lightColors
+colors=greys/ygreys,lightColors,reds/blues
 ```
 
-Each entry is `mainPalette/auxPalette`, drawn from `greys` `ygreys` `blues`
-`reds` `plainColors` `lightColors`, or a hex code written `%23ff0000`.
+Each entry is a track's palettes, `/` between them, each one of `greys` `ygreys`
+`blues` `reds` `plainColors` `lightColors` or a hex code written `%23ff0000`. A
+graph takes two, the reference path's and the other paths'; a haplotype file
+one, its haplotypes'; a read file two, forward reads' and reverse reads'. An
+entry with the wrong number of palettes, or a palette not in that list, leaves
+the track its type's default.
 
 ### `tracksJson`
 
 `tracksJson` holds the full track array as JSON, for the views the short form
 cannot express: a track resolved from a BED rather than a path, an uploaded
 track with a display name, or a graph naming a companion haplotype index. Copy
-link writes it when the short form cannot express the view. Mapping-quality
-coloring is the view's `reads.encoding.color.field`, for every read track at
-once, and the app ignores any other key in a track's `trackColorSettings`.
+link writes it when the short form cannot express the view.
+
+A track's palettes are its `encoding.color`, spelt as the graph grammar spells a
+color scale: the `field` and `domain` its file type colors by, and a `range`
+holding a palette for each value of the domain, which that value's tracks cycle
+through.
+
+| File type   | `field`  | `domain`                | `range`                                |
+| ----------- | -------- | ----------------------- | -------------------------------------- |
+| `graph`     | `mark`   | `["reference", "path"]` | the reference path's, the other paths' |
+| `haplotype` | `mark`   | `["path"]`              | the haplotypes'                        |
+| `read`      | `strand` | `["+", "-"]`            | forward reads', reverse reads'         |
+
+An encoding spelt for another file type, or with a palette outside the list
+above, leaves the track its type's default. Which field colors reads, strand or
+mapping quality, is the view's `reads.encoding.color.field`, for every read
+track at once; a read file's palettes are the strand scale's.
 
 ```
-tracksJson=[{"trackType":"graph","trackColorSettings":{"mainPalette":"blues","auxPalette":"reds"}}]
+tracksJson=[{"trackType":"graph","encoding":{"color":{"field":"mark","scale":{"domain":["reference","path"],"range":["blues","reds"]}}}}]
 ```
 
 For a legacy hosted `.gbz.db` with its haplotype names in a separate index, the

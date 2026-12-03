@@ -4,9 +4,9 @@ import {
   type ViewSpec,
 } from './util/viewSpec.ts'
 import { isRecord } from './util/isRecord.ts'
+import { colorDomain, trackColor } from './util/trackColor.ts'
 import {
   DEFAULT_AVAILABLE_COLORS,
-  type ColorScheme,
   type FileType,
   type Palette,
   type Track,
@@ -15,7 +15,7 @@ import {
 } from './Types.ts'
 
 // `bed` is deliberately absent: a BED goes in `bedFile`, never in `tracks`,
-// and defaultTrackColors() throws for it, so accepting it here let a crafted
+// and defaultTrackColor() throws for it, so accepting it here let a crafted
 // URL crash the first render.
 const TRACK_TYPES = [
   'graph',
@@ -202,15 +202,34 @@ function asPalette(value: unknown): Palette | undefined {
       : DEFAULT_AVAILABLE_COLORS.find(known => known === name)
 }
 
-function parseColorScheme(value: unknown): ColorScheme | undefined {
-  if (isRecord(value)) {
-    const mainPalette = asPalette(value.mainPalette)
-    const auxPalette = asPalette(value.auxPalette)
-    if (mainPalette !== undefined && auxPalette !== undefined) {
-      return { mainPalette, auxPalette }
-    }
-  }
-  return undefined
+// A palette for each value of the file type's color domain, in its order
+function parseRange(trackType: FileType, value: unknown) {
+  const palettes = Array.isArray(value) ? value.map(asPalette) : []
+  const range = palettes.flatMap(palette =>
+    palette === undefined ? [] : [palette],
+  )
+  return range.length === colorDomain(trackType).domain.length &&
+    range.length === palettes.length
+    ? range
+    : undefined
+}
+
+// A file's `encoding`, read only as its type spells it: the field and domain
+// its type colors by, and a palette for each
+function parseTrackEncoding(trackType: FileType, value: unknown) {
+  const color = isRecord(value) ? value.color : undefined
+  const scale = isRecord(color) ? color.scale : undefined
+  const { field, domain } = colorDomain(trackType)
+  const range =
+    isRecord(color) &&
+    isRecord(scale) &&
+    color.field === field &&
+    String(scale.domain) === String(domain)
+      ? parseRange(trackType, scale.range)
+      : undefined
+  return range === undefined
+    ? undefined
+    : { color: trackColor(trackType, range) }
 }
 
 function parseTrackObject(value: unknown): Track | undefined {
@@ -222,7 +241,7 @@ function parseTrackObject(value: unknown): Track | undefined {
         trackFile: asString(value.trackFile),
         trackDisplayName: asString(value.trackDisplayName),
         haplotypeIndexFile: asString(value.haplotypeIndexFile),
-        trackColorSettings: parseColorScheme(value.trackColorSettings),
+        encoding: parseTrackEncoding(trackType, value.encoding),
       }
     }
   }
@@ -248,8 +267,9 @@ function parseShortTrack(entry: string): Track | undefined {
   return trackType === undefined ? undefined : { trackType, trackFile }
 }
 
-// `colors=greys/ygreys,,plainColors/lightColors` -- one entry per track,
-// positionally, empty where a track takes its type's default.
+// `colors=greys/ygreys,,reds/blues` -- one entry per track, positionally,
+// empty where a track takes its type's default: the palettes of its
+// encoding's range, `/` between them, one for a haplotype file.
 function applyShortColors(
   tracks: Tracks,
   colors: string[] | undefined,
@@ -257,11 +277,16 @@ function applyShortColors(
   return colors === undefined
     ? tracks
     : tracks.map((track, index) => {
-        const [mainPalette, auxPalette] = (colors[index] ?? '').split('/')
-        const scheme = parseColorScheme({ mainPalette, auxPalette })
-        return scheme === undefined
+        const range = parseRange(
+          track.trackType,
+          (colors[index] ?? '').split('/'),
+        )
+        return range === undefined
           ? track
-          : { ...track, trackColorSettings: scheme }
+          : {
+              ...track,
+              encoding: { color: trackColor(track.trackType, range) },
+            }
       })
 }
 
@@ -377,10 +402,8 @@ function isShortFormTrack(track: Track) {
 
 function tracksToParams(tracks: Tracks) {
   const short = tracks.every(track => isShortFormTrack(track))
-  const colors = tracks.map(track =>
-    track.trackColorSettings === undefined
-      ? ''
-      : `${track.trackColorSettings.mainPalette}/${track.trackColorSettings.auxPalette}`,
+  const colors = tracks.map(
+    track => track.encoding?.color.scale.range.join('/') ?? '',
   )
   return short
     ? [

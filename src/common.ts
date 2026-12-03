@@ -3,7 +3,8 @@
 // the server's ESM runtime. Config is set up by config-client.js (browser) or
 // config-server.mjs (Node) before this module loads.
 import { config } from './config-global.mjs'
-import type { BaseTrack, ColorScheme, FileType, ViewTarget } from './Types.ts'
+import { paletteType, trackColor } from './util/trackColor.ts'
+import type { BaseTrack, FileType, Track, ViewTarget } from './Types.ts'
 
 export interface RangeRegion {
   contig: string
@@ -107,20 +108,12 @@ export function stringifyRegion(region: Region): string {
   }
 }
 
-export function defaultTrackColors(trackType: FileType): ColorScheme {
-  if (trackType === 'graph') {
-    return config.defaultGraphColorPalette
-  } else if (trackType === 'read') {
-    return config.defaultReadColorPalette
-  } else if (
-    trackType === 'haplotype' ||
-    trackType === 'node' ||
-    trackType === 'translation'
-  ) {
-    return config.defaultHaplotypeColorPalette
-  } else {
-    throw new Error('Invalid track type: ' + trackType)
-  }
+export function defaultTrackColor(trackType: FileType) {
+  return trackColor(trackType, config.defaultPalettes[paletteType(trackType)])
+}
+
+export function trackColorOf(track: Pick<Track, 'trackType' | 'encoding'>) {
+  return track.encoding?.color ?? defaultTrackColor(track.trackType)
 }
 
 export function readsExist(tracks: BaseTrack[]): boolean {

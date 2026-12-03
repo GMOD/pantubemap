@@ -126,9 +126,9 @@ while IFS="" read -r INPUT_LINE || [[ -n "${INPUT_LINE}" ]] ; do
     "${SCRIPTS_DIR}/prepare_local_chunk.sh" \
          -x "${INPUT_GRAPH}" \
          -g "${INPUT_NORMAL_GAM}" \
-         -p '{"mainPalette": "blues", "auxPalette": "blues"}' \
+         -p blues/blues \
          -g "${INPUT_TUMOR_GAM}" \
-         -p '{"mainPalette": "reds", "auxPalette": "reds"}' \
+         -p reds/reds \
          -r "${CONTIG}:${BEST_START}-${BEST_END}" \
          -d "Tumor-specific ${REF_SEQ} -> ${ALT_SEQ} ${VARIANT_TYPE} variant at ${CONTIG}:${START_POS}" \
          -o "${SLUG}" \

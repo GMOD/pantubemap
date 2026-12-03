@@ -4,7 +4,7 @@ set -e
 function usage() {
     echo >&2 "${0}: Extract graph and read chunks for a region, producing a referencing line for a BED file on standard output"
     echo >&2
-    echo >&2 "Usage: ${0} -x mygraph.xg [-h mygraph.gbwt] -r chr1:1-100 [-d 'Description of region'] [-n 123 [-n 456]] -o chunk-chr1-1-100 [-g mygam1.gam  [-p '{\"mainPalette\": \"reds\", \"auxPalette\": \"blues\"}'] [-g mygam2.gam [-p ...] ...]] >> regions.bed"
+    echo >&2 "Usage: ${0} -x mygraph.xg [-h mygraph.gbwt] -r chr1:1-100 [-d 'Description of region'] [-n 123 [-n 456]] -o chunk-chr1-1-100 [-g mygam1.gam  [-p reds/blues] [-g mygam2.gam [-p ...] ...]] >> regions.bed"
     exit 1
 }
 
@@ -74,15 +74,13 @@ vg_chunk_params=(-x $GRAPH_FILE -g -c 20 -p $REGION -T -b $OUTDIR/chunk -E $OUTD
 # get path relative to directory above the scripts directory
 GRAPH_FILE_PATH=$(realpath --relative-to $(dirname ${BASH_SOURCE[0]})/../ $GRAPH_FILE)
 echo >&2 "Graph file: ${GRAPH_FILE_PATH}"
-GRAPH_PALETTE="$(cat "$(dirname ${BASH_SOURCE[0]})/../src/config.json" | jq '.defaultGraphColorPalette')"
-jq -n --arg trackFile "${GRAPH_FILE_PATH}" --arg trackType "graph" --argjson trackColorSettings "$GRAPH_PALETTE" '$ARGS.named' >> $OUTDIR/temp.json
+jq -n --arg trackFile "${GRAPH_FILE_PATH}" --arg trackType "graph" '$ARGS.named' >> $OUTDIR/temp.json
 
 # construct track JSON for haplotype file, if provided
-HAPLOTYPE_PALETTE="$(cat "$(dirname ${BASH_SOURCE[0]})/../src/config.json" | jq '.defaultHaplotypeColorPalette')"
 if [[ ! -z "${HAPLOTYPE_FILE}" ]] ; then
     HAPLOTYPE_FILE_PATH=$(realpath --relative-to $(dirname ${BASH_SOURCE[0]})/../ $HAPLOTYPE_FILE)
     echo >&2 "Haplotype file: ${HAPLOTYPE_FILE_PATH}"
-    jq -n --arg trackFile "${HAPLOTYPE_FILE_PATH}" --arg trackType "haplotype" --argjson trackColorSettings "$HAPLOTYPE_PALETTE" '$ARGS.named' >> $OUTDIR/temp.json
+    jq -n --arg trackFile "${HAPLOTYPE_FILE_PATH}" --arg trackType "haplotype" '$ARGS.named' >> $OUTDIR/temp.json
     # A GBZ graph carries its own haplotypes.
     if [[ "${HAPLOTYPE_FILE}" != "${GRAPH_FILE}" ]] ; then
         vg_chunk_params+=(--no-embedded-haplotypes -G "${HAPLOTYPE_FILE}")
@@ -92,16 +90,11 @@ fi
 # construct track JSON for each gam file
 echo >&2 "Gam Files:"
 GAM_NUM=0
-DEFAULT_READ_PALETTE="$(cat "$(dirname ${BASH_SOURCE[0]})/../src/config.json" | jq '.defaultReadColorPalette')"
-echo >&2 "Read Palette: $READ_PALETTE"
 for GAM_FILE in "${GAM_FILES[@]}"; do
     GAM_PALETTE="${GAM_PALETTES[${GAM_NUM}]}"
-    if [[ -z "${GAM_PALETTE}" ]] ; then
-        GAM_PALETTE="${DEFAULT_READ_PALETTE}"
-    fi
     GAM_FILE_PATH=$(realpath --relative-to $(dirname ${BASH_SOURCE[0]})/../ $GAM_FILE)
     echo >&2 " - $GAM_FILE_PATH"
-    jq -n --arg trackFile "${GAM_FILE_PATH}" --arg trackType "read" --argjson trackColorSettings "$GAM_PALETTE" '$ARGS.named' >> $OUTDIR/temp.json
+    jq -n --arg trackFile "${GAM_FILE_PATH}" --arg trackType "read" --arg palettes "${GAM_PALETTE}" '{trackFile: $trackFile, trackType: $trackType} + (if $palettes == "" then {} else {encoding: {color: {field: "strand", scale: {domain: ["+", "-"], range: ($palettes | split("/"))}}}} end)' >> $OUTDIR/temp.json
     vg_chunk_params+=(-a $GAM_FILE)
     GAM_NUM=$((GAM_NUM + 1))
 done

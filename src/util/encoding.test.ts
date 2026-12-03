@@ -9,9 +9,18 @@ import {
   encodingFor,
   markOf,
 } from './encoding.ts'
+import { palettesOf, trackColor } from './trackColor.ts'
 import { paletteColors } from './palettes.ts'
+import type { Palettes } from './scales.ts'
 
-const SCHEME = { mainPalette: 'blues', auxPalette: 'reds' }
+// The reference and forward reads in blues, the other paths and reverse reads
+// in reds
+const SCHEME: Palettes = new Map([
+  ['reference', 'blues'],
+  ['path', 'reds'],
+  ['+', 'blues'],
+  ['-', 'reds'],
+])
 
 function read(id: number, extra: Partial<ColorableTrack> = {}): ColorableTrack {
   return { id, sourceTrackID: 1, type: 'read', ...extra }
@@ -145,7 +154,7 @@ describe('encoding', () => {
     expect(encodingFor(SCHEME, BY_STRAND).read.alpha).toBeUndefined()
   })
 
-  it('draws the reference from the main palette and the rest from the aux', () => {
+  it('draws the reference from its palette and the other paths from theirs', () => {
     const blues = paletteColors('blues')
     const reds = paletteColors('reds')
     const { reference, path } = encodingFor(SCHEME, BY_STRAND)
@@ -157,5 +166,15 @@ describe('encoding', () => {
     expect(
       path.color.map(drawnTrack({ id: 1, sourceTrackID: 0 }, 0, NO_GROUPS)),
     ).toBe(reds[0])
+  })
+
+  it("colors a haplotype file's paths from the one palette its picker sets", () => {
+    const { path } = encodingFor(
+      palettesOf(trackColor('haplotype', ['blues'])),
+      BY_STRAND,
+    )
+    expect(
+      path.color.map(drawnTrack({ id: 1, sourceTrackID: 1 }, 0, NO_GROUPS)),
+    ).toBe(paletteColors('blues')[0])
   })
 })

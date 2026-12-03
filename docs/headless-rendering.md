@@ -91,10 +91,12 @@ of the cropped figure.
 the app's View and Reads menus write, whose every key
 [URL parameters](urlparams.md#spec-the-view-spec) lists. `--spec-file` reads the
 same object from a file. Every key is optional and one left out takes the
-grammar's default, so `--spec '{"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}'` draws the graph with no steps at all.
-Without either flag, a `--url` draws the spec its link states, and otherwise the
-app's starting view, `{"transform":[{"type":"merge"}]}`. A spec is stated whole,
-so one that bands the haplotypes states the merge beside it:
+grammar's default, so
+`--spec '{"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}'` draws
+the graph with no steps at all. Without either flag, a `--url` draws the spec
+its link states, and otherwise the app's starting view,
+`{"transform":[{"type":"merge"}]}`. A spec is stated whole, so one that bands
+the haplotypes states the merge beside it:
 
 ```bash
 pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
@@ -117,7 +119,7 @@ differ in mapping quality.
 The `unstrand` step moves the reads the renderer marked `is_reverse`, and it
 marks a read that way only when _every_ node visit is reversed — a
 mixed-orientation read is drawn as if forward. On snp1kg-BRCA1 at `17:1-400` the
-step moves all 118 reverse-strand reads out of the blue auxiliary palette and
+step moves all 118 reverse-strand reads out of the blue reverse-read palette and
 into the red main one.
 
 Under `reads.stat: 'band'` the step rarely changes anything. The layout turns
@@ -232,7 +234,7 @@ of a sample's haplotypes leave the reference, as HG00733's do, the reference is
 the tube that bends:
 
 ```sh
-pnpm tubemap-cli --legend --out micb.svg --url '?tracksJson=[{"trackFile":"exampleData/micb-kir3dl1.GRCh38.walks.gz","trackType":"graph","trackColorSettings":{"mainPalette":"greys","auxPalette":"plainColors"}}]&region=GRCh38%23chr6:31500700-31500949&context=100' \
+pnpm tubemap-cli --legend --out micb.svg --url '?tracks=graph:exampleData/micb-kir3dl1.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr6:31500700-31500949&context=100' \
   --spec '{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}},"facet":{"field":"sample"}}'
 ```
 
@@ -280,10 +282,10 @@ pnpm tubemap-cli --graph exampleData/internal/snp1kg-BRCA1.17.walks.gz \
 
 ![A figure with its color legend](tubemap-cli-samples/snp1kg-BRCA1.png)
 
-The legend has one swatch for the reference path, in the color it takes from
-`mainPalette`, one for each other path by name in its `auxPalette` color while
-that palette has enough distinct colors, and swatches for reads by strand, group
-or mapping quality as the view colors them. A figure whose tracks are all out of
+The legend has one swatch for the reference path, in the first color of its
+palette, one for each other path by name in its own palette's color while that
+palette has enough distinct colors, and swatches for reads by strand, group or
+mapping quality as the view colors them. A figure whose tracks are all out of
 view, hidden or filtered gets a legend with no rows. The **Download Image**
 button in the app saves the same key, whenever the legend panel is open.
 

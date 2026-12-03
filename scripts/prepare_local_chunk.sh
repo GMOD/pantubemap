@@ -4,7 +4,7 @@ set -e
 function usage() {
     echo >&2 "${0}: Prepare a tube map chunk and BED line on standard output from a pre-made subgraph. Only supports paths, not haplotypes."
     echo >&2
-    echo >&2 "Usage: ${0} -x subgraph.xg -r chr1:1-100 [-d 'Description of region'] [-n 123 [-n 456]] -o chunk-chr1-1-100 [-g mygam1.gam [-p '{\"mainPalette\": \"reds\", \"auxPalette\": \"blues\"}'] [-g mygam2.gam [-p ...] ...]] [-b /output/directory/prefix/to/remove] >> regions.bed"
+    echo >&2 "Usage: ${0} -x subgraph.xg -r chr1:1-100 [-d 'Description of region'] [-n 123 [-n 456]] -o chunk-chr1-1-100 [-g mygam1.gam [-p reds/blues] [-g mygam2.gam [-p ...] ...]] [-b /output/directory/prefix/to/remove] >> regions.bed"
     exit 1
 }
 
@@ -102,8 +102,7 @@ REGION_CONTIG="$(echo "${REGION}" | rev| cut -f2- -d':' | rev)"
 GRAPH_FILE_PATH="$(realpath --relative-to "$(dirname "${BASH_SOURCE[0]}")/../" "$GRAPH_FILE")"
 
 # construct track JSON for graph file
-GRAPH_PALETTE="$(cat "$(dirname "${BASH_SOURCE[0]}")/../src/config.json" | jq '.defaultGraphColorPalette')"
-jq -n --arg trackFile "${GRAPH_FILE_PATH}" --arg trackType "graph" --argjson trackColorSettings "$GRAPH_PALETTE" '$ARGS.named' >> "$OUTDIR/temp.json"
+jq -n --arg trackFile "${GRAPH_FILE_PATH}" --arg trackType "graph" '$ARGS.named' >> "$OUTDIR/temp.json"
 
 # Put the graphy file in place
 vg convert -p "${GRAPH_FILE}" > "$OUTDIR/chunk.vg"
@@ -113,16 +112,12 @@ printf "${REGION_CONTIG}\t${REGION_START}\t${REGION_END}" > "$OUTDIR/regions.tsv
 
 echo >&2 "Gam Files:"
 GAM_NUM=0
-DEFAULT_READ_PALETTE="$(cat "$(dirname ${BASH_SOURCE[0]})/../src/config.json" | jq '.defaultReadColorPalette')"
 for GAM_FILE in "${GAM_FILES[@]}"; do
     echo >&2 " - $GAM_FILE"
     GAM_PALETTE="${GAM_PALETTES[${GAM_NUM}]}"
-    if [[ -z "${GAM_PALETTE}" ]] ; then
-        GAM_PALETTE="${DEFAULT_READ_PALETTE}"
-    fi
     GAM_FILE_PATH=$(realpath --relative-to "$(dirname "${BASH_SOURCE[0]}")/../" "$GAM_FILE")
     # construct track JSON for each gam file
-    jq -n --arg trackFile "${GAM_FILE_PATH}" --arg trackType "read" --argjson trackColorSettings "$GAM_PALETTE" '$ARGS.named' >> "$OUTDIR/temp.json"
+    jq -n --arg trackFile "${GAM_FILE_PATH}" --arg trackType "read" --arg palettes "${GAM_PALETTE}" '{trackFile: $trackFile, trackType: $trackType} + (if $palettes == "" then {} else {encoding: {color: {field: "strand", scale: {domain: ["+", "-"], range: ($palettes | split("/"))}}}} end)' >> "$OUTDIR/temp.json"
     # Work out a chunk-internal GAM name with the same leading numbering vg chunk uses
     if [[ "${GAM_NUM}" == "0" ]] ; then
         GAM_LEADER="chunk"

@@ -430,7 +430,12 @@ describe('Manage tracks', () => {
     await pickPalette('Reference path of graph.vg', 'Reds')
 
     expect(recolorView.mock.lastCall).toMatchObject([
-      [{ trackFile: 'graph.vg', trackColorSettings: { mainPalette: 'reds' } }],
+      [
+        {
+          trackFile: 'graph.vg',
+          encoding: { color: { scale: { range: ['reds', 'greys'] } } },
+        },
+      ],
     ])
     await closeManageTracks()
     expect(

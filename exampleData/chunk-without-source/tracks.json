@@ -2,17 +2,39 @@
   {
     "trackFile": "exampleData/nonexistent.vg",
     "trackType": "graph",
-    "trackColorSettings": {
-      "mainPalette": "plainColors",
-      "auxPalette": "greys"
+    "encoding": {
+      "color": {
+        "field": "mark",
+        "scale": {
+          "domain": [
+            "reference",
+            "path"
+          ],
+          "range": [
+            "plainColors",
+            "greys"
+          ]
+        }
+      }
     }
   },
   {
     "trackFile": "exampleData/stillnotareal.sorted.gam",
     "trackType": "read",
-    "trackColorSettings": {
-      "mainPalette": "blues",
-      "auxPalette": "reds"
+    "encoding": {
+      "color": {
+        "field": "strand",
+        "scale": {
+          "domain": [
+            "+",
+            "-"
+          ],
+          "range": [
+            "blues",
+            "reds"
+          ]
+        }
+      }
     }
   }
 ]

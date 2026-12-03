@@ -4,13 +4,13 @@ import { computeExampleData } from './tubeMapData.ts'
 import { dataOriginTypes } from '../enums.ts'
 import * as demo from '../util/demo-data.js'
 import * as tubeMap from '../util/tubemap.ts'
-import { exampleColorSchemes } from '../util/drawView.ts'
+import { exampleTrackColors } from '../util/drawView.ts'
 import { STARTING_VIEW_SPEC, withNodeLabels } from '../util/viewSpec.ts'
 
 const example = computeExampleData(dataOriginTypes.EXAMPLE_1, demo)
 const view = {
   spec: STARTING_VIEW_SPEC,
-  colorSchemes: exampleColorSchemes(dataOriginTypes.EXAMPLE_1),
+  trackColors: exampleTrackColors(dataOriginTypes.EXAMPLE_1),
 }
 
 function wheelIsCancelled(target: Element): boolean {
