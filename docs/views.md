@@ -70,7 +70,7 @@ Folded at 1 kb, the whole window is 9 nodes:
 
 At `GRCh38#chr16:75204000-75225000`, 439 haplotypes have a 16.6 kb inversion.
 Their tube runs back through the inverted block, marked with left-pointing
-chevrons:
+arrows, which the other genome-graph viewers draw as their `tubes.arrows`:
 
 ![The chr16 window folded at 1 kb: the tube loops back through the inverted block](images/fold-variants-chr16.png)
 

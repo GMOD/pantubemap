@@ -107,7 +107,9 @@ A track's palettes are its `encoding.color`, spelt as the graph grammar spells a
 color scale: the `field` and `domain` its file type colors by, and a `range`
 holding a palette for each value of the domain, which that value's tracks cycle
 through. A range entry names a palette rather than one color, so the tracks of a
-value tell apart; the domain may be left out, since the file type fixes it.
+value tell apart, and a hex is a palette of one color. The field and domain may
+be left out, since the file type fixes them: a haplotype file's palette is
+`{"color":{"scale":{"range":["lightColors"]}}}`.
 
 | File type   | `field`     | `domain`        | `range`                                |
 | ----------- | ----------- | --------------- | -------------------------------------- |

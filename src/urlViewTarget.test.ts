@@ -516,7 +516,7 @@ describe('tracksJson escape hatch', () => {
     ).toEqual(tracks)
   })
 
-  it("reads a file's encoding with its domain unstated, and refuses one that differs", () => {
+  it("reads a file's encoding with its field and domain unstated, and refuses a domain that differs", () => {
     const graph = (scale: Record<string, unknown>) => ({
       trackType: 'graph',
       trackFile: 'a.gbz.db',
@@ -525,12 +525,21 @@ describe('tracksJson escape hatch', () => {
     const tracksJson = JSON.stringify([
       graph({ range: ['blues', 'reds'] }),
       graph({ domain: [false, true], range: ['blues', 'reds'] }),
+      {
+        trackType: 'haplotype',
+        trackFile: 'a.gbwt',
+        encoding: { color: { scale: { range: ['lightColors'] } } },
+      },
     ])
     expect(
       urlParamsToViewTarget(
         `http://localhost/?region=x:1-100&tracksJson=${encodeURIComponent(tracksJson)}`,
       )?.tracks.map(track => track.encoding),
-    ).toEqual([{ color: trackColor('graph', ['blues', 'reds']) }, undefined])
+    ).toEqual([
+      { color: trackColor('graph', ['blues', 'reds']) },
+      undefined,
+      { color: trackColor('haplotype', ['lightColors']) },
+    ])
   })
 
   it("reads a file's encoding only as its type spells it", () => {

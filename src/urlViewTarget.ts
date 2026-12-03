@@ -213,9 +213,9 @@ function parseRange(trackType: FileType, value: unknown) {
     : undefined
 }
 
-// A file's `encoding`, read only as its type spells it: the field its type
-// colors by, a palette for each value of the type's domain, and the domain
-// itself, which may go unstated but not differ
+// A file's `encoding`, read only as its type spells it: a palette for each
+// value of the type's domain, and the field and domain the type colors by,
+// which may go unstated but not differ
 function parseTrackEncoding(trackType: FileType, value: unknown) {
   const color = isRecord(value) ? value.color : undefined
   const scale = isRecord(color) ? color.scale : undefined
@@ -223,7 +223,7 @@ function parseTrackEncoding(trackType: FileType, value: unknown) {
   const range =
     isRecord(color) &&
     isRecord(scale) &&
-    color.field === field &&
+    (color.field === undefined || color.field === field) &&
     (scale.domain === undefined ||
       JSON.stringify(scale.domain) === JSON.stringify(domain))
       ? parseRange(trackType, scale.range)

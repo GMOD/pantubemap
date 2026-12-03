@@ -26,8 +26,8 @@ On Xq28 the 37.6 kb block holding FLNA and EMD sits between two inverted
 repeats, and many X chromosomes have it inverted
 ([Small et al. 1997](https://doi.org/10.1038/ng0597-96)). The orange and green
 tubes are the 190 X chromosomes with the inversion. Each passes under the block,
-turns, runs back through it with its chevrons pointing against the reference,
-and turns again. The gene lane draws FLNA and EMD under the block, and the fold
+turns, runs back through it with its arrows pointing against the reference, and
+turns again. The gene lane draws FLNA and EMD under the block, and the fold
 label lists both as inverted. Genes are drawn on GRCh38, so each strand arrow
 gives the gene's strand on GRCh38.
 
