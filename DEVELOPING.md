@@ -395,9 +395,10 @@ Invariants to know before editing `src/util/tubemap.ts`:
   the cached hover highlight. `createTubeMap` calls it first, before the early
   exits, and `TubeMap` calls it on unmount.
 - **`reverseMismatches` pivots on `sequenceLength`, not `node.width`.** They are
-  only equal in `nodeWidthOption: 'normal'`.
-- **Under `'normal'`, `pixelWidth` is one character short of the label.** It
-  runs from the first letter to the last; the outline adds 9 px each side and
+  only equal for a node drawn a base to the character, the width tubemap-core
+  draws when `nodes.encoding.width` sets no scale.
+- **A base to the character, `pixelWidth` is one character short of the label.**
+  It runs from the first letter to the last; the outline adds 9 px each side and
   `nodePixelCoordinatesInX` about half a character, which puts base i under
   letter i. Sized to the whole label, it shifts every mismatch right, by up to a
   base at a node's end, and a 1 bp node's reads overshoot its outline.

@@ -10,10 +10,13 @@ metadata:
 
 # Encodings as a grammar of graphics
 
-The view is one spec now, `ViewSpec` in `src/util/viewSpec.ts`: graph steps in
-`transform`, a ggplot2 `stat` per part, the reads' `filter` and channels in
-`encoding`, and `facet.field`, with one table (`VIEW_SPEC_PARAMS`) that every
-link, CLI option and stored preference reads.
+The view is one spec, `ViewSpec` in `src/util/viewSpec.ts`, reconciled with
+bandage-core's graph grammar: graph steps in `transform`, `tubes.stat` and the
+reads' `stat`, `filter`, `softclips` and channels, `labels.nodes`, and
+`facet.field`, every key optional with the grammar's defaults. One closed
+reader, `readViewSpec`, reads a link's `spec=` JSON, the CLI's `--spec` and the
+stored preference, and the renderer projects the spec onto tubemap-core 3.0's
+`TubeMapSpec`, which ggtubemap and bandage-core speak too.
 [reference/encodings-and-facets.md](../reference/encodings-and-facets.md)
 describes it beside the scales, the two-phase layout, layers and facets.
 
@@ -27,7 +30,7 @@ What the spec does not hold yet, by value:
   changes nothing. Spell each part's colors as its own `encoding.color` with a
   `scale` (`scheme`, or a `range` of palettes keyed by `strand`), per source
   file.
-- **Marks.** `mark=` positions become `encoding.x.rules[]`, as
+- **Marks.** `mark=` positions become `encoding.x.rules[]` in the spec, as
   jbrowse-components spells a value axis's rules (`{ value, label }`), which
   also frees the word from the internal `Mark` track class.
 - **Field names.** `DrawnTrack` spells `reverse`, `mappingQuality`, `group` and
@@ -35,11 +38,6 @@ What the spec does not hold yet, by value:
   `mapping_quality` and `read_group` (the read's RG tag, which the app's read
   sets are not). ggtubemap's `freq` is a walk's haplotype count, not a band's
   share.
-- **A shared layout spec.** The layout part (node width, `merge`, `fold`, each
-  part's `stat` and `filter`, `facet.field`) could be a `TubeMapSpec` in
-  tubemap-core that ggtubemap and bandage-core also read, kept beside the flat
-  options until both have moved. The colors stay each app's: ggplot2 owns them
-  in ggtubemap.
 
 ## Open gaps
 

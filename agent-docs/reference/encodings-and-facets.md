@@ -14,15 +14,45 @@ The open work on this thread is in
 
 ## The view spec
 
-`src/util/viewSpec.ts` holds the view as one object, `ViewSpec`: the graph steps
-(`transform`: `merge`, `fold`, `unstrand`), the node channels
-(`nodes.encoding.width.scale.type`, `.opacity.value`, `.text.field`), each
-part's ggplot2 stat (`haplotypes.stat`, `reads.stat`: `identity` or `band`), the
-reads' `show`, `filter`, `softclips` and `encoding`, and `facet.field`.
-`VIEW_SPEC_PARAMS` is the one table that reads and writes it as text: a link
-names each setting by its path, the CLI takes the same keys as options, and the
-stored preference holds what a link would. A key that would be camelCase is a
-part, a channel and a field run together, so it is split into the path.
+`src/util/viewSpec.ts` holds the view as one object, `ViewSpec`, spelt as
+bandage-core's graph grammar (its `agent-docs/graph-grammar.md` and ADR-001)
+spells it: the graph steps (`transform`: `fold`, `merge`, `unstrand`, in that
+order), the node channels (`nodes.encoding.width.scale.type`,
+`nodes.encoding.opacity.value`), the node labels (`labels.nodes.field`), each
+part's ggplot2 stat (`tubes.stat`, `reads.stat`: `identity` or `band`), the
+reads' `show`, `filter` (a list of `{ field: 'mapping_quality', gte }`),
+`softclips.show` and `encoding`, and `facet.field` (`read_group`, `sample_name`
+or `sample`). Every key is optional and unset takes the grammar's default, so
+`{}` runs no steps; the app opens on `STARTING_VIEW_SPEC`,
+`{ transform: [{ type: 'merge' }] }`.
+
+`readViewSpec(unknown)` is the one closed reader, returning `{ spec }` or
+`{ problems: { path, message }[] }`: an unknown key or a value outside its table
+is refused by path, never read as unset, and no older spelling is translated.
+`statedViewSpec` writes what departs from the defaults, in one key order. A link
+carries that as JSON in one `spec=` parameter, the CLI takes it from `--spec` or
+`--spec-file`, and the stored preference holds it under `spec`; a link whose
+spec does not read draws the view the browser had and names the problems in a
+notice above the map, and the CLI prints them and exits 1.
+
+Where it departs from bandage-core's grammar, it does so for tube-map parts the
+grammar leaves to the host: `tubes.stat` and `reads` (with `show`, `stat`,
+`filter`, `softclips` and `encoding`) are tube-map parts; `labels.nodes.field`
+picks a node's label from its bases or its id, where the grammar's `labels`
+holds other parts' labels; a tube map's node width defaults to `linear`, a base
+per character, as tubemap-core draws it unset; `fold` takes only the View menu's
+thresholds and no `sites`; and `facet.field` takes the read fields `read_group`
+and `sample_name` beside the grammar's `sample`.
+
+The renderer projects the spec onto tubemap-core's `TubeMapSpec` in
+`tubeMapSpec()` in `src/util/tubemap.ts`: the fold is dropped, since
+`foldTubeMapData` ran graph-fold before layout, and so is the merge of a folded
+graph; `nodes.encoding.width` is resolved with the host's facts (no node
+sequences draw every node `{ value: 84 }`, a folded graph draws linear with
+domain `[0, basesPerPixel]` and range `[0, 1]`, a `log` scale stays log, and
+otherwise a base per character at the measured `charWidth`); `tubes.stat`,
+`reads.show`, `reads.stat`, `reads.filter` and `facet` pass through, and
+`focusReadNames` goes beside it as a placement host input.
 
 `read_set` colors the reads while the user has made any read set, set by the
 container over the spec: the sets are the sitting's, so no link or stored
@@ -69,20 +99,21 @@ topology input, since the reference straightens around the first visible track.
 
 The topology holds x too, but x needs a placement: `calculateExtraSpace` sizes
 each gap from the turns and slopes of placed tracks. So `layoutTopology`
-measures x from placing every track and read under its options, which is why
-`trackWidth`, the layers and `ignoreStrand` are `TopologyOptions` although they
+measures x from placing every track and read under its spec, which is why the
+tube width, the stats and `unstrand` are in `topologySpec(spec)` although they
 leave node order alone. A filter then changes no x. When the filters keep every
 read, `placeTubeMap` returns that measuring placement, so a default view still
 places once; a filtered view places twice.
 
 The renderer caches both phases. `layOut()` in `src/util/tubemap.ts` keys the
-topology on the inputs and `TopologyOptions` and the placement on that topology
-and `PlacementOptions`, so a mapping-quality or focus change costs a placement
-only and a color change costs neither. Above the read render limit, the
-container subsamples the reads outside the JSX, where the React Compiler keys
-the subsample on the reads, the limit and whether the reads band; inline in the
-`<TubeMap>` element it shared that element's scope, so any View menu change
-handed the renderer a new array and missed both caches.
+topology on the inputs, `topologySpec(spec)` and the host's `charWidth`, and the
+placement on that topology, the spec's `reads` and `facet` and the focused
+reads, so a mapping-quality or focus change costs a placement only and a color
+change costs neither. Above the read render limit, the container subsamples the
+reads outside the JSX, where the React Compiler keys the subsample on the reads,
+the limit and whether the reads band; inline in the `<TubeMap>` element it
+shared that element's scope, so any View menu change handed the renderer a new
+array and missed both caches.
 
 No golden shows filter-dependent topology: the `brca1.mapq-500` golden's reads
 cross three nodes with nothing to merge. A test in tubemap-core's
@@ -91,35 +122,31 @@ keeps a node from merging.
 
 ## Layers
 
-`TopologyOptions.layers` in tubemap-core's `layout.ts` lists the track sets
-placement draws, each with an optional stat:
+`tubes.stat` and `reads.stat` in tubemap-core's `TubeMapSpec` say how each part
+draws, `identity` or `band`:
 
 ```ts
-layers: [{ data: 'haplotypes', stat: 'coarsen' }, { data: 'reads' }]
+{ tubes: { stat: 'band' }, reads: { stat: 'identity' } }
 ```
 
-`coarsen` is the only stat. On the haplotypes it bands every haplotype but the
-reference, which keeps its lane and the ruler; on the reads it bands the reads.
-Banded haplotypes join the read overlay, and `placeReads` stacks one set per
-layer and source file in every node, haplotype bands first, so the reads sit
-under the bands and `adjustVertically3` pushes lower nodes clear of both. When
-`layers` is unset, `layersFrom` turns `coarsenedReadView` into the old either/or
-(the reads, or the haplotypes when no reads were loaded), so every earlier
-golden held byte for byte and the topology no longer has a `hasReads` field.
+On the tubes `band` bands every haplotype but the reference, which keeps its
+lane and the ruler; on the reads it bands the reads. Banded haplotypes join the
+read overlay, and `placeReads` stacks one set per layer and source file in every
+node, haplotype bands first, so the reads sit under the bands and
+`adjustVertically3` pushes lower nodes clear of both.
 
-Each banded layer reports its own `Coarsening` in `layout.coarsened`, keyed by
-data. Haplotype bands take ids from `COARSENED_ID_BASE` and read bands follow
-them, so one `coarsenedEdgeMeta` labels both without collisions; a read band's
-id therefore shifts when the haplotypes band too. Each layer sizes its bands on
-its own scale, so a two-read band can draw as wide as an eight-haplotype one
+Each banded part reports its own `Banding` in `layout.banded`, keyed by part.
+Haplotype bands take ids past the band id base (`isBandId`) and read bands
+follow them, so one `bandMeta` labels both without collisions; a read band's id
+therefore shifts when the haplotypes band too. Each layer sizes its bands on its
+own scale, so a two-read band can draw as wide as an eight-haplotype one
 ([shared-band-scale](../ideas/waiting-on-a-call/shared-band-scale.md)).
 
-The View menu's "Band haplotypes (Sankey)" sets `haplotypes.stat` to `band`
-(`--haplotypes.stat band` in the CLI), which asks `layOut()` in
-`src/util/tubemap.ts` for a banded haplotype layer over the reads, banded as
-well under `reads.stat=band`. The legend keys every drawn track by mark and
-source, so the graph's section shows the share ramp and the read file's its
-strand, mapping-quality or band rows. The node dialog leaves out read counts
+The View menu's "Band haplotypes (Sankey)" sets `tubes.stat` to `band`, which
+asks `layOut()` in `src/util/tubemap.ts` for banded haplotypes over the reads,
+banded as well under `reads.stat: 'band'`. The legend keys every drawn track by
+mark and source, so the graph's section shows the share ramp and the read file's
+its strand, mapping-quality or band rows. The node dialog leaves out read counts
 once any layer bands, since its nodes then hold bands. Goldens
 `example-6.banded-haplotypes` and `example-6.banded-haplotypes-and-reads` pin
 the combination; the other datasets with reads have one haplotype, so their new
@@ -130,14 +157,15 @@ files point at older ones.
 `placeFacets` in tubemap-core's `layout.ts` places one topology once per subset
 of its tracks and reads and stacks the placements top to bottom. `facetReads`
 splits the reads the mapping-quality and focus filters keep by a read field
-(`ReadFacetBy`: `read_group` or `sample_name`), one subset per value in sort
-order and the reads lacking one last. `PlacementOptions.facet` (`{ by, key }`,
-plain JSON, so the renderer's placement cache still keys on `JSON.stringify`)
-has `placeTubeMap` place one subset. Every panel draws every haplotype, under
-the topology's layers, at the topology's x, so panels line up in x exactly;
-lanes, node heights and `adjustVertically` follow each panel's own reads. Read
-band ids run on from one panel to the next, so they stay unique across the
-stack; haplotype bands repeat in every panel under the same ids and shares.
+(`ReadFacetField`: `read_group` or `sample_name`), one subset per value in sort
+order and the reads lacking one last. The placement host's `panel`
+(`{ field, key }`, plain JSON, so the renderer's placement cache still keys on
+`JSON.stringify`) has `placeTubeMap` place one subset. Every panel draws every
+haplotype, under the topology's stats, at the topology's x, so panels line up in
+x exactly; lanes, node heights and `adjustVertically` follow each panel's own
+reads. Read band ids run on from one panel to the next, so they stay unique
+across the stack; haplotype bands repeat in every panel under the same ids and
+shares.
 
 Each panel keeps its own coordinates and has an `offsetY`: the first sits where
 an unfaceted placement draws, and each later one starts `FACET_GAP` below the
@@ -162,12 +190,12 @@ highlights it in every panel. Node outline ids repeat across panels. A facet
 change places again on the cached topology, and a color change does neither.
 
 The View menu's **Facet by** (none, read group, read sample, haplotype sample)
-sets the spec's `facet.field`, a link parameter and CLI option of the same name,
-which the renderer hands tubemap-core as `facetBy`. No bundled alignment file
-has more than one read group or sample, so the goldens (`example-6.facet-*`)
-give example 6's reads made-up ones, and
-`exampleData/hprc-chrM-3samples.sorted.gam`, reads simulated from three HPRC
-samples' chrM haplotypes, backs the figures in `docs/images/facets-*.png`.
+sets the spec's `facet.field`, which the renderer hands tubemap-core as the
+`TubeMapSpec`'s `facet`. No bundled alignment file has more than one read group
+or sample, so the goldens (`example-6.facet-*`) give example 6's reads made-up
+ones, and `exampleData/hprc-chrM-3samples.sorted.gam`, reads simulated from
+three HPRC samples' chrM haplotypes, backs the figures in
+`docs/images/facets-*.png`.
 
 Panel labels sit in a `g.facet-label-group` that the zoom counter-scales like
 node labels, capped at 2.5 so a label never crosses the rule above it, and
@@ -177,22 +205,22 @@ input.
 
 ## Haplotype facets
 
-`facetBy: 'haplotype_sample'` splits the haplotypes by the sample in their PanSN
+`facet: { field: 'sample' }` splits the haplotypes by the sample in their PanSN
 names. `parsePanSN` in tubemap-core's `panSN.ts` reads `sample#haplotype#contig`
 (further `#` fields allowed) and names no sample for anything else: fewer than
 three fields, an empty sample or contig, a haplotype that isn't a whole number,
-or gbz-base's placeholder samples `_gbwt_ref` and `unknown`. `facetHaplotypes`
+or gbz-base's placeholder samples `_gbwt_ref` and `unknown`. `facetSamples`
 makes one subset per sample in sort order, then one (`key: null`) for the
 haplotypes with no PanSN sample, each holding the reference: track 0, which the
 topology straightened, and the ruler's track when that is another. The reference
 takes no panel of its own. With no haplotype beside the reference nothing
 splits, and the view is one unfaceted panel.
 
-`Facet` is a union: `ReadFacet` (`{ by, key }`) and `HaplotypeFacet`, which is
-`{ by: 'haplotype_sample', key }` or `{ by: 'haplotype_sample', reads: true }`
-for the last panel, all plain JSON for the placement cache. `selectTracks` and
-`selectReads` read it, so `placeTubeMap(topology, { facet })` places any one
-panel exactly as the stack does; `place` takes the tracks as well as the reads.
+`Facet` is a union: `ReadFacet` (`{ field, key }`) and `SampleFacet`, which is
+`{ field: 'sample', key }` or `{ field: 'sample', reads: true }` for the last
+panel, all plain JSON for the placement cache. `selectTracks` and `selectReads`
+read it, so `placeTubeMap(topology, spec, { panel })` places any one panel
+exactly as the stack does; `place` takes the tracks as well as the reads.
 
 Reads under a haplotype facet draw in that last panel, beside the reference
 alone, and in no sample panel. Repeating them under every sample would multiply
