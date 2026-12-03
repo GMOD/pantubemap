@@ -35,7 +35,7 @@ gives the gene's strand on GRCh38.
 
 ## Reads faceted by sample
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name"><img src="images/gallery-facets.png" alt="Three samples' chrM reads, one panel each, over the HPRC chrM haplotypes banded in orange"></a>
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView,coarsenedReadView&colors=,blues/blues,ignoreStrand&facet=sample_name"><img src="images/gallery-facets.png" alt="Three samples' chrM reads, one panel each, over the HPRC chrM haplotypes banded in orange"></a>
 
 Reads from three samples are drawn over the HPRC chrM graph in one panel per
 sample, on shared node positions, with the reads banded in red and the 42 other
@@ -46,12 +46,12 @@ haplotypes in orange. Only HG02886's reads leave the reference for C, at chrM
 
 ## Reads under banded haplotypes
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView"><img src="images/gallery-chr5-reads.png" alt="One sample's reads at chr5 under the graph's other paths banded in orange"></a>
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView,coarsenedReadView&colors=,blues/blues"><img src="images/gallery-chr5-reads.png" alt="One sample's reads banded in blue at chr5 under the graph's other paths banded in orange"></a>
 
-The graph's 19 other paths are banded in orange above one sample's reads, with a
-band darker the more paths take its edge. Forward reads are red and reverse
-reads blue. At each SNP the bands show how the paths split between the alleles,
-directly above the reads. The reads take both alleles at the first SNP and only
-the upper one at the second.
+The graph's 19 other paths are banded in orange and one sample's 285 reads in
+blue, each band darker the more paths or reads take its edge. At each SNP the
+orange bands show how the paths split between the alleles, and the blue bands
+below them show how the reads split. The reads take both alleles at the first
+SNP and only the upper one at the second.
 
 [Banded layers](headless-rendering.md#banded-layers)

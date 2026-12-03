@@ -91,11 +91,11 @@ const allShots = [
   ),
   gallery(
     'gallery-facets.png',
-    `${CHRM}&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name`,
+    `${CHRM}&vis=coarsenedHaplotypeView,coarsenedReadView&colors=,blues/blues,ignoreStrand&facet=sample_name`,
   ),
   gallery(
     'gallery-chr5-reads.png',
-    `?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView`,
+    `?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView,coarsenedReadView&colors=,blues/blues`,
   ),
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },
