@@ -810,8 +810,8 @@ you mean it.
 
 The count is of what is drawn, so a window folded with the View menu's **Fold
 variants under** ([views.md](views.md#folding-small-variants)) is counted after
-the fold: the 51 kb window in [views.md](views.md#two-windows) is 9 nodes and 35
-visits folded at 1 kb.
+the fold: the 51 kb window in [views.md](views.md#folding-small-variants) is 9
+nodes and 35 visits folded at 1 kb.
 
 **Coarsen** is the better answer: it bands the haplotypes, one band per
 node-to-node edge instead of one ribbon per visit, so it gets a cap of 1,000,000
