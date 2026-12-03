@@ -60,16 +60,11 @@ the first SNP and only the upper one at the second.
 
 ## Docs
 
-- [Loading your own data](docs/data.md): the vgteam server, in-browser walk
-  files, or your own server, and how a region becomes a tube map
-- [Views](docs/views.md): reading a tube map, facets per sample, folding small
-  variants, BandageJS
-- [URL parameters](docs/urlparams.md): every parameter a shareable link can
-  carry
-- [Headless rendering](docs/headless-rendering.md): `pnpm tubemap-cli`, any link
-  or file to SVG with no browser
-- [Differences from upstream](docs/differences-from-upstream.md): what changed
-  from vgteam/sequenceTubeMap
+- [Loading your own data](docs/data.md)
+- [Visualization features](docs/views.md)
+- [URL parameters](docs/urlparams.md)
+- [Headless rendering](docs/headless-rendering.md)
+- [Differences from upstream](docs/differences-from-upstream.md)
 
 ## Thanks
 
