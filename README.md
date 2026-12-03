@@ -1,25 +1,11 @@
 # <img src="public/favicon.svg" alt="" height="32"> haplotubemap
 
-Pangenome graphs and reads drawn as tube maps, in the browser. A fork of
-[vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap), formerly
-seqTubeMaps.
-
-- **In:** a [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) walk file on
-  any web server or bucket, a GBZ graph converted to SQLite (`.gbz.db`), or a vg
-  server, plus optional GAM reads
-- **Out:** a tube map of any region, shareable as a link or drawn to SVG with no
-  browser
-
-The browser reads a walk file a few range requests at a time, so a whole
-pangenome browses straight from where it is hosted, with no download and no
-backend. Open your own files with **File → Open…**, or pick a dataset from
-**Examples**.
+Pangenome graphs and reads drawn as tube maps in the browser, read straight from
+a [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) walk file, a `.gbz.db` or
+a vg server, with no download or backend. A fork of
+[vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap).
 
 **[Try the live demo](https://cmdcolin.github.io/haplotubemap/)**
-
-MemPanG26 Hackathon Team 2 — [Colin Diesh](https://github.com/cmdcolin) &
-[Rafeed Rahman Turjya](https://scholar.google.com/citations?user=Vb6tJA0AAAAJ&hl=en)
-et al.
 
 ## Gallery
 
@@ -88,6 +74,9 @@ the first SNP and only the upper one at the second.
 ## Thanks
 
 Big thanks to the [MemPanG26](https://pangenome.github.io/MemPanG26/) organizers
-and group, and to the original sequenceTubeMap developers!
+and group, and to the original sequenceTubeMap developers! Originally from
+MemPanG26 Hackathon Team 2 — [Colin Diesh](https://github.com/cmdcolin) &
+[Rafeed Rahman Turjya](https://scholar.google.com/citations?user=Vb6tJA0AAAAJ&hl=en)
+et al.
 
 _Claude Code AI was used during this work._
