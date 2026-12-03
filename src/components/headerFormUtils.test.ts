@@ -7,6 +7,7 @@ import {
   determineRegionIndex,
   discoverDataSources,
   normalizeViewTarget,
+  sameGraphView,
   viewTargetsEqual,
 } from './headerFormUtils.ts'
 import type { Track, Tracks, ViewTarget } from '../Types.ts'
@@ -174,6 +175,17 @@ describe('normalizeViewTarget — fresh values are honored', () => {
         normalizeViewTarget({ ...inputs, genes }),
       ),
     ).toBe(false)
+  })
+
+  it('tells views apart by their marks, and the graph they draw apart from them', () => {
+    const view = normalizeViewTarget({
+      tracks: graphTracks,
+      name: 'x',
+      region: 'x:0-1000',
+    })
+    const marked = normalizeViewTarget({ ...view, marks: [5], genes: 'g.bed' })
+    expect(viewTargetsEqual(view, marked)).toBe(false)
+    expect(sameGraphView(view, marked)).toBe(true)
   })
 
   it('keeps simplify on for graph-only track sets', () => {

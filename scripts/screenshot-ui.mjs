@@ -90,7 +90,7 @@ const allShots = [
   ),
   gallery(
     'gallery-facets.png',
-    `${CHRM}&vis=coarsenedHaplotypeView,coarsenedReadView&colors=,blues/blues,ignoreStrand&facet=sample_name`,
+    `${CHRM}&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&colors=,blues/blues&facet=sample_name&mark=146,152`,
     drawn,
     1500,
   ),

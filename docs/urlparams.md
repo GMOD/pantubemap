@@ -202,6 +202,12 @@ page reads the gene file directly, so genes work with every data source, and
 reads it after the graph, so changing it fetches no new graph. **File → Gene
 file…** sets it.
 
+### `mark`
+
+Positions on the ruler's coordinates, 1-based, each drawn as a dashed line
+through the map and labelled under it. `mark=146,152`. A position outside the
+window draws nothing, and changing the marks fetches no new graph.
+
 ---
 
 ## Examples

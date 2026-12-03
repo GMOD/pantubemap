@@ -908,6 +908,7 @@ function TubeMapContainer({
                   region={region}
                   fold={fold}
                   genes={genes}
+                  marks={viewTarget.marks}
                   visOptions={drawnVisOptions}
                   nodeSequences={!viewTarget.removeSequences}
                 />

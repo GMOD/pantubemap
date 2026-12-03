@@ -72,7 +72,7 @@ export function fetchTargetFor(
   viewTarget: ViewTarget,
   { facetBy }: Pick<VisOptions, 'facetBy'>,
 ): ViewTarget {
-  const { genes: _readAfter, ...graphTarget } = viewTarget
+  const { genes: _readAfter, marks: _drawnOver, ...graphTarget } = viewTarget
   const target = {
     ...graphTarget,
     tracks: viewTarget.tracks.map(

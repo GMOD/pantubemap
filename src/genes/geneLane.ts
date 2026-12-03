@@ -154,3 +154,11 @@ export function namePositions({ x0, x1 }: Extent, every: number) {
   const step = (x1 - x0) / count
   return Array.from({ length: count }, (_, i) => x0 + step * (i + 0.5))
 }
+
+// Where each pass of the reference draws the base at a 0-based position, at
+// the middle of the base
+export function baseXs(visits: readonly ReferenceVisit[], bp: number) {
+  return visits
+    .filter(visit => visit.bp0 <= bp && bp < visit.bp1)
+    .map(visit => xAt(visit, bp + 0.5))
+}

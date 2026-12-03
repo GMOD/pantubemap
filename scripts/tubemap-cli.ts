@@ -688,6 +688,7 @@ async function main(): Promise<void> {
     region: data.region,
     fold,
     genes: data.genes,
+    marks: viewTarget.marks,
   })
 
   debugTiming('create()', tCreate)

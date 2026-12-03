@@ -21,6 +21,7 @@ import {
 import { capitalize, type Scheme } from './scales.ts'
 import { geneEffects } from '../genes/geneEffects.ts'
 import {
+  baseXs,
   namePositions,
   placeGeneLane,
   type LaneGene,
@@ -177,6 +178,8 @@ interface CreateParams {
   // The fold the nodes and tracks came out of, when they are folded
   fold?: FoldView
   genes?: ReferenceGenes
+  // 1-based positions on the ruler's coordinates, each drawn as a line
+  marks?: readonly number[]
 }
 
 type AnySelection = d3.Selection<Element, unknown, HTMLElement, unknown>
@@ -202,6 +205,7 @@ let inputReads: InputTrack[] = []
 let inputRegion: InputRegion = []
 let foldView: FoldView | undefined
 let inputGenes: ReferenceGenes | undefined
+let inputMarks: readonly number[] = []
 
 // --- the latest layout ---
 // One per facet, or the one unfaceted placement
@@ -343,6 +347,7 @@ export function create(params: CreateParams): void {
   inputRegion = params.region ?? []
   foldView = params.fold
   inputGenes = params.genes
+  inputMarks = params.marks ?? []
   createTubeMap(sameDataset)
 }
 
@@ -730,13 +735,17 @@ function createTubeMap(preserveViewport = true): void {
   for (const layout of layouts) {
     Object.assign(coarsened, layout.coarsened)
   }
-  geneLane = placeGenes(panels[0]!.layout, faceted.bounds)
+  const marks = placeMarks(panels[0]!.layout, faceted.bounds)
+  geneLane = placeGenes(panels[0]!.layout, {
+    ...faceted.bounds,
+    maxY: marks?.maxY ?? faceted.bounds.maxY,
+  })
   branchLabels =
     foldView !== undefined && panels.length === 1
       ? placeBranchLabels(
           panels[0]!.layout,
           foldView,
-          geneLane?.maxY ?? faceted.bounds.maxY,
+          geneLane?.maxY ?? marks?.maxY ?? faceted.bounds.maxY,
         )
       : undefined
   imageBounds = {
@@ -747,7 +756,11 @@ function createTubeMap(preserveViewport = true): void {
       geneLane?.maxX ?? -Infinity,
       branchLabels?.maxX ?? -Infinity,
     ),
-    maxY: branchLabels?.maxY ?? geneLane?.maxY ?? faceted.bounds.maxY,
+    maxY:
+      branchLabels?.maxY ??
+      geneLane?.maxY ??
+      marks?.maxY ??
+      faceted.bounds.maxY,
   }
   drawn = tracks.map(datumOf)
   const coloring = currentColoring()
@@ -771,6 +784,9 @@ function createTubeMap(preserveViewport = true): void {
   panels.forEach((panel, i) => {
     drawPanel(panel, i === 0)
   })
+  if (marks !== undefined) {
+    drawMarks(marks, svg)
+  }
   if (geneLane !== undefined) {
     drawGeneLane(geneLane, svg)
   }
@@ -2015,6 +2031,69 @@ function drawGeneLane(lane: GeneLaneDrawing, target: AnySelection): void {
         .attr('font-style', 'italic')
         .attr('fill', 'black')
     }
+  }
+}
+
+interface MarksDrawing {
+  marks: { position: number; x: number }[]
+  top: number
+  bottom: number
+  maxY: number
+}
+
+const MARK_COLOR = '#c2185b'
+const MARK_LABEL_HEIGHT = 18
+
+// A line from the ruler down through every panel at each marked position the
+// ruler's track passes, labelled with the position under the map
+function placeMarks(
+  layout: TubeMapLayout,
+  bounds: ImageBounds,
+): MarksDrawing | undefined {
+  const visits = referenceVisits(layout)
+  const marks = inputMarks.flatMap(position =>
+    baseXs(visits, position - 1).map(x => ({ position, x })),
+  )
+  const bottom = bounds.maxY + NODE_LABEL_PADDING
+  return marks.length === 0
+    ? undefined
+    : {
+        marks,
+        top: bounds.minY - 10,
+        bottom,
+        maxY: bottom + MARK_LABEL_HEIGHT,
+      }
+}
+
+function drawMarks(
+  { marks, top, bottom }: MarksDrawing,
+  target: AnySelection,
+): void {
+  const group = target
+    .append<Element>('g')
+    .attr('class', 'marks')
+    .style('pointer-events', 'none')
+  for (const { position, x } of marks) {
+    group
+      .append('line')
+      .attr('x1', x)
+      .attr('x2', x)
+      .attr('y1', top)
+      .attr('y2', bottom)
+      .attr('stroke', MARK_COLOR)
+      .attr('stroke-width', 1.5)
+      .attr('stroke-dasharray', '4 3')
+    group
+      .append('text')
+      .attr('class', 'mark-label')
+      .text(position.toLocaleString('en-US'))
+      .attr('x', x)
+      .attr('y', bottom + NODE_LABEL_FONT_SIZE + 2)
+      .attr('text-anchor', 'middle')
+      .attr('font-family', FONT)
+      .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
+      .attr('font-weight', 'bold')
+      .attr('fill', MARK_COLOR)
   }
 }
 

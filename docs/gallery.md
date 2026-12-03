@@ -35,11 +35,12 @@ gives the gene's strand on GRCh38.
 
 ## Reads faceted by sample
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView,coarsenedReadView&colors=,blues/blues,ignoreStrand&facet=sample_name"><img src="images/gallery-facets.png" alt="Three samples' chrM reads, one panel each, over the HPRC chrM haplotypes banded in orange"></a>
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&colors=,blues/blues&facet=sample_name&mark=146,152"><img src="images/gallery-facets.png" alt="Three samples' chrM reads, one panel each, over the HPRC chrM haplotypes banded in orange"></a>
 
 Reads from three samples are drawn over the HPRC chrM graph in one panel per
 sample, on shared node positions, with the reads banded in blue and the 42 other
 haplotypes in orange. Only HG02886's reads leave the reference for C, at chrM
-146 and 152; the other two samples' reads stay on T.
+146 and 152, which the dashed lines mark; the other two samples' reads stay on
+T.
 
 [Facets](views.md#facets)

@@ -16,6 +16,7 @@ import { Footer } from './components/Footer.tsx'
 import { ViewMenu } from './components/ViewMenu.tsx'
 import {
   normalizeViewTarget,
+  sameGraphView,
   viewTargetsEqual,
 } from './components/headerFormUtils.ts'
 import {
@@ -220,11 +221,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
     spanBp !== undefined &&
     spanBp > LARGE_REGION_BP &&
     !(
-      confirmedWideView !== null &&
-      viewTargetsEqual(
-        { ...confirmedWideView, genes: undefined },
-        { ...viewTarget, genes: undefined },
-      )
+      confirmedWideView !== null && sameGraphView(confirmedWideView, viewTarget)
     )
 
   // The tube map data lives here rather than in TubeMapContainer so the Go
