@@ -21,15 +21,14 @@ one node in both directions.
 - **Many haplotypes:** **View → Band haplotypes (Sankey)** draws one band per
   edge, shaded by the share of haplotypes that take it.
 - **Marked positions:** a link's spec can state
-  [`encoding.x.rules`](urlparams.md#spec-the-view-spec), each a dashed line
-  through the map at a position on the ruler, labelled under it.
+  [`encoding.x.rules`](schema.md#encoding), each a dashed line through the map
+  at a position on the ruler, labelled under it.
 
 ## Facets
 
 **View → Facet by** draws one panel per read sample, read group or haplotype
 sample (taken from PanSN names). Node positions line up across panels. In a
-link's [view spec](urlparams.md#spec-the-view-spec),
-`"facet":{"field":"sample_name"}`.
+link's [view spec](schema.md#facet), `"facet":{"field":"sample_name"}`.
 
 ![Reads faceted by sample over the HPRC chrM graph](images/facets-by-sample-app.png)
 

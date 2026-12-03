@@ -53,12 +53,13 @@ address bar), and draws what that link describes. --region and --spec override
 what it carries.
 
 --spec states the view spec as JSON, the object a link carries in spec= and the
-app's View menu writes there (docs/urlparams.md, View spec); --spec-file reads
+app's View menu writes there (docs/schema.md lists its keys); --spec-file reads
 it from a file. Every key is optional and one left out takes the grammar's
 default, so {} draws the graph with no steps at all. Without either, a --url
 draws the spec its link states, and otherwise the app's starting view,
-{"transform":[{"type":"merge"}]}. A key or value the spec does not have is
-refused, each named by its path, and nothing is drawn.
+{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}.
+A key or value the spec does not have is refused, each named by its path, and
+nothing is drawn.
 
 --context N keeps N bp of the reference past each end of the region when the
 graph is a gfa-to-tabix .walks.gz, where a cut keeps 1000 by default, so a

@@ -1,7 +1,7 @@
 import type { ColorKey, FileType, Palette, TrackColor } from '../Types.ts'
 
 // The file types that draw tracks, and what each tells its tracks apart by
-const COLOR_DOMAINS = {
+export const COLOR_DOMAINS = {
   graph: { field: 'reference', domain: [true, false] },
   haplotype: { field: 'reference', domain: [false] },
   read: { field: 'strand', domain: ['+', '-'] },

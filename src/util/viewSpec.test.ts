@@ -1,6 +1,8 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+import { isRecord } from './isRecord.ts'
+import { EVERY_KEY_SPEC, VIEW_SPEC_PARTS } from './viewSpecKeys.ts'
 import {
   drawnViewSpec,
   foldThreshold,
@@ -264,5 +266,81 @@ describe('drawnViewSpec', () => {
 
   it('leaves an unfolded graph as the spec has it', () => {
     expect(drawnViewSpec(chosen, false)).toBe(chosen)
+  })
+})
+
+// The key paths readViewSpec takes, found by asking it: a part refuses a key
+// it lacks by naming the keys it takes, and a list refuses an object
+function placed(path: readonly string[], value: unknown): unknown {
+  const [head, ...rest] = path
+  return head === undefined
+    ? value
+    : head === '[]'
+      ? [placed(rest, value)]
+      : { [head]: placed(rest, value) }
+}
+
+function readerPath(path: readonly string[]) {
+  return path.reduce(
+    (joined, key) =>
+      key === '[]' ? `${joined}[0]` : joined === '' ? key : `${joined}.${key}`,
+    '',
+  )
+}
+
+function acceptedPaths(path: readonly string[] = []): string[] {
+  const read = readViewSpec(placed(path, { probe: 1 }))
+  const problems = 'problems' in read ? read.problems : []
+  const keys = problems
+    .find(problem => problem.path === readerPath([...path, 'probe']))
+    ?.message.match(/which takes (.*)$/)?.[1]
+    ?.split(', ')
+  const isList = problems.some(
+    problem =>
+      problem.path === readerPath(path) &&
+      problem.message.endsWith('where it takes a list'),
+  )
+  return keys !== undefined
+    ? keys.flatMap(key => acceptedPaths([...path, key]))
+    : isList
+      ? acceptedPaths([...path, '[]'])
+      : [path.join('.').replaceAll('.[]', '[]')]
+}
+
+function keyPaths(value: unknown, path = ''): string[] {
+  return Array.isArray(value)
+    ? value.flatMap(item => keyPaths(item, `${path}[]`))
+    : isRecord(value)
+      ? Object.entries(value).flatMap(([key, entry]) =>
+          keyPaths(entry, path === '' ? key : `${path}.${key}`),
+        )
+      : [path]
+}
+
+// The page's rows and example come from viewSpecKeys.ts, so a key the reader
+// takes and that file leaves out is missing from docs/schema.md
+describe('VIEW_SPEC_PARTS', () => {
+  const accepted = acceptedPaths()
+  const documented = VIEW_SPEC_PARTS.flatMap(part =>
+    part.keys.map(key => key.path),
+  )
+  const stated = keyPaths(EVERY_KEY_SPEC)
+
+  it('finds the keys the reader takes', () => {
+    expect(accepted).toContain('reads.filter[].gte')
+    expect(accepted).toContain('encoding.x.rules[].label')
+  })
+
+  it('states an example that reads as written', () => {
+    expect(readViewSpec(EVERY_KEY_SPEC)).toEqual({ spec: EVERY_KEY_SPEC })
+  })
+
+  it.each(accepted)('documents and states %s', path => {
+    expect(documented).toContain(path)
+    expect(stated).toContain(path)
+  })
+
+  it.each(documented)('documents %s, a key the reader takes', path => {
+    expect(stated.some(key => key.startsWith(path))).toBe(true)
   })
 })

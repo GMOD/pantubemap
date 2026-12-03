@@ -103,25 +103,11 @@ cannot express: a track resolved from a BED rather than a path, an uploaded
 track with a display name, or a graph naming a companion haplotype index. Copy
 link writes it when the short form cannot express the view.
 
-A track's palettes are its `encoding.color`, spelt as the graph grammar spells a
-color scale: the `field` and `domain` its file type colors by, and a `range`
-holding a palette for each value of the domain, which that value's tracks cycle
-through. A range entry names a palette rather than one color, so the tracks of a
-value tell apart, and a hex is a palette of one color. The field and domain may
-be left out, since the file type fixes them: a haplotype file's palette is
+A track's palettes are its `encoding.color`, a color scale whose `range` holds a
+palette for each value its file type tells paths apart by;
+[Schema reference](schema.md#track) lists every key of a track and the palettes
+each file type takes. A haplotype file's palette alone is
 `{"color":{"scale":{"range":["lightColors"]}}}`.
-
-| File type   | `field`     | `domain`        | `range`                                |
-| ----------- | ----------- | --------------- | -------------------------------------- |
-| `graph`     | `reference` | `[true, false]` | the reference path's, the other paths' |
-| `haplotype` | `reference` | `[false]`       | the haplotypes'                        |
-| `read`      | `strand`    | `["+", "-"]`    | forward reads', reverse reads'         |
-
-An encoding spelt for another file type, a domain that differs from it, or a
-palette outside the list above leaves the track its type's default. Which field
-colors reads, strand or mapping quality, is the view's
-`reads.encoding.color.field`, for every read track at once; a read file's
-palettes are the strand scale's.
 
 ```
 tracksJson=[{"trackType":"graph","encoding":{"color":{"field":"reference","scale":{"domain":[true,false],"range":["blues","reds"]}}}}]
@@ -143,70 +129,22 @@ Path or URL to a BED file, or `none`.
 
 ### `spec`, the view spec
 
-`spec` holds how the map draws its graph, as one JSON object spelt as
-bandage-core's
+`spec` holds the view spec, how the map draws its graph, as one JSON object
+spelt as bandage-core's
 [graph grammar](https://github.com/GMOD/bandage-core/blob/main/agent-docs/graph-grammar.md)
-spells it, the words tubemap-core and BandageJS share. The View and Reads menus
-write it, Copy link carries it, the browser saves it for the next visit, and the
-headless renderer's `--spec` takes the same object. Every key is optional:
+spells it. The View and Reads menus write it, Copy link carries it, the browser
+saves it for the next visit, and the headless renderer's `--spec` takes the same
+object. [Schema reference](schema.md#view-spec) lists every key, what it takes
+and its default.
 
-```ts
-{
-  transform: [{ type: 'fold', threshold: 1000 }, { type: 'merge' }, { type: 'unstrand' }],
-  nodes: { encoding: { width: { scale: { type: 'log' } }, opacity: { value: 0 } } },
-  labels: { nodes: { field: 'id' } },
-  tubes: { stat: 'band' },
-  reads: {
-    show: false,
-    stat: 'band',
-    filter: [{ field: 'mapping_quality', gte: 20 }],
-    softclips: { show: false },
-    encoding: { color: { field: 'mapping_quality' }, opacity: { field: 'mapping_quality' } },
-  },
-  facet: { field: 'sample' },
-  encoding: { x: { rules: [{ value: 146 }, { value: 152, label: 'C' }] } },
-}
-```
-
-| Key                            | Takes                                         | Unset      | What it does                                                                                  |
-| ------------------------------ | --------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
-| `transform`                    | `fold`, `merge`, `unstrand`, in order         | no steps   | Graph steps before layout: fold variants under `threshold` bp, merge node chains, drop strand |
-| `nodes.encoding.width`         | `{ scale: { type: 'identity' \| 'log' } }`    | `log`      | A node's length as its width, a base a character (`identity`), or its log (`log`)             |
-| `nodes.encoding.opacity.value` | `0` to `1`                                    | `1`        | The opacity of a node's fill, `0` drawing outlines alone                                      |
-| `labels.nodes.field`           | `sequence`, `id`                              | `sequence` | Label each node with its bases or its id                                                      |
-| `tubes.stat`                   | `identity`, `band`                            | `identity` | One tube per haplotype, or bands of the haplotypes beside the reference, one per edge         |
-| `reads.show`                   | `true`, `false`                               | `true`     | Draw the read alignments                                                                      |
-| `reads.stat`                   | `identity`, `band`                            | `identity` | One tube per read, or one band per edge as thick as the reads taking it                       |
-| `reads.filter`                 | a list of `{ field: 'mapping_quality', gte }` | none       | Draw only the reads mapped at least `gte` well, a whole number from 0 to 60                   |
-| `reads.softclips.show`         | `true`, `false`                               | `true`     | Draw the soft-clipped ends of reads                                                           |
-| `reads.encoding.color.field`   | `strand`, `mapping_quality`                   | `strand`   | What colors a read                                                                            |
-| `reads.encoding.opacity.field` | `mapping_quality`                             | no fade    | What fades a read                                                                             |
-| `facet.field`                  | `read_group`, `sample_name`, `sample`         | one panel  | One panel per value of this field, stacked under one zoom                                     |
-| `encoding.x.rules`             | a list of `{ value, label? }`                 | none       | A dashed line through the map at each reference position, labelled under it                   |
-
-`transform` runs its steps in the order fold, merge, unstrand, each at most
-once. `fold` takes a `threshold` of 50, 1000 or 10000, the View menu's **Fold
-variants under** choices; see [views.md](views.md#folding-small-variants).
-`tubes.stat: 'band'` bands the haplotypes beside the reference and stacks the
-reads under them: one by one, or as bands too with `reads.stat: 'band'`.
-`facet.field` names what the map splits into stacked panels: the read field
-`read_group` or `sample_name`, or `sample`, the sample in each haplotype's PanSN
-name, which puts the reads in a separate last panel. The View menu's **Facet
-by** sets it. `encoding.x.rules` are rules on the reference's coordinate, which
-every part of the map shares, spelt as jbrowse spells a value axis's rules: each
-`value` a 1-based position, drawn as a dashed line through every panel where the
-ruler passes it and labelled under the map with its `label`, or else the
-position. A rule outside the window draws nothing, and changing the rules
-fetches no new graph. Rules are positions on the data on screen, so the browser
-does not save them with the spec, and opening other files drops them.
-
-Unset means the grammar's default, so `spec={}` draws the graph with no steps
-and its nodes on a log scale. The app opens on
+A link states its spec whole, and an unset key means the grammar's default, so
+`spec={}` draws the graph with no steps and its nodes on a log scale. The app
+opens on
 `{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}`,
-the merged view with a base a character, and a link states its spec whole, so a
-link copied from that view carries both. A link with no `spec` opens on the spec
-the browser saved last, or on the merged view. Copy link writes the quotes as
-`%22`; a link typed with plain quotes reads the same.
+the merged view with a base a character, so a link copied from that view carries
+both. A link with no `spec` opens on the spec the browser saved last, or on the
+merged view. Copy link writes the quotes as `%22`; a link typed with plain
+quotes reads the same.
 
 A key the spec does not have, or a value outside what its key takes, is refused
 rather than read as unset: a notice above the map names each by its path, such
@@ -214,9 +152,8 @@ as `reads.filter[0].gte is 99, where it takes a whole number from 0 to 60`, and
 the map is drawn with the view the browser had. A setting from an older link,
 `transform=fold:1000,merge` or `facet.field=sample_name`, is not read at all.
 
-Read sets color the reads while the user has any, and are the sitting's own, so
-no spec names them. The read subsample limit is a per-browser preference, set
-from the banner above the map, and has no URL parameter.
+The read subsample limit is a per-browser preference, set from the banner above
+the map, and has no URL parameter.
 
 For example, a compressed, merged view with banded reads and no soft clips:
 

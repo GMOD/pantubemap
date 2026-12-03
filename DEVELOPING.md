@@ -43,7 +43,7 @@ backend too; the `#local` hash skips that rewrite, leaving `config.json`'s
 
 ## Checks
 
-CI runs these five checks, and each also runs alone:
+CI runs these six checks, and each also runs alone:
 
 ```
 pnpm test          # vitest, single run
@@ -51,7 +51,14 @@ pnpm typecheck     # tsrs --noEmit
 pnpm lint          # oxlint, with type-aware rules
 pnpm check-format  # oxfmt, reporting without rewriting
 pnpm check-docs    # markdown citations of src/... paths still resolve
+pnpm autogen --check  # docs/schema.md's tables match the code
 ```
+
+`pnpm autogen` rewrites the generated sections of `docs/schema.md` from
+`src/util/viewSpecKeys.ts` and `src/schemaKeys.ts`, the descriptions kept beside
+the code; edit those, not the page. `scripts/autogen/lib.ts`, the runner, the
+section markers and the markdown tables, is the same file in bandage-core and
+tubemap-core; `scripts/autogen/schema.ts` is this repo's generator.
 
 `pnpm lint --fix` applies the autofixable subset. `pnpm lint:fast` skips the
 type-aware pass, which is the slower half.

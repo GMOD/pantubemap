@@ -36,6 +36,8 @@ jobs:
         run: pnpm check-format
       - name: Check doc path citations
         run: pnpm check-docs
+      - name: Check generated docs
+        run: pnpm autogen --check
       - name: Install vg v1.74.1
         run: |
           mkdir -p bin

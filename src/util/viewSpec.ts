@@ -31,12 +31,14 @@ export const READ_COLOR_FIELDS = ['strand', 'mapping_quality'] as const
 
 export type ReadColorField = (typeof READ_COLOR_FIELDS)[number] | 'read_set'
 
-const NODE_WIDTH_SCALES = ['identity', 'log'] as const
-const NODE_LABEL_FIELDS = ['sequence', 'id'] as const
-const STATS = ['identity', 'band'] as const
-const STEP_TYPES = ['fold', 'merge', 'unstrand'] as const
-const MAPPING_QUALITY = ['mapping_quality'] as const
-const FOLD_THRESHOLDS_BP = FOLD_THRESHOLDS.filter(threshold => threshold > 0)
+export const NODE_WIDTH_SCALES = ['identity', 'log'] as const
+export const NODE_LABEL_FIELDS = ['sequence', 'id'] as const
+export const STATS = ['identity', 'band'] as const
+export const STEP_TYPES = ['fold', 'merge', 'unstrand'] as const
+export const MAPPING_QUALITY = ['mapping_quality'] as const
+export const FOLD_THRESHOLDS_BP = FOLD_THRESHOLDS.filter(
+  threshold => threshold > 0,
+)
 
 export interface ViewSpec {
   // Run in the order fold, merge, unstrand; unset runs none

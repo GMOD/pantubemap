@@ -38,6 +38,8 @@ covers reads, the other graph formats and running your own server.
 - [Loading your own data](docs/data.md)
 - [Visualization features](docs/views.md)
 - [URL parameters](docs/urlparams.md)
+- [Schema reference](docs/schema.md): every key of the view spec, a track and
+  `config.json`
 - [Headless rendering](docs/headless-rendering.md)
 - [Differences from upstream](docs/differences-from-upstream.md)
 

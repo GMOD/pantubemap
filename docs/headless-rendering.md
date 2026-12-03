@@ -88,15 +88,16 @@ of the cropped figure.
 ## View options
 
 `--spec` takes the view spec as JSON: the object a link carries in `spec=` and
-the app's View and Reads menus write, whose every key
-[URL parameters](urlparams.md#spec-the-view-spec) lists. `--spec-file` reads the
-same object from a file. Every key is optional and one left out takes the
-grammar's default, so
+the app's View and Reads menus write, whose every key the
+[schema reference](schema.md#view-spec) lists. `--spec-file` reads the same
+object from a file. Every key is optional and one left out takes the grammar's
+default, so
 `--spec '{"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}'` draws
 the graph with no steps at all. Without either flag, a `--url` draws the spec
 its link states, and otherwise the app's starting view,
-`{"transform":[{"type":"merge"}]}`. A spec is stated whole, so one that bands
-the haplotypes states the merge beside it:
+`{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}`.
+A spec is stated whole, so one that bands the haplotypes states the merge beside
+it:
 
 ```bash
 pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \

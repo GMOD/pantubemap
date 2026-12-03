@@ -17,7 +17,7 @@ import {
 // `bed` is deliberately absent: a BED goes in `bedFile`, never in `tracks`,
 // and defaultTrackColor() throws for it, so accepting it here let a crafted
 // URL crash the first render.
-const TRACK_TYPES = [
+export const TRACK_TYPES = [
   'graph',
   'node',
   'haplotype',
@@ -49,7 +49,7 @@ const TRACK_TYPE_EXTENSIONS: readonly (readonly [
 
 // The params a saved view owns. Anything else in the URL belongs to whoever
 // put it there (analytics, the `#local` dev flag) and is left alone.
-const VIEW_PARAM_KEYS = [
+export const VIEW_PARAM_KEYS = [
   'region',
   'tracks',
   'tracksJson',
@@ -65,7 +65,7 @@ const VIEW_PARAM_KEYS = [
   'spec',
 ] as const
 
-type ViewParamKey = (typeof VIEW_PARAM_KEYS)[number]
+export type ViewParamKey = (typeof VIEW_PARAM_KEYS)[number]
 
 const viewParamKeys = new Set<string>(VIEW_PARAM_KEYS)
 
