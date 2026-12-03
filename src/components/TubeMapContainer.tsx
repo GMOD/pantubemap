@@ -508,10 +508,12 @@ function TubeMapContainer({
     </div>
   )
 
+  const awaitingFirstDrawing =
+    hasView && !error && !largeRegion && data === undefined
+
   // Rendered above the tube map rather than in place of it, so a failed
   // fetch doesn't throw away the staged read/node sets, the read groups and
-  // the legend. Nothing has ever rendered for this view when the loader shows
-  // here, so it takes the place of the map instead of covering it.
+  // the legend.
   const status = !hasView ? (
     <Box sx={{ px: 2, py: 6, textAlign: 'center', color: 'text.secondary' }}>
       Nothing loaded. Pick a dataset from the <strong>Examples</strong> menu, or
@@ -543,8 +545,6 @@ function TubeMapContainer({
       spanBp={largeRegion.spanBp}
       onLoadAnyway={largeRegion.onLoadAnyway}
     />
-  ) : data === undefined ? (
-    <Box sx={{ px: 2 }}>{loader}</Box>
   ) : null
 
   // When the user starts editing a fresh set while a filter is active, seed
@@ -714,7 +714,11 @@ function TubeMapContainer({
   }
 
   return (
-    <div id="tubeMapContainer" style={{ position: 'relative' }}>
+    // flow-root keeps the first child's margin from moving the whole box
+    <div
+      id="tubeMapContainer"
+      style={{ position: 'relative', display: 'flow-root' }}
+    >
       {status}
       <PopUpInfoDialog
         content={infoDialogContent}
@@ -849,68 +853,78 @@ function TubeMapContainer({
           }}
         />
       ) : null}
-      <div id="tubeMapSVG">
-        {data !== undefined && isValidating ? (
-          <Box
-            data-testid="tubeMapLoadingOverlay"
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              zIndex: 5,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              // Translucent so the region still on screen stays readable
-              // while the next one loads.
-              background: 'rgba(255, 255, 255, 0.6)',
-            }}
-          >
-            {loader}
-          </Box>
-        ) : null}
-        {nodes !== undefined && tracks !== undefined && graphTooLarge ? (
-          <LargeGraphNotice
-            nodeVisits={nodeVisits}
-            walks={tracks.length}
-            limit={renderLimit}
-            onCoarsen={coarseningWouldDraw ? onCoarsen : undefined}
-            onDrawAnyway={() => {
-              setDrawLargeGraph(true)
-            }}
-          />
-        ) : null}
-        {nodes !== undefined && tracks !== undefined && !graphTooLarge ? (
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'flex-start',
-            }}
-          >
-            <div style={{ flex: '1 1 480px', minWidth: 0, overflow: 'hidden' }}>
-              <TubeMap
-                nodes={nodes}
-                tracks={tracks}
-                reads={shownReads}
-                region={region}
-                fold={fold}
-                genes={genes}
-                visOptions={drawnVisOptions}
-                nodeSequences={!viewTarget.removeSequences}
-              />
-            </div>
-            {legendVisible ? (
-              <div id="tubeMapLegend" style={{ flex: 'none', margin: 8 }}>
-                <Legend
-                  tracks={legendTracks}
-                  coloring={renderedColoring}
-                  onClose={onLegendClose}
+      {/* Keyed apart, so a notice arriving with the data swaps the stand-in
+          out rather than moving it */}
+      {awaitingFirstDrawing ? (
+        <div key="placeholder" id="tubeMapPlaceholder">
+          {loader}
+        </div>
+      ) : (
+        <div key="drawing" id="tubeMapSVG">
+          {data !== undefined && isValidating ? (
+            <Box
+              data-testid="tubeMapLoadingOverlay"
+              sx={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 5,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                // Translucent so the region still on screen stays readable
+                // while the next one loads.
+                background: 'rgba(255, 255, 255, 0.6)',
+              }}
+            >
+              {loader}
+            </Box>
+          ) : null}
+          {nodes !== undefined && tracks !== undefined && graphTooLarge ? (
+            <LargeGraphNotice
+              nodeVisits={nodeVisits}
+              walks={tracks.length}
+              limit={renderLimit}
+              onCoarsen={coarseningWouldDraw ? onCoarsen : undefined}
+              onDrawAnyway={() => {
+                setDrawLargeGraph(true)
+              }}
+            />
+          ) : null}
+          {nodes !== undefined && tracks !== undefined && !graphTooLarge ? (
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'flex-start',
+              }}
+            >
+              <div
+                style={{ flex: '1 1 480px', minWidth: 0, overflow: 'hidden' }}
+              >
+                <TubeMap
+                  nodes={nodes}
+                  tracks={tracks}
+                  reads={shownReads}
+                  region={region}
+                  fold={fold}
+                  genes={genes}
+                  visOptions={drawnVisOptions}
+                  nodeSequences={!viewTarget.removeSequences}
                 />
               </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+              {legendVisible ? (
+                <div id="tubeMapLegend" style={{ flex: 'none', margin: 8 }}>
+                  <Legend
+                    tracks={legendTracks}
+                    coloring={renderedColoring}
+                    onClose={onLegendClose}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      )}
       {readContextMenu ? (
         <ReadContextMenu
           readName={readContextMenu.readName}

@@ -594,14 +594,16 @@ describe('pending fetches', () => {
 
     expect(await screen.findByText('Loading available files…')).toBeVisible()
     expect(screen.getByText('Loading regions from regions.bed…')).toBeVisible()
-    expect(screen.getByText('Loading paths in graph.vg…')).toBeVisible()
+    expect(
+      screen.getByRole('status', { name: 'Loading paths in graph.vg…' }),
+    ).toBeVisible()
   })
 
   it('says nothing once they have landed', async () => {
     renderForm()
 
     await waitFor(() => {
-      expect(screen.queryByText(/^Loading /)).not.toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
     })
   })
 })

@@ -323,12 +323,13 @@ function HeaderForm({
     bedRegionsError === undefined
       ? `Loading regions from ${truncateMiddle(bedKey[2], 40)}…`
       : null,
+  ].filter(message => message !== null)
+  const pathsLoadingMessage =
     graphFile !== undefined &&
     pathInfoData === undefined &&
     pathInfoError === undefined
       ? `Loading paths in ${truncateMiddle(graphFile, 40)}…`
-      : null,
-  ].filter(message => message !== null)
+      : undefined
 
   // Every distinct error that's currently live, so one failure can't hide
   // another while an outage that fails every fetch the same way shows once.
@@ -685,21 +686,6 @@ function HeaderForm({
             {message}
           </Alert>
         ))}
-        {pending.length > 0 && (
-          <Box role="status">
-            {pending.map(message => (
-              <Box
-                key={message}
-                sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}
-              >
-                <CircularProgress size={14} />
-                <Typography variant="body2" color="text.secondary">
-                  {message}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
-        )}
         <Box
           sx={{
             display: 'flex',
@@ -858,6 +844,29 @@ function HeaderForm({
               )}
             </>
           )}
+          {pending.length > 0 && (
+            <Box
+              role="status"
+              sx={{ display: 'flex', gap: 2, flex: '1 1 0', minWidth: 0 }}
+            >
+              {pending.map(message => (
+                <Box
+                  key={message}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
+                    minWidth: 0,
+                  }}
+                >
+                  <CircularProgress size={14} sx={{ flexShrink: 0 }} />
+                  <Typography variant="body2" color="text.secondary" noWrap>
+                    {message}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
         </Box>
         {recentlyUploaded.length > 0 && (
           <Alert severity="success" sx={{ mt: 1, mb: 1 }}>
@@ -871,23 +880,25 @@ function HeaderForm({
               : 'Type a region above to view it.'}
           </Alert>
         )}
-        {pathInfo.length > 0 && !examplesFlag && (
-          <PathsPanel
-            pathInfo={pathInfo}
-            readCounts={readCounts}
-            isOpen={pathsPanelOpen}
-            onToggle={() => {
-              setPathsPanelOpen(o => !o)
-            }}
-            onLoadPath={pathRegion => {
-              void changeRegionAndGo(pathRegion)
-            }}
-            onCopyToRegion={pathRegion => {
-              abortChunkTracks()
-              setChosenRegion(pathRegion)
-            }}
-          />
-        )}
+        {(pathInfo.length > 0 || pathsLoadingMessage !== undefined) &&
+          !examplesFlag && (
+            <PathsPanel
+              pathInfo={pathInfo}
+              loadingMessage={pathsLoadingMessage}
+              readCounts={readCounts}
+              isOpen={pathsPanelOpen}
+              onToggle={() => {
+                setPathsPanelOpen(o => !o)
+              }}
+              onLoadPath={pathRegion => {
+                void changeRegionAndGo(pathRegion)
+              }}
+              onCopyToRegion={pathRegion => {
+                abortChunkTracks()
+                setChosenRegion(pathRegion)
+              }}
+            />
+          )}
         {desc ? (
           <Box sx={{ mt: 1 }}>
             <FormHelperText> {'Region Description: '} </FormHelperText>

@@ -2,8 +2,9 @@ input[type='file'] {
   width: 200px;
 }
 
-/* the div containing the tubemap svg */
-#tubeMapSVG {
+/* the div containing the tubemap svg, and its stand-in until it draws */
+#tubeMapSVG,
+#tubeMapPlaceholder {
   position: relative;
   margin: 20px;
   border: 1px solid rgba(0, 0, 0, 0.125);
@@ -11,7 +12,13 @@ input[type='file'] {
   overflow: hidden;
 }
 
+#tubeMapPlaceholder {
+  height: calc(75vh + 2px);
+}
+
+/* block, so no baseline gap makes the frame taller than its stand-in */
 #svg {
+  display: block;
   width: 100%;
   height: 75vh;
   overflow: visible;

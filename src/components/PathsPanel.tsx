@@ -3,7 +3,9 @@ import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
+import CircularProgress from '@mui/material/CircularProgress'
 import Collapse from '@mui/material/Collapse'
+import Skeleton from '@mui/material/Skeleton'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -26,6 +28,7 @@ interface PathsPanelProps {
   // but zero. Used to mark heavy paths up-front so users avoid clicking
   // into regions that produce 100k+ SVG elements.
   readCounts?: Record<string, number>
+  loadingMessage?: string
   onLoadPath: (region: string) => void
   onCopyToRegion: (region: string) => void
   isOpen: boolean
@@ -41,6 +44,7 @@ function regionFor(name: string, start: number, length: number) {
 function PathsPanel({
   pathInfo,
   readCounts,
+  loadingMessage,
   onLoadPath,
   onCopyToRegion,
   isOpen,
@@ -69,7 +73,11 @@ function PathsPanel({
             color="text.secondary"
             sx={{ ml: 1 }}
           >
-            ({pathInfo.length})
+            {loadingMessage === undefined ? (
+              `(${pathInfo.length})`
+            ) : (
+              <CircularProgress size={10} aria-label="Loading paths" />
+            )}
           </Typography>
         </Button>
         <HelpDialog title="Paths in this graph">
@@ -115,6 +123,26 @@ function PathsPanel({
               </TableRow>
             </TableHead>
             <TableBody>
+              {loadingMessage !== undefined && (
+                <TableRow
+                  role="status"
+                  aria-label={loadingMessage}
+                  title={loadingMessage}
+                >
+                  <TableCell>
+                    <Skeleton width={60} />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton width={80} />
+                  </TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    <Skeleton variant="rounded">
+                      <Button variant="outlined">Copy to region</Button>
+                      <Button variant="contained">Load</Button>
+                    </Skeleton>
+                  </TableCell>
+                </TableRow>
+              )}
               {pathInfo.map(({ name, start = 0, length, cyclic }) => {
                 const large = length !== null && length > LARGE_REGION_BP
                 const reads = readCounts?.[name] ?? 0

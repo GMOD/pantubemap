@@ -54,8 +54,9 @@ export function HeaderFormAppBar({
           alt="haplotubemap"
           sx={{
             height: 32,
-            // A phone only has room for the mark at the logo's left edge
-            width: { xs: 36, sm: 'auto' },
+            // A phone only has room for the mark at the logo's left edge. A
+            // fixed width keeps the menus still while the logo loads.
+            width: { xs: 36, sm: 198 },
             objectFit: 'cover',
             objectPosition: 'left',
             mr: 1,
