@@ -39,6 +39,19 @@ const CHRM = `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleDa
 const drawn = `document.querySelector('#svg g')?.childElementCount > 0 && !document.querySelector('#loaderContainer')`
 const foldLabelled = `document.querySelector('.fold-branch-label')`
 const clickViewMenu = `document.querySelector('[data-testid="viewMenuButton"]').click()`
+const pathsButton = `[...document.querySelectorAll('button[aria-expanded]')].find(b => b.textContent.includes('Paths in this graph'))`
+const hideLegend = `document.querySelector('[aria-label="Hide legend"]')?.click()`
+
+const GALLERY_WIDTH = 1200
+function gallery(out, query, until = drawn) {
+  return {
+    out,
+    query,
+    width: GALLERY_WIDTH,
+    until: `${until} && ${pathsButton} !== undefined`,
+    prep: [`${pathsButton}.click()`, hideLegend],
+  }
+}
 
 const TABIX_INDEX = [
   { trackFile: 'exampleData/tabix/hprc-chrM.pos.bed.gz', trackType: 'graph' },
@@ -64,6 +77,24 @@ function concept(name) {
 }
 
 const allShots = [
+  gallery(
+    'gallery-cfhr.png',
+    `${V21_WALKS}&region=GRCh38%23chr1:196745000-196850000&fold=1000`,
+    foldLabelled,
+  ),
+  gallery(
+    'gallery-flna.png',
+    `${V21_WALKS}&region=GRCh38%23chrX:154320000-154420000&fold=1000`,
+    foldLabelled,
+  ),
+  gallery(
+    'gallery-facets.png',
+    `${CHRM}&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name`,
+  ),
+  gallery(
+    'gallery-chr5-reads.png',
+    `?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView`,
+  ),
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },
   { out: 'example3.png', query: concept('inversion'), detail: '#svg' },
@@ -218,11 +249,13 @@ for (const {
   query,
   until = drawn,
   then = [],
+  prep = [],
+  width: viewportWidth = WIDTH,
   detail,
   local = true,
 } of shots) {
   await page.setViewport({
-    width: WIDTH,
+    width: viewportWidth,
     height: 1000,
     deviceScaleFactor: SCALE,
   })
@@ -235,6 +268,10 @@ for (const {
   // The HPRC shots wait on hosted files over range requests
   await page.waitForFunction(until, { timeout: 180000, polling: 250 })
   await sleep(1500)
+  for (const action of prep) {
+    await page.evaluate(action)
+    await sleep(800)
+  }
 
   const clip = await page.evaluate(detailSelector => {
     const svg = document.querySelector('#svg')
@@ -296,6 +333,10 @@ for (const {
     file,
     file,
   ])
+  // Hiding the legend is saved in localStorage, which later shots would read
+  await page.evaluate(() => {
+    localStorage.clear()
+  })
   console.error(file)
 }
 

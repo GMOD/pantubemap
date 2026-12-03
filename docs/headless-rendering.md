@@ -314,6 +314,42 @@ pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr2
 A local track file is staged as an upload rather than fetched, so the bundled
 files render with no network at all.
 
+## Gallery
+
+The README's gallery shows these views in the app; here each is drawn headlessly
+from the same live-demo link with `--url` and `--legend`, so the figure is the
+map and its color key alone, ready to drop into a paper.
+
+The CFHR3–CFHR1 deletion on 139 HPRC v2.1 haplotypes, variants under 1 kb folded
+into the reference:
+
+```bash
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chr1:196745000-196850000' \
+  --legend --out cfhr.svg
+```
+
+![The CFHR3–CFHR1 deletion, drawn headlessly](images/cli-cfhr.png)
+
+The FLNA / EMD inversion on Xq28, carried by 190 haplotypes:
+
+```bash
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chrX:154320000-154420000' \
+  --legend --out flna.svg
+```
+
+![The FLNA / EMD inversion, drawn headlessly](images/cli-flna.png)
+
+Three samples' chrM reads, one panel each, reads and haplotypes banded:
+
+```bash
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name' \
+  --legend --out facets.svg
+```
+
+![chrM reads faceted by sample, drawn headlessly](images/cli-facets.png)
+
+`scripts/make-doc-figures.sh` turns these SVGs into the PNGs here.
+
 ## Banded layers
 
 The figures below show banded layers on the small HPRC graphs and GAMs in

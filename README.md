@@ -49,7 +49,7 @@ haplotypes in orange. HG02886's reads leave the reference for C at chrM 146 and
 
 ### One sample's reads take both alleles at one SNP, one at the next
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView"><img src="docs/images/layers-banded-haplotypes.png" alt="One sample's reads at chr5 under the graph's other paths banded in orange"></a>
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView"><img src="docs/images/gallery-chr5-reads.png" alt="One sample's reads at chr5 under the graph's other paths banded in orange"></a>
 
 The graph's 19 other paths banded in orange, darker the more of them take an
 edge, above one sample's reads, red forward and blue reverse. Each SNP's
