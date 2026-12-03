@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuilds the walk files in walk format 8 with gfa-to-tabix 5.0: the test
-# graphs from their GFAs here (the README's figures of what a tube map is from
+# graphs from their GFAs here (views.md's figures of what a tube map is from
 # concepts/), and the example graphs from their .gbz through
 # vg. Usage: exampleData/build.sh [gfa-to-tabix binary]
 set -euo pipefail

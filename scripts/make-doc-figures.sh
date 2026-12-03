@@ -1,7 +1,7 @@
 #!/bin/sh
 # Regenerate the tubemap-cli figures in docs/headless-rendering.md that have no
 # script of their own: the chr20 microsatellite, the chr16 inversion folded,
-# and the gallery's banded layers. Run from the repo root; needs rsvg-convert,
+# and the banded layers. Run from the repo root; needs rsvg-convert,
 # ImageMagick and pngquant, and the network for the hosted HPRC v2.1 graphs.
 set -e
 
@@ -23,7 +23,7 @@ pnpm --silent tubemap-cli \
 rsvg-convert -b white "$work/str.svg" -o "$out/hprc-v2.1-chr20-str.png"
 shrink "$out/hprc-v2.1-chr20-str.png"
 
-# The gallery: banded haplotypes over one sample's reads, per read and banded
+# The banded layers: haplotypes over one sample's reads, per read and banded
 chr5() {
   pnpm --silent tubemap-cli \
     --graph $d/chr5_73149742_73150242.giraffe.chr5.walks.gz \

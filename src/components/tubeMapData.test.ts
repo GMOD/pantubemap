@@ -32,7 +32,7 @@ async function nodeVisitsFor(region: string) {
 }
 
 describe.skipIf(!RUN_NETWORK)('the graph render cap, against HPRC v2.1', () => {
-  it('draws the chr20 microsatellite the README figures come from', async () => {
+  it('draws the chr20 microsatellite of the headless-rendering figure', async () => {
     const visits = await nodeVisitsFor('GRCh38#chr20:48000600-48001000')
 
     expect(visits).toBeGreaterThan(10000)

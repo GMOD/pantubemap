@@ -18,9 +18,10 @@ part around a bubble, and an inversion walks one node in both directions:
 
 GAM reads over the graph are blue when every node visit is reverse-strand and
 red otherwise. The browser subsamples to 100 reads to stay responsive, and the
-banner above the map raises the cap. The coarsened (Sankey) view draws one band
-per node-to-node edge, scaled by read count, so allele balance at a bubble reads
-at a glance; with no reads loaded it bands the haplotypes instead.
+banner above the map raises the cap. **Reads → Coarsened (Sankey) view** draws
+one band per node-to-node edge instead, scaled by read count, so allele balance
+at a bubble reads at a glance. **View → Band haplotypes (Sankey)** does the same
+for the haplotypes, each band shaded by the share of haplotypes that take it.
 
 ## Facets
 

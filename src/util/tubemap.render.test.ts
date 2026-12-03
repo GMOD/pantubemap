@@ -1819,17 +1819,28 @@ describe('tubemap.create — folded variants', () => {
   it('marks only the pass back through an inverted block, with left-pointing chevrons', () => {
     const data = invertedExample()
     const svg = renderFolded(data)
-    const marks = [...svg.querySelectorAll('.direction-mark')]
+    const xsOf = (d: string) =>
+      [...d.matchAll(/[ML] ?(-?[\d.]+)/g)].map(match => Number(match[1]))
+    const blockXs = xsOf(
+      svg.querySelector('g.node path[data-node="b"]')!.getAttribute('d')!,
+    )
+    const chevrons = [...svg.querySelectorAll('.direction-mark')].flatMap(
+      mark =>
+        [
+          ...mark
+            .getAttribute('d')!
+            .matchAll(/M(-?[\d.]+) -?[\d.]+ L(-?[\d.]+)/g),
+        ].map(match => ({ tail: Number(match[1]), tip: Number(match[2]) })),
+    )
 
     expect(data.fold?.branches).toMatchObject([{ kind: 'inversion' }])
-    expect(marks.length).toBeGreaterThan(0)
+    expect(chevrons.length).toBeGreaterThan(0)
+    expect(chevrons.every(({ tail, tip }) => tip < tail)).toBe(true)
     expect(
-      marks.every(mark => {
-        const [tail, tip] = [
-          ...mark.getAttribute('d')!.matchAll(/[ML](-?[\d.]+)/g),
-        ].map(match => Number(match[1]))
-        return tip! < tail!
-      }),
+      chevrons.every(
+        ({ tail, tip }) =>
+          tip >= Math.min(...blockXs) && tail <= Math.max(...blockXs),
+      ),
     ).toBe(true)
   })
 

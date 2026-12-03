@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import './config-client.js'
 import { config } from './config-global.mjs'
 import {
@@ -167,21 +167,25 @@ describe('urlViewTarget vis options', () => {
   })
 })
 
-// The docs' figures link into the live demo by data source name, so they only
-// work while that name is still in the config. Resolving them here turns a
-// rename into a failing test rather than dead links.
-describe('doc demo links', () => {
+// The README's gallery links into the live demo by file path, which the
+// Pages build serves from exampleData/, so moving or renaming a file there
+// fails a test rather than quietly breaking a link.
+describe('README gallery links', () => {
+  const readme = readFileSync('README.md', 'utf8')
   const linksByImage = new Map(
     [
-      ...readFileSync('README.md', 'utf8').matchAll(
+      ...readme.matchAll(
         /<a href="(https:\/\/cmdcolin\.github\.io\/[^"]+)"><img src="docs\/images\/([^"]+)"/g,
       ),
     ].map(match => [match[2]!, match[1]!] as const),
   )
   const links = [...linksByImage.values()]
 
-  it('has links to check', () => {
+  it('has a link around every gallery image', () => {
     expect(links.length).toBeGreaterThan(0)
+    expect(links).toHaveLength(
+      readme.match(/<img src="docs\/images\//g)!.length,
+    )
   })
 
   it.each(links)('%s loads a graph track and a region', link => {
@@ -189,9 +193,13 @@ describe('doc demo links', () => {
 
     expect(target?.region).toMatch(/:\d+-\d+$/)
     expect(target?.tracks[0]?.trackType).toBe('graph')
-    expect(target?.tracks.every(track => track.trackFile !== undefined)).toBe(
-      true,
-    )
+    expect(
+      target?.tracks.every(
+        ({ trackFile }) =>
+          trackFile !== undefined &&
+          (trackFile.startsWith('https://') || existsSync(trackFile)),
+      ),
+    ).toBe(true)
   })
 
   it('carries the banded view on the chr5 reads figure link', () => {

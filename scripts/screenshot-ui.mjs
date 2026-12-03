@@ -37,7 +37,7 @@ const CFHR_DELETION = 'GRCh38%23chr1:196745000-196850000'
 const FLNA_INVERSION = 'GRCh38%23chrX:154320000-154420000'
 const C4 = 'GRCh38%23chr6:31980000-32050000'
 const CHR16_INVERSION = 'GRCh38%23chr16:75204000-75225000'
-const CHRM = `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:245-255&context=100`
+const CHRM = `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0`
 
 const drawn = `document.querySelector('#svg g')?.childElementCount > 0 && !document.querySelector('#loaderContainer')`
 const foldLabelled = `document.querySelector('.fold-branch-label')`
@@ -45,9 +45,6 @@ const clickViewMenu = `document.querySelector('[data-testid="viewMenuButton"]').
 const closePaths = `[...document.querySelectorAll('button[aria-expanded="true"]')].find(b => b.textContent.includes('Paths in this graph'))?.click()`
 const hideLegend = `document.querySelector('[aria-label="Hide legend"]')?.click()`
 
-// The README gallery shows one figure per row at full width, so its shots are
-// narrower than the docs' and fold the paths panel and legend away to give the
-// map the frame; the captions say what the colors are
 const GALLERY_WIDTH = 1200
 function gallery(out, query, more = {}) {
   return {
@@ -106,7 +103,7 @@ const allShots = [
   ),
   gallery(
     'gallery-chrm-banded.png',
-    `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz&region=GRCh38%23chrM:245-255&context=100&vis=coarsenedHaplotypeView`,
+    `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView`,
   ),
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },
@@ -346,6 +343,11 @@ for (const {
     file,
     file,
   ])
+  // A shot that hides the legend saves that in localStorage, which every
+  // later shot in this page would read back
+  await page.evaluate(() => {
+    localStorage.clear()
+  })
   console.error(file)
 }
 

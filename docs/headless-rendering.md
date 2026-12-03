@@ -314,7 +314,7 @@ pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr2
 A local track file is staged as an upload rather than fetched, so the bundled
 files render with no network at all.
 
-## Gallery
+## Banded layers
 
 The figures below show banded layers on the small HPRC graphs and GAMs in
 `exampleData/visualization_examples/`. Each block draws its figure's SVG from

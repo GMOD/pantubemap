@@ -152,7 +152,7 @@ to use another browser: Puppeteer's own Chrome download is switched off in
 | ------------------------------- | ------------------------------------------------------ |
 | `scripts/make-cli-samples.sh`   | `docs/tubemap-cli-samples/`                            |
 | `scripts/make-facet-figures.sh` | `facets-*.png` in headless-rendering.md                |
-| `scripts/make-doc-figures.sh`   | the chr20 repeat, the folded chr16 window, the gallery |
+| `scripts/make-doc-figures.sh`   | the chr20 repeat, the folded chr16 window, the banded layers |
 
 All of them need `pngquant`, and the HPRC figures need the network.
 

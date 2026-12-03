@@ -82,7 +82,7 @@ export const LARGE_REGION_BP = 200_000
 // costs 464 segments.
 //
 // Measured in Chrome on the HPRC v2.1 graph, which draws every haplotype: the
-// chr20 microsatellite in the README is 14,518 visits; a 10 kb MHC window is
+// chr20 microsatellite in docs/headless-rendering.md is 14,518 visits; a 10 kb MHC window is
 // 73,282, draws in a second and then takes 400 ms per zoom step; a 50 kb one is
 // 495,391 and takes 10 s to draw. So the cap sits above the first and below the
 // second. Cost is superlinear in the window — the same locus at 2 kb is only
