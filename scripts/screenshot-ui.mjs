@@ -38,7 +38,6 @@ const CHRM = `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleDa
 
 const drawn = `document.querySelector('#svg g')?.childElementCount > 0 && !document.querySelector('#loaderContainer')`
 const foldLabelled = `document.querySelector('.fold-branch-label')`
-const clickViewMenu = `document.querySelector('[data-testid="viewMenuButton"]').click()`
 const pathsButton = `[...document.querySelectorAll('button[aria-expanded]')].find(b => b.textContent.includes('Paths in this graph'))`
 const hideLegend = `document.querySelector('[aria-label="Hide legend"]')?.click()`
 
@@ -107,10 +106,6 @@ const allShots = [
     query: `${V21_WALKS}&region=${CHR1_DELETION}&vis=coarsenedHaplotypeView,compressedView`,
   },
   {
-    out: 'fold-chr16-before.png',
-    query: `${V21_WALKS}&region=${CHR16_INVERSION}&vis=coarsenedHaplotypeView,compressedView`,
-  },
-  {
     out: 'fold-variants-chr1.png',
     query: `${V21_WALKS}&region=${CHR1_DELETION}&fold=1000`,
     until: foldLabelled,
@@ -119,12 +114,6 @@ const allShots = [
     out: 'fold-variants-chr16.png',
     query: `${V21_WALKS}&region=${CHR16_INVERSION}&fold=1000`,
     until: foldLabelled,
-  },
-  {
-    out: 'fold-variants-menu.png',
-    query: `${V21_WALKS}&region=${CHR16_INVERSION}&fold=1000`,
-    until: foldLabelled,
-    then: [clickViewMenu],
   },
   {
     out: 'hprc-v2.1-gstm1-deletion-start.png',
