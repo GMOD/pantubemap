@@ -204,7 +204,7 @@ describe('README gallery links', () => {
 
   it('carries the banded view on the chr5 reads figure link', () => {
     expect(
-      urlParamsToVisOptions(linksByImage.get('gallery-chr5-reads.png')!),
+      urlParamsToVisOptions(linksByImage.get('layers-banded-haplotypes.png')!),
     ).toEqual({
       compressedView: true,
       coarsenedHaplotypeView: true,

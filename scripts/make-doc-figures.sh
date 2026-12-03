@@ -1,7 +1,7 @@
 #!/bin/sh
-# Regenerate the tubemap-cli figures in docs/headless-rendering.md that have no
-# script of their own: the chr20 microsatellite, the chr16 inversion folded,
-# and the banded layers. Run from the repo root; needs rsvg-convert,
+# Regenerate the tubemap-cli figures that have no script of their own: the
+# README gallery, and in docs/headless-rendering.md the chr20 microsatellite,
+# the chr16 inversion folded and the banded layers. Run from the repo root; needs rsvg-convert,
 # ImageMagick and pngquant, and the network for the hosted HPRC v2.1 graphs.
 set -e
 
@@ -68,3 +68,15 @@ pnpm --silent tubemap-cli \
 rsvg-convert -w 2000 -b white "$work/folded.svg" \
   -o "$out/fold-chr16-folded.png"
 shrink "$out/fold-chr16-folded.png"
+
+# The README gallery, each figure drawn from the live-demo link it opens
+demo=https://cmdcolin.github.io/haplotubemap/
+hprc="$demo?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000"
+gallery() {
+  pnpm --silent tubemap-cli --url "$2" --legend --out "$work/$1.svg"
+  rsvg-convert -w 2000 -b white "$work/$1.svg" -o "$out/gallery-$1.png"
+  shrink "$out/gallery-$1.png"
+}
+gallery cfhr "$hprc&region=GRCh38%23chr1:196745000-196850000"
+gallery flna "$hprc&region=GRCh38%23chrX:154320000-154420000"
+gallery facets "$demo?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name"

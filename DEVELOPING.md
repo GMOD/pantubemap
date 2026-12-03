@@ -135,24 +135,23 @@ facet stacks in headless-rendering.md, which are dozens of panels tall.
 Chrome with Puppeteer. Each shot is a record in its `allShots`: the link it
 opens, what it waits for and any clicks before the capture. A shot is the whole
 page, from the app bar to the bottom of the map, with the map's panel shrunk to
-what it draws. The README's `gallery-*` shots are narrower, at 1200 px, and fold
-the paths panel and legend away so the map fills a full-width figure. views.md's
-three small figures of what a tube map is are the exception: each is cropped to
-the drawing, of a graph in `exampleData/concepts/`. The tabix shots draw
-`exampleData/tabix/`, which `exampleData/build-tabix.sh` rebuilds, and the
-backend needs `tabix` on the `PATH` to read it. Set `PUPPETEER_EXECUTABLE_PATH`
-to use another browser: Puppeteer's own Chrome download is switched off in
-`pnpm-workspace.yaml`, so `pnpm install` fetches no browser.
+what it draws. views.md's three small figures of what a tube map is are the
+exception: each is cropped to the drawing, of a graph in
+`exampleData/concepts/`. The tabix shots draw `exampleData/tabix/`, which
+`exampleData/build-tabix.sh` rebuilds, and the backend needs `tabix` on the
+`PATH` to read it. Set `PUPPETEER_EXECUTABLE_PATH` to use another browser:
+Puppeteer's own Chrome download is switched off in `pnpm-workspace.yaml`, so
+`pnpm install` fetches no browser.
 
 **Figures of a tube map alone** are drawn by `pnpm tubemap-cli`
 ([headless-rendering.md](docs/headless-rendering.md)) and rasterized with
 `rsvg-convert` and ImageMagick:
 
-| Script                          | Figures                                                |
-| ------------------------------- | ------------------------------------------------------ |
-| `scripts/make-cli-samples.sh`   | `docs/tubemap-cli-samples/`                            |
-| `scripts/make-facet-figures.sh` | `facets-*.png` in headless-rendering.md                |
-| `scripts/make-doc-figures.sh`   | the chr20 repeat, the folded chr16 window, the banded layers |
+| Script                          | Figures                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `scripts/make-cli-samples.sh`   | `docs/tubemap-cli-samples/`                                                      |
+| `scripts/make-facet-figures.sh` | `facets-*.png` in headless-rendering.md                                          |
+| `scripts/make-doc-figures.sh`   | the README gallery, the chr20 repeat, the folded chr16 window, the banded layers |
 
 All of them need `pngquant`, and the HPRC figures need the network.
 

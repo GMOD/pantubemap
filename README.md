@@ -27,40 +27,52 @@ et al.
 
 Each figure opens its view in the live demo.
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr1:196745000-196850000&fold=1000"><img src="docs/images/gallery-cfhr.png" alt="The CFHR3–CFHR1 deletion across HPRC v2.1"></a>
+### 139 of 464 human haplotypes are missing two complement genes
 
-**The CFHR3–CFHR1 deletion.** Tied to a lower risk of age-related macular
-degeneration, it is carried by 139 HPRC v2.1 haplotypes. Variants under 1 kb
-fold into the reference, so 105 kb and 7,217 nodes draw as 11, and each colored
-tube is the haplotypes that take one route, the reference in gray.
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chr1:196745000-196850000"><img src="docs/images/gallery-cfhr.png" alt="The CFHR3–CFHR1 deletion on 139 HPRC v2.1 haplotypes, one tube from flank to flank"></a>
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chrX:154320000-154420000&fold=1000"><img src="docs/images/gallery-flna.png" alt="The FLNA / EMD inversion on Xq28"></a>
+The CFHR3–CFHR1 deletion lowers the risk of age-related macular degeneration
+([Hughes et al. 2006](https://doi.org/10.1038/ng1890)). Read straight from the
+hosted HPRC v2.1 pangenome, its 105 kb window is 7,217 nodes; folding every
+variant under 1 kb into the reference leaves 11, and the 84.7 kb deletion is the
+blue tube that skips them.
 
-**The FLNA / EMD inversion on Xq28.** 190 haplotypes run back through the 37.6
-kb block between its inverted repeats, marked with left-pointing chevrons.
+[Tutorial: a known allele at CFHR3–CFHR1](https://jbrowse.org/jb2/docs/tutorials/pangenome_hprc/#a-known-allele-cfhr3-cfhr1)
+· [Folding small variants](docs/views.md#folding-small-variants)
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr6:31980000-32050000&fold=1000"><img src="docs/images/gallery-c4.png" alt="C4 in the MHC"></a>
+### 190 X chromosomes carry FLNA and EMD backwards
 
-**C4 in the MHC.** Haplotypes differ by whole 32.7 kb copies of the C4 module,
-and by whether each C4 gene carries the 6.4 kb HERV that both of GRCh38's copies
-have, so its absence is labelled a deletion.
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chrX:154320000-154420000"><img src="docs/images/gallery-flna.png" alt="The FLNA / EMD inversion on Xq28: the orange tube loops back through the inverted block"></a>
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView"><img src="docs/images/gallery-chr5-reads.png" alt="Reads over banded haplotypes at chr5"></a>
+On Xq28 the 37.6 kb block holding FLNA and EMD sits between two inverted
+repeats, and many X chromosomes carry it flipped
+([Small et al. 1997](https://doi.org/10.1038/ng0597-96)). The orange and green
+tubes are those 190 haplotypes: each passes under the block, turns, runs back
+through it, chevrons pointing against the reference, and turns again.
 
-**Reads over banded haplotypes.** One sample's reads, red forward and blue
-reverse, under the 19 non-reference paths of a small chr5 graph, banded in
-orange: a band is darker the more paths take it.
+[Tutorial: inversions at FLNA / EMD](https://jbrowse.org/jb2/docs/tutorials/pangenome_hprc_haplotypes/#inversions)
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView"><img src="docs/images/gallery-chrm-banded.png" alt="chrM haplotypes at base level"></a>
+### Only one of three samples carries the C allele
 
-**chrM at base level.** 42 HPRC haplotypes banded in orange under the GRCh38
-reference in black, each SNP and indel a bubble labelled with its bases.
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name"><img src="docs/images/gallery-facets.png" alt="Three samples' chrM reads, one panel each, over the HPRC chrM haplotypes banded in orange"></a>
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&vis=coarsenedHaplotypeView,coarsenedReadView,ignoreStrand&facet=sample_name"><img src="docs/images/gallery-facets.png" alt="chrM reads faceted by sample"></a>
+Reads from three samples over the HPRC chrM graph, faceted into one panel per
+sample on shared node positions, the reads banded in red and the 42 other
+haplotypes in orange. HG02886's reads leave the reference for C at chrM 146 and
+152, where the other two samples' reads stay on T.
 
-**Faceted by sample.** The same window with one panel per sample's reads, banded
-in red as the haplotypes are in orange, on shared node positions, so an allele
-one sample's reads take and the others skip lines up down the stack.
+[Facets](docs/views.md#facets)
+
+### One sample's reads take both alleles at one SNP, one at the next
+
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/visualization_examples/chr5_73149742_73150242.giraffe.chr5.walks.gz,read:exampleData/visualization_examples/normal.chr5_73149742_73150242.sorted.gam&region=chr5:1-500&vis=compressedView,coarsenedHaplotypeView"><img src="docs/images/layers-banded-haplotypes.png" alt="One sample's reads at chr5 under the graph's other paths banded in orange"></a>
+
+The graph's 19 other paths banded in orange, darker the more of them take an
+edge, above one sample's reads, red forward and blue reverse. Each SNP's
+population split sits right over the sample's reads: they take both alleles at
+the first SNP and only the upper one at the second.
+
+[Banded layers](docs/headless-rendering.md#banded-layers)
 
 ## Docs
 
