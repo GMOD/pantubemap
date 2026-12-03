@@ -4,7 +4,7 @@ description: Finish the grammar of graphics already latent in the encodings: lay
 metadata:
   category: ready
   area: encodings
-  first_move: "Move mark= positions into the spec as encoding.x.rules, as jbrowse-components spells a value axis's rules."
+  first_move: "Turn src/util/tubemap.ts's module-level state into an instance, so per-region facets can draw several layouts under one zoom."
   order: 3
 ---
 
@@ -15,7 +15,7 @@ bandage-core's graph grammar: graph steps in `transform`, `tubes.stat` and the
 reads' `stat`, `filter`, `softclips` and channels, `labels.nodes`, and
 `facet.field`, every key optional with the grammar's defaults. One closed
 reader, `readViewSpec`, reads a link's `spec=` JSON, the CLI's `--spec` and the
-stored preference, and the renderer projects the spec onto tubemap-core 3.0's
+stored preference, and the renderer projects the spec onto tubemap-core 4.0's
 `TubeMapSpec`, which ggtubemap and bandage-core speak too.
 [reference/encodings-and-facets.md](../reference/encodings-and-facets.md)
 describes it beside the scales, the two-phase layout, layers and facets.
@@ -23,13 +23,12 @@ describes it beside the scales, the two-phase layout, layers and facets.
 Each loaded file's palettes are its own `encoding.color`, beside the file in the
 track list (`colors=` in a link), with the field and domain its type colors by:
 a graph's reference path and other paths, a haplotype file's haplotypes, a read
-file's strands. `src/util/trackColor.ts` holds the table.
+file's strands. `src/util/trackColor.ts` holds the table. Marked positions are
+the spec's `encoding.x.rules`, `{ value, label }` as jbrowse-components spells a
+value axis's rules; the stored preference leaves them out.
 
 What the spec does not hold yet, by value:
 
-- **Marks.** `mark=` positions become `encoding.x.rules[]` in the spec, as
-  jbrowse-components spells a value axis's rules (`{ value, label }`), which
-  also frees the word from the internal `Mark` track class.
 - **Field names.** `DrawnTrack` spells `reverse`, `mappingQuality`, `group` and
   `share`, where tubemap-core and ggtubemap spell `strand` (`+`/`-`),
   `mapping_quality` and `read_group` (the read's RG tag, which the app's read

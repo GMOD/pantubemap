@@ -160,6 +160,7 @@ headless renderer's `--spec` takes the same object. Every key is optional:
     encoding: { color: { field: 'mapping_quality' }, opacity: { field: 'mapping_quality' } },
   },
   facet: { field: 'sample' },
+  encoding: { x: { rules: [{ value: 146 }, { value: 152, label: 'C' }] } },
 }
 ```
 
@@ -177,6 +178,7 @@ headless renderer's `--spec` takes the same object. Every key is optional:
 | `reads.encoding.color.field`   | `strand`, `mapping_quality`                   | `strand`   | What colors a read                                                                            |
 | `reads.encoding.opacity.field` | `mapping_quality`                             | no fade    | What fades a read                                                                             |
 | `facet.field`                  | `read_group`, `sample_name`, `sample`         | one panel  | One panel per value of this field, stacked under one zoom                                     |
+| `encoding.x.rules`             | a list of `{ value, label? }`                 | none       | A dashed line through the map at each reference position, labelled under it                   |
 
 `transform` runs its steps in the order fold, merge, unstrand, each at most
 once. `fold` takes a `threshold` of 50, 1000 or 10000, the View menu's **Fold
@@ -186,7 +188,13 @@ reads under them: one by one, or as bands too with `reads.stat: 'band'`.
 `facet.field` names what the map splits into stacked panels: the read field
 `read_group` or `sample_name`, or `sample`, the sample in each haplotype's PanSN
 name, which puts the reads in a separate last panel. The View menu's **Facet
-by** sets it.
+by** sets it. `encoding.x.rules` are rules on the reference's coordinate, which
+every part of the map shares, spelt as jbrowse spells a value axis's rules: each
+`value` a 1-based position, drawn as a dashed line through every panel where the
+ruler passes it and labelled under the map with its `label`, or else the
+position. A rule outside the window draws nothing, and changing the rules
+fetches no new graph. Rules are positions on the data on screen, so the browser
+does not save them with the spec, and opening other files drops them.
 
 Unset means the grammar's default, so `spec={}` draws the graph with no steps
 and its nodes on a log scale. The app opens on
@@ -243,12 +251,6 @@ in a lane under the map and named in fold labels; see [Genes](views.md#genes).
 page reads the gene file directly, so genes work with every data source, and
 reads it after the graph, so changing it fetches no new graph. **File → Gene
 file…** sets it.
-
-### `mark`
-
-Positions on the ruler's coordinates, 1-based, each drawn as a dashed line
-through the map and labelled under it. `mark=146,152`. A position outside the
-window draws nothing, and changing the marks fetches no new graph.
 
 ---
 

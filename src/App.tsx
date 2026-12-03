@@ -14,6 +14,7 @@ import { ViewMenu } from './components/ViewMenu.tsx'
 import {
   normalizeViewTarget,
   sameGraphView,
+  trackSourcesEqual,
   viewTargetsEqual,
 } from './components/headerFormUtils.ts'
 import {
@@ -45,6 +46,7 @@ import {
   readViewSpec,
   STARTING_VIEW_SPEC,
   statedViewSpec,
+  withRules,
   withTubeStat,
   type ViewSpec,
 } from './util/viewSpec.ts'
@@ -288,6 +290,10 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
       if (viewTarget.tracks.length > 0) {
         viewHistory.pushEntry()
       }
+      // A rule is a position on the data it was set over
+      if (!trackSourcesEqual(viewTarget.tracks, newViewTarget.tracks)) {
+        setSpec(withRules(spec, []))
+      }
       setViewTarget(newViewTarget)
       setDataOrigin(dataOriginTypes.API)
     }
@@ -306,7 +312,8 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   const updateSpec = (next: ViewSpec) => {
     setSpec(next)
     setLinkSpecProblems([])
-    writeStored(VIEW_SPEC_KEY, statedViewSpec(next))
+    // Rules are positions on the view on screen, not a way to draw every view
+    writeStored(VIEW_SPEC_KEY, statedViewSpec(withRules(next, [])))
   }
 
   const setLegend = (visible: boolean) => {

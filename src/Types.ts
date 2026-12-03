@@ -63,8 +63,6 @@ export interface ViewTarget {
   // tabix-indexed or small enough to read whole. Read by the page, never the
   // backend.
   genes?: string
-  // Reference positions, 1-based, each drawn as a line through the map
-  marks?: number[]
 
   // Non-essential to server, used for examples.
   name?: string

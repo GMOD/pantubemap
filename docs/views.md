@@ -20,8 +20,9 @@ one node in both directions.
   between nodes, as thick as the number of reads on it.
 - **Many haplotypes:** **View → Band haplotypes (Sankey)** draws one band per
   edge, shaded by the share of haplotypes that take it.
-- **Marked positions:** a link's `mark=146,152` draws a dashed line through the
-  map at each of those positions on the ruler, labelled under it.
+- **Marked positions:** a link's spec can state
+  [`encoding.x.rules`](urlparams.md#spec-the-view-spec), each a dashed line
+  through the map at a position on the ruler, labelled under it.
 
 ## Facets
 

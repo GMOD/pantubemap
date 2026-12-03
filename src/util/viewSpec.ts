@@ -66,6 +66,15 @@ export interface ViewSpec {
   }
   // One panel per value of this field, stacked; unset draws one panel
   facet?: { field: FacetField }
+  // The reference's coordinate, shared by every part: each rule a dashed line
+  // through the map at a 1-based position, as jbrowse spells a value axis's
+  // rules, labelled under it with its label or else the position
+  encoding?: { x?: { rules?: Rule[] } }
+}
+
+export interface Rule {
+  value: number
+  label?: string
 }
 
 // What haplotubemap opens on before a link or a preference says otherwise
@@ -97,6 +106,10 @@ export function mappingQualityCutoff(spec: ViewSpec) {
     (cutoff, predicate) => Math.max(cutoff, predicate.gte),
     0,
   )
+}
+
+export function rulesOf(spec: ViewSpec) {
+  return spec.encoding?.x?.rules ?? []
 }
 
 export function nodeWidthScale(spec: ViewSpec) {
@@ -218,6 +231,13 @@ export function withTubeStat(spec: ViewSpec, stat: Stat) {
   return { ...spec, tubes: { stat } }
 }
 
+export function withRules(spec: ViewSpec, rules: readonly Rule[]) {
+  const { encoding: _replaced, ...rest } = spec
+  return rules.length === 0
+    ? rest
+    : { ...rest, encoding: { x: { rules: [...rules] } } }
+}
+
 export function withFacet(spec: ViewSpec, field: FacetField | null) {
   const { facet: _replaced, ...rest } = spec
   return field === null ? rest : { ...rest, facet: { field } }
@@ -274,6 +294,9 @@ export function statedViewSpec(spec: ViewSpec) {
     ...(tubes === 'identity' ? {} : { tubes: { stat: tubes } }),
     ...(reads === undefined ? {} : { reads }),
     ...(spec.facet === undefined ? {} : { facet: spec.facet }),
+    ...(rulesOf(spec).length === 0
+      ? {}
+      : { encoding: { x: { rules: rulesOf(spec) } } }),
   }
 }
 
@@ -581,6 +604,51 @@ export function readViewSpec(
     return field === undefined ? undefined : { field }
   }
 
+  function rule(raw: unknown, path: string): Rule | undefined {
+    const fields = part(raw, path, ['value', 'label'])
+    const stated = fields?.value
+    const ruleValue =
+      fields === undefined
+        ? undefined
+        : accepted(
+            typeof stated === 'number' &&
+              Number.isInteger(stated) &&
+              stated >= 1
+              ? stated
+              : undefined,
+            at(path, 'value'),
+            `is ${shown(stated)}, where it takes a whole number from 1`,
+          )
+    const label =
+      fields?.label === undefined
+        ? undefined
+        : accepted(
+            typeof fields.label === 'string' ? fields.label : undefined,
+            at(path, 'label'),
+            `is ${shown(fields.label)}, where it takes text`,
+          )
+    return ruleValue === undefined
+      ? undefined
+      : { value: ruleValue, ...(label === undefined ? {} : { label }) }
+  }
+
+  function xEncoding(raw: unknown) {
+    const fields = part(raw, 'encoding', ['x'])
+    const x =
+      fields?.x === undefined
+        ? undefined
+        : part(fields.x, 'encoding.x', ['rules'])
+    const rules =
+      x?.rules === undefined
+        ? undefined
+        : list(x.rules, 'encoding.x.rules', rule)
+    return fields === undefined
+      ? undefined
+      : x === undefined
+        ? {}
+        : { x: rules === undefined ? {} : { rules } }
+  }
+
   const top = part(value, '', [
     'transform',
     'nodes',
@@ -588,6 +656,7 @@ export function readViewSpec(
     'tubes',
     'reads',
     'facet',
+    'encoding',
   ])
   const steps =
     top?.transform === undefined ? undefined : transform(top.transform)
@@ -596,6 +665,8 @@ export function readViewSpec(
   const tubeSpec = top?.tubes === undefined ? undefined : tubes(top.tubes)
   const readSpec = top?.reads === undefined ? undefined : reads(top.reads)
   const facetSpec = top?.facet === undefined ? undefined : facet(top.facet)
+  const encodingSpec =
+    top?.encoding === undefined ? undefined : xEncoding(top.encoding)
   const spec: ViewSpec = {
     ...(steps === undefined ? {} : { transform: steps }),
     ...(nodeSpec === undefined ? {} : { nodes: nodeSpec }),
@@ -603,6 +674,7 @@ export function readViewSpec(
     ...(tubeSpec === undefined ? {} : { tubes: tubeSpec }),
     ...(readSpec === undefined ? {} : { reads: readSpec }),
     ...(facetSpec === undefined ? {} : { facet: facetSpec }),
+    ...(encodingSpec === undefined ? {} : { encoding: encodingSpec }),
   }
   return problems.length > 0 ? { problems } : { spec }
 }

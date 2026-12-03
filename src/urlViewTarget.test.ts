@@ -93,24 +93,6 @@ describe('urlViewTarget round trip', () => {
     expect(viewTargetToUrlParams(target)).not.toContain('genes')
   })
 
-  it('round trips marked positions, dropping any that are not one', () => {
-    const target = {
-      region: 'x:1-100',
-      tracks: [{ trackType: 'graph' as const, trackFile: 'x.walks.gz' }],
-      name: undefined,
-    }
-    expect(roundTrip({ ...target, marks: [146, 152] })).toEqual({
-      ...target,
-      marks: [146, 152],
-    })
-    expect(
-      urlParamsToViewTarget(
-        `http://localhost/?${viewTargetToUrlParams(target)}&mark=0,abc,-3,7.5,40`,
-      ),
-    ).toEqual({ ...target, marks: [40] })
-    expect(viewTargetToUrlParams(target)).not.toContain('mark')
-  })
-
   it('ignores a context that is not a number of bp', () => {
     for (const context of ['', 'wide', '-5', 'Infinity']) {
       expect(

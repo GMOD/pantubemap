@@ -61,7 +61,6 @@ const VIEW_PARAM_KEYS = [
   'removeSequences',
   'context',
   'genes',
-  'mark',
   'skipAutoLoad',
   'spec',
 ] as const
@@ -328,9 +327,6 @@ function parseViewFields(params: Map<string, string>) {
   const removeSequences = asBoolean(readScalar(params, 'removeSequences'))
   const context = asBp(readScalar(params, 'context'))
   const genes = readScalar(params, 'genes')
-  const marks = readList(params, 'mark')
-    ?.map(Number)
-    .filter(position => Number.isInteger(position) && position > 0)
   return {
     ...(region !== undefined && { region }),
     ...(bedFile !== undefined && { bedFile }),
@@ -339,7 +335,6 @@ function parseViewFields(params: Map<string, string>) {
     ...(removeSequences !== undefined && { removeSequences }),
     ...(context !== undefined && { context }),
     ...(genes !== undefined && genes !== '' && { genes }),
-    ...(marks !== undefined && marks.length > 0 && { marks }),
   }
 }
 
@@ -450,9 +445,6 @@ export function viewTargetToUrlParams(
       ? []
       : [scalarParam('context', String(target.context))]),
     ...(target.genes === undefined ? [] : [scalarParam('genes', target.genes)]),
-    ...(target.marks === undefined || target.marks.length === 0
-      ? []
-      : [listParam('mark', target.marks.map(String))]),
     ...(spec === undefined ? [] : [specParam(spec)]),
   ].join('&')
 }

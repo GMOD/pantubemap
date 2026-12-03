@@ -88,8 +88,6 @@ export function normalizeViewTarget(target: ViewTarget): ViewTarget {
     removeSequences: target.removeSequences ?? false,
     ...(target.context !== undefined && { context: target.context }),
     ...(target.genes !== undefined && { genes: target.genes }),
-    ...(target.marks !== undefined &&
-      target.marks.length > 0 && { marks: target.marks }),
     ...(target.skipAutoLoad !== undefined && {
       skipAutoLoad: target.skipAutoLoad,
     }),
@@ -253,16 +251,15 @@ export function viewTargetsEqual(
     a.simplify === b.simplify &&
     a.removeSequences === b.removeSequences &&
     a.context === b.context &&
-    a.genes === b.genes &&
-    String(a.marks ?? []) === String(b.marks ?? [])
+    a.genes === b.genes
   )
 }
 
 // The same graph drawn, whatever is drawn over it
 export function sameGraphView(a: ViewTarget, b: ViewTarget) {
   return viewTargetsEqual(
-    { ...a, genes: undefined, marks: undefined },
-    { ...b, genes: undefined, marks: undefined },
+    { ...a, genes: undefined },
+    { ...b, genes: undefined },
   )
 }
 

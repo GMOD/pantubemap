@@ -35,7 +35,7 @@ export function fetchTargetFor(
   viewTarget: ViewTarget,
   spec: Pick<ViewSpec, 'facet'>,
 ): ViewTarget {
-  const { genes: _readAfter, marks: _drawnOver, ...graphTarget } = viewTarget
+  const { genes: _readAfter, ...graphTarget } = viewTarget
   const target = {
     ...graphTarget,
     tracks: viewTarget.tracks.map(

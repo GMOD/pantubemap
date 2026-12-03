@@ -15,6 +15,7 @@ import {
   withReadColor,
   withReadOpacity,
   withReads,
+  withRules,
   withTubeStat,
   withUnstrand,
   type ViewSpec,
@@ -1802,19 +1803,27 @@ describe('tubemap.create — folded variants', () => {
     expect(svg.querySelector('.gene-lane')).toBeNull()
   })
 
-  it('draws a labelled line at each marked position the ruler passes, and none for one it does not', () => {
+  it('draws a labelled line at each rule the ruler passes, and none for one it does not', () => {
     const data = foldedExample()
+    const unruled = view
+    setView(
+      withRules(view, [
+        { value: 2 },
+        { value: 4000, label: 'SNV' },
+        { value: 999_999 },
+      ]),
+    )
     tubeMap.create({
       svgID: '#tubemap',
       nodes: data.nodes,
       tracks: data.tracks,
       fold: data.fold,
-      marks: [2, 4000, 999_999],
     })
+    setView(unruled)
     const svg = document.querySelector<SVGSVGElement>('#tubemap')!
-    const labels = [...svg.querySelectorAll('.marks .mark-label')]
+    const labels = [...svg.querySelectorAll('.rules .rule-label')]
 
-    expect(labels.map(label => label.textContent)).toEqual(['2', '4,000'])
+    expect(labels.map(label => label.textContent)).toEqual(['2', 'SNV'])
     const [first, second] = labels.map(label => Number(label.getAttribute('x')))
     expect(first).toBeLessThan(second!)
   })

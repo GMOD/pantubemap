@@ -109,7 +109,7 @@ and the CLI exits without drawing, naming each by its path:
 
 ```
 --spec is not a view spec:
-  haplotypes is no key of the spec, which takes transform, nodes, labels, tubes, reads, facet
+  haplotypes is no key of the spec, which takes transform, nodes, labels, tubes, reads, facet, encoding
 ```
 
 A link's `spec=` that does not read stops the render the same way, unless

@@ -12,7 +12,6 @@ interface TubeMapProps {
   region?: InputRegion
   fold?: FoldView
   genes?: ReferenceGenes
-  marks?: readonly number[]
   view: DrawView
   nodeSequences?: boolean
 }
@@ -24,7 +23,6 @@ function TubeMap({
   region,
   fold,
   genes,
-  marks,
   view,
   nodeSequences = true,
 }: TubeMapProps) {
@@ -38,10 +36,9 @@ function TubeMap({
       region,
       fold,
       genes,
-      marks,
     })
     return tubeMap.releaseDomBindings
-  }, [nodes, tracks, reads, region, fold, genes, marks, view, nodeSequences])
+  }, [nodes, tracks, reads, region, fold, genes, view, nodeSequences])
 
   // On unmount only, since a redraw of the same data keeps the hidden tracks,
   // track order and viewport

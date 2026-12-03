@@ -15,6 +15,7 @@ import {
   withMerge,
   withReadColor,
   withReadOpacity,
+  withRules,
   withUnstrand,
   type ViewSpec,
 } from './viewSpec.ts'
@@ -38,6 +39,7 @@ const EVERYTHING: ViewSpec = {
     },
   },
   facet: { field: 'read_group' },
+  encoding: { x: { rules: [{ value: 146 }, { value: 152, label: 'C>T' }] } },
 }
 
 const problemsOf = (value: unknown) => {
@@ -64,7 +66,7 @@ describe('readViewSpec', () => {
       {
         path: 'haplotypes',
         message:
-          'is no key of the spec, which takes transform, nodes, labels, tubes, reads, facet',
+          'is no key of the spec, which takes transform, nodes, labels, tubes, reads, facet, encoding',
       },
     ])
     expect(
@@ -126,6 +128,20 @@ describe('readViewSpec', () => {
     ])
     expect(problemsOf(null).map(problemText)).toEqual([
       'The spec is null, where it takes an object',
+    ])
+  })
+
+  it('refuses a rule off the reference or with a label that is not text', () => {
+    expect(
+      problemsOf({
+        encoding: {
+          x: { rules: [{ value: 0 }, { value: 7.5 }, { value: 3, label: 3 }] },
+        },
+      }).map(problemText),
+    ).toEqual([
+      'encoding.x.rules[0].value is 0, where it takes a whole number from 1',
+      'encoding.x.rules[1].value is 7.5, where it takes a whole number from 1',
+      'encoding.x.rules[2].label is 3, where it takes text',
     ])
   })
 
@@ -200,6 +216,12 @@ describe('spec setters', () => {
       { type: 'unstrand' },
     ])
     expect(withMerge(STARTING_VIEW_SPEC, false).transform).toEqual([])
+  })
+
+  it('states no rules once they are cleared', () => {
+    expect(
+      statedViewSpec(withRules(withRules({}, [{ value: 146 }]), [])),
+    ).toEqual({})
   })
 
   it('drops the mapping-quality filter at 0', () => {

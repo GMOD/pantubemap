@@ -178,13 +178,13 @@ describe('normalizeViewTarget — fresh values are honored', () => {
     ).toBe(false)
   })
 
-  it('tells views apart by their marks, and the graph they draw apart from them', () => {
+  it('tells views apart by their genes, and the graph they draw apart from them', () => {
     const view = normalizeViewTarget({
       tracks: graphTracks,
       name: 'x',
       region: 'x:0-1000',
     })
-    const marked = normalizeViewTarget({ ...view, marks: [5], genes: 'g.bed' })
+    const marked = normalizeViewTarget({ ...view, genes: 'g.bed' })
     expect(viewTargetsEqual(view, marked)).toBe(false)
     expect(sameGraphView(view, marked)).toBe(true)
   })
