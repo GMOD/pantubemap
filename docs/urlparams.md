@@ -200,10 +200,10 @@ backend ignore it.
 http://localhost:3000?name=snp1kg-BRCA1%20(gfa-to-tabix%20walks)&region=17:1-1000
 ```
 
-The README's gallery links into the live demo with `tracks`, naming files under
-`exampleData/` that the Pages build serves; `src/urlViewTarget.test.ts` checks
-those files exist, so moving one fails a test rather than quietly breaking a
-link.
+The [gallery](gallery.md) links into the live demo with `tracks`, naming files
+under `exampleData/` that the Pages build serves; `src/urlViewTarget.test.ts`
+checks those files exist, so moving one fails a test rather than quietly
+breaking a link.
 
 **Custom files by URL:**
 

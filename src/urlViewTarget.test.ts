@@ -167,24 +167,28 @@ describe('urlViewTarget vis options', () => {
   })
 })
 
-// The README's gallery links into the live demo by file path, which the
-// Pages build serves from exampleData/, so moving or renaming a file there
-// fails a test rather than quietly breaking a link.
-describe('README gallery links', () => {
-  const readme = readFileSync('README.md', 'utf8')
+// The README's and gallery's figures link into the live demo by file path,
+// which the Pages build serves from exampleData/, so moving or renaming a file
+// there fails a test rather than quietly breaking a link.
+describe('gallery links', () => {
+  const pages = ['README.md', 'docs/gallery.md'].map(path =>
+    readFileSync(path, 'utf8'),
+  )
+  const linkedImages = pages.flatMap(page => [
+    ...page.matchAll(
+      /<a href="(https:\/\/cmdcolin\.github\.io\/[^"]+)"><img src="(?:docs\/)?images\/([^"]+)"/g,
+    ),
+  ])
   const linksByImage = new Map(
-    [
-      ...readme.matchAll(
-        /<a href="(https:\/\/cmdcolin\.github\.io\/[^"]+)"><img src="docs\/images\/([^"]+)"/g,
-      ),
-    ].map(match => [match[2]!, match[1]!] as const),
+    linkedImages.map(match => [match[2]!, match[1]!] as const),
   )
   const links = [...linksByImage.values()]
 
   it('has a link around every gallery image', () => {
     expect(links.length).toBeGreaterThan(0)
-    expect(links).toHaveLength(
-      readme.match(/<img src="docs\/images\//g)!.length,
+    expect(linkedImages).toHaveLength(
+      pages.flatMap(page => page.match(/<img src="(?:docs\/)?images\//g) ?? [])
+        .length,
     )
   })
 

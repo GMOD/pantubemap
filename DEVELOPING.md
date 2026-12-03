@@ -135,8 +135,8 @@ facet stacks in headless-rendering.md, which are dozens of panels tall.
 Chrome with Puppeteer. Each shot is a record in its `allShots`: the link it
 opens, what it waits for and any clicks before the capture. A shot is the whole
 page, from the app bar to the bottom of the map, with the map's panel shrunk to
-what it draws. The README's `gallery-*` shots are narrower, at 1200 px, with the
-paths panel and legend folded away so the map fills a full-width figure.
+what it draws. The gallery's `gallery-*` shots are narrower, at 1200 px, with
+the paths panel and legend folded away so the map fills a full-width figure.
 views.md's three small figures of what a tube map is are the exception: each is
 cropped to the drawing, of a graph in `exampleData/concepts/`. The tabix shots
 draw `exampleData/tabix/`, which `exampleData/build-tabix.sh` rebuilds, and the

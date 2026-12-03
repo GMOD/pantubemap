@@ -324,9 +324,9 @@ files render with no network at all.
 
 ## Gallery
 
-The README's gallery shows these views in the app; here each is drawn headlessly
-from the same live-demo link with `--url` and `--legend`, so the figure is the
-map and its color key alone, ready to drop into a paper.
+The [gallery](gallery.md) shows these views in the app; here each is drawn
+headlessly from the same live-demo link with `--url` and `--legend`, so the
+figure is the map and its color key alone, ready to drop into a paper.
 
 The CFHR3–CFHR1 deletion on 139 HPRC v2.1 haplotypes, variants under 1 kb folded
 into the reference:
