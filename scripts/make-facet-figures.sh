@@ -17,6 +17,7 @@ trap 'rm -rf "$work"' EXIT
 # Pieces of the view specs below, each one key of the spec
 steps='"transform":[{"type":"merge"},{"type":"unstrand"}]'
 log='"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}}'
+bases='"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}'
 tubes='"tubes":{"stat":"band"}'
 bands='"reads":{"stat":"band"}'
 
@@ -32,9 +33,9 @@ render() {
     "$work/$name.png"
 }
 
-render facets-by-sample "{$steps,$tubes,\"facet\":{\"field\":\"sample_name\"}}"
+render facets-by-sample "{$steps,$bases,$tubes,\"facet\":{\"field\":\"sample_name\"}}"
 render facets-by-sample-banded \
-  "{$steps,$tubes,$bands,\"facet\":{\"field\":\"sample_name\"}}"
+  "{$steps,$bases,$tubes,$bands,\"facet\":{\"field\":\"sample_name\"}}"
 render facets-by-read-group \
   "{$steps,$log,$tubes,$bands,\"facet\":{\"field\":\"read_group\"}}"
 
@@ -71,4 +72,4 @@ figure facets-haplotypes-banded NorthWest 1490x1900+0+0 1490 \
 figure facets-haplotypes-chrM SouthWest 2000x1400+0+0 1800 \
   --graph exampleData/hprc-chrM.GRCh38.walks.gz \
   --reads exampleData/hprc-chrM-3samples.sorted.gam \
-  --region 'GRCh38#chrM:245-255' --spec "{$steps,$tubes,$bands,$bySample}"
+  --region 'GRCh38#chrM:245-255' --spec "{$steps,$bases,$tubes,$bands,$bySample}"

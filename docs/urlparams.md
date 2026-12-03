@@ -145,20 +145,20 @@ headless renderer's `--spec` takes the same object. Every key is optional:
 }
 ```
 
-| Key                            | Takes                                         | Unset                      | What it does                                                                                  |
-| ------------------------------ | --------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------- |
-| `transform`                    | `fold`, `merge`, `unstrand`, in order         | no steps                   | Graph steps before layout: fold variants under `threshold` bp, merge node chains, drop strand |
-| `nodes.encoding.width`         | `{ scale: { type: 'linear' \| 'log' } }`      | linear, a base a character | Scale from a node's length to its width                                                       |
-| `nodes.encoding.opacity.value` | `0` to `1`                                    | `1`                        | The opacity of a node's fill, `0` drawing outlines alone                                      |
-| `labels.nodes.field`           | `sequence`, `id`                              | `sequence`                 | Label each node with its bases or its id                                                      |
-| `tubes.stat`                   | `identity`, `band`                            | `identity`                 | One tube per haplotype, or bands of the haplotypes beside the reference, one per edge         |
-| `reads.show`                   | `true`, `false`                               | `true`                     | Draw the read alignments                                                                      |
-| `reads.stat`                   | `identity`, `band`                            | `identity`                 | One tube per read, or one band per edge as thick as the reads taking it                       |
-| `reads.filter`                 | a list of `{ field: 'mapping_quality', gte }` | none                       | Draw only the reads mapped at least `gte` well, a whole number from 0 to 60                   |
-| `reads.softclips.show`         | `true`, `false`                               | `true`                     | Draw the soft-clipped ends of reads                                                           |
-| `reads.encoding.color.field`   | `strand`, `mapping_quality`                   | `strand`                   | What colors a read                                                                            |
-| `reads.encoding.opacity.field` | `mapping_quality`                             | no fade                    | What fades a read                                                                             |
-| `facet.field`                  | `read_group`, `sample_name`, `sample`         | one panel                  | One panel per value of this field, stacked under one zoom                                     |
+| Key                            | Takes                                         | Unset      | What it does                                                                                  |
+| ------------------------------ | --------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| `transform`                    | `fold`, `merge`, `unstrand`, in order         | no steps   | Graph steps before layout: fold variants under `threshold` bp, merge node chains, drop strand |
+| `nodes.encoding.width`         | `{ scale: { type: 'identity' \| 'log' } }`    | `log`      | A node's length as its width, a base a character (`identity`), or its log (`log`)             |
+| `nodes.encoding.opacity.value` | `0` to `1`                                    | `1`        | The opacity of a node's fill, `0` drawing outlines alone                                      |
+| `labels.nodes.field`           | `sequence`, `id`                              | `sequence` | Label each node with its bases or its id                                                      |
+| `tubes.stat`                   | `identity`, `band`                            | `identity` | One tube per haplotype, or bands of the haplotypes beside the reference, one per edge         |
+| `reads.show`                   | `true`, `false`                               | `true`     | Draw the read alignments                                                                      |
+| `reads.stat`                   | `identity`, `band`                            | `identity` | One tube per read, or one band per edge as thick as the reads taking it                       |
+| `reads.filter`                 | a list of `{ field: 'mapping_quality', gte }` | none       | Draw only the reads mapped at least `gte` well, a whole number from 0 to 60                   |
+| `reads.softclips.show`         | `true`, `false`                               | `true`     | Draw the soft-clipped ends of reads                                                           |
+| `reads.encoding.color.field`   | `strand`, `mapping_quality`                   | `strand`   | What colors a read                                                                            |
+| `reads.encoding.opacity.field` | `mapping_quality`                             | no fade    | What fades a read                                                                             |
+| `facet.field`                  | `read_group`, `sample_name`, `sample`         | one panel  | One panel per value of this field, stacked under one zoom                                     |
 
 `transform` runs its steps in the order fold, merge, unstrand, each at most
 once. `fold` takes a `threshold` of 50, 1000 or 10000, the View menu's **Fold
@@ -170,12 +170,13 @@ reads under them: one by one, or as bands too with `reads.stat: 'band'`.
 name, which puts the reads in a separate last panel. The View menu's **Facet
 by** sets it.
 
-Unset means the grammar's default, so `spec={}` draws the graph with no steps at
-all. The app opens on `{"transform":[{"type":"merge"}]}`, the merged view, and a
-link states its spec whole, so a link copied from that view carries the merge
-step. A link with no `spec` opens on the spec the browser saved last, or on the
-merged view. Copy link writes the quotes as `%22`; a link typed with plain
-quotes reads the same.
+Unset means the grammar's default, so `spec={}` draws the graph with no steps
+and its nodes on a log scale. The app opens on
+`{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}`,
+the merged view with a base a character, and a link states its spec whole, so a
+link copied from that view carries both. A link with no `spec` opens on the spec
+the browser saved last, or on the merged view. Copy link writes the quotes as
+`%22`; a link typed with plain quotes reads the same.
 
 A key the spec does not have, or a value outside what its key takes, is refused
 rather than read as unset: a notice above the map names each by its path, such

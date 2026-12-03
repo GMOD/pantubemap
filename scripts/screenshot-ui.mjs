@@ -80,12 +80,14 @@ function spec(stated) {
 const MERGE = { type: 'merge' }
 const UNSTRAND = { type: 'unstrand' }
 const LOG_NODES = { encoding: { width: { scale: { type: 'log' } } } }
+const BASE_NODES = { encoding: { width: { scale: { type: 'identity' } } } }
 const FOLDED = spec({
   transform: [{ type: 'fold', threshold: 1000 }, MERGE],
+  nodes: BASE_NODES,
 })
 
 function concept(name) {
-  return `?tracks=graph:exampleData/concepts/${name}.A.walks.gz&colors=%23555555/plainColors&region=A%231%23chr1:0-30${spec({})}`
+  return `?tracks=graph:exampleData/concepts/${name}.A.walks.gz&colors=%23555555/plainColors&region=A%231%23chr1:0-30${spec({ nodes: BASE_NODES })}`
 }
 
 const READS_BANDED_LOG = spec({
@@ -109,6 +111,7 @@ const allShots = [
     'gallery-facets.png',
     `${CHRM}${spec({
       transform: [MERGE, UNSTRAND],
+      nodes: BASE_NODES,
       tubes: { stat: 'band' },
       reads: { stat: 'band' },
       facet: { field: 'sample_name' },
@@ -123,6 +126,7 @@ const allShots = [
     out: 'facets-by-sample-app.png',
     query: `${CHRM}${spec({
       transform: [MERGE, UNSTRAND],
+      nodes: BASE_NODES,
       tubes: { stat: 'band' },
       facet: { field: 'sample_name' },
     })}`,

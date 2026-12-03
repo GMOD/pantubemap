@@ -23,7 +23,7 @@ import {
 const EVERYTHING: ViewSpec = {
   transform: [{ type: 'fold', threshold: 1000 }, { type: 'unstrand' }],
   nodes: {
-    encoding: { width: { scale: { type: 'log' } }, opacity: { value: 0 } },
+    encoding: { width: { scale: { type: 'identity' } }, opacity: { value: 0 } },
   },
   labels: { nodes: { field: 'id' } },
   tubes: { stat: 'band' },
@@ -167,7 +167,7 @@ describe('statedViewSpec', () => {
     expect(
       statedViewSpec({
         transform: [],
-        nodes: { encoding: { width: { scale: { type: 'linear' } } } },
+        nodes: { encoding: { width: { scale: { type: 'log' } } } },
         labels: { nodes: { field: 'sequence' } },
         tubes: { stat: 'identity' },
         reads: {

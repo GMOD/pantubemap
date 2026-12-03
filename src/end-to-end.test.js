@@ -325,14 +325,14 @@ function expectSameLink(actual, expected) {
 it('produces correct link when data source is changed', async () => {
   // Selecting a data source auto-commits; copy link updates immediately.
   const expectedLinkBRCA1 =
-    'http://localhost/?region=17:1-100&tracks=graph:exampleData/internal/snp1kg-BRCA1.vg.xg,read:exampleData/internal/NA12878-BRCA1.sorted.gam&colors=greys/ygreys,&bedFile=exampleData/internal/snp1kg-BRCA1.bed&name=snp1kg-BRCA1&dataType=built-in&spec={%22transform%22:[{%22type%22:%22merge%22}]}'
+    'http://localhost/?region=17:1-100&tracks=graph:exampleData/internal/snp1kg-BRCA1.vg.xg,read:exampleData/internal/NA12878-BRCA1.sorted.gam&colors=greys/ygreys,&bedFile=exampleData/internal/snp1kg-BRCA1.bed&name=snp1kg-BRCA1&dataType=built-in&spec={%22transform%22:[{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}'
   await selectExample('snp1kg-BRCA1')
   await waitForLoadEnd()
   await clickCopyLink()
   expectSameLink(fakeClipboard, expectedLinkBRCA1)
 
   const expectedLinkCactus =
-    'http://localhost/?region=ref:1-100&tracks=graph:exampleData/cactus.vg.xg,read:exampleData/cactus-NA12879.sorted.gam&bedFile=exampleData/cactus.bed&name=cactus&dataType=built-in&spec={%22transform%22:[{%22type%22:%22merge%22}]}'
+    'http://localhost/?region=ref:1-100&tracks=graph:exampleData/cactus.vg.xg,read:exampleData/cactus-NA12879.sorted.gam&bedFile=exampleData/cactus.bed&name=cactus&dataType=built-in&spec={%22transform%22:[{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}'
   await selectExample('cactus')
   await waitForLoadEnd()
   await clickCopyLink()

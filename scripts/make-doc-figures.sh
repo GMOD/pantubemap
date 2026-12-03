@@ -70,7 +70,7 @@ shrink "$out/layers-reads-vs-bands.png"
 # The chr16 inversion folded at 1 kb
 pnpm --silent tubemap-cli \
   --url '?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr16:75204000-75225000' \
-  --legend --spec '{"transform":[{"type":"fold","threshold":1000},{"type":"merge"}]}' \
+  --legend --spec '{"transform":[{"type":"fold","threshold":1000},{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}' \
   --out "$work/folded.svg"
 rsvg-convert -w 2000 -b white "$work/folded.svg" \
   -o "$out/fold-chr16-folded.png"
@@ -78,7 +78,7 @@ shrink "$out/fold-chr16-folded.png"
 
 # headless-rendering.md's gallery, each figure drawn from a live-demo link
 demo=https://cmdcolin.github.io/haplotubemap/
-hprc="$demo?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}]}"
+hprc="$demo?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}"
 gallery() {
   pnpm --silent tubemap-cli --url "$2" --legend --out "$work/$1.svg"
   rsvg-convert -w 2000 -b white "$work/$1.svg" -o "$out/cli-$1.png"
@@ -86,4 +86,4 @@ gallery() {
 }
 gallery cfhr "$hprc&region=GRCh38%23chr1:196745000-196850000"
 gallery flna "$hprc&region=GRCh38%23chrX:154320000-154420000"
-gallery facets "$demo?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&spec={%22transform%22:[{%22type%22:%22merge%22},{%22type%22:%22unstrand%22}],%22tubes%22:{%22stat%22:%22band%22},%22reads%22:{%22stat%22:%22band%22},%22facet%22:{%22field%22:%22sample_name%22}}"
+gallery facets "$demo?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&spec={%22transform%22:[{%22type%22:%22merge%22},{%22type%22:%22unstrand%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}},%22tubes%22:{%22stat%22:%22band%22},%22reads%22:{%22stat%22:%22band%22},%22facet%22:{%22field%22:%22sample_name%22}}"

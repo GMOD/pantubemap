@@ -51,6 +51,16 @@ const LOG_NODES: TubeMapSpec['nodes'] = {
   encoding: { width: { scale: { type: 'log' } } },
 }
 
+// haplotubemap's own width, a base a character, where a spec states none
+function withBases(spec: TubeMapSpec): TubeMapSpec {
+  return spec.nodes === undefined
+    ? {
+        ...spec,
+        nodes: { encoding: { width: { scale: { type: 'identity' } } } },
+      }
+    : spec
+}
+
 // `coarsened` bands the reads, or the haplotypes of a graph with no reads
 function variants(hasReads: boolean): Record<string, TubeMapSpec> {
   const banded: TubeMapSpec = hasReads
@@ -177,7 +187,7 @@ function goldens(data: Dataset, specs: Record<string, TubeMapSpec>) {
     Object.entries(specs).map(([variant, spec]) => {
       const text = goldenText(
         describeLayout(
-          layoutTubeMap(data.nodes, data.tracks, data.reads, spec),
+          layoutTubeMap(data.nodes, data.tracks, data.reads, withBases(spec)),
         ),
       )
       const earlier = seen.get(text)
@@ -254,7 +264,12 @@ async function expectFacetGoldens(
   spec: TubeMapSpec,
   pinned?: readonly number[],
 ) {
-  const topology = layoutTopology(data.nodes, data.tracks, data.reads, spec)!
+  const topology = layoutTopology(
+    data.nodes,
+    data.tracks,
+    data.reads,
+    withBases(spec),
+  )!
   const { panels, bounds } = placeFacets(topology, spec)
   await expectGolden(
     name,
@@ -361,7 +376,7 @@ describe('placeFacets golden output', () => {
         chrM.nodes,
         chrM.tracks,
         chrM.reads,
-        spec,
+        withBases(spec),
       )!
       const last = placeFacets(topology, spec).panels.length - 1
       await expectFacetGoldens('hprc-chrM.facet-haplotype-sample', chrM, spec, [

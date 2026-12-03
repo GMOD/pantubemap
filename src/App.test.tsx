@@ -189,7 +189,8 @@ const linkedSpec = (spec: unknown) =>
 
 const searchText = () => decodeURIComponent(window.location.search)
 
-const LOG_WIDTH = '"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}}'
+const BASE_WIDTH =
+  '"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}'
 
 it('starts from the view spec in the URL', async () => {
   window.history.replaceState(
@@ -303,9 +304,7 @@ it('puts the View menu settings in the address bar, and only the changed ones', 
   )
 
   await waitFor(() => {
-    expect(searchText()).toContain(
-      'spec={"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}}}',
-    )
+    expect(searchText()).toContain('spec={"transform":[{"type":"merge"}]}')
   })
   expect(searchText()).not.toContain('labels')
 })
@@ -360,6 +359,7 @@ describe('remembered preferences', () => {
       JSON.parse(localStorage.getItem('sequenceTubeMap.spec') ?? '{}'),
     ).toEqual({
       transform: [{ type: 'merge' }],
+      nodes: { encoding: { width: { scale: { type: 'identity' } } } },
       labels: { nodes: { field: 'id' } },
     })
   })
@@ -561,7 +561,7 @@ describe('the address bar', () => {
 
     await waitFor(() => {
       expect(searchText()).toContain(
-        'spec={"transform":[{"type":"fold","threshold":1000},{"type":"merge"}]}',
+        'spec={"transform":[{"type":"fold","threshold":1000},{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}',
       )
     })
     localStorage.clear()
@@ -577,7 +577,7 @@ describe('the address bar', () => {
       screen.getByRole('menuitem', { name: /Compressed view/ }),
     )
     await waitFor(() => {
-      expect(searchText()).toContain(LOG_WIDTH)
+      expect(searchText()).not.toContain(BASE_WIDTH)
     })
 
     window.history.back()

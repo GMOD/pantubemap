@@ -179,7 +179,7 @@ export function ViewMenu({
                   onSpecChange(
                     withNodeEncoding(spec, {
                       width: {
-                        scale: { type: width === 'log' ? 'linear' : 'log' },
+                        scale: { type: width === 'log' ? 'identity' : 'log' },
                       },
                     }),
                   )

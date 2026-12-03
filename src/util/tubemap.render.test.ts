@@ -43,7 +43,7 @@ function setView(next: ViewSpec, sequences = nodeSequences) {
   tubeMap.setViewSpec(view, nodeSequences)
 }
 
-function withNodeWidth(spec: ViewSpec, type: 'linear' | 'log') {
+function withNodeWidth(spec: ViewSpec, type: 'identity' | 'log') {
   return withNodeEncoding(spec, { width: { scale: { type } } })
 }
 
@@ -348,7 +348,7 @@ describe('tubemap.create — a redraw of the same data', () => {
     try {
       render(nodes, tracks)
     } finally {
-      setView(withNodeWidth(view, 'linear'), true)
+      setView(withNodeWidth(view, 'identity'), true)
     }
     const box = measureSvgContent(svg).box!
     expect(box.x).toBeLessThan(0)
@@ -428,9 +428,9 @@ describe('tubemap.create — node width options', () => {
   })
 
   for (const [type, sequences] of [
-    ['linear', true],
+    ['identity', true],
     ['log', true],
-    ['linear', false],
+    ['identity', false],
   ] as const) {
     it(`draws a ${type} width scale ${sequences ? 'with' : 'without'} node sequences`, () => {
       setView(withNodeWidth(view, type), sequences)
@@ -443,7 +443,7 @@ describe('tubemap.create — node width options', () => {
   it('reverts to the default node-width path for subsequent tests', () => {
     // Leave the module in a known state — every other test in this file
     // assumes a linear width over the nodes' sequences (the initial default).
-    setView(withNodeWidth(view, 'linear'), true)
+    setView(withNodeWidth(view, 'identity'), true)
     expect(true).toBe(true)
   })
 })
@@ -1677,7 +1677,7 @@ describe('tubemap.create — folded variants', () => {
   })
 
   afterEach(() => {
-    setView(withNodeWidth(view, 'linear'), true)
+    setView(withNodeWidth(view, 'identity'), true)
   })
 
   it('labels each kept branch by its kind, size and carriers', () => {
@@ -1719,7 +1719,7 @@ describe('tubemap.create — folded variants', () => {
     'keeps the ruler labels apart in a window %i px wide',
     width => {
       setupSvg(width)
-      setView(withNodeWidth(view, 'linear'), true)
+      setView(withNodeWidth(view, 'identity'), true)
       const data = foldedExample()
       const svg = renderFolded({
         ...data,
@@ -1986,7 +1986,7 @@ describe('tubemap.create — folded variants', () => {
   })
 
   it('draws each node as wide as it is long, at a scale that fits the viewport', () => {
-    setView(withNodeWidth(view, 'linear'), true)
+    setView(withNodeWidth(view, 'identity'), true)
     const svg = renderFolded(invertedExample())
     const widthOf = (name: string) => {
       const xs = [

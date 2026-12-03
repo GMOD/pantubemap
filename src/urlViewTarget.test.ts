@@ -182,8 +182,8 @@ describe('urlViewTarget round trip', () => {
 const specOf = (query: string) =>
   urlParamsToViewSpec(`http://localhost/?${query}`)
 
-const LOG_WIDTH = withNodeEncoding(STARTING_VIEW_SPEC, {
-  width: { scale: { type: 'log' } },
+const BASE_WIDTH = withNodeEncoding(STARTING_VIEW_SPEC, {
+  width: { scale: { type: 'identity' } },
 })
 
 const paramsFor = (spec: ViewSpec) =>
@@ -191,11 +191,11 @@ const paramsFor = (spec: ViewSpec) =>
 
 describe('urlViewTarget view spec', () => {
   it('writes the stated spec as JSON in one spec= parameter', () => {
-    const spec = withReads(LOG_WIDTH, { stat: 'band' })
+    const spec = withReads(BASE_WIDTH, { stat: 'band' })
     const params = paramsFor(spec)
 
     expect(params).toBe(
-      'region=x:1-100&tracks=&spec={%22transform%22:[{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22reads%22:{%22stat%22:%22band%22}}',
+      'region=x:1-100&tracks=&spec={%22transform%22:[{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}},%22reads%22:{%22stat%22:%22band%22}}',
     )
     expect(specOf(params)).toEqual({ spec })
   })
@@ -316,9 +316,9 @@ describe('urlViewTarget fragment params', () => {
   it('reads the view spec out of the fragment, past the #local dev flag', () => {
     expect(
       urlParamsToViewSpec(
-        `http://localhost/#local&region=x:1-100&${paramsFor(LOG_WIDTH).split('&').at(-1)}`,
+        `http://localhost/#local&region=x:1-100&${paramsFor(BASE_WIDTH).split('&').at(-1)}`,
       ),
-    ).toEqual({ spec: LOG_WIDTH })
+    ).toEqual({ spec: BASE_WIDTH })
   })
 
   it('reads a fragment view past an appended tracking param', () => {
@@ -391,7 +391,7 @@ describe('queryWithoutView', () => {
         context: 50,
       },
       withFacet(
-        withMappingQualityCutoff(withFold(LOG_WIDTH, 1000), 10),
+        withMappingQualityCutoff(withFold(BASE_WIDTH, 1000), 10),
         'sample_name',
       ),
     )

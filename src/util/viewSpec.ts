@@ -31,7 +31,7 @@ export const READ_COLOR_FIELDS = ['strand', 'mapping_quality'] as const
 
 export type ReadColorField = (typeof READ_COLOR_FIELDS)[number] | 'read_set'
 
-const NODE_WIDTH_SCALES = ['linear', 'log'] as const
+const NODE_WIDTH_SCALES = ['identity', 'log'] as const
 const NODE_LABEL_FIELDS = ['sequence', 'id'] as const
 const STATS = ['identity', 'band'] as const
 const STEP_TYPES = ['fold', 'merge', 'unstrand'] as const
@@ -69,7 +69,10 @@ export interface ViewSpec {
 }
 
 // What haplotubemap opens on before a link or a preference says otherwise
-export const STARTING_VIEW_SPEC: ViewSpec = { transform: [{ type: 'merge' }] }
+export const STARTING_VIEW_SPEC: ViewSpec = {
+  transform: [{ type: 'merge' }],
+  nodes: { encoding: { width: { scale: { type: 'identity' } } } },
+}
 
 const stepsOf = (spec: ViewSpec) => spec.transform ?? []
 
@@ -97,7 +100,7 @@ export function mappingQualityCutoff(spec: ViewSpec) {
 }
 
 export function nodeWidthScale(spec: ViewSpec) {
-  return spec.nodes?.encoding?.width?.scale.type ?? 'linear'
+  return spec.nodes?.encoding?.width?.scale.type ?? 'log'
 }
 
 export function nodeOpacity(spec: ViewSpec) {
@@ -248,7 +251,7 @@ export function statedViewSpec(spec: ViewSpec) {
   const color = readEncoding(spec).color.field
   const readOpacity = spec.reads?.encoding?.opacity
   const nodeEncoding = nonEmpty({
-    ...(width === 'linear' ? {} : { width: { scale: { type: width } } }),
+    ...(width === 'log' ? {} : { width: { scale: { type: width } } }),
     ...(opacity === 1 ? {} : { opacity: { value: opacity } }),
   })
   const encoding = nonEmpty({

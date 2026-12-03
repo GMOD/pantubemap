@@ -866,8 +866,14 @@ function nodeWidth(): NodeWidth {
     : sizing === 'log'
       ? { scale: { type: 'log' } }
       : sizing === 'linear'
-        ? { scale: { domain: [0, foldedBasesPerPixel()], range: [0, 1] } }
-        : {}
+        ? {
+            scale: {
+              type: 'linear',
+              domain: [0, foldedBasesPerPixel()],
+              range: [0, 1],
+            },
+          }
+        : { scale: { type: 'identity' } }
 }
 
 // The view as tubemap-core draws it. The fold ran on the graph before it got

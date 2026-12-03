@@ -91,7 +91,7 @@ of the cropped figure.
 the app's View and Reads menus write, whose every key
 [URL parameters](urlparams.md#spec-the-view-spec) lists. `--spec-file` reads the
 same object from a file. Every key is optional and one left out takes the
-grammar's default, so `--spec '{}'` draws the graph with no steps at all.
+grammar's default, so `--spec '{"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}'` draws the graph with no steps at all.
 Without either flag, a `--url` draws the spec its link states, and otherwise the
 app's starting view, `{"transform":[{"type":"merge"}]}`. A spec is stated whole,
 so one that bands the haplotypes states the merge beside it:
@@ -99,7 +99,7 @@ so one that bands the haplotypes states the merge beside it:
 ```bash
 pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
                  --region 'GRCh38#chrM:1-200' --out chrM-banded.svg \
-                 --spec '{"transform":[{"type":"merge"}],"tubes":{"stat":"band"}}'
+                 --spec '{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}},"tubes":{"stat":"band"}}'
 ```
 
 A key or a value the spec does not have is refused rather than read as unset,
@@ -262,7 +262,7 @@ are the simulated three-sample fixture above, banded too:
 pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
   --reads exampleData/hprc-chrM-3samples.sorted.gam \
   --region 'GRCh38#chrM:245-255' --context 100 --out chrM.svg \
-  --spec '{"transform":[{"type":"merge"},{"type":"unstrand"}],"tubes":{"stat":"band"},"reads":{"stat":"band"},"facet":{"field":"sample"}}'
+  --spec '{"transform":[{"type":"merge"},{"type":"unstrand"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}},"tubes":{"stat":"band"},"reads":{"stat":"band"},"facet":{"field":"sample"}}'
 ```
 
 ![chrM haplotypes faceted by sample, reads last](images/facets-haplotypes-chrM.png)
@@ -314,7 +314,7 @@ a figure over HPRC release 2.1 needs no local copy of the graph:
 ```bash
 pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
                  --region 'GRCh38#chr20:48000600-48001000' --context 100 --out str.svg \
-                 --spec '{"transform":[{"type":"merge"}],"tubes":{"stat":"band"}}'
+                 --spec '{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}},"tubes":{"stat":"band"}}'
 ```
 
 The region has 464 haplotypes on 240 distinct walks. Drawn at one lane per
@@ -346,7 +346,7 @@ The CFHR3–CFHR1 deletion on 139 HPRC v2.1 haplotypes, variants under 1 kb fold
 into the reference:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}]}&region=GRCh38%23chr1:196745000-196850000' \
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:196745000-196850000' \
   --legend --out cfhr.svg
 ```
 
@@ -355,7 +355,7 @@ pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:ht
 The FLNA / EMD inversion on Xq28, which 190 haplotypes have:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}]}&region=GRCh38%23chrX:154320000-154420000' \
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chrX:154320000-154420000' \
   --legend --out flna.svg
 ```
 
@@ -364,7 +364,7 @@ pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:ht
 Three samples' chrM reads, one panel each, reads and haplotypes banded:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&spec={%22transform%22:[{%22type%22:%22merge%22},{%22type%22:%22unstrand%22}],%22tubes%22:{%22stat%22:%22band%22},%22reads%22:{%22stat%22:%22band%22},%22facet%22:{%22field%22:%22sample_name%22}}' \
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&spec={%22transform%22:[{%22type%22:%22merge%22},{%22type%22:%22unstrand%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}},%22tubes%22:{%22stat%22:%22band%22},%22reads%22:{%22stat%22:%22band%22},%22facet%22:{%22field%22:%22sample_name%22}}' \
   --legend --out facets.svg
 ```
 
