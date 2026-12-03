@@ -50,7 +50,6 @@ function gallery(out, query, until = drawn, width = GALLERY_WIDTH) {
     query,
     width,
     until: `${until} && ${pathsButton} !== undefined`,
-    prep: [`${pathsButton}.click()`],
   }
 }
 
@@ -135,6 +134,7 @@ const allShots = [
     out: 'paths-panel-fragments.png',
     query: `?name=${V21}&region=${KIV2}`,
     until: `${drawn} && ${text('from ')}`,
+    prep: [`${pathsButton}.click()`],
   },
   {
     out: 'tabix-index.png',

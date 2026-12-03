@@ -171,10 +171,13 @@ function HeaderForm({
   // success banner so the user gets confirmation. Cleared when the user
   // navigates away or commits a view target.
   const [recentlyUploaded, setRecentlyUploaded] = useState<string[]>([])
-  // Whether the paths panel is expanded. Auto-opens when the graph file
-  // changes (see render-time adjustment below) so the user sees what paths
-  // are available without having to expand it.
-  const [pathsPanelOpen, setPathsPanelOpen] = useState(true)
+  // The paths panel opens for a graph with no map on screen, where picking a
+  // path is the next step. Over a drawn map it starts shut, since a long list
+  // arriving after the map would push the map down.
+  const viewGraphFile = firstGraphTrack(currentViewTarget.tracks)?.trackFile
+  const [pathsPanelOpen, setPathsPanelOpen] = useState(
+    viewGraphFile === undefined,
+  )
   // Focused by the "/" shortcut; a ref is how you hand focus to a DOM node.
   const regionInputRef = useRef<HTMLInputElement>(null)
 
@@ -292,13 +295,12 @@ function HeaderForm({
   )
   const readCounts: Record<string, number> | undefined = readCountsData?.counts
 
-  // Adjust state during render when the graph file changes — re-opens the
-  // paths panel for the new graph. See:
+  // Adjust state during render when the graph file changes. See:
   // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
   const [lastGraphFile, setLastGraphFile] = useState(graphFile)
   if (graphFile !== lastGraphFile) {
     setLastGraphFile(graphFile)
-    setPathsPanelOpen(true)
+    setPathsPanelOpen(graphFile !== viewGraphFile)
   }
 
   // Server explicitly reported no mounted files (vs network/parse failure).

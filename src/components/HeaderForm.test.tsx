@@ -571,10 +571,42 @@ it('counts reads per path with an API whose method reads its own fields', async 
       },
     }),
   })
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Paths in this graph (1)' }),
+  )
 
   expect(
     await screen.findByRole('columnheader', { name: 'Reads' }),
   ).toBeVisible()
+})
+
+describe('the paths panel', () => {
+  const api = () =>
+    fakeAPI({
+      getPathInfo: () =>
+        Promise.resolve({
+          pathInfo: [{ name: 'x', length: 1000, cyclic: false }],
+        }),
+    })
+
+  it('starts shut over the map of its graph', async () => {
+    renderForm({ api: api() })
+
+    expect(
+      await screen.findByRole('button', { name: 'Paths in this graph (1)' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('opens for a graph whose map is not on screen', async () => {
+    renderForm({ api: api() })
+
+    await userEvent.click(screen.getByTestId('examplesMenuButton'))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'cactus' }))
+
+    expect(
+      await screen.findByRole('button', { name: 'Paths in this graph (1)' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+  })
 })
 
 describe('pending fetches', () => {
@@ -595,7 +627,7 @@ describe('pending fetches', () => {
     expect(await screen.findByText('Loading available files…')).toBeVisible()
     expect(screen.getByText('Loading regions from regions.bed…')).toBeVisible()
     expect(
-      screen.getByRole('status', { name: 'Loading paths in graph.vg…' }),
+      screen.getByRole('progressbar', { name: 'Loading paths in graph.vg…' }),
     ).toBeVisible()
   })
 

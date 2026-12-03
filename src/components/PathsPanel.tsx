@@ -76,7 +76,7 @@ function PathsPanel({
             {loadingMessage === undefined ? (
               `(${pathInfo.length})`
             ) : (
-              <CircularProgress size={10} aria-label="Loading paths" />
+              <CircularProgress size={10} aria-label={loadingMessage} />
             )}
           </Typography>
         </Button>
@@ -124,11 +124,7 @@ function PathsPanel({
             </TableHead>
             <TableBody>
               {loadingMessage !== undefined && (
-                <TableRow
-                  role="status"
-                  aria-label={loadingMessage}
-                  title={loadingMessage}
-                >
+                <TableRow>
                   <TableCell>
                     <Skeleton width={60} />
                   </TableCell>
