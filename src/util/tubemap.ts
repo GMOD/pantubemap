@@ -2094,8 +2094,6 @@ function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
   // How often should we have a tick in bp?
   let markingInterval = 100
   if (nodeWidthOption() === 'normal') markingInterval = 20
-  // How close may markings be in image space?
-  const markingClearance = 80
 
   // We need to call drawRulerMarking(base pair number, layout X coordinate)
   // for each tick mark we want in our legend. But we can't just walk the path
@@ -2107,7 +2105,7 @@ function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
   // too close together.
 
   // This will hold pairs of base position, x coordinate.
-  let ticks: [number, number][] = []
+  const ticks: RulerTick[] = []
   const ticks_region: [number, number][] = []
 
   // We keep a cursor to the start of the current node traversal along the path
@@ -2235,23 +2233,6 @@ function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
     config.nodeIntervalThreshold,
   )
 
-  // Sort ticks on X coordinate
-  ticks.sort(([, x1], [, x2]) => x1 - x2)
-
-  // Filter ticks for a minimum X separation
-  const separatedTicks: [number, number][] = []
-  ticks.forEach(tick => {
-    if (
-      separatedTicks.length === 0 ||
-      tick[1] - separatedTicks[separatedTicks.length - 1]![1] >=
-        markingClearance
-    ) {
-      // Take only the first tick or ticks far enough from the previous tick taken.
-      separatedTicks.push(tick)
-    }
-  })
-  ticks = separatedTicks
-
   // plot ticks highlighting the region (if it is filled in)
   drawRulerMarkingRegion(ticks_region, target)
 
@@ -2289,21 +2270,78 @@ function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
       .attr('stroke', 'black')
   })
 
-  // Plot all the ticks
-  for (let i = 0; i < ticks.length; i++) {
-    const tick = ticks[i]!
-    // Figure out how to align the tick text, to keep the outermost labels inside
-    // the visible area
-    let align
-    if (i === 0) {
-      align = 'start'
-    } else if (i === ticks.length - 1) {
-      align = 'end'
-    } else {
-      align = 'middle'
+  rulerLabels(ticks).forEach(({ tick, anchor }) => {
+    drawRulerMarking(tick[0], tick[1], anchor, target)
+  })
+}
+
+type RulerTick = [number, number]
+type RulerAnchor = 'start' | 'middle' | 'end'
+
+const RULER_FONT_SIZE = 12
+const RULER_CHAR_WIDTH = RULER_FONT_SIZE * 0.62
+const RULER_LABEL_GAP = RULER_CHAR_WIDTH * 2
+
+function rulerLabelSpan([position, x]: RulerTick, anchor: RulerAnchor) {
+  const width = String(position).length * RULER_CHAR_WIDTH
+  const left =
+    anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2
+  return { left, right: left + width }
+}
+
+function rulerAnchor(index: number, count: number): RulerAnchor {
+  return index === 0 ? 'start' : index === count - 1 ? 'end' : 'middle'
+}
+
+function rulerLabelsClear(
+  left: RulerTick,
+  leftAnchor: RulerAnchor,
+  right: RulerTick,
+  rightAnchor: RulerAnchor,
+) {
+  return (
+    rulerLabelSpan(right, rightAnchor).left -
+      rulerLabelSpan(left, leftAnchor).right >=
+    RULER_LABEL_GAP
+  )
+}
+
+// The first label hangs right of its tick and the last left of its, keeping
+// both inside the ruler, and the rest centre on theirs. Walking along x, a
+// tick whose label would crowd the last one kept is dropped; the last kept
+// then turns to hang left, dropping the ticks before it that it now crowds.
+function rulerLabels(ticks: RulerTick[]) {
+  const sorted = ticks.toSorted(([, x1], [, x2]) => x1 - x2)
+  const kept: RulerTick[] = []
+  for (const tick of sorted) {
+    const previous = kept.at(-1)
+    if (
+      previous === undefined ||
+      rulerLabelsClear(
+        previous,
+        kept.length === 1 ? 'start' : 'middle',
+        tick,
+        'middle',
+      )
+    ) {
+      kept.push(tick)
     }
-    drawRulerMarking(tick[0], tick[1], align, target)
   }
+  while (
+    kept.length > 1 &&
+    !rulerLabelsClear(
+      kept[kept.length - 2]!,
+      rulerAnchor(kept.length - 2, kept.length),
+      kept[kept.length - 1]!,
+      'end',
+    )
+  ) {
+    kept.splice(kept.length === 2 ? 1 : kept.length - 2, 1)
+  }
+  return kept.map((tick, i) => ({
+    tick,
+    anchor: rulerAnchor(i, kept.length),
+  }))
 }
 
 /// Draw an axis tick for the given sequence position (in bp) at the given pixel X
@@ -2312,18 +2350,19 @@ function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
 function drawRulerMarking(
   sequencePosition: number,
   xCoordinate: number,
-  align: string,
+  align: RulerAnchor,
   target: AnySelection,
 ): void {
   const axisY = imageBounds.minY - 10
   target
     .append('text')
+    .attr('class', 'ruler-label')
     .attr('text-anchor', align)
     .attr('x', xCoordinate)
     .attr('y', imageBounds.minY - 18)
     .text(`${sequencePosition}`)
     .attr('font-family', FONT)
-    .attr('font-size', '12px')
+    .attr('font-size', `${RULER_FONT_SIZE}px`)
     .attr('fill', 'black')
     .style('pointer-events', 'none')
 

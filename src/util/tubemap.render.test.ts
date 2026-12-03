@@ -1683,6 +1683,41 @@ describe('tubemap.create — folded variants', () => {
     expect(box!.y + box!.height).toBeGreaterThan(lowest)
   })
 
+  it.each([300, 400, 1200])(
+    'keeps the ruler labels apart in a window %i px wide',
+    width => {
+      setupSvg(width)
+      tubeMap.setNodeWidthOption('normal')
+      const data = foldedExample()
+      const svg = renderFolded({
+        ...data,
+        tracks: data.tracks.map(track =>
+          track.name === 'ref'
+            ? { ...track, indexOfFirstBase: 196743975 }
+            : track,
+        ),
+      })
+      const courierCharWidth = 12 * 0.6
+      const spans = [...svg.querySelectorAll('.ruler-label')].map(label => {
+        const x = Number(label.getAttribute('x'))
+        const labelWidth = label.textContent.length * courierCharWidth
+        const anchor = label.getAttribute('text-anchor')
+        const left =
+          anchor === 'start'
+            ? x
+            : anchor === 'end'
+              ? x - labelWidth
+              : x - labelWidth / 2
+        return { left, right: left + labelWidth }
+      })
+
+      expect(spans.length).toBeGreaterThan(1)
+      spans.slice(1).forEach(({ left }, i) => {
+        expect(left).toBeGreaterThan(spans[i]!.right)
+      })
+    },
+  )
+
   it('drops the label of a deletion whose only carrier is hidden', () => {
     const data = foldedExample()
     renderFolded(data)
