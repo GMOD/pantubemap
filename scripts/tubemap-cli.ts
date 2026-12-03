@@ -626,6 +626,9 @@ async function main(): Promise<void> {
     visOptions.foldVariantsBp,
   )
   const { fold } = data
+  if (data.genesRefused !== undefined) {
+    console.error(`warning: genes are not drawn: ${data.genesRefused}`)
+  }
   if (data.foldRefused !== undefined) {
     console.error(
       `warning: variants are not folded: ${data.foldRefused}. The graph is drawn as it is.`,
@@ -681,6 +684,7 @@ async function main(): Promise<void> {
     reads,
     region: data.region,
     fold,
+    genes: data.genes,
   })
 
   debugTiming('create()', tCreate)

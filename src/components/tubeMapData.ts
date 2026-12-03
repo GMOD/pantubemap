@@ -1,5 +1,6 @@
 import type { SWRConfiguration } from 'swr'
 import { foldGraph } from '@jbrowse/graph-fold'
+import { forward } from '@jbrowse/tubemap-core'
 import * as tubeMap from '../util/tubemap.ts'
 import type {
   InputNode,
@@ -12,6 +13,7 @@ import type { APIInterface, ChunkedDataResponse } from '../api/APIInterface.ts'
 import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 import { errorMessage, isAbortError } from '../util/error.ts'
 import type { FoldView } from '../util/foldVariants.ts'
+import { contigOf, readGenes, type ReferenceGenes } from '../genes/readGenes.ts'
 import type { AbridgedWalk, Tracks, ViewTarget } from '../Types.ts'
 
 // demo-data.js types are inferred from JS literals; keep this loose so the
@@ -62,6 +64,9 @@ export interface TubeMapData {
   fold?: FoldView
   foldRefused?: string
   hiddenReads?: number
+  // Set where the view names a gene file: its genes, or why none are drawn
+  genes?: ReferenceGenes
+  genesRefused?: string
 }
 
 const withHaplotype = <T extends { name?: string; freq?: number }>(track: T) =>
@@ -230,6 +235,71 @@ export function computeExampleData(
   return { nodes: data.inputNodes, tracks: [], reads: [] }
 }
 
+// The reference is the first track, as the fold takes it, placed by where it
+// starts; a reference whose start the backend did not give has no place, as
+// genes counted from the window's edge would be wrong
+function referenceSpan({ nodes, tracks }: TubeMapData) {
+  const reference = tracks[0]
+  const start = reference?.indexOfFirstBase
+  const lengths = new Map(
+    nodes.map(node => [
+      node.name,
+      node.sequenceLength ?? node.seq?.length ?? 0,
+    ]),
+  )
+  return reference?.name === undefined || start === undefined
+    ? undefined
+    : {
+        refName: reference.name,
+        start,
+        end: reference.sequence.reduce(
+          (sum, step) => sum + (lengths.get(forward(step)) ?? 0),
+          start,
+        ),
+      }
+}
+
+async function genesOver(
+  { refName, start, end }: { refName: string; start: number; end: number },
+  url: string,
+  signal: AbortSignal,
+): Promise<Pick<TubeMapData, 'genes' | 'genesRefused'>> {
+  try {
+    const read = await readGenes({
+      url: new URL(
+        url,
+        typeof document === 'undefined' ? undefined : document.baseURI,
+      ).href,
+      contig: contigOf(refName),
+      start,
+      end,
+      signal,
+    })
+    return read.genes === undefined
+      ? { genesRefused: read.reason }
+      : { genes: { refName, fileContig: read.fileContig, genes: read.genes } }
+  } catch (e) {
+    if (signal.aborted) {
+      throw e
+    } else {
+      return { genesRefused: errorMessage(e) }
+    }
+  }
+}
+
+export async function referenceGenes(
+  data: TubeMapData,
+  url: string,
+  signal: AbortSignal,
+): Promise<Pick<TubeMapData, 'genes' | 'genesRefused'>> {
+  const span = referenceSpan(data)
+  return span === undefined
+    ? {
+        genesRefused: 'the reference path has no coordinates to place genes by',
+      }
+    : genesOver(span, url, signal)
+}
+
 // SWR key shape: a tuple discriminated by its first element. The API mode is
 // part of the key so switching backends can't serve another backend's data.
 export type FetchKey =
@@ -251,10 +321,16 @@ export async function fetchTubeMapData(
     const controller = new AbortController()
     inflight = controller
     try {
-      return parseChunkedData(
+      const data = parseChunkedData(
         await api.getChunkedData(target, controller.signal),
         target.tracks,
       )
+      return target.genes === undefined
+        ? data
+        : {
+            ...data,
+            ...(await referenceGenes(data, target.genes, controller.signal)),
+          }
     } catch (e) {
       // Only an abort of this fetch means its view was left. Any other would
       // pass for one, and `refetchAborted` would retry it forever.

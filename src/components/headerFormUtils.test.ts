@@ -158,6 +158,23 @@ describe('normalizeViewTarget — fresh values are honored', () => {
     ).toBe(false)
   })
 
+  it('carries a gene file, and tells a view with one from the same view without', () => {
+    const inputs = {
+      tracks: graphTracks,
+      name: 'x',
+      region: 'x:0-1000',
+    }
+    const genes = 'genes.bed'
+    expect(normalizeViewTarget({ ...inputs, genes }).genes).toBe(genes)
+    expect(normalizeViewTarget(inputs)).not.toHaveProperty('genes')
+    expect(
+      viewTargetsEqual(
+        normalizeViewTarget(inputs),
+        normalizeViewTarget({ ...inputs, genes }),
+      ),
+    ).toBe(false)
+  })
+
   it('keeps simplify on for graph-only track sets', () => {
     const vt = normalizeViewTarget({
       tracks: graphTracks,

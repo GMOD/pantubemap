@@ -68,6 +68,9 @@ Samples in [tubemap-cli-samples/](tubemap-cli-samples/). See
   with `@jbrowse/graph-fold`, so a window of thousands of nodes draws as its
   structural variants, each labelled with its size and carriers. See
   [views.md](views.md#folding-small-variants).
+- **Genes** — a GFF3, GTF or BED file's genes drawn in a lane under the map
+  along the reference, and named in fold labels by what each variant does to
+  them (see [Genes](views.md#genes)).
 - **Read strand colors** — forward reads red and reverse reads blue, as
   JBrowse's alignments track colors strands, from `@jbrowse/tubemap-core`'s read
   ramps so every tube map reader paints reads alike. Upstream has drawn forward

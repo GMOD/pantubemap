@@ -67,6 +67,7 @@ const VIEW_PARAM_KEYS = [
   'simplify',
   'removeSequences',
   'context',
+  'genes',
   'skipAutoLoad',
 ] as const
 
@@ -297,6 +298,7 @@ function parseViewFields(params: Map<string, string>) {
   const simplify = asBoolean(readScalar(params, 'simplify'))
   const removeSequences = asBoolean(readScalar(params, 'removeSequences'))
   const context = asBp(readScalar(params, 'context'))
+  const genes = readScalar(params, 'genes')
   return {
     ...(region !== undefined && { region }),
     ...(bedFile !== undefined && { bedFile }),
@@ -304,6 +306,7 @@ function parseViewFields(params: Map<string, string>) {
     ...(simplify !== undefined && { simplify }),
     ...(removeSequences !== undefined && { removeSequences }),
     ...(context !== undefined && { context }),
+    ...(genes !== undefined && genes !== '' && { genes }),
   }
 }
 
@@ -458,6 +461,7 @@ export function viewTargetToUrlParams(
     ...(target.context === undefined
       ? []
       : [scalarParam('context', String(target.context))]),
+    ...(target.genes === undefined ? [] : [scalarParam('genes', target.genes)]),
     ...(visOptions === undefined ? [] : visOptionsToParams(visOptions)),
   ].join('&')
 }

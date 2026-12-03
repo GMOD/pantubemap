@@ -190,6 +190,13 @@ Leaving it out keeps 1,000, which is what every other gfa-tabix reader keeps,
 and anything that is not such a number is ignored. A `.gbz.db` and the server
 backend ignore it.
 
+### `genes`
+
+Path or URL to a GFF3, GTF or BED file of genes on the reference assembly, drawn
+in a lane under the map and named in fold labels; see [Genes](views.md#genes).
+`genes=https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz`. The page reads it, not
+the backend, so it works with every data source.
+
 ---
 
 ## Examples

@@ -433,6 +433,8 @@ function TubeMapContainer({
     fold,
     foldRefused,
     hiddenReads = 0,
+    genes,
+    genesRefused,
   } = data ?? {}
 
   // Everything the user staged for the region they were looking at (read
@@ -809,6 +811,11 @@ function TubeMapContainer({
       {foldRefused !== undefined ? (
         <FoldRefusedNotice reason={foldRefused} />
       ) : null}
+      {genesRefused !== undefined ? (
+        <Alert severity="warning" sx={NOTICE_SX} data-testid="genesRefused">
+          <strong>Genes are not drawn</strong>: {genesRefused}.
+        </Alert>
+      ) : null}
       {reads !== undefined &&
       reads.length > readBannerThreshold &&
       !coarsenedReadView &&
@@ -858,6 +865,7 @@ function TubeMapContainer({
             reads={shownReads}
             region={region}
             fold={fold}
+            genes={genes}
             visOptions={{
               coloredNodes,
               ...shownVisOptions,

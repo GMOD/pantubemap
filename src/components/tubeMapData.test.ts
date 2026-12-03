@@ -4,6 +4,7 @@ import { GBZBaseAPI } from '../api/GBZBaseAPI.ts'
 import {
   foldTubeMapData,
   parseChunkedData,
+  referenceGenes,
   type TubeMapData,
 } from './tubeMapData.ts'
 import {
@@ -193,5 +194,54 @@ describe('foldTubeMapData', () => {
     data.tracks[1]!.sequence = ['a', 'missing', 'c']
 
     expect(foldTubeMapData(data, 1000).foldRefused).toMatch(/missing/)
+  })
+})
+
+const bed = (rows: string[]) =>
+  `data:text/plain,${encodeURIComponent(rows.join('\n'))}`
+
+describe('referenceGenes', () => {
+  const signal = new AbortController().signal
+
+  it("reads the genes over the reference's stretch, from where it starts to the length of its walk", async () => {
+    const data = foldable()
+    const url = bed([
+      'ref\t900\t1100\tEdge\t0\t+',
+      'ref\t4000\t4500\tInside\t0\t-',
+      'ref\t5001\t6000\tPast\t0\t+',
+      'other\t1000\t2000\tElsewhere\t0\t+',
+    ])
+    const { genes } = await referenceGenes(data, url, signal)
+    expect(genes?.refName).toBe('ref')
+    expect(genes?.genes.map(gene => gene.name)).toEqual(['Edge', 'Inside'])
+  })
+
+  it('matches a PanSN reference to a contig the file names without chr', async () => {
+    const data = foldable()
+    data.tracks[0]!.name = 'GRCh38#0#chr1'
+    const { genes } = await referenceGenes(
+      data,
+      bed(['1\t1000\t2000\tA\t0\t+']),
+      signal,
+    )
+    expect(genes).toMatchObject({ refName: 'GRCh38#0#chr1', fileContig: '1' })
+  })
+
+  it('draws none, saying why, for a reference with no start or a contig the file lacks', async () => {
+    const data = foldable()
+    const { indexOfFirstBase: _, ...unplaced } = data.tracks[0]!
+    expect(
+      await referenceGenes(
+        { ...data, tracks: [unplaced, ...data.tracks.slice(1)] },
+        bed(['ref\t1000\t2000\tA\t0\t+']),
+        signal,
+      ),
+    ).toEqual({
+      genesRefused: 'the reference path has no coordinates to place genes by',
+    })
+    expect(
+      (await referenceGenes(data, bed(['chr9\t0\t10\tA']), signal))
+        .genesRefused,
+    ).toMatch(/names no ref/)
   })
 })

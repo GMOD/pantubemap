@@ -478,7 +478,8 @@ Each entry is a `ViewTarget`:
 
 Selecting an entry loads it immediately. When the default region is large or
 slow to render, add `"skipAutoLoad": true` so the view waits for the user to
-press Go.
+press Go. Add `"genes"`, a gene file's path or URL, to draw its genes under the
+map; see [Genes](views.md#genes).
 
 ### Preparing full graphs
 

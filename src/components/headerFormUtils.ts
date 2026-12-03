@@ -87,6 +87,7 @@ export function normalizeViewTarget(target: ViewTarget): ViewTarget {
     simplify: simplifyApplies(target.tracks, target.simplify),
     removeSequences: target.removeSequences ?? false,
     ...(target.context !== undefined && { context: target.context }),
+    ...(target.genes !== undefined && { genes: target.genes }),
     ...(target.skipAutoLoad !== undefined && {
       skipAutoLoad: target.skipAutoLoad,
     }),
@@ -252,7 +253,8 @@ export function viewTargetsEqual(
     a.region === b.region &&
     a.simplify === b.simplify &&
     a.removeSequences === b.removeSequences &&
-    a.context === b.context
+    a.context === b.context &&
+    a.genes === b.genes
   )
 }
 

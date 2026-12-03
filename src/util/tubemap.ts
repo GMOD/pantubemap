@@ -19,6 +19,14 @@ import {
   type FoldView,
 } from './foldVariants.ts'
 import { capitalize, type Scheme } from './scales.ts'
+import { geneEffects } from '../genes/geneEffects.ts'
+import {
+  placeGeneLane,
+  type LaneGene,
+  type ReferenceVisit,
+} from '../genes/geneLane.ts'
+import type { ReferenceGenes } from '../genes/readGenes.ts'
+import { packRows } from './rows.ts'
 import { FONT } from './svgLegend.ts'
 import { formatTrackDisplayName } from './trackName.ts'
 import {
@@ -167,6 +175,7 @@ interface CreateParams {
   region?: InputRegion
   // The fold the nodes and tracks came out of, when they are folded
   fold?: FoldView
+  genes?: ReferenceGenes
 }
 
 type AnySelection = d3.Selection<Element, unknown, HTMLElement, unknown>
@@ -191,6 +200,7 @@ let inputTracks: readonly InputTrack[] = []
 let inputReads: InputTrack[] = []
 let inputRegion: InputRegion = []
 let foldView: FoldView | undefined
+let inputGenes: ReferenceGenes | undefined
 
 // --- the latest layout ---
 // One per facet, or the one unfaceted placement
@@ -200,6 +210,7 @@ let panels: FacetPanel[] = []
 let tracks: Track[] = []
 // Where the kept branches of a folded drawing are labelled, under it
 let branchLabels: BranchLabels | undefined
+let geneLane: GeneLaneDrawing | undefined
 
 // --- UI state, outlives a render ---
 // The root <svg> until alignSVG, then the zoomed <g> everything is drawn in
@@ -330,6 +341,7 @@ export function create(params: CreateParams): void {
   inputReads = params.reads ?? NO_READS
   inputRegion = params.region ?? []
   foldView = params.fold
+  inputGenes = params.genes
   createTubeMap(sameDataset)
 }
 
@@ -694,6 +706,7 @@ function createTubeMap(preserveViewport = true): void {
     panels = []
     tracks = []
     branchLabels = undefined
+    geneLane = undefined
     imageBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 }
     coarsened = {}
     drawn = []
@@ -716,18 +729,25 @@ function createTubeMap(preserveViewport = true): void {
   for (const layout of layouts) {
     Object.assign(coarsened, layout.coarsened)
   }
+  geneLane = placeGenes(panels[0]!.layout, faceted.bounds)
   branchLabels =
     foldView !== undefined && panels.length === 1
-      ? placeBranchLabels(panels[0]!.layout, foldView)
+      ? placeBranchLabels(
+          panels[0]!.layout,
+          foldView,
+          geneLane?.maxY ?? faceted.bounds.maxY,
+        )
       : undefined
-  imageBounds =
-    branchLabels === undefined
-      ? faceted.bounds
-      : {
-          ...faceted.bounds,
-          maxX: Math.max(faceted.bounds.maxX, branchLabels.maxX),
-          maxY: branchLabels.maxY,
-        }
+  imageBounds = {
+    ...faceted.bounds,
+    minX: Math.min(faceted.bounds.minX, geneLane?.minX ?? Infinity),
+    maxX: Math.max(
+      faceted.bounds.maxX,
+      geneLane?.maxX ?? -Infinity,
+      branchLabels?.maxX ?? -Infinity,
+    ),
+    maxY: branchLabels?.maxY ?? geneLane?.maxY ?? faceted.bounds.maxY,
+  }
   drawn = tracks.map(datumOf)
   const coloring = currentColoring()
   paints = new Map(
@@ -750,6 +770,9 @@ function createTubeMap(preserveViewport = true): void {
   panels.forEach((panel, i) => {
     drawPanel(panel, i === 0)
   })
+  if (geneLane !== undefined) {
+    drawGeneLane(geneLane, svg)
+  }
   debugLog(`${tracks.length} tracks in ${panels.length} panel(s)`)
   // Apply the initial zoom transform now that all content (including node
   // labels) is in the DOM. The zoom handler's synchronous "end" flush will
@@ -1688,41 +1711,57 @@ function branchExtent(
 function placeBranchLabels(
   layout: TubeMapLayout,
   fold: FoldView,
+  above: number,
 ): BranchLabels {
-  const { minX, maxX, maxY } = layout.bounds
-  const top = maxY + BRANCH_LABEL_GAP
-  const rows: { height: number; taken: [number, number][] }[] = []
-  const placed: (BranchLabel & { row: number })[] = []
-  for (const branch of fold.branches.filter(b => b.anchored)) {
-    const extent = branchExtent(layout, branch)
-    if (extent !== undefined) {
-      const lines = [branchSummary(branch)]
+  const { minX, maxX } = layout.bounds
+  const top = above + BRANCH_LABEL_GAP
+  const unrowed = fold.branches
+    .filter(b => b.anchored)
+    .flatMap(branch => {
+      const extent = branchExtent(layout, branch)
+      const effects =
+        inputGenes === undefined
+          ? undefined
+          : geneEffects(branch, inputGenes.genes)
+      const lines = [branchSummary(branch), ...(effects ? [effects] : [])]
       const half = labelWidth(lines) / 2
-      const [x0, x1] = extent
-      const cx = Math.max(minX + half, (x0 + x1) / 2)
-      const span: [number, number] = [
+      return extent === undefined
+        ? []
+        : [
+            {
+              lines,
+              x0: extent[0],
+              x1: extent[1],
+              cx: Math.max(minX + half, (extent[0] + extent[1]) / 2),
+              y: 0,
+            },
+          ]
+    })
+  const rows = packRows(
+    unrowed.map(({ lines, x0, x1, cx }) => {
+      const half = labelWidth(lines) / 2
+      return [
         Math.min(x0, cx - half) - BRANCH_LABEL_GAP,
         Math.max(x1, cx + half) + BRANCH_LABEL_GAP,
-      ]
-      const free = rows.findIndex(row =>
-        row.taken.every(([a, b]) => span[1] < a || span[0] > b),
-      )
-      const row = free === -1 ? rows.length : free
-      rows[row] ??= { height: 0, taken: [] }
-      rows[row].taken.push(span)
-      rows[row].height = Math.max(rows[row].height, labelHeight(lines))
-      placed.push({ lines, x0, x1, cx, y: 0, row })
-    }
-  }
+      ] as const
+    }),
+  )
+  const rowHeights: number[] = []
+  unrowed.forEach(({ lines }, i) => {
+    rowHeights[rows[i]!] = Math.max(
+      rowHeights[rows[i]!] ?? 0,
+      labelHeight(lines),
+    )
+  })
   const rowTops: number[] = []
   let y = top
-  for (const row of rows) {
+  for (const height of rowHeights) {
     rowTops.push(y)
-    y += BRANCH_BRACKET_HEIGHT * 2 + row.height + BRANCH_LABEL_GAP
+    y += BRANCH_BRACKET_HEIGHT * 2 + height + BRANCH_LABEL_GAP
   }
-  const labels = placed.map(({ row, ...label }) => ({
+  const labels = unrowed.map((label, i) => ({
     ...label,
-    y: rowTops[row]!,
+    y: rowTops[rows[i]!]!,
   }))
   const footnotes = fold.branches
     .filter(branch => !branch.anchored)
@@ -1815,6 +1854,161 @@ function drawBranchLabels(
   }
   for (const footnote of footnotes) {
     drawLabelBox(group, footnote, 'fold-footnote')
+  }
+}
+
+interface GeneLaneDrawing {
+  title: string
+  fileContig: string
+  genes: LaneGene[]
+  titleX: number
+  minX: number
+  top: number
+  maxX: number
+  maxY: number
+}
+
+const GENE_TITLE_HEIGHT = 18
+const GENE_NAME_HEIGHT = 14
+const GENE_EXON_HEIGHT = 10
+const GENE_ROW_HEIGHT = GENE_NAME_HEIGHT + GENE_EXON_HEIGHT + 8
+const GENE_MAX_ROWS = 4
+const GENE_STRAND_PX = 6
+const EXON_COLOR = '#daa520'
+const GENE_INK = '#555'
+
+// Each pass of the ruler's track through a node, in ascending coordinates,
+// each node's bases spread evenly over its width
+function visitsOf(ruler: Track, nodes: Node[]): ReferenceVisit[] {
+  const steps = ruler.indexSequence
+  let bp = ruler.indexOfFirstBase ?? 0
+  return steps.map((_, i) => {
+    const step = ruler.isCompletelyReverse ? steps.length - 1 - i : i
+    const node = nodes[Math.abs(steps[step]!)]!
+    const backward =
+      isReverse(ruler.sequence[step]!) !== ruler.isCompletelyReverse
+    const left = node.x
+    const right = node.x + node.pixelWidth
+    const visit = {
+      bp0: bp,
+      bp1: bp + node.sequenceLength,
+      x0: backward ? right : left,
+      x1: backward ? left : right,
+    }
+    bp += node.sequenceLength
+    return visit
+  })
+}
+
+function referenceVisits(layout: TubeMapLayout) {
+  const ruler = layout.tracks.find(track => track.name === layout.trackForRuler)
+  return ruler === undefined ? [] : visitsOf(ruler, layout.nodes)
+}
+
+// What a placed gene covers: its pieces, its name centred over its run, and
+// its strand mark
+function laneGeneExtent({ gene, pieces, run }: LaneGene): [number, number] {
+  const cx = (run.x0 + run.x1) / 2
+  const half = (gene.name.length * BRANCH_LABEL_CHAR_WIDTH) / 2
+  return [
+    Math.min(cx - half, run.x0 - GENE_STRAND_PX, ...pieces.map(p => p.x0)),
+    Math.max(cx + half, run.x1 + GENE_STRAND_PX, ...pieces.map(p => p.x1)),
+  ]
+}
+
+// A lane of genes under the drawing, placed along the reference the ruler
+// reads, so a view whose ruler is some other path, as when the reference is
+// hidden, draws none
+function placeGenes(
+  layout: TubeMapLayout,
+  bounds: ImageBounds,
+): GeneLaneDrawing | undefined {
+  const genes =
+    inputGenes !== undefined && layout.trackForRuler === inputGenes.refName
+      ? placeGeneLane(
+          referenceVisits(layout),
+          inputGenes.genes,
+          name => name.length * BRANCH_LABEL_CHAR_WIDTH,
+          { maxRows: GENE_MAX_ROWS, gap: BRANCH_LABEL_GAP },
+        )
+      : []
+  const top = bounds.maxY + BRANCH_LABEL_GAP * 2
+  const rows = Math.max(0, ...genes.map(lane => lane.row + 1))
+  return genes.length === 0 || inputGenes === undefined
+    ? undefined
+    : {
+        title: `Genes on ${inputGenes.refName}`,
+        fileContig: inputGenes.fileContig,
+        genes,
+        titleX: bounds.minX,
+        top,
+        minX: Math.min(...genes.map(lane => laneGeneExtent(lane)[0])),
+        maxX: Math.max(...genes.map(lane => laneGeneExtent(lane)[1])),
+        maxY: top + GENE_TITLE_HEIGHT + rows * GENE_ROW_HEIGHT,
+      }
+}
+
+// The strand as a filled arrowhead past the 3' end, so it reads apart from
+// the open chevrons a tube's direction is drawn with
+function strandHead({ gene, run }: LaneGene, y: number) {
+  const half = GENE_EXON_HEIGHT / 2
+  return gene.strand > 0
+    ? `M${run.x1} ${y - half} L${run.x1 + GENE_STRAND_PX} ${y} L${run.x1} ${y + half} Z`
+    : gene.strand < 0
+      ? `M${run.x0} ${y - half} L${run.x0 - GENE_STRAND_PX} ${y} L${run.x0} ${y + half} Z`
+      : undefined
+}
+
+function drawGeneLane(lane: GeneLaneDrawing, target: AnySelection): void {
+  const group = target.append<Element>('g').attr('class', 'gene-lane')
+  group
+    .append('text')
+    .text(lane.title)
+    .attr('x', lane.titleX)
+    .attr('y', lane.top + NODE_LABEL_FONT_SIZE)
+    .attr('font-family', FONT)
+    .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
+    .attr('fill', GENE_INK)
+  const rowsTop = lane.top + GENE_TITLE_HEIGHT
+  for (const placed of lane.genes) {
+    const { gene, pieces, links, exons, run, row } = placed
+    const rowTop = rowsTop + row * GENE_ROW_HEIGHT
+    const y = rowTop + GENE_NAME_HEIGHT + GENE_EXON_HEIGHT / 2
+    const strand = gene.strand > 0 ? '+' : gene.strand < 0 ? '−' : '.'
+    const g = group.append('g').attr('class', 'gene')
+    g.append('title').text(
+      `${gene.name} ${lane.fileContig}:${(gene.start + 1).toLocaleString('en-US')}-${gene.end.toLocaleString('en-US')} (${strand})`,
+    )
+    for (const { x0, x1 } of [...pieces, ...links]) {
+      g.append('line')
+        .attr('x1', x0)
+        .attr('x2', x1)
+        .attr('y1', y)
+        .attr('y2', y)
+        .attr('stroke', GENE_INK)
+        .attr('stroke-width', 1.5)
+    }
+    for (const { x0, x1 } of exons) {
+      g.append('rect')
+        .attr('x', x0)
+        .attr('y', y - GENE_EXON_HEIGHT / 2)
+        .attr('width', Math.max(1, x1 - x0))
+        .attr('height', GENE_EXON_HEIGHT)
+        .attr('fill', EXON_COLOR)
+    }
+    const head = strandHead(placed, y)
+    if (head !== undefined) {
+      g.append('path').attr('d', head).attr('fill', GENE_INK)
+    }
+    g.append('text')
+      .text(gene.name)
+      .attr('x', (run.x0 + run.x1) / 2)
+      .attr('y', rowTop + NODE_LABEL_FONT_SIZE)
+      .attr('text-anchor', 'middle')
+      .attr('font-family', FONT)
+      .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
+      .attr('font-style', 'italic')
+      .attr('fill', 'black')
   }
 }
 

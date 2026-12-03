@@ -76,6 +76,17 @@ describe('urlViewTarget round trip', () => {
     expect(viewTargetToUrlParams(target)).not.toContain('context')
   })
 
+  it('round trips a gene file, and leaves it out of a link for a view that names none', () => {
+    const target = {
+      region: 'x:1-100',
+      tracks: [{ trackType: 'graph' as const, trackFile: 'x.walks.gz' }],
+      name: undefined,
+    }
+    const genes = 'https://example.org/genes.gff.gz'
+    expect(roundTrip({ ...target, genes })).toEqual({ ...target, genes })
+    expect(viewTargetToUrlParams(target)).not.toContain('genes')
+  })
+
   it('ignores a context that is not a number of bp', () => {
     for (const context of ['', 'wide', '-5', 'Infinity']) {
       expect(

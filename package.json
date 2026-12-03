@@ -10,6 +10,7 @@
     "@gmod/bgzf-filehandle": "^6.8.5",
     "@gmod/gbz-base": "^7.4.1",
     "@gmod/gfa-tabix": "^10.1.0",
+    "@gmod/tabix": "^3.13.1",
     "@jbrowse/graph-fold": "^2.0.0",
     "@jbrowse/tubemap-core": "^2.2.0",
     "@mui/material": "^9.6.0",

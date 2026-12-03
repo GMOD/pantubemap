@@ -162,6 +162,7 @@ function HeaderForm({
     currentViewTarget.removeSequences ?? false,
   )
   const [context, setContext] = useState(currentViewTarget.context)
+  const [genes, setGenes] = useState(currentViewTarget.genes)
   // Filenames of files uploaded via the "Open custom files" dialog. Shown as a
   // success banner so the user gets confirmation. Cleared when the user
   // navigates away or commits a view target.
@@ -385,6 +386,7 @@ function HeaderForm({
       simplify,
       removeSequences,
       context,
+      genes,
     })
   }
 
@@ -415,6 +417,7 @@ function HeaderForm({
     setSimplify(target.simplify ?? false)
     setRemoveSequences(target.removeSequences ?? false)
     setContext(target.context)
+    setGenes(target.genes)
     setManualError(null)
     setRecentlyUploaded([])
   }
@@ -534,6 +537,7 @@ function HeaderForm({
     setChosenRegion('')
     setName(undefined)
     setContext(undefined)
+    setGenes(undefined)
     setTracks(uploadedTracks)
     setDataType(dataTypes.CUSTOM_FILES)
     setManualError(null)
@@ -577,6 +581,7 @@ function HeaderForm({
               simplify: ds.simplify ?? false,
               removeSequences: ds.removeSequences ?? false,
               context: ds.context,
+              genes: ds.genes,
             }),
           )
         }

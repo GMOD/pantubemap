@@ -26,6 +26,9 @@ importers:
       '@gmod/gfa-tabix':
         specifier: ^10.1.0
         version: 10.1.0
+      '@gmod/tabix':
+        specifier: ^3.13.1
+        version: 3.13.1
       '@jbrowse/graph-fold':
         specifier: ^2.0.0
         version: 2.0.0
@@ -295,8 +298,18 @@ packages:
     resolution: {integrity: sha512-nRwa6MCvnHEYsA4o59PHAZOADcB8BLMQ72d1+TByoOHz0PYnoZPvzWBrQ2jloBbhEV7hcnjFvWNpIlcR7B7Elw==}
     engines: {node: '>=20'}
 
+  '@gmod/shared-read-cache@2.1.0':
+    resolution: {integrity: sha512-AyiUt0hiEGl7lWc1fuigbXR/RToIw3h72dalaRoSNau9WL9ux9rEfkcsXDYTgSDudehfAEQac1jTvn2zrfnELQ==}
+
+  '@gmod/tabix@3.13.1':
+    resolution: {integrity: sha512-usyBxD1EQ/wfIzeT/wQsqJBT6aGZwgaIFG94lBYFhWdK+csHjQU7t9i/iIjDSCIcZFTFiQ1TFp3McCMf4aH/4A==}
+
   '@jbrowse/graph-fold@2.0.0':
     resolution: {integrity: sha512-mEp4hWam8LPgLiOyj5bvw4mnJqeNXAoFb+Ch1No2Gp9FSCQInsSFycwGqHn3XDSFPdY7xZKUj1BHgzKbdZzOhg==}
+
+  '@jbrowse/quick-lru@8.0.0':
+    resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
+    engines: {node: '>=22'}
 
   '@jbrowse/tubemap-core@2.2.0':
     resolution: {integrity: sha512-rzryd+LA7ZY0JU4EjEgGyPGUsstRm3fIFD9E1QF2uAH9+LwDnJM1nMEP/xXSdLfAbYDjom3kh/VxyD9oxJ5Eag==}
@@ -2753,7 +2766,18 @@ snapshots:
       '@gmod/bgzf-filehandle': 6.8.5
       generic-filehandle2: 2.5.1
 
+  '@gmod/shared-read-cache@2.1.0': {}
+
+  '@gmod/tabix@3.13.1':
+    dependencies:
+      '@gmod/bgzf-filehandle': 6.8.5
+      '@gmod/shared-read-cache': 2.1.0
+      '@jbrowse/quick-lru': 8.0.0
+      generic-filehandle2: 2.5.1
+
   '@jbrowse/graph-fold@2.0.0': {}
+
+  '@jbrowse/quick-lru@8.0.0': {}
 
   '@jbrowse/tubemap-core@2.2.0': {}
 

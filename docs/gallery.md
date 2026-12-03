@@ -5,26 +5,29 @@ Each figure opens its view in the
 
 ## 139 of 464 human haplotypes are missing two complement genes
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chr1:196745000-196850000"><img src="images/gallery-cfhr.png" alt="The CFHR3–CFHR1 deletion on 139 HPRC v2.1 haplotypes, one tube from flank to flank"></a>
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chr1:196745000-196850000&genes=https%3A%2F%2Fjbrowse.org%2Fucsc%2Fhg38%2FncbiRefSeq.gff.gz"><img src="images/gallery-cfhr.png" alt="The CFHR3–CFHR1 deletion on 139 HPRC v2.1 haplotypes, one tube from flank to flank, over a lane of the genes it deletes"></a>
 
 The CFHR3–CFHR1 deletion lowers the risk of age-related macular degeneration
 ([Hughes et al. 2006](https://doi.org/10.1038/ng1890)). Read straight from the
 hosted HPRC v2.1 pangenome, its 105 kb window is 7,217 nodes; folding every
 variant under 1 kb into the reference leaves 11, and the 84.7 kb deletion is the
-blue tube that skips them.
+blue tube that skips them. Its label names the genes it deletes, CFHR3 and
+CFHR1, from the NCBI RefSeq genes drawn in the lane under the map.
 
 [Tutorial: a known allele at CFHR3–CFHR1](https://jbrowse.org/jb2/docs/tutorials/pangenome_hprc/#a-known-allele-cfhr3-cfhr1)
 · [Folding small variants](views.md#folding-small-variants)
 
 ## 190 X chromosomes carry FLNA and EMD backwards
 
-<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chrX:154320000-154420000"><img src="images/gallery-flna.png" alt="The FLNA / EMD inversion on Xq28: the orange tube loops back through the inverted block"></a>
+<a href="https://cmdcolin.github.io/haplotubemap/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&fold=1000&region=GRCh38%23chrX:154320000-154420000&genes=https%3A%2F%2Fjbrowse.org%2Fucsc%2Fhg38%2FncbiRefSeq.gff.gz"><img src="images/gallery-flna.png" alt="The FLNA / EMD inversion on Xq28: the orange tube loops back through the inverted block, with FLNA and EMD in the gene lane under it"></a>
 
 On Xq28 the 37.6 kb block holding FLNA and EMD sits between two inverted
 repeats, and many X chromosomes carry it flipped
 ([Small et al. 1997](https://doi.org/10.1038/ng0597-96)). The orange and green
 tubes are those 190 haplotypes: each passes under the block, turns, runs back
-through it, chevrons pointing against the reference, and turns again.
+through it, chevrons pointing against the reference, and turns again. The gene
+lane puts FLNA and EMD under the block, and the label says the inversion holds
+them both. Genes are drawn on the reference, so each strand arrow is GRCh38's.
 
 [Tutorial: inversions at FLNA / EMD](https://jbrowse.org/jb2/docs/tutorials/pangenome_hprc_haplotypes/#inversions)
 

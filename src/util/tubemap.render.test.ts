@@ -1694,6 +1694,46 @@ describe('tubemap.create — folded variants', () => {
     ])
   })
 
+  it('draws genes in a lane along the reference, and names them in the labels of the variants over them', () => {
+    const data = foldedExample()
+    const gene = (name: string, start: number, end: number) => ({
+      name,
+      refName: 'ref',
+      start,
+      end,
+      strand: 1,
+      exons: [{ start, end }],
+    })
+    tubeMap.create({
+      svgID: '#tubemap',
+      nodes: data.nodes,
+      tracks: data.tracks,
+      fold: data.fold,
+      genes: {
+        refName: 'ref',
+        fileContig: 'ref',
+        genes: [gene('InB', 1000, 2000), gene('OverIns', 3600, 4200)],
+      },
+    })
+    const svg = document.querySelector<SVGSVGElement>('#tubemap')!
+
+    expect(labelsOf(svg, '.fold-branch-label')).toEqual([
+      ['deletion 3 kb, 5 haplotypes', 'deletes InB'],
+      [
+        'insertion about 2 kb (cluster of 2 alleles), 4 haplotypes',
+        'in an exon of OverIns',
+      ],
+    ])
+    expect(
+      [...svg.querySelectorAll('.gene-lane .gene title')].map(
+        title => title.textContent,
+      ),
+    ).toEqual(['InB ref:1,001-2,000 (+)', 'OverIns ref:3,601-4,200 (+)'])
+
+    tubeMap.changeTrackVisibility(0)
+    expect(svg.querySelector('.gene-lane')).toBeNull()
+  })
+
   it('lists a branch with no box or jump of its own at the foot', () => {
     const data = foldedExample()
     const svg = renderFolded({

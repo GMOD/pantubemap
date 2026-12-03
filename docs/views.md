@@ -82,6 +82,27 @@ chevrons:
 - A haplotype lying wholly inside an inversion is drawn reversed, with no
   inversion label.
 
+## Genes
+
+A gene file on the reference assembly draws its genes in a lane under the map,
+each with its name, exons and strand, and names them in the labels of folded
+variants: the CFHR deletion's label reads `deletes CFHR3, CFHR1`, and the FLNA
+inversion's `inverts FLNA, EMD`. A label says `cuts` or `breaks` where a variant
+ends inside a gene, and `in an intron of` or `in an exon of` where it lies
+inside one. The HPRC data sources in the Examples menu load NCBI RefSeq genes
+for GRCh38. In a link, use `genes=` with the file's URL.
+
+- **Files:** GFF3, GTF or BED. A bgzipped file is read by range through its
+  `.tbi` or `.csi` index; any other is read whole, once.
+- **Placement:** genes are placed along the reference path by its coordinates,
+  each node's bases spread evenly over its width. A view whose backend gives the
+  reference no start coordinate draws none and says why. Hiding the reference
+  hides the lane.
+- **Strand:** the arrowhead at a gene's end is its strand on the reference. On
+  an inversion it is not the strand the inverted haplotypes carry.
+- **Contig names:** a file may name the contig with or without `chr`, so `chr1`
+  and `1` both match a path named `GRCh38#0#chr1`.
+
 ## Opening the window in BandageJS
 
 For a hosted walk file or `.gbz.db`, **View → Open in BandageJS** opens the same
