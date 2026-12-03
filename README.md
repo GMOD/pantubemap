@@ -68,13 +68,9 @@ the first SNP and only the upper one at the second.
 
 ## See also
 
-- [ggtubemap](https://github.com/GMOD/ggtubemap): tube maps in R with ggplot2,
-  for scripted and publication figures
-- [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core): the layout
-  engine haplotubemap and ggtubemap share, with no DOM, to draw tube maps your
-  own way
-- [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): converts a pangenome GFA
-  into the indexed walk files haplotubemap reads by range request
+- [ggtubemap](https://github.com/GMOD/ggtubemap): tube maps in R with ggplot2
+- [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core): layout engine
+- [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): GFA to walk files
 
 ## Thanks
 
