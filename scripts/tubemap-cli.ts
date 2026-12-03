@@ -607,7 +607,7 @@ async function main(): Promise<void> {
   // touches `typeof window` at import time, and d3 binds to the ambient
   // document on first selection.
   const tubeMap = await import('../src/util/tubemap.ts')
-  const { fetchTubeMapData, foldTubeMapData } =
+  const { fetchTubeMapData, foldTubeMapData, referenceGenes } =
     await import('../src/components/tubeMapData.ts')
   const { legendSections } = await import('../src/util/legend.ts')
   const { GBZBaseAPI } = await import('../src/api/GBZBaseAPI.ts')
@@ -621,10 +621,13 @@ async function main(): Promise<void> {
     api,
     args,
   )
-  const data = foldTubeMapData(
-    await fetchTubeMapData(key, api),
-    visOptions.foldVariantsBp,
-  )
+  const unfolded = await fetchTubeMapData(key, api)
+  const data = {
+    ...foldTubeMapData(unfolded, visOptions.foldVariantsBp),
+    ...(viewTarget.genes === undefined
+      ? {}
+      : await referenceGenes(unfolded, viewTarget.genes)),
+  }
   const { fold } = data
   if (data.genesRefused !== undefined) {
     console.error(`warning: genes are not drawn: ${data.genesRefused}`)

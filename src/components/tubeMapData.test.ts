@@ -2,7 +2,9 @@
 
 import { GBZBaseAPI } from '../api/GBZBaseAPI.ts'
 import {
+  fetchGenes,
   foldTubeMapData,
+  genesKeyFor,
   parseChunkedData,
   referenceGenes,
   type TubeMapData,
@@ -243,5 +245,56 @@ describe('referenceGenes', () => {
       (await referenceGenes(data, bed(['chr9\t0\t10\tA']), signal))
         .genesRefused,
     ).toMatch(/names no ref/)
+  })
+})
+
+describe('the genes fetch', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("is keyed by the gene file and the reference's stretch, so another graph over it reads nothing", () => {
+    const data = foldable()
+    const key = ['tubeMap.genes', 'genes.bed', 'ref', 1000, 5001]
+
+    expect(genesKeyFor(data, 'genes.bed')).toEqual(key)
+    expect(
+      genesKeyFor({ ...data, tracks: data.tracks.slice(0, 1) }, 'genes.bed'),
+    ).toEqual(key)
+  })
+
+  it('has no key for a reference with no start', () => {
+    const data = foldable()
+    const { indexOfFirstBase: _, ...unplaced } = data.tracks[0]!
+
+    expect(genesKeyFor({ ...data, tracks: [unplaced] }, 'genes.bed')).toBe(
+      undefined,
+    )
+  })
+
+  it('reads the genes over the stretch the key names', async () => {
+    const url = bed(['ref\t0\t10\tA\t0\t+', 'ref\t20\t30\tB\t0\t+'])
+
+    expect(
+      (
+        await fetchGenes(['tubeMap.genes', url, 'ref', 15, 40])
+      ).genes?.genes.map(gene => gene.name),
+    ).toEqual(['B'])
+  })
+
+  it('fails on a file it cannot read, rather than refusing for good', async () => {
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(new Response('', { status: 503 })),
+    )
+
+    await expect(
+      fetchGenes([
+        'tubeMap.genes',
+        'https://example.org/genes.bed',
+        'ref',
+        0,
+        10,
+      ]),
+    ).rejects.toThrow('HTTP 503')
   })
 })

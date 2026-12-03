@@ -90,10 +90,15 @@ labels of folded variants: the CFHR deletion's label reads
 `inverts FLNA, EMD`. A label reads `cuts` or `breaks` where a variant ends
 inside a gene, and `in an intron of` or `in an exon of` where it lies inside
 one. The HPRC data sources in the Examples menu load NCBI RefSeq genes for
-GRCh38. In a link, use `genes=` with the file's URL.
+GRCh38. To set or remove a gene file for the view on screen, use **File → Gene
+file…**; in a link, use `genes=` with the file's URL.
 
 - **Files:** GFF3, GTF or BED. A bgzipped file is read by range through its
   `.tbi` or `.csi` index; any other is read whole, once.
+- **Loading:** the app draws the map as soon as its graph arrives and adds the
+  gene lane once the genes are read, so a slow gene host does not delay the map.
+  When a gene file fails to load, a notice says why, and the app reads it again
+  when you come back to the view.
 - **Placement:** genes are placed along the reference path by its coordinates,
   each node's bases spread evenly over its width. When the backend gives the
   reference no start coordinate, the app draws no genes and a notice says why.

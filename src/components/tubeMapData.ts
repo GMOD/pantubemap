@@ -259,45 +259,50 @@ function referenceSpan({ nodes, tracks }: TubeMapData) {
       }
 }
 
+export const UNPLACED_GENES =
+  'the reference path has no coordinates to place genes by'
+
 async function genesOver(
-  { refName, start, end }: { refName: string; start: number; end: number },
   url: string,
-  signal: AbortSignal,
+  refName: string,
+  start: number,
+  end: number,
+  signal?: AbortSignal,
 ): Promise<Pick<TubeMapData, 'genes' | 'genesRefused'>> {
+  const read = await readGenes({
+    url: new URL(
+      url,
+      typeof document === 'undefined' ? undefined : document.baseURI,
+    ).href,
+    contig: contigOf(refName),
+    start,
+    end,
+    signal,
+  })
+  return read.genes === undefined
+    ? { genesRefused: read.reason }
+    : { genes: { refName, fileContig: read.fileContig, genes: read.genes } }
+}
+
+// The genes over the reference's stretch, or why there are none, a failed
+// read among them
+export async function referenceGenes(
+  data: TubeMapData,
+  url: string,
+  signal?: AbortSignal,
+): Promise<Pick<TubeMapData, 'genes' | 'genesRefused'>> {
+  const span = referenceSpan(data)
   try {
-    const read = await readGenes({
-      url: new URL(
-        url,
-        typeof document === 'undefined' ? undefined : document.baseURI,
-      ).href,
-      contig: contigOf(refName),
-      start,
-      end,
-      signal,
-    })
-    return read.genes === undefined
-      ? { genesRefused: read.reason }
-      : { genes: { refName, fileContig: read.fileContig, genes: read.genes } }
+    return span === undefined
+      ? { genesRefused: UNPLACED_GENES }
+      : await genesOver(url, span.refName, span.start, span.end, signal)
   } catch (e) {
-    if (signal.aborted) {
+    if (signal?.aborted) {
       throw e
     } else {
       return { genesRefused: errorMessage(e) }
     }
   }
-}
-
-export async function referenceGenes(
-  data: TubeMapData,
-  url: string,
-  signal: AbortSignal,
-): Promise<Pick<TubeMapData, 'genes' | 'genesRefused'>> {
-  const span = referenceSpan(data)
-  return span === undefined
-    ? {
-        genesRefused: 'the reference path has no coordinates to place genes by',
-      }
-    : genesOver(span, url, signal)
 }
 
 // SWR key shape: a tuple discriminated by its first element. The API mode is
@@ -306,31 +311,37 @@ export type FetchKey =
   | readonly ['tubeMap.api', APIInterface['mode'], ViewTarget]
   | readonly ['tubeMap.example', DataOrigin]
 
+// The gene file and the reference stretch on screen, so a new graph over the
+// same stretch reads nothing, and a new gene file fetches no graph
+export type GenesKey = readonly [
+  'tubeMap.genes',
+  url: string,
+  refName: string,
+  start: number,
+  end: number,
+]
+
+export function genesKeyFor(
+  data: TubeMapData,
+  url: string,
+): GenesKey | undefined {
+  const span = referenceSpan(data)
+  return span === undefined
+    ? undefined
+    : ['tubeMap.genes', url, span.refName, span.start, span.end]
+}
+
 // The page draws one tube map, so a new fetch means the view the previous one
 // was for is gone: stop its range requests and GAM reads rather than let them
-// queue ahead of the view on screen.
-let inflight: AbortController | undefined
-
-export async function fetchTubeMapData(
-  key: FetchKey,
-  api: APIInterface,
-): Promise<TubeMapData> {
-  inflight?.abort()
-  if (key[0] === 'tubeMap.api') {
-    const target = key[2]
+// queue ahead of the view on screen. Graphs and genes each keep their own.
+function latestOnly() {
+  let inflight: AbortController | undefined
+  return async <T>(run: (signal: AbortSignal) => Promise<T>) => {
+    inflight?.abort()
     const controller = new AbortController()
     inflight = controller
     try {
-      const data = parseChunkedData(
-        await api.getChunkedData(target, controller.signal),
-        target.tracks,
-      )
-      return target.genes === undefined
-        ? data
-        : {
-            ...data,
-            ...(await referenceGenes(data, target.genes, controller.signal)),
-          }
+      return await run(controller.signal)
     } catch (e) {
       // Only an abort of this fetch means its view was left. Any other would
       // pass for one, and `refetchAborted` would retry it forever.
@@ -344,16 +355,40 @@ export async function fetchTubeMapData(
       }
     }
   }
-  const demo = await import('../util/demo-data.js')
-  const result = computeExampleData(key[1], demo)
-  return {
-    nodes: result.nodes,
-    tracks: result.tracks,
-    reads: result.reads,
-    region: undefined,
-    coloredNodes: undefined,
-    abridged: [],
-  }
+}
+
+const graphFetch = latestOnly()
+const genesFetch = latestOnly()
+
+export async function fetchTubeMapData(
+  key: FetchKey,
+  api: APIInterface,
+): Promise<TubeMapData> {
+  return graphFetch(async signal => {
+    if (key[0] === 'tubeMap.api') {
+      const target = key[2]
+      return parseChunkedData(
+        await api.getChunkedData(target, signal),
+        target.tracks,
+      )
+    }
+    const demo = await import('../util/demo-data.js')
+    const result = computeExampleData(key[1], demo)
+    return {
+      nodes: result.nodes,
+      tracks: result.tracks,
+      reads: result.reads,
+      region: undefined,
+      coloredNodes: undefined,
+      abridged: [],
+    }
+  })
+}
+
+// A failed read is an SWR error rather than a refusal, so coming back to the
+// view reads it again
+export async function fetchGenes([, url, refName, start, end]: GenesKey) {
+  return genesFetch(signal => genesOver(url, refName, start, end, signal))
 }
 
 // SWR retry options for the tube map fetch. An aborted fetch belongs to a view

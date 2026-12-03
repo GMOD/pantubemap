@@ -58,6 +58,12 @@ describe('fetchTargetFor', () => {
     }
   })
 
+  it('leaves the gene file out, which the page reads after the graph', () => {
+    expect(
+      fetchTargetFor({ ...target, genes: 'genes.bed' }, { facetBy: null }),
+    ).toEqual(target)
+  })
+
   it('leaves colors out, so recoloring a view fetches nothing', () => {
     const track: Track = { trackFile: 'a.gbz', trackType: 'graph' }
     const colored: ViewTarget = {

@@ -9,7 +9,7 @@ Pangenome graph viewer. Runs in-browser — no server needed, nothing uploaded.
 
 **Opening data** — the Examples menu for built-ins, or File → Open… for your own
 `.gbz.db`, `.walks.gz` and `.gam` files. File → Manage tracks adds, removes and
-recolors tracks.
+recolors tracks. File → Gene file… draws genes from a GFF3, GTF or BED URL.
 
 [How to prepare your own files →](https://github.com/cmdcolin/haplotubemap/blob/main/docs/data.md#option-2--in-browser)
 

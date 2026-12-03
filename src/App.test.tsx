@@ -960,3 +960,121 @@ describe('abridged walks', () => {
     expect(asked[3]).toBeUndefined()
   })
 })
+
+describe('a gene file', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const graph = {
+    node: [{ id: 1, sequence: 'ACGT', sequenceLength: 4 }],
+    path: [
+      {
+        name: 'ref',
+        indexOfFirstBase: 0,
+        mapping: [
+          {
+            position: { node_id: 1 },
+            edit: [{ from_length: 4, to_length: 4 }],
+          },
+        ],
+      },
+    ],
+  }
+
+  const drawn = () => document.querySelector('#tubeMapSVG svg')
+  const geneLane = () => document.querySelector('#tubeMapSVG .gene-lane')
+
+  const openGeneFile = async () => {
+    await userEvent.click(screen.getByTestId('fileMenuButton'))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Gene file…' }))
+  }
+
+  const typeGeneFile = async (url: string) => {
+    await openGeneFile()
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Gene file URL' }),
+      url,
+    )
+  }
+
+  it('draws the map without waiting on it, then the genes once they are read, and fetches no graph for it', async () => {
+    let graphFetches = 0
+    renderApp(
+      fakeAPI({
+        getChunkedData: () => {
+          graphFetches += 1
+          return Promise.resolve({ graph })
+        },
+      }),
+    )
+    await waitFor(() => {
+      expect(drawn()).toBeTruthy()
+    })
+    let answer: (response: Response) => void = () => {}
+    vi.stubGlobal(
+      'fetch',
+      () =>
+        new Promise<Response>(resolve => {
+          answer = resolve
+        }),
+    )
+
+    await typeGeneFile('slow-genes.bed')
+    await userEvent.click(screen.getByRole('button', { name: 'Show genes' }))
+
+    await waitFor(() => {
+      expect(window.location.search).toContain('genes=slow-genes.bed')
+    })
+    expect(drawn()).toBeTruthy()
+    expect(geneLane()).toBeNull()
+
+    answer(new Response('ref\t0\t4\tGENE1\t0\t+'))
+
+    await waitFor(() => {
+      expect(geneLane()).toHaveTextContent('GENE1')
+    })
+    expect(graphFetches).toBe(1)
+
+    await openGeneFile()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+
+    await waitFor(() => {
+      expect(geneLane()).toBeNull()
+    })
+    expect(window.location.search).not.toContain('genes=')
+    expect(graphFetches).toBe(1)
+  })
+
+  it('says why no genes are drawn when the file fails to load, and keeps the map', async () => {
+    renderApp(fakeAPI({ getChunkedData: () => Promise.resolve({ graph }) }))
+    await waitFor(() => {
+      expect(drawn()).toBeTruthy()
+    })
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(new Response('', { status: 404 })),
+    )
+
+    await typeGeneFile('missing-genes.bed')
+    await userEvent.keyboard('{Enter}')
+
+    expect(
+      await screen.findByText(/HTTP 404 fetching .*missing-genes\.bed/),
+    ).toBeInTheDocument()
+    expect(drawn()).toBeTruthy()
+  })
+
+  it('is not offered for a demo dataset', async () => {
+    renderApp()
+    await drawSyntheticExample()
+
+    await userEvent.click(screen.getByTestId('fileMenuButton'))
+
+    expect(
+      screen.queryByRole('menuitem', { name: 'Gene file…' }),
+    ).not.toBeInTheDocument()
+  })
+})

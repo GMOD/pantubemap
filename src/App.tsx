@@ -27,6 +27,7 @@ import {
   type TubeMapData,
 } from './components/tubeMapData.ts'
 import { readStored, writeStored } from './components/persistedState.ts'
+import { useReferenceGenes } from './components/useReferenceGenes.ts'
 import { isRecord } from './util/isRecord.ts'
 import { dataOriginTypes, type DataOrigin } from './enums.ts'
 import './config-client.js'
@@ -256,12 +257,19 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   // uploading files would leave the previous dataset's graph on screen while
   // the user picks a region in the new ones.
   const unfolded = fetchKey === null ? undefined : fetched
+  const genes = useReferenceGenes(
+    unfolded,
+    dataOrigin === dataOriginTypes.API ? viewTarget.genes : undefined,
+  )
   // Folded here, between the fetch and the layout, since the threshold is a
   // view setting and a change of it should not fetch again
   const data =
     unfolded === undefined
       ? undefined
-      : foldTubeMapData(unfolded, storedVisOptions.foldVariantsBp)
+      : {
+          ...foldTubeMapData(unfolded, storedVisOptions.foldVariantsBp),
+          ...genes,
+        }
 
   const apiModes: Record<APIMode, () => APIInterface> = {
     local: sharedLocalAPI,

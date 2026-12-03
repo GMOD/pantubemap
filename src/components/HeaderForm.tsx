@@ -422,6 +422,15 @@ function HeaderForm({
     setRecentlyUploaded([])
   }
 
+  // A gene file changes only what is drawn over the view on screen, so it
+  // applies to that view at once, leaving the form's other edits pending
+  function changeGeneFile(url: string | undefined) {
+    setGenes(url)
+    setCurrentViewTarget(
+      normalizeViewTarget({ ...currentViewTarget, genes: url }),
+    )
+  }
+
   function handleGoButton() {
     commitViewTarget(buildViewTarget())
   }
@@ -660,6 +669,11 @@ function HeaderForm({
           apiFor,
           selfHostedServer,
         }}
+        geneFile={
+          examplesFlag || currentViewTarget.tracks.length === 0
+            ? undefined
+            : { url: currentViewTarget.genes, onChange: changeGeneFile }
+        }
         visMenus={visMenus}
       />
       <Box sx={{ px: 2 }}>

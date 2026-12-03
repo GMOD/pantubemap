@@ -7,6 +7,7 @@ import { HelpButton } from './HelpButton.tsx'
 import { ExamplesMenu } from './ExamplesMenu.tsx'
 import { FileMenu } from './FileMenu.tsx'
 import type { UploadOptions } from './UploadPanel.tsx'
+import type { GeneFileOptions } from './GeneFileForm.tsx'
 
 interface HeaderFormAppBarProps {
   visibleDataSources: ViewTarget[]
@@ -19,6 +20,7 @@ interface HeaderFormAppBarProps {
   availableTracks: AvailableTrack[]
   onTracksChange: (tracks: Tracks) => void
   upload: UploadOptions
+  geneFile: GeneFileOptions | undefined
   // Menus owned by the app (the visualization options), rendered after the
   // form's own menus.
   visMenus: ReactNode
@@ -35,6 +37,7 @@ export function HeaderFormAppBar({
   availableTracks,
   onTracksChange,
   upload,
+  geneFile,
   visMenus,
 }: HeaderFormAppBarProps) {
   return (
@@ -74,6 +77,7 @@ export function HeaderFormAppBar({
             availableTracks={availableTracks}
             onTracksChange={onTracksChange}
             upload={upload}
+            geneFile={geneFile}
           />
           <ExamplesMenu
             visibleDataSources={visibleDataSources}
