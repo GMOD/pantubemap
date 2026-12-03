@@ -1,6 +1,4 @@
-# haplotubemap
-
-<img src="public/logo-on-light.svg" alt="haplotubemap" height="48">
+# <img src="public/favicon.svg" alt="" height="32"> haplotubemap
 
 Pangenome graphs and reads drawn as tube maps, in the browser. A fork of
 [vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap), formerly
