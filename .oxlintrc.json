@@ -126,11 +126,6 @@
   },
   "overrides": [
     {
-      // bandage-core's copy, kept as it is; it reports what it wrote
-      "files": ["scripts/autogen/lib.ts"],
-      "rules": { "eslint/no-console": "off" }
-    },
-    {
       "files": ["**/*.test.{js,jsx,ts,tsx}", "src/setupTests.ts"],
       "rules": {
         "eslint/no-console": "off",

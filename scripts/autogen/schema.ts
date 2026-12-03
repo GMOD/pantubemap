@@ -17,7 +17,12 @@ import { isRecord } from '../../src/util/isRecord.ts'
 import { STARTING_VIEW_SPEC } from '../../src/util/viewSpec.ts'
 import { EVERY_KEY_SPEC, VIEW_SPEC_PARTS } from '../../src/util/viewSpecKeys.ts'
 import { readFileSync } from 'node:fs'
-import { code, markdownTable, sourceHeader, writeBlocks } from './lib.ts'
+import {
+  code,
+  markdownTable,
+  sourceHeader,
+  writeBlocks,
+} from '@jbrowse/autogen'
 
 const PAGE = 'docs/schema.md'
 const LINK_PAGE = 'docs/urlparams.md'
