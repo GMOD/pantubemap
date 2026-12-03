@@ -190,6 +190,8 @@ export interface FolderManifest {
   bedFile?: string
   simplify?: boolean
   removeSequences?: boolean
+  context?: number
+  genes?: string
 }
 
 // Shape returned by APIInterface.getFilenames().

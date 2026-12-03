@@ -198,6 +198,8 @@ export function discoverDataSources(
       dataType: 'built-in',
       simplify: manifest?.simplify,
       removeSequences: manifest?.removeSequences,
+      ...(manifest?.context !== undefined && { context: manifest.context }),
+      ...(manifest?.genes !== undefined && { genes: manifest.genes }),
     })
   }
   out.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))

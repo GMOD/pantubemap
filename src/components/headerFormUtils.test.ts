@@ -5,6 +5,7 @@ import { defaultTrackColors } from '../common.ts'
 import {
   bedRegionRows,
   determineRegionIndex,
+  discoverDataSources,
   normalizeViewTarget,
   viewTargetsEqual,
 } from './headerFormUtils.ts'
@@ -243,5 +244,41 @@ describe('viewTargetsEqual', () => {
         view({ ...graph, haplotypeIndexFile: 'g.haplotype-index.db' }),
       ),
     ).toBe(false)
+  })
+})
+
+describe('discoverDataSources', () => {
+  const tracks: Tracks = [
+    { trackType: 'graph', trackFile: 'data/hprc/hprc.GRCh38.walks.gz' },
+  ]
+
+  it("carries a manifest's walk context and gene file into its data source", () => {
+    expect(
+      discoverDataSources([], [], [], 'data', {
+        'data/hprc': {
+          name: 'HPRC',
+          region: 'GRCh38#chr1:196745000-196850000',
+          tracks,
+          context: 100,
+          genes: 'https://example.org/genes.gff3.gz',
+        },
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        name: 'HPRC',
+        tracks,
+        context: 100,
+        genes: 'https://example.org/genes.gff3.gz',
+      }),
+    ])
+  })
+
+  it('has no context or genes field for a manifest that names neither', () => {
+    const [source] = discoverDataSources([], [], [], 'data', {
+      'data/hprc': { tracks },
+    })
+
+    expect(source).not.toHaveProperty('context')
+    expect(source).not.toHaveProperty('genes')
   })
 })
