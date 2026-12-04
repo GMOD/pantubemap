@@ -184,8 +184,13 @@ that a window doesn't read.
 [walks-format.md](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/walks-format.md#abridged-tiles)
 describes the records.
 
+At HPRC v2.1's LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, the window
+abridges 291 walks:
+
+![The KIV-2 window folded at 1 kb under the abridged walks bar, which lists eight walks as blocks, such as HG00133#1: 106 kb off the reference not loaded, and a +283 more… button](images/abridged-walks.png)
+
 - A bar over the tube map lists each abridged walk as a block, such as
-  `HG00133#1: 170 kb off the reference not loaded`: the bp of the walk's runs
+  `HG00133#1: 106 kb off the reference not loaded`: the bp of the walk's runs
   off the reference that the window did not load
 - The map leaves out a walk with such a run
 - Every gfa-tabix reader shows the same wording, from `abridgedText`
@@ -195,8 +200,8 @@ describes the records.
   its × under **Read in full** to abridge it again
 - The node limit and the draw limit apply to the cut with the walk in full
 
-At HPRC v2.1's LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, read in full,
-HG00133#1 runs 150 kb through the array, and HG00133#2 runs 166 kb.
+Read in full there, HG00133#1 runs 150 kb through the array, and HG00133#2 runs
+166 kb.
 
 ### Converting a graph to `.gbz.db`
 

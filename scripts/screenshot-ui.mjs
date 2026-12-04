@@ -156,6 +156,11 @@ const allShots = [
     until: foldLabelled,
   },
   {
+    out: 'abridged-walks.png',
+    query: `${V21_WALKS}&region=GRCh38%23chr6:160614798-160647758${FOLDED}`,
+    until: `${foldLabelled} && ${text('Abridged walks, not drawn in full:')}`,
+  },
+  {
     out: 'genes-lane.png',
     query: GSTM_GENES,
     until: geneLabelled,
