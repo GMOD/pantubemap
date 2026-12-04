@@ -127,9 +127,9 @@ main palette.
   so a mixed-orientation read is drawn as if forward.
 - On snp1kg-BRCA1 at `17:1-400` the step moves all 118 reverse-strand reads out
   of the blue reverse-read palette and into the red main one.
-- Under `reads.stat: 'band'` the step rarely changes anything, because the
-  layout turns reads, and haplotypes stored back to front, around before it
-  bands them.
+- Under `reads.stat: 'band'` the step rarely changes anything. The layout turns
+  reads, and haplotypes stored back to front, around before it bands them, so
+  both traversals of an edge have usually merged into one band already.
 - The step still moves a band that runs against the reference, such as
   haplotypes through an inversion, into the forward band, dropping its purple.
 
@@ -235,12 +235,13 @@ their [PanSN](https://github.com/pangenome/PanSN-spec) names
 Reads and haplotypes can't both be faceted at once, so the View menu offers the
 four choices (none, read group, read sample, haplotype sample) as one.
 
-A haplotype facet fetches every haplotype under its name, where the in-browser
-backend usually merges identical haplotypes into one walk. On a hosted graph
-with hundreds of haplotypes it lays out hundreds of tubes.
+The in-browser backend usually merges identical haplotypes into one walk named
+for whichever sorted first, which would put the rest under the wrong sample. A
+haplotype facet therefore fetches every haplotype under its name, so on a hosted
+graph with hundreds of haplotypes it lays out hundreds of tubes.
 
 Under `tubes.stat: 'band'` each panel bands the haplotypes of its sample, and a
-band's share is a fraction of that panel's haplotypes.
+band's share is a fraction of that panel's haplotypes, not of the whole cohort.
 
 - For a diploid sample a band at 50% is a heterozygous allele and one at 100% a
   homozygous one.
@@ -355,8 +356,9 @@ The region has 464 haplotypes on 240 distinct walks.
 - `tubes.stat: 'band'` ([View options](#view-options)) merges every haplotype
   but the reference into one band per node-to-node edge, each shaded by its
   share of the haplotypes, and the figure comes out 11784 by 373.
-- Narrowed to the 80 bp of the repeat, with `--context 0` and a log node width,
-  the whole figure fits a page:
+
+Narrowed to the 80 bp of the repeat, with `--context 0` and a log node width,
+the whole figure fits a page:
 
 ```bash
 pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
@@ -429,7 +431,7 @@ pnpm tubemap-cli --graph $d/chr5_73149742_73150242.giraffe.chr5.walks.gz \
 tall. Adding `"reads":{"stat":"band"}` bands all 285 instead, in red under the
 orange:
 
-- The read shading shows allele balance across the window.
+- The shading shows allele balance across the window.
 - The darker haplotype band through the last bubble's node has more haplotypes
   than the lighter one around it.
 

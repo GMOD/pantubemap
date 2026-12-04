@@ -79,7 +79,8 @@ The `type:` prefix is optional. Without it, the extension sets the type:
 - Only a known type counts as a prefix, so `https://host/g.gbz.db` stays one
   path rather than being read as type `https`.
 - Generated links always write the prefix; inference is for links you type.
-- A comma inside a filename must be percent-encoded as `%2C`.
+
+A comma inside a filename must be percent-encoded as `%2C`.
 
 ### `colors`
 
@@ -160,8 +161,9 @@ A link states its spec whole, and an unset key means the grammar's default:
   carries both.
 - A link with no `spec` opens on the spec the browser saved last, or on the
   merged view.
-- Copy link writes the quotes as `%22`; a link typed with plain quotes reads the
-  same.
+
+Copy link writes the quotes as `%22`; a link typed with plain quotes reads the
+same.
 
 The app refuses a key the spec does not have, or a value outside what its key
 takes, rather than reading it as unset:
@@ -169,8 +171,9 @@ takes, rather than reading it as unset:
 - A notice above the map names each by its path, such as
   `reads.filter[0].gte is 99, where it takes a whole number from 0 to 60`.
 - The map is drawn with the view the browser had.
-- A setting from an older link, `transform=fold:1000,merge` or
-  `facet.field=sample_name`, is not read at all.
+
+A setting from an older link, `transform=fold:1000,merge` or
+`facet.field=sample_name`, is not read at all.
 
 The read subsample limit is a per-browser preference, set from the banner above
 the map, and has no URL parameter.

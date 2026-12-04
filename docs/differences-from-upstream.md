@@ -129,11 +129,7 @@ in [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core).
 
 tubemap-core's
 [differences-from-upstream.md](https://github.com/GMOD/tubemap-core/blob/main/docs/differences-from-upstream.md)
-lists:
-
-- what it draws differently
-- the upstream bugs it fixes
-- what it adds
+lists what it draws differently, the upstream bugs it fixes and what it adds.
 
 Also upstream's:
 

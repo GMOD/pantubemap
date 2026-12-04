@@ -97,8 +97,8 @@ At `GRCh38#chr1:109670000-109715000`, 392 haplotypes lack GSTM1:
 
 - **Each gene** has its name, a box on each exon and an arrowhead at its end for
   its strand on the reference.
-- **A gene the window cuts off**, as GSTM5 is here, has an arrow beside its name
-  for the strand instead.
+- **A gene whose end the window cuts off**, as it does GSTM5's here, has an
+  arrow beside its name for the strand instead.
 - **A gene wider than the screen** has its name repeated along it.
 - **On an inversion**, the inverted haplotypes have the gene on the opposite
   strand.

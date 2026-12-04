@@ -142,9 +142,9 @@ A track's palettes are a color scale in the graph grammar:
 - `range` holds a palette for each value of the domain, which that value's paths
   or reads cycle through.
 
-A link's encoding gets the track its type's default when it is spelt for another
-file type, has a field or domain that differs from the type's, or has a palette
-outside the list. Unlike the view spec, nothing names it.
+A link's encoding leaves the track its type's default when it is spelt for
+another file type, has a field or domain that differs from the type's, or has a
+palette outside the list. Unlike the view spec, nothing names it.
 
 The view spec's `reads.encoding.color.field` picks strand or mapping quality to
 color every read track at once; a read file's palettes are the strand scale's.

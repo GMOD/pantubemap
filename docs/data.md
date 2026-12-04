@@ -278,9 +278,8 @@ Two options trade index size against latency:
 
 - `--interval` (default 4096 bp) sets how far apart the samples along each path
   are. Halving it roughly doubles the table and halves the `lf()` walk needed to
-  name a path that missed every sample
-- Small graphs like the bundled examples are fine at the default; the published
-  HPRC v2.1 index was built at 16384
+  name a path that missed every sample. Small graphs like the bundled examples
+  are fine at the default; the published HPRC v2.1 index was built at 16384
 - `--anchor-spacing` (default 32768 bp in 0.3.0) does the same for
   `HaplotypeAnchors`
 
@@ -312,9 +311,9 @@ in-browser backend, in `DATA_SOURCES` in `src/config.json` or in `tracksJson=`
 in a link, and the browser reads it by range request like the database itself. A
 vg server ignores it, since the graph it chunks already has the path names.
 
-The bundled "HPRC v2.1 whole genome" example reads the published HPRC release
-2.1 graph from two hosts: HPRC hosts the 10 GB database, and JBrowse hosts the
-7.9 GB companion.
+A separate index file can sit on another host than the database. The bundled
+"HPRC v2.1 whole genome" example reads the published HPRC release 2.1 graph from
+two: HPRC hosts the 10 GB database, and JBrowse hosts the 7.9 GB companion.
 
 ```json
 {
@@ -325,15 +324,14 @@ The bundled "HPRC v2.1 whole genome" example reads the published HPRC release
 ```
 
 From a home connection, the example's default region, 500 bp inside _LPA_'s
-KIV-2 array (`GRCh38#chr6:160620000-160620500`), loaded from those two files:
+KIV-2 array (`GRCh38#chr6:160620000-160620500`), loads from those two files in 2
+s, with 15 range requests and 1 MB. It draws 57 nodes and 23 distinct haplotype
+walks, with names such as `HG03942#2#CM088404.1` in place of `unknown#2`.
 
-- in 2 s, with 15 range requests and 1 MB
-- as 57 nodes and 23 distinct haplotype walks
-- with names such as `HG03942#2#CM088404.1` in place of `unknown#2`
-
-The paths panel needs a length for each indexed path. The reader takes it from
-the companion's `HaplotypeLengths` table instead of walking the graph to the end
-of each path. For the release 2.1 graph's 292 indexed paths:
+The paths panel is the other reason to name the index: it needs a length for
+each indexed path. The reader takes it from the companion's `HaplotypeLengths`
+table instead of walking the graph to the end of each path. For the release 2.1
+graph's 292 indexed paths:
 
 | Companion | Time  | Data   |
 | --------- | ----- | ------ |
@@ -800,6 +798,9 @@ A node region is cut the way `vg chunk` cuts it, by either backend:
 - `node:42-55` is the nodes with those ids and everything within 20 edges of
   them
 - `node:42+5` is node 42 and everything within five
+
+A node region has two limits:
+
 - In the browser only a `.gbz.db` takes one, and the browser refuses a node
   region that spans more than 10,000 ids or takes in more than 10,000 nodes
 - With no path to anchor it, a node region has no ruler, and in the browser its
@@ -867,11 +868,13 @@ For a wide window, use **Coarsen** instead. It bands the haplotypes, one band
 per node-to-node edge instead of one ribbon per visit, so a coarsened window has
 a cap of 1,000,000 visits. Coarsened:
 
-| Row    | Draws in | Each zoom step | Result        |
-| ------ | -------- | -------------- | ------------- |
-| 10 kb  | 0.6 s    | 30 ms          | drawn         |
-| 50 kb  | 1.3 s    | 85 ms          | drawn         |
-| 150 kb | 4 s      | 300 ms or more | stays refused |
+| Row    | Draws in | Each zoom step |
+| ------ | -------- | -------------- |
+| 10 kb  | 0.6 s    | 30 ms          |
+| 50 kb  | 1.3 s    | 85 ms          |
+| 150 kb | 4 s      | 300 ms or more |
+
+At 4 s and 300 ms or more a step, the 150 kb row stays refused.
 
 ### How wide a region will load
 
@@ -883,12 +886,13 @@ is:
 - 221 MB at 500 kb
 - more than a tab holds at 1 Mb
 
-Three limits apply to the fetch:
+The app therefore holds a region wider than 200 kb before fetching it, with a
+notice and a **Load anyway** button, whether the region was typed or came from a
+shared link. Width alone predicts size poorly, since a sparse graph loads far
+wider windows, so this is the only guard that asks rather than refuses.
 
-- The app holds a region wider than 200 kb before fetching it, with a notice and
-  a **Load anyway** button, whether the region was typed or came from a shared
-  link. Width alone predicts size poorly, since a sparse graph loads far wider
-  windows, so this is the only guard that asks rather than refuses
+Two more limits apply after it:
+
 - The browser stops reading a path region at 50,000 nodes, before it has read a
   haplotype, and reports how wide a region would have fit
 - The vgteam server refuses a region wider than its `maxRegionBp` (2 Mb by
@@ -897,7 +901,7 @@ Three limits apply to the fetch:
 A coarsened window wide enough to hold a structural variant is still far wider
 than a page, so look at it one breakpoint at a time.
 
-Across the 30 kb window `GRCh38#chr1:109675000-109705000`, about 70% of the HPRC
+Across the 30 kb window `GRCh38#chr1:109675000-109705000`, 392 of the 464 HPRC
 v2.1 haplotypes skip GSTM1, the common 18 kb deletion. The dark band leaves the
 reference near 109,683,900, where a paler band of the haplotypes that keep the
 gene continues through it:
