@@ -41,9 +41,10 @@ and more figures.
 
 A pangenome window can have thousands of SNPs and short indels around a few
 structural variants. **View → Fold variants under** (50 bp, 1 kb or 10 kb)
-merges the smaller variants into the reference. In a link's view spec, and the
-CLI's `--spec`, it is the fold step ahead of the merge,
-`"transform":[{"type":"fold","threshold":1000},{"type":"merge"}]`.
+merges the smaller variants into the reference.
+
+In a link's view spec, and the CLI's `--spec`, it is the fold step ahead of the
+merge: `"transform":[{"type":"fold","threshold":1000},{"type":"merge"}]`.
 
 Unfolded, a 51 kb window of chr1 has 1,906 nodes, and one screen shows a few
 hundred bases of it:
@@ -87,36 +88,60 @@ arrows, which the other genome-graph viewers draw as their `tubes.arrows`:
 
 ## Genes
 
-The app draws the genes from a gene file on the reference assembly in a lane
-under the map, each with its name, exons and strand, and names them in the
-labels of folded variants: the CFHR deletion's label reads
-`deletes CFHR3, CFHR1`, and the FLNA inversion's label reads
-`inverts FLNA, EMD`. A label reads `cuts` or `breaks` where a variant ends
-inside a gene, and `in an intron of` or `in an exon of` where it lies inside
-one. The HPRC data sources in the Examples menu load GRCh38's NCBI RefSeq
-protein-coding genes and named lncRNAs, one BED12 row per gene, built by
-[`scripts/make-refseq-genes.sh`](../scripts/make-refseq-genes.sh), which leaves
-out `LOC` placeholders, small RNAs and pseudogenes. To set or remove a gene file
-for the view on screen, use **File → Gene file…**; in a link, use `genes=` with
-the file's URL.
+**File → Gene file…** takes a file of genes on the reference and draws them in a
+lane under the map. The HPRC data sources in the Examples menu load one already.
 
-- **Files:** GFF3, GTF or BED. A bgzipped file is read by range through its
-  `.tbi` or `.csi` index; any other is read whole, once.
-- **Loading:** the app draws the map as soon as its graph arrives and adds the
-  gene lane once the genes are read, so a slow gene host does not delay the map.
-  When a gene file fails to load, a notice says why and offers **Retry**, and
-  the app also reads it again when you come back to the view.
-- **Placement:** genes are placed along the reference path by its coordinates,
-  each node's bases spread evenly over its width. When the backend gives the
-  reference no start coordinate, the app draws no genes and a notice says why.
-  Hiding the reference hides the lane.
-- **Strand:** the arrowhead at a gene's end is its strand on the reference;
-  where the window cuts off that end, an arrow beside the name shows the strand
-  instead. On an inversion, the inverted haplotypes have the gene on the
-  opposite strand.
-- **Long genes:** a gene wider than the screen has its name repeated along it.
-- **Contig names:** a file may name the contig with or without `chr`, so `chr1`
-  and `1` both match a path named `GRCh38#0#chr1`.
+At `GRCh38#chr1:109670000-109715000`, 392 haplotypes lack GSTM1:
+
+![The GSTM1 deletion folded at 1 kb over a gene lane of GSTM2, GSTM1 and GSTM5. The deletion's label reads cuts GSTM2 · deletes GSTM1](images/genes-lane.png)
+
+- **Each gene** has its name, a box on each exon and an arrowhead at its end for
+  its strand on the reference.
+- **A gene the window cuts off**, as GSTM5 is here, has an arrow beside its name
+  for the strand instead.
+- **A gene wider than the screen** has its name repeated along it.
+- **On an inversion**, the inverted haplotypes have the gene on the opposite
+  strand.
+
+### Genes in fold labels
+
+The label of a folded variant names the genes it touches. The deletion above
+starts 85 bp before GSTM2's end and runs past GSTM1, so its label reads
+`cuts GSTM2 · deletes GSTM1`.
+
+| The variant          | Deletion  | Inversion | Replacement | Other      |
+| -------------------- | --------- | --------- | ----------- | ---------- |
+| holds the whole gene | `deletes` | `inverts` | `replaces`  | `spans`    |
+| ends inside the gene | `cuts`    | `breaks`  | `cuts`      | `overlaps` |
+
+A variant that lies inside a gene reads `in an intron of` or `in an exon of`. A
+label names at most four genes for each verb, then counts the rest.
+
+### Gene files
+
+![The Gene file dialog over the GSTM1 window, holding the RefSeq gene file's URL](images/genes-file-dialog.png)
+
+- **Formats:** GFF3, GTF or BED, on the reference assembly.
+- **Bgzipped files** are read by range through the `.tbi` or `.csi` index beside
+  them. Any other file is read whole, once.
+- **Contig names** match with or without `chr`, so `chr1` and `1` both match a
+  path named `GRCh38#0#chr1`.
+- **In a link**, [`genes=`](urlparams.md#genes) holds the file's URL.
+- **The examples' file** has GRCh38's NCBI RefSeq protein-coding genes and named
+  lncRNAs, one BED12 row per gene.
+  [`scripts/make-refseq-genes.sh`](../scripts/make-refseq-genes.sh) builds it,
+  leaving out `LOC` placeholders, small RNAs and pseudogenes.
+
+### When no genes show
+
+- **The map comes first.** The app draws the map when its graph arrives and adds
+  the lane once the genes are read.
+- **A gene file fails to load:** a notice says why and offers **Retry**. The app
+  also reads the file again when you come back to the view.
+- **The backend gives the reference no start coordinate:** the app draws no
+  genes, and a notice says why. The app places genes by the reference path's
+  coordinates, with each node's bases spread evenly over its width.
+- **Hiding the reference** hides the lane.
 
 ## Opening the window in BandageJS
 

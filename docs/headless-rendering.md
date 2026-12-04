@@ -30,36 +30,36 @@ pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/?tracks=graph:ex
 ```
 
 Node runs `scripts/tubemap-cli.ts` and the `src/` modules it pulls in directly,
-stripping the types rather than bundling first. Strip-only mode erases types but
-does not rewrite syntax, so `tsconfig.json` sets `erasableSyntaxOnly` — enums,
-namespaces and constructor parameter properties would break this entry point
-even though the Vite build accepts them.
+stripping the types, with no build step.
 
 ## Your own files
 
-`--graph` takes a
-[gfa-to-tabix walk file](data.md#reading-gfa-to-tabix-walk-files) or a legacy
-`.gbz.db`, local or a URL, and `--region` sets the region to draw. `--reads`
-adds a GAM read track and can be repeated; a
-[`.gai` index](data.md#indexing-reads-for-region-queries) beside the GAM is
-picked up, so only the blocks the region touches are read. `--haplotype-index`
-names a `.gbz.db`'s
-[companion index](data.md#pointing-a-track-at-a-companion-index), which holds
-the real names of its haplotypes; a walk file holds the names itself. Local
-paths resolve against the working directory.
+Each file is a local path, resolved against the working directory, or a URL.
 
-The renderer reads only walk files, `.gbz.db` and GAM, so a `.vg`, `.xg` or
-`.gbz` graph needs
-[converting to a walk file](data.md#reading-gfa-to-tabix-walk-files) first, and
-a GAF needs converting to GAM.
+| Flag                | Takes                                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--graph`           | a [gfa-to-tabix walk file](data.md#reading-gfa-to-tabix-walk-files) or a legacy `.gbz.db`                                                                             |
+| `--region`          | the region to draw                                                                                                                                                    |
+| `--reads`           | a GAM read track, repeatable; a [`.gai` index](data.md#indexing-reads-for-region-queries) beside the GAM is picked up, so only the blocks the region touches are read |
+| `--haplotype-index` | a `.gbz.db`'s [companion index](data.md#pointing-a-track-at-a-companion-index), which holds the real names of its haplotypes; a walk file holds the names itself      |
+
+The renderer reads only walk files, `.gbz.db` and GAM. Convert anything else
+first:
+
+- a `.vg`, `.xg` or `.gbz` graph
+  [to a walk file](data.md#reading-gfa-to-tabix-walk-files)
+- a GAF to GAM
 
 A walk file is cut 1,000 bp past the region either side and a `.gbz.db` 100 bp,
 so a figure of a narrow window comes out far wider from the walk file.
-`--context 100` cuts a walk file at 100 bp instead, or any other number of bp
-([what a narrower context leaves out](data.md#reading-gfa-to-tabix-walk-files)),
-and the figures on this page drawn from a walk file pass it. The chr20 figures
-below come from a hosted chr20 walk file written with `--sequences`, since the
-whole-genome one has no bases to label the repeat's nodes with.
+
+- `--context 100` cuts a walk file at 100 bp instead, or at any other number of
+  bp
+  ([what a narrower context leaves out](data.md#reading-gfa-to-tabix-walk-files)).
+- The figures on this page drawn from a walk file pass it.
+- The chr20 figures below come from a hosted chr20 walk file written with
+  `--sequences`, since the whole-genome one has no bases to label the repeat's
+  nodes with.
 
 ## Rendering a link
 
@@ -87,15 +87,18 @@ of the cropped figure.
 
 ## View options
 
-`--spec` takes the view spec as JSON: the object a link carries in `spec=` and
-the app's View and Reads menus write, whose every key the
-[schema reference](schema.md#view-spec) lists. `--spec-file` reads the same
-object from a file. Every key is optional and one left out takes the grammar's
-default, so
-`--spec '{"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}'` draws
-the graph with no steps at all. Without either flag, a `--url` draws the spec
-its link states, and otherwise the app's starting view,
-`{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}`.
+`--spec` takes the view spec as JSON, the object a link carries in `spec=` and
+the app's View and Reads menus write. The
+[schema reference](schema.md#view-spec) lists every key.
+
+- `--spec-file` reads the same object from a file.
+- Every key is optional, and one left out takes the grammar's default, so
+  `--spec '{"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}'`
+  draws the graph with no steps at all.
+- Without either flag, a `--url` draws the spec its link states, and otherwise
+  the app's starting view,
+  `{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}`.
+
 A spec is stated whole, so one that bands the haplotypes states the merge beside
 it:
 
@@ -117,52 +120,65 @@ A link's `spec=` that does not read stops the render the same way, unless
 `--spec` replaces it. The mapping-quality settings show only when the reads
 differ in mapping quality.
 
-The `unstrand` step moves the reads the renderer marked `is_reverse`, and it
-marks a read that way only when _every_ node visit is reversed — a
-mixed-orientation read is drawn as if forward. On snp1kg-BRCA1 at `17:1-400` the
-step moves all 118 reverse-strand reads out of the blue reverse-read palette and
-into the red main one.
+The `unstrand` step moves the reads the renderer marked `is_reverse` into the
+main palette.
 
-Under `reads.stat: 'band'` the step rarely changes anything. The layout turns
-reads, and haplotypes stored back to front, around before it bands them, so both
-traversals of an edge have usually merged into one band already. The step still
-moves a band that runs against the reference, such as haplotypes through an
-inversion, merging it into the forward band and dropping its purple.
+- The renderer marks a read that way only when _every_ node visit is reversed,
+  so a mixed-orientation read is drawn as if forward.
+- On snp1kg-BRCA1 at `17:1-400` the step moves all 118 reverse-strand reads out
+  of the blue reverse-read palette and into the red main one.
+- Under `reads.stat: 'band'` the step rarely changes anything, because the
+  layout turns reads, and haplotypes stored back to front, around before it
+  bands them.
+- The step still moves a band that runs against the reference, such as
+  haplotypes through an inversion, into the forward band, dropping its purple.
 
-`tubes.stat: 'band'` draws the reference in a separate lane, so the ruler still
-works, and merges every other haplotype into one band per node-to-node edge, the
-same way `reads.stat: 'band'` bands reads. Without it, a graph with hundreds of
-haplotypes draws one lane per haplotype, and at that count the lanes blur into
-solid color; [Hosted graphs](#hosted-graphs) below has a worked example. Reads
-stack under the bands, one by one, or banded under `reads.stat: 'band'`, which
-bands only reads. The legend keys the haplotype bands by their share and the
-reads by whatever colors them.
+`tubes.stat: 'band'` bands the haplotypes, the same way `reads.stat: 'band'`
+bands reads.
+
+- The reference draws in a separate lane, so the ruler still works.
+- Every other haplotype merges into one band per node-to-node edge.
+- Reads stack under the bands, one by one, or banded under `reads.stat: 'band'`,
+  which bands only reads.
+- The legend keys the haplotype bands by their share and the reads by whatever
+  colors them.
+- Without it, a graph with hundreds of haplotypes draws one lane per haplotype,
+  and the lanes blur into solid color; [Hosted graphs](#hosted-graphs) below has
+  a worked example.
 
 A fold step, `{"type":"fold","threshold":N}` ahead of the merge, merges every
 variant under N bp into the reference and labels the ones kept, as the View
-menu's **Fold variants under** does, at one of its thresholds: 50, 1000
-or 10000. A folded figure is drawn with one tube per walk, even where the spec
-bands the tubes or the reads or names a `facet`, with every node as wide as it
-is long at a scale that fits `--width`, or logarithmic under a `log` node width,
-and with no reads; the CLI prints to stderr how many reads it left out, or why a
-graph was not folded. See [views.md](views.md#folding-small-variants).
+menu's **Fold variants under** does. N is one of its thresholds: 50, 1000
+or 10000. See [views.md](views.md#folding-small-variants). A folded figure:
+
+- draws one tube per walk, even where the spec bands the tubes or the reads or
+  names a `facet`
+- draws every node as wide as it is long, at a scale that fits `--width`, or
+  logarithmic under a `log` node width
+- has no reads; the CLI prints to stderr how many reads it left out, or why a
+  graph was not folded
 
 ![The chr16 inversion folded at 1 kb, drawn headlessly](images/fold-chr16-folded.png)
 
 `"facet":{"field":"read_group"}` (or `sample_name`) draws the graph once per
-read group or sample, stacked top to bottom under a label naming the group and
-its read count, with each panel holding only that group's reads. Every panel
-takes the same node positions, so a node lines up down the stack and a branch
-one group's reads take and another's skip shows at a glance. The ruler draws
-once, at the top, and one legend keys every panel, since a track keeps its color
-in every panel it appears in. A spec with no `facet` draws one panel.
+read group or sample, stacked top to bottom. A spec with no `facet` draws one
+panel.
 
-The figures below draw `exampleData/hprc-chrM-3samples.sorted.gam`, reads
-simulated from the chrM haplotypes of three HPRC samples (no bundled alignment
-file has more than one read group or sample), over `GRCh38#chrM:140-160` of
-`hprc-chrM.GRCh38.walks.gz` with the haplotypes banded.
-`scripts/make-facet-fixture.sh` rebuilds the reads, and
-`scripts/make-facet-figures.sh` rebuilds the figures.
+- Each panel holds only that group's reads, under a label naming the group and
+  its read count.
+- Every panel takes the same node positions, so a node lines up down the stack,
+  and a branch one group's reads take and another's skip shows at a glance.
+- The ruler draws once, at the top, and one legend keys every panel, since a
+  track keeps its color in every panel it appears in.
+
+The figures below draw over `GRCh38#chrM:140-160` of
+`hprc-chrM.GRCh38.walks.gz`, with the haplotypes banded.
+
+- The reads are `exampleData/hprc-chrM-3samples.sorted.gam`, simulated from the
+  chrM haplotypes of three HPRC samples, since no bundled alignment file has
+  more than one read group or sample.
+- `scripts/make-facet-fixture.sh` rebuilds the reads, and
+  `scripts/make-facet-figures.sh` rebuilds the figures.
 
 Split by sample, HG02886's reads leave the reference for the C alleles at chrM
 146 and 152, where HG00438's and HG00735's stay on T:
@@ -180,11 +196,14 @@ with each other and differ from the other samples' lanes in the same places:
 ![Read bands faceted by read group](images/facets-by-read-group.png)
 
 Use a log node width, `"nodes":{"encoding":{"width":{"scale":{"type":"log"}}}}`,
-whenever a figure comes out unreadably wide. Node width scales with sequence
-length, so any region spanning many bases lays out far wider than tall and the
-detail disappears; logarithmic widths keep it visible. snp1kg-BRCA1 at
-`17:1-1000` goes from 9839 units across to 892 at the same height, and the scale
-helps a dense read pileup as much as a graph with long nodes.
+whenever a figure comes out unreadably wide.
+
+- Node width scales with sequence length, so a region spanning many bases lays
+  out far wider than tall and the detail disappears; logarithmic widths keep it
+  visible.
+- snp1kg-BRCA1 at `17:1-1000` goes from 9839 units across to 892 at the same
+  height.
+- The scale helps a dense read pileup as much as a graph with long nodes.
 
 At natural node widths, scaled to the page
 ([SVG](tubemap-cli-samples/snp1kg-BRCA1-wide.svg)):
@@ -200,30 +219,33 @@ page ([SVG](tubemap-cli-samples/snp1kg-BRCA1-compressed.svg)):
 
 `"facet":{"field":"sample"}` splits the haplotypes instead, by the sample in
 their [PanSN](https://github.com/pangenome/PanSN-spec) names
-(`sample#haplotype#contig`): one panel per sample, labelled with the number of
-that sample's haplotypes, each holding the reference and those haplotypes. The
-haplotypes whose names have no sample (`unknown#3#chrM`, `thread_7`, `Track A`)
-share a panel labelled _No PanSN sample_ after the samples. Every panel keeps
-the topology's node order and x, so a node a sample's haplotypes skip stays in
-place as an empty outline, and a private allele shows as the one panel whose
-haplotypes enter it.
+(`sample#haplotype#contig`).
 
-The reads come from whatever was sequenced, which need not be the samples in the
-haplotype names, so they draw once, in a last panel beside the reference alone
-and labelled with their count. Reads and haplotypes can't both be faceted at
-once, so the View menu offers the four choices (none, read group, read sample,
-haplotype sample) as one.
+- Each sample gets one panel holding the reference and that sample's haplotypes,
+  labelled with their count.
+- Haplotypes whose names have no sample (`unknown#3#chrM`, `thread_7`,
+  `Track A`) share a panel labelled _No PanSN sample_ after the samples.
+- Every panel keeps the topology's node order and x, so a node a sample's
+  haplotypes skip stays in place as an empty outline, and a private allele shows
+  as the one panel whose haplotypes enter it.
+- The reads draw once, in a last panel beside the reference alone, labelled with
+  their count, since the sequenced samples need not be the ones in the haplotype
+  names.
 
-The in-browser backend usually merges identical haplotypes into one walk named
-for whichever sorted first, which would put the rest under the wrong sample. A
-haplotype facet therefore fetches every haplotype under its name, so on a hosted
-graph with hundreds of haplotypes it lays out hundreds of tubes.
+Reads and haplotypes can't both be faceted at once, so the View menu offers the
+four choices (none, read group, read sample, haplotype sample) as one.
+
+A haplotype facet fetches every haplotype under its name, where the in-browser
+backend usually merges identical haplotypes into one walk. On a hosted graph
+with hundreds of haplotypes it lays out hundreds of tubes.
 
 Under `tubes.stat: 'band'` each panel bands the haplotypes of its sample, and a
-band's share is a fraction of that panel's haplotypes rather than of the whole
-cohort. For a diploid sample a band at 50% is a heterozygous allele and one at
-100% a homozygous one. When the panels band different totals, the legend labels
-the band ramp as a share of each panel's haplotypes.
+band's share is a fraction of that panel's haplotypes.
+
+- For a diploid sample a band at 50% is a heterozygous allele and one at 100% a
+  homozygous one.
+- When the panels band different totals, the legend labels the band ramp as a
+  share of each panel's haplotypes.
 
 The three figures below draw real HPRC haplotypes from the bundled graphs, and
 `scripts/make-facet-figures.sh` regenerates them. A stack of one panel per
@@ -256,10 +278,12 @@ pnpm tubemap-cli --graph exampleData/micb-kir3dl1.GRCh38.walks.gz \
 ![MICB-KIR3DL1 haplotype bands faceted by sample](images/facets-haplotypes-banded.png)
 
 chrM at `GRCh38#chrM:245-255`, banded, the last eight of 42 sample panels above
-the reads panel. Each HPRC sample has one chrM haplotype, so each panel holds
-one tube. Most of these samples share the same few alternate alleles, while
-NA18906 has none of them and has an A and a G further right instead. The reads
-are the simulated three-sample fixture above, banded too:
+the reads panel:
+
+- Each HPRC sample has one chrM haplotype, so each panel holds one tube.
+- Most of these samples share the same few alternate alleles, while NA18906 has
+  none of them and has an A and a G further right instead.
+- The reads are the simulated three-sample fixture above, banded too.
 
 ```sh
 pnpm tubemap-cli --graph exampleData/hprc-chrM.GRCh38.walks.gz \
@@ -283,12 +307,16 @@ pnpm tubemap-cli --graph exampleData/internal/snp1kg-BRCA1.17.walks.gz \
 
 ![A figure with its color legend](tubemap-cli-samples/snp1kg-BRCA1.png)
 
-The legend has one swatch for the reference path, in the first color of its
-palette, one for each other path by name in its own palette's color while that
-palette has enough distinct colors, and swatches for reads by strand, group or
-mapping quality as the view colors them. A figure whose tracks are all out of
-view, hidden or filtered gets a legend with no rows. The **Download Image**
-button in the app saves the same key, whenever the legend panel is open.
+The legend has swatches for:
+
+- the reference path, in the first color of its palette
+- each other path by name, in its palette's color, while that palette has enough
+  distinct colors
+- reads by strand, group or mapping quality, as the view colors them
+
+A figure whose tracks are all out of view, hidden or filtered gets a legend with
+no rows. The **Download Image** button in the app saves the same key whenever
+the legend panel is open.
 
 Pass it where a color means something, and leave it off where it does not.
 
@@ -320,13 +348,15 @@ pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr2
                  --spec '{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}},"tubes":{"stat":"band"}}'
 ```
 
-The region has 464 haplotypes on 240 distinct walks. Drawn at one lane per
-haplotype, the figure is 13917 by 1594 units, too wide for a page, and its 464
-lanes blur into solid color. `tubes.stat: 'band'` (see
-[View options](#view-options) above) merges every haplotype but the reference
-into one band per node-to-node edge, each shaded by its share of the haplotypes,
-and the figure comes out 11784 by 373. Narrowed to the 80 bp of the repeat, with
-`--context 0` and a log node width, the whole figure fits a page:
+The region has 464 haplotypes on 240 distinct walks.
+
+- At one lane per haplotype, the figure is 13917 by 1594 units, too wide for a
+  page, and its 464 lanes blur into solid color.
+- `tubes.stat: 'band'` ([View options](#view-options)) merges every haplotype
+  but the reference into one band per node-to-node edge, each shaded by its
+  share of the haplotypes, and the figure comes out 11784 by 373.
+- Narrowed to the 80 bp of the repeat, with `--context 0` and a log node width,
+  the whole figure fits a page:
 
 ```bash
 pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr20-sequences-f8.GRCh38.walks.gz \
@@ -397,9 +427,11 @@ pnpm tubemap-cli --graph $d/chr5_73149742_73150242.giraffe.chr5.walks.gz \
 
 `--read-limit 40` thins the chr5 window's 285 reads so the figure stays one page
 tall. Adding `"reads":{"stat":"band"}` bands all 285 instead, in red under the
-orange, so the shading shows allele balance across the window; the darker
-haplotype band through the last bubble's node has more haplotypes than the
-lighter one around it.
+orange:
+
+- The read shading shows allele balance across the window.
+- The darker haplotype band through the last bubble's node has more haplotypes
+  than the lighter one around it.
 
 ![Banded haplotypes over banded reads](images/layers-banded-haplotypes-and-reads.png)
 

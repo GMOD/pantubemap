@@ -1,20 +1,23 @@
 # URL parameters
 
-The Tube Map reads its whole view state from the URL, so any view you get to can
-be shared or bookmarked as a link. **Copy link** gives you the URL for whatever
-is on screen, and the parameters below are the ones that URL can contain, which
-you can also write by hand. The headless renderer reads the same links, so
-`pnpm tubemap-cli --url '<link>'` draws one to an SVG; see
-[headless rendering](headless-rendering.md).
+The Tube Map reads its whole view state from the URL, so you can share or
+bookmark any view as a link.
+
+- **Copy link** gives you the URL for whatever is on screen.
+- The parameters below are the ones that URL can contain, and you can also write
+  them by hand.
+- The headless renderer reads the same links: `pnpm tubemap-cli --url '<link>'`
+  draws one to an SVG; see [headless rendering](headless-rendering.md).
 
 ## Query string or fragment
 
 Every parameter works in the query string (`?region=…`) or in the fragment
-(`#?region=…`), for hosts and embedders that drop or rewrite query strings. The
-app merges the query string and the fragment, and the query wins where both name
-the same parameter, so a mailer that appends `?utm_source=…` to a
-fragment-encoded link leaves the view intact. In development the fragment also
-selects the backend: `#local&region=…`.
+(`#?region=…`), for hosts and embedders that drop or rewrite query strings.
+
+- The app merges the two, and the query wins where both name the same parameter.
+  A mailer that appends `?utm_source=…` to a fragment-encoded link leaves the
+  view intact.
+- In development the fragment also selects the backend: `#local&region=…`.
 
 ## The short way
 
@@ -71,13 +74,12 @@ The `type:` prefix is optional. Without it, the extension sets the type:
 | `haplotype`   | `.gbwt`                                                    |
 | `translation` | `.tsv` `.trans`                                            |
 
-A `.gbz` holds a graph and maybe haplotypes, so the app reads it as a `graph`
-unless the link gives the `haplotype:` prefix. Only a known type counts as a
-prefix, so `https://host/g.gbz.db` stays one path rather than being read as type
-`https`. Generated links always write the prefix; inference is for links you
-type.
-
-A comma inside a filename must be percent-encoded as `%2C`.
+- A `.gbz` holds a graph and maybe haplotypes, so the app reads it as a `graph`
+  unless the link gives the `haplotype:` prefix.
+- Only a known type counts as a prefix, so `https://host/g.gbz.db` stays one
+  path rather than being read as type `https`.
+- Generated links always write the prefix; inference is for links you type.
+- A comma inside a filename must be percent-encoded as `%2C`.
 
 ### `colors`
 
@@ -89,25 +91,34 @@ whole parameter out when they all do.
 colors=greys/ygreys,lightColors,reds/blues
 ```
 
-Each entry is a track's palettes, `/` between them, each one of `greys` `ygreys`
-`blues` `reds` `plainColors` `lightColors` or a hex code written `%23ff0000`. A
-graph takes two, the reference path's and the other paths'; a haplotype file
-one, its haplotypes'; a read file two, forward reads' and reverse reads'. An
-entry with the wrong number of palettes, or a palette not in that list, leaves
-the track its type's default.
+Each entry is a track's palettes with `/` between them. A palette is one of
+`greys` `ygreys` `blues` `reds` `plainColors` `lightColors`, or a hex code
+written `%23ff0000`.
+
+| Track type | Palettes                                |
+| ---------- | --------------------------------------- |
+| graph      | two: the reference path's, other paths' |
+| haplotype  | one: its haplotypes'                    |
+| read       | two: forward reads', reverse reads'     |
+
+An entry with the wrong number of palettes, or a palette not in that list,
+leaves the track its type's default.
 
 ### `tracksJson`
 
-`tracksJson` holds the full track array as JSON, for the views the short form
-cannot express: a track resolved from a BED rather than a path, an uploaded
-track with a display name, or a graph naming a companion haplotype index. Copy
-link writes it when the short form cannot express the view.
+`tracksJson` holds the full track array as JSON. Copy link writes it for the
+views the short form cannot express:
+
+- a track resolved from a BED rather than a path
+- an uploaded track with a display name
+- a graph naming a companion haplotype index
 
 A track's palettes are its `encoding.color`, a color scale whose `range` holds a
-palette for each value its file type tells paths apart by;
+palette for each value its file type tells paths apart by. A haplotype file's
+palette alone is `{"color":{"scale":{"range":["lightColors"]}}}`.
+
 [Schema reference](schema.md#track) lists every key of a track and the palettes
-each file type takes. A haplotype file's palette alone is
-`{"color":{"scale":{"range":["lightColors"]}}}`.
+each file type takes.
 
 ```
 tracksJson=[{"trackType":"graph","encoding":{"color":{"field":"reference","scale":{"domain":[true,false],"range":["blues","reds"]}}}}]
@@ -129,28 +140,37 @@ Path or URL to a BED file, or `none`.
 
 ### `spec`, the view spec
 
-`spec` holds the view spec, how the map draws its graph, as one JSON object
-spelt as bandage-core's
-[graph grammar](https://github.com/GMOD/bandage-core/blob/main/agent-docs/graph-grammar.md)
-spells it. The View and Reads menus write it, Copy link carries it, the browser
-saves it for the next visit, and the headless renderer's `--spec` takes the same
-object. [Schema reference](schema.md#view-spec) lists every key, what it takes
-and its default.
+`spec` holds the view spec, how the map draws its graph, as one JSON object in
+bandage-core's
+[graph grammar](https://github.com/GMOD/bandage-core/blob/main/agent-docs/graph-grammar.md).
 
-A link states its spec whole, and an unset key means the grammar's default, so
-`spec={}` draws the graph with no steps and its nodes on a log scale. The app
-opens on
-`{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}`,
-the merged view with a base a character, so a link copied from that view carries
-both. A link with no `spec` opens on the spec the browser saved last, or on the
-merged view. Copy link writes the quotes as `%22`; a link typed with plain
-quotes reads the same.
+[Schema reference](schema.md#view-spec) lists every key, what it takes and its
+default.
 
-A key the spec does not have, or a value outside what its key takes, is refused
-rather than read as unset: a notice above the map names each by its path, such
-as `reads.filter[0].gte is 99, where it takes a whole number from 0 to 60`, and
-the map is drawn with the view the browser had. A setting from an older link,
-`transform=fold:1000,merge` or `facet.field=sample_name`, is not read at all.
+- The View and Reads menus write it, and Copy link puts it in the link.
+- The browser saves it for the next visit.
+- The headless renderer's `--spec` takes the same object.
+
+A link states its spec whole, and an unset key means the grammar's default:
+
+- `spec={}` draws the graph with no steps and its nodes on a log scale.
+- The app opens on
+  `{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}`,
+  the merged view with a base a character, so a link copied from that view
+  carries both.
+- A link with no `spec` opens on the spec the browser saved last, or on the
+  merged view.
+- Copy link writes the quotes as `%22`; a link typed with plain quotes reads the
+  same.
+
+The app refuses a key the spec does not have, or a value outside what its key
+takes, rather than reading it as unset:
+
+- A notice above the map names each by its path, such as
+  `reads.filter[0].gte is 99, where it takes a whole number from 0 to 60`.
+- The map is drawn with the view the browser had.
+- A setting from an older link, `transform=fold:1000,merge` or
+  `facet.field=sample_name`, is not read at all.
 
 The read subsample limit is a per-browser preference, set from the banner above
 the map, and has no URL parameter.
@@ -180,18 +200,22 @@ Omitted means false.
 
 `context` sets the bp of reference a
 [walk file's cut](data.md#reading-gfa-to-tabix-walk-files) keeps past each end
-of the region, a whole number from 0 up. `context=100`. The default is 1,000,
-the value every other gfa-tabix reader uses, and the app ignores any value that
-is not such a number. A `.gbz.db` and the server backend ignore `context`.
+of the region: `context=100`.
+
+- `context` takes a whole number from 0 up; the app ignores any other value.
+- The default is 1,000, the value every other gfa-tabix reader uses.
+- A `.gbz.db` and the server backend ignore `context`.
 
 ### `genes`
 
-Path or URL to a GFF3, GTF or BED file of genes on the reference assembly, drawn
-in a lane under the map and named in fold labels; see [Genes](views.md#genes).
-`genes=https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz`. The
-page reads the gene file directly, so genes work with every data source, and
-reads it after the graph, so changing it fetches no new graph. **File → Gene
-file…** sets it.
+Path or URL to a GFF3, GTF or BED file of genes on the reference assembly; see
+[Genes](views.md#genes).
+`genes=https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz`.
+
+- The genes are drawn in a lane under the map and named in fold labels.
+- The page reads the file itself, so genes work with every data source.
+- It reads the file after the graph, so changing it fetches no new graph.
+- **File → Gene file…** sets it.
 
 ---
 

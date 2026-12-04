@@ -51,19 +51,21 @@ backend, that makes three ways to load data. See [data.md](data.md).
 ## Headless rendering
 
 `pnpm tubemap-cli` runs the same d3 layout under Node + jsdom and writes an SVG,
-with no browser involved, through the same export the **Download Image** button
-uses, so a figure made headlessly and one saved from the app are the same file.
-Sample figures are in [tubemap-cli-samples/](tubemap-cli-samples/). See
-[headless-rendering.md](headless-rendering.md).
+with no browser involved. See [headless-rendering.md](headless-rendering.md).
+
+- The CLI writes through the same export the **Download Image** button uses, so
+  a figure made headlessly and one saved from the app are the same file.
+- Sample figures are in [tubemap-cli-samples/](tubemap-cli-samples/).
 
 ## Visualization
 
 - **Coarsened (Sankey) read view** — merges per-read ribbons into one band per
   node→node edge, thickness scaled by how often reads cross it, so rendering is
-  O(edges) rather than O(reads). The bands go through the normal `placeReads`
-  pipeline and inherit lane assignment, loop topology and strand coloring. With
-  no reads loaded it bands the haplotypes instead, shaded by the share of them
-  that take each edge.
+  O(edges) rather than O(reads).
+  - The bands go through the normal `placeReads` pipeline and inherit lane
+    assignment, loop topology and strand coloring.
+  - With no reads loaded it bands the haplotypes instead, shaded by the share of
+    them that take each edge.
 - **Fold variants** — merges every variant under a threshold into the reference
   with `@jbrowse/graph-fold`, so a window of thousands of nodes draws as its
   structural variants, each labelled with its size and how many haplotypes have
@@ -90,10 +92,14 @@ Sample figures are in [tubemap-cli-samples/](tubemap-cli-samples/). See
 ## Interface
 
 Upstream puts every control in one long form down the page. This fork moves them
-into a MUI AppBar with File, Examples, View and Reads menus, and gives each
-option contextual enable-disable and inline help. View holds the display and
-graph options and opens the path visibility checklist as a dialog, and Reads
-holds the read options. The fork also adds:
+into a MUI AppBar with File, Examples, View and Reads menus, and shows each
+option, with inline help, only where it applies.
+
+- View holds the display and graph options, and opens the path visibility
+  checklist as a dialog.
+- Reads holds the read options.
+
+The fork also adds:
 
 - a **paths panel** listing the contigs in the graph, so a region can be clicked
   rather than typed (with a warning before loading a slow path);
@@ -117,17 +123,27 @@ holds the read options. The fork also adds:
 
 ## Unchanged from upstream
 
-The layout's passes — node ordering, lane assignment, loop handling, read
-placement — are upstream's, ported to TypeScript rather than rewritten. They are
-now in [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core), whose
-[differences-from-upstream.md](https://github.com/GMOD/tubemap-core/blob/main/docs/differences-from-upstream.md)
-lists what it draws differently, the upstream bugs it fixes, and what it adds.
+The layout's passes are upstream's, ported to TypeScript rather than rewritten:
+node ordering, lane assignment, loop handling and read placement. They are now
+in [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core).
 
-The Express + `vg chunk` server, the tabix-indexed chunk support contributed by
-Jean Monlong, BED region navigation, and the example data are upstream's too.
-SVG download is upstream's too, but it now saves the whole map cropped to its
-content rather than the on-screen viewport (see
-[headless-rendering.md](headless-rendering.md)).
+tubemap-core's
+[differences-from-upstream.md](https://github.com/GMOD/tubemap-core/blob/main/docs/differences-from-upstream.md)
+lists:
+
+- what it draws differently
+- the upstream bugs it fixes
+- what it adds
+
+Also upstream's:
+
+- the Express + `vg chunk` server
+- the tabix-indexed chunk support contributed by Jean Monlong
+- BED region navigation
+- the example data
+- SVG download, though it now saves the whole map cropped to its content rather
+  than the on-screen viewport (see
+  [headless-rendering.md](headless-rendering.md))
 
 ## Trade-offs
 

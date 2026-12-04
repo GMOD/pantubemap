@@ -35,12 +35,14 @@ const V21_WALKS = `?tracks=graph:${encodeURIComponent(
 const REFSEQ = `&genes=${encodeURIComponent(
   'https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz',
 )}`
+const GSTM = 'GRCh38%23chr1:109670000-109715000'
 const CHR1_DELETION = 'GRCh38%23chr1:72298000-72349000'
 const CHR16_INVERSION = 'GRCh38%23chr16:75204000-75225000'
 const CHRM = `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0`
 
 const drawn = `document.querySelector('#svg g')?.childElementCount > 0 && !document.querySelector('#loaderContainer')`
 const foldLabelled = `document.querySelector('.fold-branch-label')`
+const geneLabelled = `${foldLabelled} && ${text('Genes on ')}`
 const pathsButton = `[...document.querySelectorAll('button[aria-expanded]')].find(b => b.textContent.includes('Paths in this graph'))`
 
 const GALLERY_WIDTH = 1200
@@ -85,6 +87,8 @@ const FOLDED = spec({
   transform: [{ type: 'fold', threshold: 1000 }, MERGE],
   nodes: BASE_NODES,
 })
+
+const GSTM_GENES = `${V21_WALKS}&region=${GSTM}${FOLDED}${REFSEQ}`
 
 function concept(name) {
   return `?tracks=graph:exampleData/concepts/${name}.A.walks.gz&colors=%23555555/plainColors&region=A%231%23chr1:0-30${spec({ nodes: BASE_NODES })}`
@@ -150,6 +154,20 @@ const allShots = [
     out: 'fold-variants-chr16.png',
     query: `${V21_WALKS}&region=${CHR16_INVERSION}${FOLDED}`,
     until: foldLabelled,
+  },
+  {
+    out: 'genes-lane.png',
+    query: GSTM_GENES,
+    until: geneLabelled,
+  },
+  {
+    out: 'genes-file-dialog.png',
+    query: GSTM_GENES,
+    until: geneLabelled,
+    then: [
+      `document.querySelector('[data-testid="fileMenuButton"]').click()`,
+      `document.querySelector('[data-testid="geneFile"]').click()`,
+    ],
   },
   {
     out: 'hprc-v2.1-gstm1-deletion-start.png',
