@@ -10,7 +10,7 @@ minimumReleaseAgeExclude:
   - '@jbrowse/tubemap-core'
   - '@gmod/gfa-tabix'
   - '@jbrowse/graph-fold'
-  - '@jbrowse/autogen@1.0.0'
+  - '@jbrowse/autogen@1.2.1'
 # babel-plugin-react-compiler 1.0.0 silently skips every component that
 # destructures with a default under Babel 8, which no longer counts an
 # AssignmentPattern as an LVal. Drop this once the compiler handles Babel 8:

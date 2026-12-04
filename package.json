@@ -48,7 +48,7 @@
     "node": ">=22.6.0"
   },
   "devDependencies": {
-    "@jbrowse/autogen": "^1.0.0",
+    "@jbrowse/autogen": "^1.2.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
