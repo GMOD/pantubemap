@@ -1,10 +1,8 @@
 # <img src="public/favicon.svg" alt="" height="32"> haplotubemap
 
-A fork of vgteam/sequenceTubeMap with the ability to draw haplotype walks and
-lots of other goodies
-
-Can read large GFA files using our "GFA tabix" file format
-https://github.com/GMOD/gfa-to-tabix/
+A fork of [vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap)
+that draws haplotype walks. It reads large GFA files through the
+[GFA tabix](https://github.com/GMOD/gfa-to-tabix/) file format.
 
 **[Live demo](https://cmdcolin.github.io/haplotubemap/)**
 
@@ -34,14 +32,17 @@ covers reads, the other graph formats and running your own server.
 
 ## Docs
 
-- [Gallery](docs/gallery.md)
-- [Loading your own data](docs/data.md)
-- [Visualization features](docs/views.md)
-- [URL parameters](docs/urlparams.md)
+- [Gallery](docs/gallery.md): the figures above, each described
+- [Loading your own data](docs/data.md): the three ways to load a graph
+- [Visualization features](docs/views.md): reading a tube map, facets, folding
+  and genes
+- [URL parameters](docs/urlparams.md): the view state a link holds
 - [Schema reference](docs/schema.md): every key of the view spec, a track and
   `config.json`
-- [Headless rendering](docs/headless-rendering.md)
-- [Differences from upstream](docs/differences-from-upstream.md)
+- [Headless rendering](docs/headless-rendering.md): drawing a view from the
+  command line
+- [Differences from upstream](docs/differences-from-upstream.md): what the fork
+  changes from sequenceTubeMap
 
 ## See also
 
