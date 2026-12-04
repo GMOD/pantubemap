@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
-import * as tubeMap from '../util/tubemap.ts'
-import type { InputNode, InputTrack, InputRegion } from '../util/tubemap.ts'
+
 import { applyDrawView, type DrawView } from '../util/drawView.ts'
-import type { FoldView } from '../util/foldVariants.ts'
+import * as tubeMap from '../util/tubemap.ts'
+
 import type { ReferenceGenes } from '../genes/readGenes.ts'
+import type { FoldView } from '../util/foldVariants.ts'
+import type { InputNode, InputTrack, InputRegion } from '../util/tubemap.ts'
 
 interface TubeMapProps {
   nodes: InputNode[]

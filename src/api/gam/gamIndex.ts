@@ -26,6 +26,7 @@
 // first occupied window.
 
 import { unzip } from '@gmod/bgzf-filehandle'
+
 import { readVarint32, readVarint64 } from './varint.ts'
 
 // Matches StreamIndexBase::WINDOW_SHIFT (see vg/src/stream_index.hpp).

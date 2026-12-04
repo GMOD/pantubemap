@@ -1,8 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
 import '../config-client.js'
-import { TrackPickerDisplay } from './TrackPickerDisplay.tsx'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+
 import { defaultTrackColor } from '../common.ts'
 import { trackColor } from '../util/trackColor.ts'
+import { TrackPickerDisplay } from './TrackPickerDisplay.tsx'
+
 import type { AvailableTrack, Tracks } from '../Types.ts'
 
 const TRACKS: Tracks = [

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+
 import { PopUpInfoDialog } from './PopUpInfoDialog.tsx'
 
 const rowLabels = () =>

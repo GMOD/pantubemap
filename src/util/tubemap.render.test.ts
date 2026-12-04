@@ -2,8 +2,22 @@
 // inspect the resulting SVG DOM. Complements tubemap.test.ts, which covers
 // pure functions (cigar_string, coverage, axisIntervals).
 
+import '../config-client.js'
+import { layoutTopology, placeFacets } from '@jbrowse/tubemap-core'
 import * as d3 from 'd3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { defaultTrackColor } from '../common.ts'
+import {
+  computeExampleData,
+  foldTubeMapData,
+} from '../components/tubeMapData.ts'
+import { dataOriginTypes } from '../enums.ts'
+import * as demo from './demo-data.js'
+import { legendSections } from './legend.ts'
+import { haplotypeShareColor } from './palettes.ts'
+import { measureSvgContent } from './svgBounds.ts'
+import { trackColor } from './trackColor.ts'
 import * as tubeMap from './tubemap.ts'
 import {
   STARTING_VIEW_SPEC,
@@ -20,19 +34,8 @@ import {
   withUnstrand,
   type ViewSpec,
 } from './viewSpec.ts'
-import { haplotypeShareColor } from './palettes.ts'
-import { legendSections } from './legend.ts'
-import { defaultTrackColor } from '../common.ts'
-import { trackColor } from './trackColor.ts'
+
 import type { InfoContent, InputNode, InputTrack } from './tubemap.ts'
-import {
-  computeExampleData,
-  foldTubeMapData,
-} from '../components/tubeMapData.ts'
-import { dataOriginTypes } from '../enums.ts'
-import * as demo from './demo-data.js'
-import { measureSvgContent } from './svgBounds.ts'
-import { layoutTopology, placeFacets } from '@jbrowse/tubemap-core'
 import type * as TubeMapCore from '@jbrowse/tubemap-core'
 
 // The view the renderer draws with, changed one setting at a time

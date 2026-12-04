@@ -1,5 +1,5 @@
-import type { Branch } from '@jbrowse/graph-fold'
 import type { GeneModel } from './geneFiles.ts'
+import type { Branch } from '@jbrowse/graph-fold'
 
 interface Span {
   refStart: number

@@ -1,9 +1,11 @@
 // @vitest-environment node
 
-import { describe, expect, it } from 'vitest'
 import '../config-client.js'
-import type { Track, ViewTarget } from '../Types.ts'
+import { describe, expect, it } from 'vitest'
+
 import { BANDAGEJS_URL, bandageJsUrl } from './bandageJs.ts'
+
+import type { Track, ViewTarget } from '../Types.ts'
 
 const HPRC =
   'https://s3-us-west-2.amazonaws.com/human-pangenomics/hprc-v2.1-mc-grch38.gbz.db'

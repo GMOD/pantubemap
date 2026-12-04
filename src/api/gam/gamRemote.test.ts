@@ -1,13 +1,16 @@
 // @vitest-environment node
 
-import { createServer } from 'node:http'
-import type { Server } from 'node:http'
 import { readFileSync } from 'node:fs'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { createServer } from 'node:http'
+
 import { RemoteFile } from 'generic-filehandle2'
-import { readGam, readGamRegion } from './gam.ts'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
 import { GBZBaseAPI } from '../GBZBaseAPI.ts'
+import { readGam, readGamRegion } from './gam.ts'
+
 import type { ViewTarget } from '../../Types.ts'
+import type { Server } from 'node:http'
 
 // The scenario the .gam.gai index exists for: reads behind a URL. Serving
 // them from a range-aware server proves the reader asks for byte ranges,

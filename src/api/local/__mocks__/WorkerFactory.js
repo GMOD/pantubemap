@@ -3,9 +3,9 @@
  * EventEmitters so Comlink's postMessage/addEventListener API works on both sides.
  */
 
-import { setUpWorker } from '../WorkerImplementation.ts'
-
 import { EventEmitter } from 'events'
+
+import { setUpWorker } from '../WorkerImplementation.ts'
 
 export function makeWorker() {
   // Make a couple EventEmmitters, chrome them up to look more browser-y, and

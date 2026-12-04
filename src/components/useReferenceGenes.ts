@@ -1,4 +1,6 @@
 import useSWR from 'swr'
+
+import { errorMessage, isAbortError } from '../util/error.ts'
 import {
   fetchGenes,
   genesKeyFor,
@@ -7,7 +9,6 @@ import {
   type GenesKey,
   type TubeMapData,
 } from './tubeMapData.ts'
-import { errorMessage, isAbortError } from '../util/error.ts'
 
 const fetchKeyedGenes = async (key: GenesKey) => ({
   key,

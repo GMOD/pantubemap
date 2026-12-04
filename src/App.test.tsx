@@ -3,7 +3,9 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SWRConfig } from 'swr'
+
 import App from './App.tsx'
+
 import type { APIInterface } from './api/APIInterface.ts'
 
 // A backend that answers everything with empty results, so nothing but the

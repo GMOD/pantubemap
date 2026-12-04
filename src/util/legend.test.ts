@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
-import type { DrawnTrack } from './encoding.ts'
+
 import {
   type LegendColoring,
   legendSections,
@@ -9,8 +9,10 @@ import {
 } from './legend.ts'
 import { mappingQualityColor } from './mappingQuality.ts'
 import { paletteColors } from './palettes.ts'
-import type { Tracks } from '../Types.ts'
 import { trackColor } from './trackColor.ts'
+
+import type { Tracks } from '../Types.ts'
+import type { DrawnTrack } from './encoding.ts'
 
 const GREYS = trackColor('graph', ['greys', 'ygreys'])
 const READS = trackColor('read', ['blues', 'reds'])

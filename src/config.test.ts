@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { readFileSync } from 'fs'
+
 import config from './config.json' with { type: 'json' }
 import { CONFIG_KEYS, TRACK_KEYS, VIEW_TARGET_KEYS } from './schemaKeys.ts'
 

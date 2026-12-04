@@ -1,10 +1,12 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
+import { useState } from 'react'
+
 import { Icon } from './Icon.tsx'
-import { faCircleInfo } from './icons.ts'
 import { PopupDialog } from './PopupDialog.tsx'
+import { faCircleInfo } from './icons.ts'
+
+import type { ReactNode } from 'react'
 
 interface HelpDialogProps {
   title: string

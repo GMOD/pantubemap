@@ -1,4 +1,5 @@
 import { ContextMenu, type ContextMenuItem } from './ContextMenu.tsx'
+
 import type { ReadGroup } from './ReadGroupsPanel.tsx'
 
 interface NodeContextMenuProps {

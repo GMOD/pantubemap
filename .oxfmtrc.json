@@ -1,12 +1,29 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "semi": false,
-  "proseWrap": "always",
   "singleQuote": true,
   "trailingComma": "all",
   "arrowParens": "avoid",
+  "proseWrap": "always",
   "printWidth": 80,
   "sortPackageJson": false,
+  "sortImports": {
+    "ignoreCase": false,
+    "groups": [
+      "builtin",
+      ["external", "internal"],
+      ["parent", "sibling", "index"],
+      "type"
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["scripts/**", "*.mjs"],
+      "options": {
+        "sortImports": false
+      }
+    }
+  ],
   "ignorePatterns": [
     "build",
     "dist",

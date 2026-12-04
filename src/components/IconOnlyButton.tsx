@@ -1,4 +1,5 @@
 import Button from '@mui/material/Button'
+
 import { Icon, type IconDefinition } from './Icon.tsx'
 
 interface IconOnlyButtonProps {

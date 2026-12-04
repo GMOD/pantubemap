@@ -1,7 +1,14 @@
-import type { SWRConfiguration } from 'swr'
 import { foldGraph } from '@jbrowse/graph-fold'
 import { forward } from '@jbrowse/tubemap-core'
+
+import { dataOriginTypes, type DataOrigin } from '../enums.ts'
+import { contigOf, readGenes, type ReferenceGenes } from '../genes/readGenes.ts'
+import { errorMessage, isAbortError } from '../util/error.ts'
 import * as tubeMap from '../util/tubemap.ts'
+
+import type { AbridgedWalk, Tracks, ViewTarget } from '../Types.ts'
+import type { APIInterface, ChunkedDataResponse } from '../api/APIInterface.ts'
+import type { FoldView } from '../util/foldVariants.ts'
 import type {
   InputNode,
   InputRegion,
@@ -9,12 +16,7 @@ import type {
   VgJson,
   VgRead,
 } from '../util/tubemap.ts'
-import type { APIInterface, ChunkedDataResponse } from '../api/APIInterface.ts'
-import { dataOriginTypes, type DataOrigin } from '../enums.ts'
-import { errorMessage, isAbortError } from '../util/error.ts'
-import type { FoldView } from '../util/foldVariants.ts'
-import { contigOf, readGenes, type ReferenceGenes } from '../genes/readGenes.ts'
-import type { AbridgedWalk, Tracks, ViewTarget } from '../Types.ts'
+import type { SWRConfiguration } from 'swr'
 
 // demo-data.js types are inferred from JS literals; keep this loose so the
 // module-level shape (which includes a few extra JS-only fields) is

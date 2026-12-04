@@ -1,8 +1,10 @@
 import '../config-client.js'
-import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { describe, it, expect, vi } from 'vitest'
+
 import { UploadPanel } from './UploadPanel.tsx'
+
 import type { APIInterface, APIMode } from '../api/APIInterface.ts'
 
 function fakeFile(name: string, content = 'data') {

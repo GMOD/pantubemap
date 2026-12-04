@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import Button from '@mui/material/Button'
-import Switch from '@mui/material/Switch'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
+import Switch from '@mui/material/Switch'
+import { useState } from 'react'
+
 import { Icon } from './Icon.tsx'
-import { faGear } from './icons.ts'
 import { PopupDialog } from './PopupDialog.tsx'
+import { faGear } from './icons.ts'
 
 interface SimplifyButtonProps {
   simplify: boolean

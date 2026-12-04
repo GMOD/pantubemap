@@ -1,6 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+
 import PathsPanel from './PathsPanel.tsx'
+
 import type { PathInfo } from '../Types.ts'
 
 const PATHS: PathInfo[] = [

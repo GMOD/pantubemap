@@ -1,9 +1,3 @@
-// What each key of a track, a view and config.json takes and does, and what
-// each link parameter holds, which `pnpm autogen` prints as docs/schema.md.
-// Each table is keyed by its type's keys, so a key added to the type fails
-// typecheck until it has a row here.
-import { COLOR_DOMAINS } from './util/trackColor.ts'
-import { TRACK_TYPES, type ViewParamKey } from './urlViewTarget.ts'
 import {
   DEFAULT_AVAILABLE_COLORS,
   type FolderManifest,
@@ -12,6 +6,12 @@ import {
   type TubeMapConfig,
   type ViewTarget,
 } from './Types.ts'
+import { TRACK_TYPES, type ViewParamKey } from './urlViewTarget.ts'
+// What each key of a track, a view and config.json takes and does, and what
+// each link parameter holds, which `pnpm autogen` prints as docs/schema.md.
+// Each table is keyed by its type's keys, so a key added to the type fails
+// typecheck until it has a row here.
+import { COLOR_DOMAINS } from './util/trackColor.ts'
 
 export interface KeyDoc {
   takes: string

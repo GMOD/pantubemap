@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+
 import { PalettePicker } from './PalettePicker.tsx'
 
 async function pick(select: HTMLElement, label: string) {

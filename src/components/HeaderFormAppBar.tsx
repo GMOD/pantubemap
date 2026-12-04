@@ -1,13 +1,15 @@
-import type { ReactNode } from 'react'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
 import Toolbar from '@mui/material/Toolbar'
-import type { AvailableTrack, Tracks, ViewTarget } from '../Types.ts'
-import { HelpButton } from './HelpButton.tsx'
+
 import { ExamplesMenu } from './ExamplesMenu.tsx'
 import { FileMenu } from './FileMenu.tsx'
-import type { UploadOptions } from './UploadPanel.tsx'
+import { HelpButton } from './HelpButton.tsx'
+
+import type { AvailableTrack, Tracks, ViewTarget } from '../Types.ts'
 import type { GeneFileOptions } from './GeneFileForm.tsx'
+import type { UploadOptions } from './UploadPanel.tsx'
+import type { ReactNode } from 'react'
 
 interface HeaderFormAppBarProps {
   visibleDataSources: ViewTarget[]

@@ -1,6 +1,7 @@
-import { createRoot } from 'react-dom/client'
 import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
+import { createRoot } from 'react-dom/client'
+
 import App from './App.tsx'
 import { RootErrorBoundary } from './components/RootErrorBoundary.tsx'
 import { theme } from './theme.ts'

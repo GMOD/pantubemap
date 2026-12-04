@@ -1,7 +1,8 @@
-import { useState } from 'react'
 import { abridgedText } from '@gmod/gfa-tabix'
-import type { CSSProperties } from 'react'
+import { useState } from 'react'
+
 import type { AbridgedWalk } from '../Types.ts'
+import type { CSSProperties } from 'react'
 
 const PANEL_STYLE: CSSProperties = {
   padding: '8px 12px',

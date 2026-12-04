@@ -1,8 +1,7 @@
+import './config-client.js'
 import { useEffect, useState } from 'react'
 
-import './config-client.js'
 import { config } from './config-global.mjs'
-import { isRecord } from './util/isRecord.ts'
 import {
   fragmentWithoutView,
   queryWithoutView,
@@ -10,9 +9,11 @@ import {
   urlParamsToViewTarget,
   viewTargetToUrlParams,
 } from './urlViewTarget.ts'
+import { isRecord } from './util/isRecord.ts'
+
+import type { ViewTarget } from './Types.ts'
 import type { APIMode } from './api/APIInterface.ts'
 import type { ViewSpec } from './util/viewSpec.ts'
-import type { ViewTarget } from './Types.ts'
 
 // No view: nothing to fetch, nothing to draw, and nothing to put in a link.
 export const EMPTY_VIEW_TARGET: ViewTarget = { tracks: [], region: '' }

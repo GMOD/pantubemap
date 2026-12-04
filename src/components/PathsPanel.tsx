@@ -12,14 +12,16 @@ import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
+
+import { HelpDialog } from './HelpDialog.tsx'
 import { Icon } from './Icon.tsx'
-import { faChevronDown, faChevronRight } from './icons.ts'
-import type { PathInfo } from '../Types.ts'
 import {
   DEFAULT_READ_RENDER_LIMIT,
   LARGE_REGION_BP,
 } from './TubeMapContainer.tsx'
-import { HelpDialog } from './HelpDialog.tsx'
+import { faChevronDown, faChevronRight } from './icons.ts'
+
+import type { PathInfo } from '../Types.ts'
 
 interface PathsPanelProps {
   pathInfo: PathInfo[]

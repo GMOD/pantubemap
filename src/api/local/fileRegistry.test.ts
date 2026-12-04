@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { UploadRegistry, isSiblingIndex } from './fileRegistry.ts'
 
 function blobOfText(s: string): Blob {

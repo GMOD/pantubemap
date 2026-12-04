@@ -3,12 +3,13 @@
 // Keeping it here is what stops the CLI from quietly depending on tubemap's
 // module-level defaults happening to match the app's.
 
-import * as tubeMap from './tubemap.ts'
-import type { ReadGroup as TubeMapReadGroup } from './tubemap.ts'
-import type { ViewSpec } from './viewSpec.ts'
 import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 import { trackColor } from './trackColor.ts'
+import * as tubeMap from './tubemap.ts'
+
 import type { TrackColor, ViewTarget } from '../Types.ts'
+import type { ReadGroup as TubeMapReadGroup } from './tubemap.ts'
+import type { ViewSpec } from './viewSpec.ts'
 
 interface ReadGroupInput {
   color: string

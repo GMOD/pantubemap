@@ -1,51 +1,5 @@
-// The tube map layout + d3 drawing engine. Ported from the original
-// sequenceTubeMap JS; see agent-docs/todo/layout-engine-cleanup.md
-// for the remaining clean-up plan.
-import * as d3 from 'd3'
 import '../config-client.js'
-import { defaultTrackColor } from '../common.ts'
-import { palettesOf } from './trackColor.ts'
-import {
-  type Coloring,
-  type DrawnTrack,
-  drawnTrack,
-  encodingFor,
-} from './encoding.ts'
-import {
-  ignoresStrand,
-  nodeLabelField,
-  nodeOpacity,
-  nodeWidthScale,
-  readEncoding,
-  readStat,
-  rulesOf,
-  showsReads,
-  showsSoftclips,
-  STARTING_VIEW_SPEC,
-  tubeStat,
-  type ViewSpec,
-} from './viewSpec.ts'
 import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
-import {
-  branchSummary,
-  memberNames,
-  plural,
-  type FoldView,
-} from './foldVariants.ts'
-import { capitalize } from './scales.ts'
-import { geneEffects } from '../genes/geneEffects.ts'
-import {
-  baseXs,
-  namePositions,
-  placeGeneLane,
-  type LaneGene,
-  type ReferenceVisit,
-} from '../genes/geneLane.ts'
-import type { ReferenceGenes } from '../genes/readGenes.ts'
-import type { TrackColor } from '../Types.ts'
-import { packRows } from './rows.ts'
-import { FONT } from './svgLegend.ts'
-import { formatTrackDisplayName } from './trackName.ts'
 import {
   clampedXCoordinateOfBaseWithinNode,
   curvePaths,
@@ -63,6 +17,54 @@ import {
   topologySpec,
   readMismatches,
 } from '@jbrowse/tubemap-core'
+// The tube map layout + d3 drawing engine. Ported from the original
+// sequenceTubeMap JS; see agent-docs/todo/layout-engine-cleanup.md
+// for the remaining clean-up plan.
+import * as d3 from 'd3'
+
+import { defaultTrackColor } from '../common.ts'
+import { geneEffects } from '../genes/geneEffects.ts'
+import {
+  baseXs,
+  namePositions,
+  placeGeneLane,
+  type LaneGene,
+  type ReferenceVisit,
+} from '../genes/geneLane.ts'
+import {
+  type Coloring,
+  type DrawnTrack,
+  drawnTrack,
+  encodingFor,
+} from './encoding.ts'
+import {
+  branchSummary,
+  memberNames,
+  plural,
+  type FoldView,
+} from './foldVariants.ts'
+import { packRows } from './rows.ts'
+import { capitalize } from './scales.ts'
+import { FONT } from './svgLegend.ts'
+import { palettesOf } from './trackColor.ts'
+import { formatTrackDisplayName } from './trackName.ts'
+import {
+  ignoresStrand,
+  nodeLabelField,
+  nodeOpacity,
+  nodeWidthScale,
+  readEncoding,
+  readStat,
+  rulesOf,
+  showsReads,
+  showsSoftclips,
+  STARTING_VIEW_SPEC,
+  tubeStat,
+  type ViewSpec,
+} from './viewSpec.ts'
+
+import type { TrackColor } from '../Types.ts'
+import type { ReferenceGenes } from '../genes/readGenes.ts'
 import type {
   BandMeta,
   Bandings,

@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ViewMenu } from './ViewMenu.tsx'
+
 import {
   STARTING_VIEW_SPEC,
   foldThreshold,
@@ -9,6 +9,7 @@ import {
   withTubeStat,
   type ViewSpec,
 } from '../util/viewSpec.ts'
+import { ViewMenu } from './ViewMenu.tsx'
 
 async function openMenu(folded: boolean, threshold = 0) {
   const onSpecChange = vi.fn<(spec: ViewSpec) => void>()

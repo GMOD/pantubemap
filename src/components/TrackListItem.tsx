@@ -1,11 +1,13 @@
 import IconButton from '@mui/material/IconButton'
 import TableCell from '@mui/material/TableCell'
 import TableRow from '@mui/material/TableRow'
+
 import { trackColorOf } from '../common.ts'
-import type { Track } from '../Types.ts'
 import { Icon } from './Icon.tsx'
-import { faTrashCan } from './icons.ts'
 import { TrackColors } from './TrackColors.tsx'
+import { faTrashCan } from './icons.ts'
+
+import type { Track } from '../Types.ts'
 
 interface TrackListItemProps {
   track: Track

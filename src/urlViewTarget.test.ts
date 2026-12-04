@@ -1,7 +1,8 @@
 // @vitest-environment node
 
-import { existsSync, readFileSync } from 'fs'
 import './config-client.js'
+import { existsSync, readFileSync } from 'fs'
+
 import { config } from './config-global.mjs'
 import {
   fragmentWithoutView,
@@ -10,6 +11,7 @@ import {
   urlParamsToViewSpec,
   viewTargetToUrlParams,
 } from './urlViewTarget.ts'
+import { trackColor } from './util/trackColor.ts'
 import {
   STARTING_VIEW_SPEC,
   withFacet,
@@ -19,8 +21,8 @@ import {
   withReads,
   type ViewSpec,
 } from './util/viewSpec.ts'
+
 import type { Track, ViewTarget } from './Types.ts'
-import { trackColor } from './util/trackColor.ts'
 
 const roundTrip = (target: ViewTarget) =>
   urlParamsToViewTarget(`http://localhost/?${viewTargetToUrlParams(target)}`)

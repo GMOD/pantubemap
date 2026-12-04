@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ServerAPI } from './ServerAPI.ts'
 
 // setupTests stubs WebSocket with a version that discards its handlers, so the

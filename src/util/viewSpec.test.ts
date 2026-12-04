@@ -1,8 +1,8 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { isRecord } from './isRecord.ts'
-import { EVERY_KEY_SPEC, VIEW_SPEC_PARTS } from './viewSpecKeys.ts'
 import {
   drawnViewSpec,
   foldThreshold,
@@ -21,6 +21,7 @@ import {
   withUnstrand,
   type ViewSpec,
 } from './viewSpec.ts'
+import { EVERY_KEY_SPEC, VIEW_SPEC_PARTS } from './viewSpecKeys.ts'
 
 // A spec that departs from the defaults in every key a link can state
 const EVERYTHING: ViewSpec = {

@@ -1,12 +1,15 @@
 // @vitest-environment node
 
 import { readFileSync, statSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+
 import { BlobFile } from 'generic-filehandle2'
-import type { FilehandleOptions, GenericFilehandle } from 'generic-filehandle2'
+import { describe, expect, it } from 'vitest'
+
 import { readGam, readGamRegion } from './gam.ts'
 import { loadGamIndex, runsForNodeRange } from './gamIndex.ts'
+
 import type { VgRead } from '../../util/tubemap.ts'
+import type { FilehandleOptions, GenericFilehandle } from 'generic-filehandle2'
 
 function loadAsBlob(path: string): Blob {
   return new Blob([readFileSync(path)])

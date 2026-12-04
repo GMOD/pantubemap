@@ -1,12 +1,14 @@
-import { CopyLink } from './CopyLink.tsx'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
+
+import { downloadSvgById } from '../util/downloadSvg.ts'
+import { legendSections } from '../util/legend.ts'
+import * as tubeMap from '../util/tubemap.ts'
+import { CopyLink } from './CopyLink.tsx'
 import { Icon } from './Icon.tsx'
 import { IconOnlyButton } from './IconOnlyButton.tsx'
 import { faCamera, faSearchMinus, faSearchPlus } from './icons.ts'
-import * as tubeMap from '../util/tubemap.ts'
-import { downloadSvgById } from '../util/downloadSvg.ts'
-import { legendSections } from '../util/legend.ts'
+
 import type { Tracks, ViewTarget } from '../Types.ts'
 
 const ZOOM_FACTOR = 2.0

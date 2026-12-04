@@ -1,9 +1,11 @@
 import IconButton from '@mui/material/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
-import type { FileType } from '../Types.ts'
+
 import { Icon } from './Icon.tsx'
 import { faX } from './icons.ts'
+
+import type { FileType } from '../Types.ts'
 
 const STAGED_TYPES = [
   'graph',

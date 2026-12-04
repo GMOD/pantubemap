@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+
 import ReadGroupsPanel, { type ReadGroup } from './ReadGroupsPanel.tsx'
 
 const GROUP: ReadGroup = {

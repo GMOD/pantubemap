@@ -9,8 +9,6 @@
  */
 
 import '../config-client.js'
-import { BlobFile, RemoteFile } from 'generic-filehandle2'
-import type { GenericFilehandle } from 'generic-filehandle2'
 import {
   GBZBase,
   GENERIC_SAMPLE,
@@ -19,13 +17,7 @@ import {
   SubgraphLimitError,
 } from '@gmod/gbz-base'
 import { DepartureReadError, RegionTooLargeError } from '@gmod/gfa-tabix'
-import type {
-  GbzPath,
-  NodeHaplotypeOutput,
-  PathName,
-  PathQuery,
-  Subgraph,
-} from '@gmod/gbz-base'
+import { BlobFile, RemoteFile } from 'generic-filehandle2'
 
 import {
   isGbzDbFilename,
@@ -34,24 +26,19 @@ import {
   convertRegionToRangeRegion,
   withPathSuffix,
 } from '../common.ts'
-import type { Region } from '../common.ts'
-
-import { convertSchema, removeNodeSequencesInPlace } from './gbz/schema.ts'
-import type { ConvertedGraph } from './gbz/schema.ts'
-import { WalkFiles } from './walks/WalkFiles.ts'
-import { pathQueryFor } from './gbz/pathQuery.ts'
+import { errorMessage, isAbortError, toError } from '../util/error.ts'
 import { applyProgress } from './downloadProgress.ts'
-import type { ProgressListener } from './downloadProgress.ts'
 import {
   alignmentVisitsAny,
   readGam,
   readGamRegion,
   scanReadNodeIds,
 } from './gam/gam.ts'
+import { pathQueryFor } from './gbz/pathQuery.ts'
+import { convertSchema, removeNodeSequencesInPlace } from './gbz/schema.ts'
 import { UploadRegistry, isUploadId } from './local/fileRegistry.ts'
-import { errorMessage, isAbortError, toError } from '../util/error.ts'
+import { WalkFiles } from './walks/WalkFiles.ts'
 
-import type { APIInterface, ChunkedDataResponse } from './APIInterface.ts'
 import type {
   AvailableTrack,
   FileType,
@@ -61,7 +48,19 @@ import type {
   Track,
   ViewTarget,
 } from '../Types.ts'
+import type { Region } from '../common.ts'
 import type { InputRegion, VgNode, VgRead } from '../util/tubemap.ts'
+import type { APIInterface, ChunkedDataResponse } from './APIInterface.ts'
+import type { ProgressListener } from './downloadProgress.ts'
+import type { ConvertedGraph } from './gbz/schema.ts'
+import type {
+  GbzPath,
+  NodeHaplotypeOutput,
+  PathName,
+  PathQuery,
+  Subgraph,
+} from '@gmod/gbz-base'
+import type { GenericFilehandle } from 'generic-filehandle2'
 
 // Set GBZBASE_DEBUG=1 / localStorage.gbzBaseDebug = '1' to re-enable the
 // chatty per-call logging that was unconditional in the original .mjs. A Web

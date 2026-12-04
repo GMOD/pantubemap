@@ -1,10 +1,12 @@
 import * as Comlink from 'comlink'
-import type { APIInterface } from './APIInterface.ts'
+
 import { applyProgress } from './downloadProgress.ts'
-import type { ProgressUpdate } from './downloadProgress.ts'
 import { makeWorker } from './local/WorkerFactory.js'
-import type { WorkerAPIShape } from './local/WorkerImplementation.ts'
+
 import type { FileType, ViewTarget } from '../Types.ts'
+import type { APIInterface } from './APIInterface.ts'
+import type { ProgressUpdate } from './downloadProgress.ts'
+import type { WorkerAPIShape } from './local/WorkerImplementation.ts'
 
 type WorkerProxy = Comlink.Remote<WorkerAPIShape>
 

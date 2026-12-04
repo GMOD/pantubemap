@@ -1,10 +1,12 @@
-import type { ReactNode } from 'react'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
+
 import { Icon } from './Icon.tsx'
 import { faX } from './icons.ts'
+
+import type { ReactNode } from 'react'
 
 interface PopupDialogProps {
   open: boolean

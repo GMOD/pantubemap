@@ -4,6 +4,7 @@
 // changes with them; viewSpec.test.ts fails when the reader takes a key that
 // has no row here.
 import { FACET_FIELDS } from '@jbrowse/tubemap-core'
+
 import { MAX_MAPPING_QUALITY } from './mappingQuality.ts'
 import {
   FOLD_THRESHOLDS_BP,

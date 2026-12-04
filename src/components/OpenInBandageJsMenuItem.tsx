@@ -1,7 +1,9 @@
 import ListItemText from '@mui/material/ListItemText'
 import MenuItem from '@mui/material/MenuItem'
-import type { ViewTarget } from '../Types.ts'
+
 import { bandageJsUrl } from '../util/bandageJs.ts'
+
+import type { ViewTarget } from '../Types.ts'
 
 export function OpenInBandageJsMenuItem({
   viewTarget,

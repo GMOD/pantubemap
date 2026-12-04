@@ -4,9 +4,7 @@
 // Tests for data import scripts, to make sure vg still supports them.
 
 import './config-server.mjs'
-
-import { find_vg, vg_available } from './vg.ts'
-
+import child_process from 'node:child_process'
 import {
   mkdtemp,
   rm,
@@ -16,10 +14,11 @@ import {
   readdir,
   readFile,
 } from 'node:fs/promises'
-import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import child_process from 'node:child_process'
+import { join } from 'node:path'
 import { promisify } from 'node:util'
+
+import { find_vg, vg_available } from './vg.ts'
 
 // Takes a command file and an array of arguments and returns a promise
 // for {stdout, stderr} that rejects if the command fails.

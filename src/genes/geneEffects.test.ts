@@ -1,6 +1,7 @@
-import type { Branch } from '@jbrowse/graph-fold'
-import type { GeneModel } from './geneFiles.ts'
 import { geneEffects } from './geneEffects.ts'
+
+import type { GeneModel } from './geneFiles.ts'
+import type { Branch } from '@jbrowse/graph-fold'
 
 const gene = (
   name: string,

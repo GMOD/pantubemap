@@ -1,11 +1,14 @@
-import { readFileSync } from 'node:fs'
-import { CUT_PRESETS, WalkFile } from '@gmod/gfa-tabix'
-import type * as GfaTabix from '@gmod/gfa-tabix'
 import '../../config-client.js'
-import { config } from '../../config-global.mjs'
+import { readFileSync } from 'node:fs'
+
+import { CUT_PRESETS, WalkFile } from '@gmod/gfa-tabix'
+
 import { isLocalGraphFilename, isWalksFilename } from '../../common.ts'
+import { config } from '../../config-global.mjs'
 import { GBZBaseAPI } from '../GBZBaseAPI.ts'
+
 import type { ViewTarget } from '../../Types.ts'
+import type * as GfaTabix from '@gmod/gfa-tabix'
 
 const drawnPast = vi.hoisted((): { bp?: number } => ({}))
 

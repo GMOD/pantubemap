@@ -1,35 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import useSWR, { type SWRResponse } from 'swr'
+import '../config-client.js'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import Typography from '@mui/material/Typography'
-import { IconOnlyButton } from './IconOnlyButton.tsx'
-import {
-  faAngleLeft,
-  faAngleRight,
-  faArrowLeft,
-  faArrowRight,
-  faCompress,
-  faExpand,
-} from './icons.ts'
-import '../config-client.js'
-import { config } from '../config-global.mjs'
-import type { APIInterface, APIMode } from '../api/APIInterface.ts'
-import { errorMessage, toError } from '../util/error.ts'
-import { truncateMiddle } from '../util/text.ts'
-import ViewActionButtons from './ViewActionButtons.tsx'
-import { syntheticExampleOrigin, type DataOrigin } from '../enums.ts'
-import { RegionInput } from './RegionInput.tsx'
-import PathsPanel from './PathsPanel.tsx'
-import { BedFileDropdown } from './BedFileDropdown.tsx'
-import { SimplifyButton } from './SimplifyButton.tsx'
 import FormHelperText from '@mui/material/FormHelperText'
-import { HeaderFormAppBar } from './HeaderFormAppBar.tsx'
-import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
-import * as tubeMap from '../util/tubemap.ts'
+import Typography from '@mui/material/Typography'
+import { useEffect, useRef, useState } from 'react'
+import useSWR, { type SWRResponse } from 'swr'
+
 import {
   convertRegionToRangeRegion,
   isValidRegion,
@@ -38,6 +16,18 @@ import {
   stringifyRangeRegion,
   type RangeRegion,
 } from '../common.ts'
+import { config } from '../config-global.mjs'
+import { syntheticExampleOrigin, type DataOrigin } from '../enums.ts'
+import { errorMessage, toError } from '../util/error.ts'
+import { truncateMiddle } from '../util/text.ts'
+import * as tubeMap from '../util/tubemap.ts'
+import { BedFileDropdown } from './BedFileDropdown.tsx'
+import { HeaderFormAppBar } from './HeaderFormAppBar.tsx'
+import { IconOnlyButton } from './IconOnlyButton.tsx'
+import PathsPanel from './PathsPanel.tsx'
+import { RegionInput } from './RegionInput.tsx'
+import { SimplifyButton } from './SimplifyButton.tsx'
+import ViewActionButtons from './ViewActionButtons.tsx'
 import {
   bedRegionRows,
   dataTypes,
@@ -52,6 +42,16 @@ import {
   trackSourcesEqual,
   viewTargetsEqual,
 } from './headerFormUtils.ts'
+import {
+  faAngleLeft,
+  faAngleRight,
+  faArrowLeft,
+  faArrowRight,
+  faCompress,
+  faExpand,
+} from './icons.ts'
+import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
+
 import type {
   FilenamesResponse,
   PathInfo,
@@ -59,6 +59,8 @@ import type {
   Tracks,
   ViewTarget,
 } from '../Types.ts'
+import type { APIInterface, APIMode } from '../api/APIInterface.ts'
+import type { ReactNode } from 'react'
 
 const DATA_SOURCES = config.DATA_SOURCES
 

@@ -1,9 +1,10 @@
-import type { GeneModel } from './geneFiles.ts'
 import {
   namePositions,
   placeGeneLane,
   type ReferenceVisit,
 } from './geneLane.ts'
+
+import type { GeneModel } from './geneFiles.ts'
 
 const gene = (
   name: string,

@@ -11,6 +11,7 @@ import {
   sameGraphView,
   viewTargetsEqual,
 } from './headerFormUtils.ts'
+
 import type { Track, Tracks, ViewTarget } from '../Types.ts'
 
 describe('bedRegionRows', () => {

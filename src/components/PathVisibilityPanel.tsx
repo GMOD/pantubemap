@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react'
 import {
   Box,
   Button,
@@ -10,8 +9,10 @@ import {
   TableHead,
   TableRow,
 } from '@mui/material'
-import * as tubeMap from '../util/tubemap.ts'
+import { useSyncExternalStore } from 'react'
+
 import { formatTrackDisplayName } from '../util/trackName.ts'
+import * as tubeMap from '../util/tubemap.ts'
 
 // Visibility state lives in tubemap.ts (mutable inputTracks[i].hidden);
 // toggling here calls back into tubemap, which redraws and re-emits the

@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react'
+
 import {
   getDownloadProgressSnapshot,
   subscribeDownloadProgress,
 } from '../api/downloadProgress.ts'
+
 import type { DownloadProgress } from '../api/downloadProgress.ts'
 
 function fileLabel(url: string): string {

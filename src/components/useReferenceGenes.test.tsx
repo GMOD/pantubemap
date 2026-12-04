@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react'
 import { renderHook, waitFor } from '@testing-library/react'
 import { SWRConfig } from 'swr'
+
 import { useReferenceGenes } from './useReferenceGenes.ts'
+
 import type { TubeMapData } from './tubeMapData.ts'
+import type { ReactNode } from 'react'
 
 const placed = (start: number, name = 'ref'): TubeMapData => ({
   nodes: [{ name: '1', sequenceLength: 100 }],

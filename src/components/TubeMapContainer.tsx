@@ -1,37 +1,21 @@
-import {
-  useState,
-  useEffect,
-  useEffectEvent,
-  useSyncExternalStore,
-} from 'react'
+import { bpLabel } from '@jbrowse/graph-fold'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useSyncExternalStore,
+} from 'react'
 
-import TubeMap from './TubeMap.tsx'
-import * as tubeMap from '../util/tubemap.ts'
-import { PopUpInfoDialog } from './PopUpInfoDialog.tsx'
-import ReadContextMenu from './ReadContextMenu.tsx'
-import NodeContextMenu from './NodeContextMenu.tsx'
-import PendingPanel from './PendingPanel.tsx'
-import DownloadProgressPanel from './DownloadProgressPanel.tsx'
-import ReadGroupsPanel, { type ReadGroup } from './ReadGroupsPanel.tsx'
-import AbridgedWalksPanel from './AbridgedWalksPanel.tsx'
-import Legend from './Legend.tsx'
-import type { TubeMapData } from './tubeMapData.ts'
-import type { InfoContent, InputTrack } from '../util/tubemap.ts'
-import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
-import type {
-  ColorPaletteName,
-  TrackColor,
-  Palette,
-  Tracks,
-  ViewTarget,
-} from '../Types.ts'
+import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 import { mergeUnique, subsampleReads } from '../util/array.ts'
+import { errorMessage } from '../util/error.ts'
+import * as tubeMap from '../util/tubemap.ts'
 import {
   drawnViewSpec,
   nodeWidthScale,
@@ -42,10 +26,27 @@ import {
   type ViewSpec,
   type ViewSpecProblem,
 } from '../util/viewSpec.ts'
-import { bpLabel } from '@jbrowse/graph-fold'
+import AbridgedWalksPanel from './AbridgedWalksPanel.tsx'
+import DownloadProgressPanel from './DownloadProgressPanel.tsx'
+import Legend from './Legend.tsx'
+import NodeContextMenu from './NodeContextMenu.tsx'
+import PendingPanel from './PendingPanel.tsx'
+import { PopUpInfoDialog } from './PopUpInfoDialog.tsx'
+import ReadContextMenu from './ReadContextMenu.tsx'
+import ReadGroupsPanel, { type ReadGroup } from './ReadGroupsPanel.tsx'
+import TubeMap from './TubeMap.tsx'
+import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
+
+import type {
+  ColorPaletteName,
+  TrackColor,
+  Palette,
+  Tracks,
+  ViewTarget,
+} from '../Types.ts'
 import type { FoldView } from '../util/foldVariants.ts'
-import { errorMessage } from '../util/error.ts'
-import { dataOriginTypes, type DataOrigin } from '../enums.ts'
+import type { InfoContent, InputTrack } from '../util/tubemap.ts'
+import type { TubeMapData } from './tubeMapData.ts'
 
 const GROUP_PALETTE_CYCLE: ColorPaletteName[] = [
   'reds',

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { TrackColors } from './TrackColors.tsx'
+
 import { trackColor } from '../util/trackColor.ts'
+import { TrackColors } from './TrackColors.tsx'
 
 describe('TrackColors', () => {
   it('labels a read track’s two palettes as the legend does', () => {

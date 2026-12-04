@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { exportSvg } from './svgExport.ts'
 
 // The shape the renderer leaves behind: an <svg> sized to the viewport, a

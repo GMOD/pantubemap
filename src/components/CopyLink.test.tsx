@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+
 import { CopyLink } from './CopyLink.tsx'
+
 import type { ViewTarget } from '../Types.ts'
 
 const VIEW_TARGET: ViewTarget = {

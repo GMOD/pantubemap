@@ -1,9 +1,11 @@
 import { Fragment } from 'react'
-import { PALETTES } from '../util/palettes.ts'
-import type { PaletteInfo } from '../util/palettes.ts'
+
 import { legendSections, type LegendColoring } from '../util/legend.ts'
+import { PALETTES } from '../util/palettes.ts'
 import { truncateMiddle } from '../util/text.ts'
+
 import type { Tracks } from '../Types.ts'
+import type { PaletteInfo } from '../util/palettes.ts'
 
 function gradientBackground(colors: readonly string[]): string {
   return `linear-gradient(to right, ${colors.join(', ')})`

@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
+
 import type { ColorHex, ColorPaletteName, Palette } from '../Types.ts'
 
 const PALETTE_OPTIONS: { value: ColorPaletteName; label: string }[] = [

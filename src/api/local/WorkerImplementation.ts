@@ -4,9 +4,9 @@
  */
 
 import * as Comlink from 'comlink'
+
 import { GBZBaseAPI } from '../GBZBaseAPI.ts'
-import type { ChunkedDataResponse } from '../APIInterface.ts'
-import type { ProgressListener } from '../downloadProgress.ts'
+
 import type {
   FileType,
   FilenamesResponse,
@@ -15,6 +15,8 @@ import type {
   Track,
   ViewTarget,
 } from '../../Types.ts'
+import type { ChunkedDataResponse } from '../APIInterface.ts'
+import type { ProgressListener } from '../downloadProgress.ts'
 
 class WorkerAPI {
   #api = new GBZBaseAPI()

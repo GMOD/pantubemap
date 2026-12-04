@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { iterateMessages } from './messageStream.ts'
 
 const encoder = new TextEncoder()

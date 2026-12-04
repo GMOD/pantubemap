@@ -1,10 +1,13 @@
-import { createServer } from 'node:http'
-import type { Server } from 'node:http'
 import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+
 import { WalkFile } from '@gmod/gfa-tabix'
+
 import { GBZBaseAPI } from './GBZBaseAPI.ts'
 import { LocalAPI } from './LocalAPI.ts'
+
 import type { ViewTarget } from '../Types.ts'
+import type { Server } from 'node:http'
 
 // Scrolling a URL-hosted graph abandons one view after another. Each test
 // here holds a response open so it can abort a view at a known point.

@@ -1,11 +1,13 @@
-import { useState } from 'react'
-import type { ImgHTMLAttributes } from 'react'
 import IconButton from '@mui/material/IconButton'
-import { Icon } from './Icon.tsx'
-import { faCircleQuestion } from './icons.ts'
 import { Markdown } from 'markdown-to-jsx'
+import { useState } from 'react'
 import useSWR, { type SWRResponse } from 'swr'
+
+import { Icon } from './Icon.tsx'
 import { PopupDialog } from './PopupDialog.tsx'
+import { faCircleQuestion } from './icons.ts'
+
+import type { ImgHTMLAttributes } from 'react'
 
 interface HelpButtonProps {
   file: string

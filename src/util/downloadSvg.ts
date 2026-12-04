@@ -1,5 +1,6 @@
-import type { LegendSection } from './legend.ts'
 import { exportSvg } from './svgExport.ts'
+
+import type { LegendSection } from './legend.ts'
 
 /** Saves the SVG element with the given id as a standalone figure. */
 export function downloadSvgById(

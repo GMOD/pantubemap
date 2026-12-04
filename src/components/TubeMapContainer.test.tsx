@@ -1,12 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import TubeMapContainer from './TubeMapContainer.tsx'
+
 import { dataOriginTypes } from '../enums.ts'
-import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 import { subsampleReads } from '../util/array.ts'
-import { foldTubeMapData, type TubeMapData } from './tubeMapData.ts'
-import type { InputTrack } from '../util/tubemap.ts'
-import type { ViewTarget } from '../Types.ts'
 import {
   STARTING_VIEW_SPEC,
   withMappingQualityCutoff,
@@ -14,6 +10,12 @@ import {
   type ViewSpec,
   type ViewSpecProblem,
 } from '../util/viewSpec.ts'
+import TubeMapContainer from './TubeMapContainer.tsx'
+import { foldTubeMapData, type TubeMapData } from './tubeMapData.ts'
+import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
+
+import type { ViewTarget } from '../Types.ts'
+import type { InputTrack } from '../util/tubemap.ts'
 
 interface ReadMenu {
   readName: string

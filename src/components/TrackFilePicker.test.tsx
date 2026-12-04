@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+
 import { TrackFilePicker } from './TrackFilePicker.tsx'
+
 import type { AvailableTrack } from '../Types.ts'
 
 const FILES: AvailableTrack[] = [

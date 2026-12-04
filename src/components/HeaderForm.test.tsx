@@ -1,11 +1,13 @@
+import '../config-client.js'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SWRConfig } from 'swr'
-import '../config-client.js'
+
 import { actAsync } from '../testUtils.ts'
 import HeaderForm from './HeaderForm.tsx'
-import type { APIInterface } from '../api/APIInterface.ts'
+
 import type { RegionInfo, Tracks, ViewTarget } from '../Types.ts'
+import type { APIInterface } from '../api/APIInterface.ts'
 
 const TRACKS: ViewTarget['tracks'] = [
   { trackType: 'graph', trackFile: 'graph.vg' },

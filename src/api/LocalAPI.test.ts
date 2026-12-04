@@ -1,6 +1,8 @@
-import { LocalAPI } from './LocalAPI.ts'
-import type { ViewTarget } from '../Types.ts'
 import { readFileSync } from 'node:fs'
+
+import { LocalAPI } from './LocalAPI.ts'
+
+import type { ViewTarget } from '../Types.ts'
 import type { EventEmitter } from 'node:events'
 
 it('can be constructed', () => {

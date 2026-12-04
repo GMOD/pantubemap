@@ -1,8 +1,11 @@
 // @vitest-environment node
 
 import { readFileSync } from 'node:fs'
+
 import { describe, expect, it, vi } from 'vitest'
+
 import { binIdRange, loadGamIndex, runsForNodeRange } from './gamIndex.ts'
+
 import type { GamIndex } from './gamIndex.ts'
 
 const UINT64_MAX = 2n ** 64n - 1n

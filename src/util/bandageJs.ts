@@ -1,5 +1,6 @@
 import '../config-client.js'
 import { GENERIC_SAMPLE } from '@gmod/gbz-base'
+
 import { pathQueryFor } from '../api/gbz/pathQuery.ts'
 import { isUploadId } from '../api/local/fileRegistry.ts'
 import {
@@ -9,6 +10,7 @@ import {
   isWalksFilename,
   parseRegion,
 } from '../common.ts'
+
 import type { ViewTarget } from '../Types.ts'
 
 export const BANDAGEJS_URL = 'https://jbrowse.org/demos/bandagejs/'

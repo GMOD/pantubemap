@@ -1,10 +1,12 @@
-import { useState } from 'react'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { useState } from 'react'
+
 import { Icon } from './Icon.tsx'
-import { faLink } from './icons.ts'
 import { PopupDialog } from './PopupDialog.tsx'
+import { faLink } from './icons.ts'
+
 import type { ViewTarget } from '../Types.ts'
 
 interface CopyLinkProps {

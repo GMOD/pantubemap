@@ -3,12 +3,13 @@
 // Use port 0 so the OS assigns a free port, avoiding conflicts with dev server.
 process.env.SERVER_PORT = '0'
 
+import fs from 'fs'
+import { join } from 'node:path'
+
 // Normal import doesn't work here; something to do with the multiple
 // not-really-standard implementations of JS modules in play. So we import the
 // server's start function and put it in an object pretendign to be a module.
 import { start } from './server.mjs'
-import fs from 'fs'
-import { join } from 'node:path'
 import { vg_available } from './vg.ts'
 const server = { start }
 
@@ -19,6 +20,7 @@ const HAS_VG = vg_available()
 // testing-library provides a render() that auto-cleans-up from the global DOM.
 import { render, fireEvent, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+
 import App from './App.tsx'
 import { ServerAPI } from './api/ServerAPI.ts'
 import { actAsync } from './testUtils.ts'

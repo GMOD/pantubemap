@@ -1,6 +1,8 @@
 import { useState, type CSSProperties } from 'react'
-import type { Palette } from '../Types.ts'
+
 import { PalettePicker } from './PalettePicker.tsx'
+
+import type { Palette } from '../Types.ts'
 
 const PANEL_STYLE: CSSProperties = {
   padding: '8px 12px',

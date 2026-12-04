@@ -17,12 +17,10 @@
 //     read by HTTP range requests instead of being downloaded whole.
 
 import { unzip } from '@gmod/bgzf-filehandle'
-import type { GenericFilehandle } from 'generic-filehandle2'
+
 import { decodeAlignment } from './alignment.ts'
-import { iterateMessages } from './messageStream.ts'
-import type { TaggedMessage } from './messageStream.ts'
 import { indexBlockStarts, loadGamIndex, runsForNodeRange } from './gamIndex.ts'
-import type { IndexRun } from './gamIndex.ts'
+import { iterateMessages } from './messageStream.ts'
 import {
   readFieldHeader,
   readLengthDelimited,
@@ -31,7 +29,11 @@ import {
   WIRE_VARINT,
 } from './protoDecode.ts'
 import { readVarint64 } from './varint.ts'
+
 import type { VgRead } from '../../util/tubemap.ts'
+import type { IndexRun } from './gamIndex.ts'
+import type { TaggedMessage } from './messageStream.ts'
+import type { GenericFilehandle } from 'generic-filehandle2'
 
 const GAM_TAG = 'GAM'
 

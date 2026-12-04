@@ -1,6 +1,13 @@
 // @vitest-environment node
 
+import '../config-client.js'
 import { GBZBaseAPI } from '../api/GBZBaseAPI.ts'
+import { config } from '../config-global.mjs'
+import {
+  COARSENED_GRAPH_RENDER_LIMIT,
+  GRAPH_RENDER_LIMIT,
+  graphNodeVisits,
+} from './TubeMapContainer.tsx'
 import {
   fetchGenes,
   foldTubeMapData,
@@ -9,13 +16,6 @@ import {
   referenceGenes,
   type TubeMapData,
 } from './tubeMapData.ts'
-import {
-  COARSENED_GRAPH_RENDER_LIMIT,
-  GRAPH_RENDER_LIMIT,
-  graphNodeVisits,
-} from './TubeMapContainer.tsx'
-import '../config-client.js'
-import { config } from '../config-global.mjs'
 
 // GRAPH_RENDER_LIMIT is a number picked from measurements, and a number like
 // that rots quietly: the reader gets faster, the graph gets rebuilt, and the

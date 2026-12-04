@@ -18,6 +18,7 @@ import {
   WIRE_VARINT,
 } from './protoDecode.ts'
 import { readSignedVarint32, readVarint32, readVarint64 } from './varint.ts'
+
 import type {
   VgEdit,
   VgMapping,

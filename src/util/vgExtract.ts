@@ -1,5 +1,6 @@
 // Turns vg-json graphs and reads into the tube map's input nodes and tracks
 import { forward, reverse } from '@jbrowse/tubemap-core'
+
 import type { Mismatch, ReadSequenceEntry } from '@jbrowse/tubemap-core'
 
 // vg is permissive (mixes string/number, sometimes omits fields) so these

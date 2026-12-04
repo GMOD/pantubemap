@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import ViewActionButtons from './ViewActionButtons.tsx'
-import * as tubeMap from '../util/tubemap.ts'
+
 import { trackColor } from '../util/trackColor.ts'
+import * as tubeMap from '../util/tubemap.ts'
 import { STARTING_VIEW_SPEC, withReadColor } from '../util/viewSpec.ts'
+import ViewActionButtons from './ViewActionButtons.tsx'
+
 import type { Tracks, ViewTarget } from '../Types.ts'
 
 const VIEW_TARGET: ViewTarget = {

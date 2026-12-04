@@ -1,7 +1,8 @@
 // @vitest-environment node
 
-import { describe, expect, it } from 'vitest'
 import { lab } from 'd3'
+import { describe, expect, it } from 'vitest'
+
 import { haplotypeShareColor, haplotypeShareRamp } from './palettes.ts'
 
 describe('haplotypeShareColor', () => {

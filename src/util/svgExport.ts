@@ -9,9 +9,10 @@
 // the on-screen zoom state gives a file that holds the whole map at natural
 // scale, independent of the window (or --width/--height) it came from.
 
-import type { LegendSection } from './legend.ts'
 import { measureSvgContent, type Box } from './svgBounds.ts'
 import { legendGroup } from './svgLegend.ts'
+
+import type { LegendSection } from './legend.ts'
 
 // Breathing room around the cropped drawing so edge strokes and the outermost
 // sequence labels aren't shaved off.

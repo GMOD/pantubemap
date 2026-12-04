@@ -1,10 +1,10 @@
-import type { Branch } from '@jbrowse/graph-fold'
-
 import {
   branchSummary,
   foldThresholdFrom,
   memberNames,
 } from './foldVariants.ts'
+
+import type { Branch } from '@jbrowse/graph-fold'
 
 describe('foldThresholdFrom', () => {
   it('keeps a threshold the View menu offers, as a number or as a link spells it', () => {

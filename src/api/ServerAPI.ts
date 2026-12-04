@@ -1,6 +1,6 @@
-import { isRecord } from '../util/isRecord.ts'
 import { fetchAndParse } from '../fetchAndParse.ts'
-import type { APIInterface, ChunkedDataResponse } from './APIInterface.ts'
+import { isRecord } from '../util/isRecord.ts'
+
 import type {
   FileType,
   FilenamesResponse,
@@ -9,6 +9,7 @@ import type {
   Track,
   ViewTarget,
 } from '../Types.ts'
+import type { APIInterface, ChunkedDataResponse } from './APIInterface.ts'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
 

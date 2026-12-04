@@ -1,9 +1,12 @@
 // @vitest-environment node
 
 import { crc32, deflateRawSync } from 'node:zlib'
-import { describe, expect, it } from 'vitest'
+
 import { BlobFile } from 'generic-filehandle2'
+import { describe, expect, it } from 'vitest'
+
 import { readAlignmentsForRuns } from './gam.ts'
+
 import type { IndexRun } from './gamIndex.ts'
 
 function concat(parts: Uint8Array[]): Uint8Array {

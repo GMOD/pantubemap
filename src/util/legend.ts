@@ -7,14 +7,15 @@
 // colored the tracks the last draw placed from that file. A file that placed
 // nothing gets no rows rather than a key to colors nothing in view has.
 
-import { palettesOf } from './trackColor.ts'
-import type { FileType, TrackColor, Tracks } from '../Types.ts'
 import {
   type Coloring,
   type DrawnTrack,
   encodingFor,
   type Mark,
 } from './encoding.ts'
+import { palettesOf } from './trackColor.ts'
+
+import type { FileType, TrackColor, Tracks } from '../Types.ts'
 import type { LegendRow } from './scales.ts'
 
 export type { LegendRow } from './scales.ts'

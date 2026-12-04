@@ -11,6 +11,7 @@ import {
   type ReadPredicate,
   type Stat,
 } from '@jbrowse/tubemap-core'
+
 import { FOLD_THRESHOLDS } from './foldVariants.ts'
 import { isRecord } from './isRecord.ts'
 import { MAX_MAPPING_QUALITY } from './mappingQuality.ts'

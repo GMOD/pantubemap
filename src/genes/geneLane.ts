@@ -1,4 +1,5 @@
 import { packRows } from '../util/rows.ts'
+
 import type { GeneModel } from './geneFiles.ts'
 
 // One pass of the reference through a node: the bp it covers, and the x of

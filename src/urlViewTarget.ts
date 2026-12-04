@@ -1,11 +1,4 @@
 import {
-  readViewSpecText,
-  statedViewSpec,
-  type ViewSpec,
-} from './util/viewSpec.ts'
-import { isRecord } from './util/isRecord.ts'
-import { colorDomain, trackColor } from './util/trackColor.ts'
-import {
   DEFAULT_AVAILABLE_COLORS,
   type FileType,
   type Palette,
@@ -13,6 +6,13 @@ import {
   type Tracks,
   type ViewTarget,
 } from './Types.ts'
+import { isRecord } from './util/isRecord.ts'
+import { colorDomain, trackColor } from './util/trackColor.ts'
+import {
+  readViewSpecText,
+  statedViewSpec,
+  type ViewSpec,
+} from './util/viewSpec.ts'
 
 // `bed` is deliberately absent: a BED goes in `bedFile`, never in `tracks`,
 // and defaultTrackColor() throws for it, so accepting it here let a crafted

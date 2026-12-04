@@ -1,11 +1,13 @@
 // @vitest-environment node
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
+
 import { GBZBaseAPI } from './GBZBaseAPI.ts'
 import {
   subscribeDownloadProgress,
   getDownloadProgressSnapshot,
 } from './downloadProgress.ts'
+
 import type { ProgressUpdate } from './downloadProgress.ts'
 
 const realFetch = globalThis.fetch

@@ -5,10 +5,10 @@ import {
   panSNContig,
   panSNSample,
 } from '@gmod/gfa-tabix'
-import type { GraphTables, WalkFilehandle } from '@gmod/gfa-tabix'
 
 import type { AbridgedWalk, PathInfo } from '../../Types.ts'
 import type { VgJson, VgNode, VgPath } from '../../util/tubemap.ts'
+import type { GraphTables, WalkFilehandle } from '@gmod/gfa-tabix'
 
 interface VgEdge {
   from: string

@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
-import Menu from '@mui/material/Menu'
 import MuiButton from '@mui/material/Button'
+import Menu from '@mui/material/Menu'
+import { useState } from 'react'
+
+import type { ReactNode } from 'react'
 
 interface AppBarMenuProps {
   label: string

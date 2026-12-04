@@ -4,6 +4,7 @@
 // config-server.mjs (Node) before this module loads.
 import { config } from './config-global.mjs'
 import { paletteType, trackColor } from './util/trackColor.ts'
+
 import type { BaseTrack, FileType, Track, ViewTarget } from './Types.ts'
 
 export interface RangeRegion {

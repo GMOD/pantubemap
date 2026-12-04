@@ -1,15 +1,22 @@
+import './config-client.js'
 import { useState } from 'react'
 import useSWR, { SWRConfig, type SWRConfiguration } from 'swr'
 
 import './App.css'
+import { LocalAPI } from './api/LocalAPI.ts'
+import { ServerAPI } from './api/ServerAPI.ts'
+import {
+  trackColorOf,
+  isLocalCompatibleDataSource,
+  parseRegion,
+  regionSpanBp,
+} from './common.ts'
+import { Footer } from './components/Footer.tsx'
 import HeaderForm from './components/HeaderForm.tsx'
 import TubeMapContainer, {
   DEFAULT_READ_RENDER_LIMIT,
   LARGE_REGION_BP,
 } from './components/TubeMapContainer.tsx'
-import { urlParamsToViewSpec, urlParamsToViewTarget } from './urlViewTarget.ts'
-import { EMPTY_VIEW_TARGET, useViewHistory } from './useViewHistory.ts'
-import { Footer } from './components/Footer.tsx'
 import { ViewMenu } from './components/ViewMenu.tsx'
 import {
   normalizeViewTarget,
@@ -17,6 +24,7 @@ import {
   trackSourcesEqual,
   viewTargetsEqual,
 } from './components/headerFormUtils.ts'
+import { readStored, writeStored } from './components/persistedState.ts'
 import {
   exampleTracks,
   fetchTubeMapData,
@@ -25,22 +33,13 @@ import {
   type FetchKey,
   type TubeMapData,
 } from './components/tubeMapData.ts'
-import { readStored, writeStored } from './components/persistedState.ts'
 import { useReferenceGenes } from './components/useReferenceGenes.ts'
-import { dataOriginTypes, type DataOrigin } from './enums.ts'
-import './config-client.js'
 import { config } from './config-global.mjs'
-import { ServerAPI } from './api/ServerAPI.ts'
-import { LocalAPI } from './api/LocalAPI.ts'
-import type { APIInterface, APIMode } from './api/APIInterface.ts'
-import {
-  trackColorOf,
-  isLocalCompatibleDataSource,
-  parseRegion,
-  regionSpanBp,
-} from './common.ts'
-import { isAbortError } from './util/error.ts'
+import { dataOriginTypes, type DataOrigin } from './enums.ts'
+import { urlParamsToViewSpec, urlParamsToViewTarget } from './urlViewTarget.ts'
+import { EMPTY_VIEW_TARGET, useViewHistory } from './useViewHistory.ts'
 import { exampleTrackColors, fetchTargetFor } from './util/drawView.ts'
+import { isAbortError } from './util/error.ts'
 import {
   foldThreshold,
   readViewSpec,
@@ -50,7 +49,9 @@ import {
   withTubeStat,
   type ViewSpec,
 } from './util/viewSpec.ts'
+
 import type { Tracks, ViewTarget } from './Types.ts'
+import type { APIInterface, APIMode } from './api/APIInterface.ts'
 
 const VIEW_SPEC_KEY = 'spec'
 const LEGEND_VISIBLE_KEY = 'legendVisible'

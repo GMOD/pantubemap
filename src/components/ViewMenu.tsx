@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
+import { bpLabel } from '@jbrowse/graph-fold'
+import { FACET_FIELDS } from '@jbrowse/tubemap-core'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import ListSubheader from '@mui/material/ListSubheader'
@@ -7,8 +7,9 @@ import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { FACET_FIELDS } from '@jbrowse/tubemap-core'
-import type { ViewTarget } from '../Types.ts'
+import { useState } from 'react'
+
+import { FOLD_THRESHOLDS } from '../util/foldVariants.ts'
 import { MAX_MAPPING_QUALITY } from '../util/mappingQuality.ts'
 import {
   foldThreshold,
@@ -36,13 +37,14 @@ import {
   withUnstrand,
   type ViewSpec,
 } from '../util/viewSpec.ts'
-import { bpLabel } from '@jbrowse/graph-fold'
-import { FOLD_THRESHOLDS } from '../util/foldVariants.ts'
 import { AppBarMenu } from './AppBarMenu.tsx'
 import { CheckboxMenuItem } from './CheckboxMenuItem.tsx'
 import { OpenInBandageJsMenuItem } from './OpenInBandageJsMenuItem.tsx'
-import { PopupDialog } from './PopupDialog.tsx'
 import PathVisibilityPanel from './PathVisibilityPanel.tsx'
+import { PopupDialog } from './PopupDialog.tsx'
+
+import type { ViewTarget } from '../Types.ts'
+import type { ReactNode } from 'react'
 
 const MAPPING_QUALITY_VALUES = Array.from(
   { length: MAX_MAPPING_QUALITY + 1 },

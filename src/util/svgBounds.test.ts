@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { measureSvgContent } from './svgBounds.ts'
 
 function boundsOf(root: Element) {

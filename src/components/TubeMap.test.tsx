@@ -1,11 +1,12 @@
 import { render } from '@testing-library/react'
-import TubeMap from './TubeMap.tsx'
-import { computeExampleData } from './tubeMapData.ts'
+
 import { dataOriginTypes } from '../enums.ts'
 import * as demo from '../util/demo-data.js'
-import * as tubeMap from '../util/tubemap.ts'
 import { exampleTrackColors } from '../util/drawView.ts'
+import * as tubeMap from '../util/tubemap.ts'
 import { STARTING_VIEW_SPEC, withNodeLabels } from '../util/viewSpec.ts'
+import TubeMap from './TubeMap.tsx'
+import { computeExampleData } from './tubeMapData.ts'
 
 const example = computeExampleData(dataOriginTypes.EXAMPLE_1, demo)
 const view = {

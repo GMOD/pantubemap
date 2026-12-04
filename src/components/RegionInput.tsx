@@ -1,12 +1,14 @@
-import { useState } from 'react'
-import type { RefObject } from 'react'
-import TextField from '@mui/material/TextField'
-import Autocomplete from '@mui/material/Autocomplete'
-import Tooltip from '@mui/material/Tooltip'
-import Box from '@mui/material/Box'
-import { HelpButton } from './HelpButton.tsx'
 import '../config-client.js'
+import Autocomplete from '@mui/material/Autocomplete'
+import Box from '@mui/material/Box'
+import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
+import { useState } from 'react'
+
+import { HelpButton } from './HelpButton.tsx'
+
 import type { BedRegion } from './headerFormUtils.ts'
+import type { RefObject } from 'react'
 
 interface RegionOption {
   label: string

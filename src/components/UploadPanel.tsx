@@ -1,17 +1,17 @@
-import type { APIInterface, APIMode } from '../api/APIInterface.ts'
-import { useEffect, useRef, useState } from 'react'
-import type { DragEvent } from 'react'
 import Button from '@mui/material/Button'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
-import { config } from '../config-global.mjs'
+import { useEffect, useRef, useState } from 'react'
+
 import {
   defaultTrackColor,
   isGbzDbFilename,
   isHaplotypeIndexFilename,
 } from '../common.ts'
+import { config } from '../config-global.mjs'
 import { errorMessage } from '../util/error.ts'
-import type { FileType, Track } from '../Types.ts'
+import { StagedFileList, type StagedFile } from './StagedFileList.tsx'
+import { UploadModeToggle } from './UploadModeToggle.tsx'
 import {
   GRAPH_EXTS,
   INDEX_EXTS,
@@ -23,8 +23,10 @@ import {
   isLocallyAccepted,
   pairHaplotypeIndexes,
 } from './uploadFileTypes.ts'
-import { UploadModeToggle } from './UploadModeToggle.tsx'
-import { StagedFileList, type StagedFile } from './StagedFileList.tsx'
+
+import type { FileType, Track } from '../Types.ts'
+import type { APIInterface, APIMode } from '../api/APIInterface.ts'
+import type { DragEvent } from 'react'
 
 export interface UploadOptions {
   // Tracks have `trackDisplayName` set to the original filename, since the

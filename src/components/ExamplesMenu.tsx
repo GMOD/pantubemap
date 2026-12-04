@@ -1,10 +1,12 @@
-import MenuItem from '@mui/material/MenuItem'
 import ListSubheader from '@mui/material/ListSubheader'
+import MenuItem from '@mui/material/MenuItem'
+
 import { isLocalCompatibleDataSource } from '../common.ts'
 import { syntheticExamples } from '../enums.ts'
-import type { ViewTarget } from '../Types.ts'
 import { AppBarMenu } from './AppBarMenu.tsx'
 import { dataTypes } from './headerFormUtils.ts'
+
+import type { ViewTarget } from '../Types.ts'
 
 interface ExamplesMenuProps {
   visibleDataSources: ViewTarget[]

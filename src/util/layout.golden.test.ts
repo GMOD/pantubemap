@@ -5,7 +5,9 @@
 // `pnpm vitest run -u src/util/layout.golden.test.ts` rewrites the files after
 // an intended change.
 
+import '../config-client.js'
 import { readFileSync } from 'node:fs'
+
 import {
   curvePaths,
   layoutTopology,
@@ -16,16 +18,17 @@ import {
   type TubeMapLayout,
   type TubeMapSpec,
 } from '@jbrowse/tubemap-core'
-import type * as GfaTabix from '@gmod/gfa-tabix'
-import '../config-client.js'
+
 import { GBZBaseAPI } from '../api/GBZBaseAPI.ts'
 import {
   computeExampleData,
   parseChunkedData,
 } from '../components/tubeMapData.ts'
 import { dataOriginTypes } from '../enums.ts'
-import type { Tracks } from '../Types.ts'
 import * as demo from './demo-data.js'
+
+import type { Tracks } from '../Types.ts'
+import type * as GfaTabix from '@gmod/gfa-tabix'
 
 // The goldens pin a stretch drawn 100 bp past the window, a tenth of what
 // gfa-tabix's browser preset keeps, so the files stay small enough to read

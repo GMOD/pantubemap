@@ -1,6 +1,7 @@
-import { useState } from 'react'
 import Autocomplete from '@mui/material/Autocomplete'
 import TextField from '@mui/material/TextField'
+import { useState } from 'react'
+
 import type { AvailableTrack } from '../Types.ts'
 
 interface TrackFilePickerProps {

@@ -2,8 +2,9 @@
 // Legend.tsx draws the same sections for the screen; this one has to survive
 // being a file, so it carries no CSS and measures its own text.
 
-import type { LegendRow, LegendSection } from './legend.ts'
 import { paletteColors } from './palettes.ts'
+
+import type { LegendRow, LegendSection } from './legend.ts'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 

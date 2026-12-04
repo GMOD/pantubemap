@@ -1,8 +1,3 @@
-// Each scale maps a drawn track to its color or opacity, and keys that same
-// mapping as legend rows for the tracks actually drawn. A key built from a
-// scale can't disagree with it, and a key trained on the drawing can't name a
-// color nothing in view has.
-import type { HaplotypeShare } from '@jbrowse/tubemap-core'
 import {
   MAX_MAPPING_QUALITY,
   mappingQualityAlpha,
@@ -14,7 +9,13 @@ import {
   paletteColors,
 } from './palettes.ts'
 import { formatTrackDisplayName } from './trackName.ts'
+
 import type { ColorKey } from '../Types.ts'
+// Each scale maps a drawn track to its color or opacity, and keys that same
+// mapping as legend rows for the tracks actually drawn. A key built from a
+// scale can't disagree with it, and a key trained on the drawing can't name a
+// color nothing in view has.
+import type { HaplotypeShare } from '@jbrowse/tubemap-core'
 
 // What a drawn track is, as far as coloring goes
 export type Mark = 'reference' | 'path' | 'read' | 'readBand' | 'haplotypeBand'

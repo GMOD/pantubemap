@@ -6,9 +6,8 @@
  * Does not leave the input graph intact.
  */
 
-import type { SubgraphJson } from '@gmod/gbz-base'
-
 import type { VgJson, VgPath } from '../../util/tubemap.ts'
+import type { SubgraphJson } from '@gmod/gbz-base'
 
 // VgJson + the `edge` field that tubemap rendering also consumes.
 export type ConvertedGraph = VgJson & {

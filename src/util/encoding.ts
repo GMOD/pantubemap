@@ -3,7 +3,7 @@
 // and the legend reads the rows keying each loaded file off the same entries,
 // so the key can't disagree with the picture.
 import { isBandId } from '@jbrowse/tubemap-core'
-import type { ColorableTrack } from '@jbrowse/tubemap-core'
+
 import {
   type AlphaScale,
   type ColorScale,
@@ -21,6 +21,7 @@ import {
 } from './scales.ts'
 
 import type { ReadColorField, readEncoding } from './viewSpec.ts'
+import type { ColorableTrack } from '@jbrowse/tubemap-core'
 
 export type { DrawnTrack, Mark } from './scales.ts'
 

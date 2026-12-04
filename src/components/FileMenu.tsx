@@ -1,11 +1,13 @@
-import { useState } from 'react'
 import MenuItem from '@mui/material/MenuItem'
-import type { AvailableTrack, Tracks } from '../Types.ts'
+import { useState } from 'react'
+
 import { AppBarMenu } from './AppBarMenu.tsx'
 import { GeneFileForm, type GeneFileOptions } from './GeneFileForm.tsx'
 import { PopupDialog } from './PopupDialog.tsx'
 import { TrackPickerDisplay } from './TrackPickerDisplay.tsx'
 import { UploadDialog } from './UploadDialog.tsx'
+
+import type { AvailableTrack, Tracks } from '../Types.ts'
 import type { UploadOptions } from './UploadPanel.tsx'
 
 interface FileMenuProps {

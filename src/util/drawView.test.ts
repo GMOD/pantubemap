@@ -1,10 +1,12 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { dataOriginTypes } from '../enums.ts'
-import type { Track, ViewTarget } from '../Types.ts'
 import { exampleTrackColors, fetchTargetFor } from './drawView.ts'
 import { trackColor } from './trackColor.ts'
+
+import type { Track, ViewTarget } from '../Types.ts'
 
 describe('exampleTrackColors', () => {
   it('mutes the graph and keeps both read strands on the alignment examples', () => {

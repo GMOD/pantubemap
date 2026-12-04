@@ -1,5 +1,6 @@
 import { TabixIndexedFile } from '@gmod/tabix'
 import { RemoteFile } from 'generic-filehandle2'
+
 import { genesFromText, type GeneModel } from './geneFiles.ts'
 
 // The third field of a PanSN name such as `GRCh38#0#chr1`, or a plain name

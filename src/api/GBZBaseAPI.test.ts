@@ -1,11 +1,14 @@
-import { GENERIC_SAMPLE } from '@gmod/gbz-base'
 import '../config-client.js'
+import { readFileSync } from 'node:fs'
+
+import { GENERIC_SAMPLE } from '@gmod/gbz-base'
+
 import { config } from '../config-global.mjs'
 import { GBZBaseAPI, displayName, isUserFacingPath } from './GBZBaseAPI.ts'
 import { pathQueryFor } from './gbz/pathQuery.ts'
-import type { ConvertedGraph } from './gbz/schema.ts'
+
 import type { ViewTarget } from '../Types.ts'
-import { readFileSync } from 'node:fs'
+import type { ConvertedGraph } from './gbz/schema.ts'
 
 // We need to make sure we make a jsdom File (which is a jsdom Blob), and not
 // a Node Blob, for our test files. Otherwise it doesn't work with jsdom's

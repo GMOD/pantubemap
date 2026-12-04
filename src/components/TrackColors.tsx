@@ -1,6 +1,8 @@
-import { Fragment } from 'react'
 import Box from '@mui/material/Box'
+import { Fragment } from 'react'
+
 import { PalettePicker } from './PalettePicker.tsx'
+
 import type { ColorKey, FileType, TrackColor } from '../Types.ts'
 
 // A haplotype file's paths are all haplotypes, with no reference among them

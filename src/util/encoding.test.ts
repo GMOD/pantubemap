@@ -1,7 +1,7 @@
 // @vitest-environment node
 
-import type { ColorableTrack } from '@jbrowse/tubemap-core'
 import { describe, expect, it } from 'vitest'
+
 import {
   type Coloring,
   type DrawnTrack,
@@ -9,10 +9,12 @@ import {
   encodingFor,
   markOf,
 } from './encoding.ts'
-import { palettesOf, trackColor } from './trackColor.ts'
 import { paletteColors } from './palettes.ts'
-import type { Palettes } from './scales.ts'
+import { palettesOf, trackColor } from './trackColor.ts'
+
 import type { ColorKey } from '../Types.ts'
+import type { Palettes } from './scales.ts'
+import type { ColorableTrack } from '@jbrowse/tubemap-core'
 
 // The reference and forward reads in blues, the other paths and reverse reads
 // in reds
