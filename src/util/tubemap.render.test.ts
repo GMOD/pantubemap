@@ -1783,6 +1783,18 @@ describe('tubemap.create — folded variants', () => {
     expect(placeFacets).not.toHaveBeenCalled()
   })
 
+  it('keeps the folded scale when a track is hidden', () => {
+    setView(withNodeWidth(view, 'identity'), true)
+    const lastWidth = () =>
+      vi.mocked(layoutTopology).mock.calls.at(-1)?.[3]?.nodes?.encoding?.width
+    renderFolded()
+    const before = lastWidth()
+    tubeMap.changeTrackVisibility(2)
+    tubeMap.changeTrackVisibility(3)
+
+    expect(lastWidth()).toEqual(before)
+  })
+
   it('drops the label of a deletion whose only carrier is hidden', () => {
     const data = foldedExample()
     renderFolded(data)

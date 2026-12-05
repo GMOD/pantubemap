@@ -892,23 +892,20 @@ function layOut(): FacetedLayout | undefined {
 function layOutFolded(): FacetedLayout | undefined {
   const measured = getSvgParent()?.clientWidth ?? 0
   const viewport = measured > 0 ? measured : 1200
-  const unscaled = tubeMapSpec(basesPerPixelWidth(1))
+  const createdTracks = lastCreateTracks ?? inputTracks
   foldScaleCache = cached(
     foldScaleCache,
     [
       inputNodes,
-      inputTracks,
+      createdTracks,
       inputReads,
       foldView,
       JSON.stringify([
-        topologySpec(unscaled),
-        unscaled.reads,
-        unscaled.facet,
-        config.focusReadNames,
+        topologySpec(tubeMapSpec(basesPerPixelWidth(1))),
         viewport,
       ]),
     ],
-    () => foldedBasesPerPixel(viewport),
+    () => foldedBasesPerPixel(viewport, createdTracks),
   )
   return layOutAt(basesPerPixelWidth(foldScaleCache.value))
 }
@@ -916,29 +913,35 @@ function layOutFolded(): FacetedLayout | undefined {
 // A folded map's width is its gaps and curves, which no scale changes, plus
 // its nodes' bases over the scale. Laid out at one scale and at twice it, the
 // map gives both parts, and the scale, in whole bases and no finer than one
-// to the px, that fits it to most of the viewport.
-function foldedBasesPerPixel(viewport: number) {
+// to the px, that fits it to most of the viewport. It is fitted with every
+// track shown, so hiding one keeps the scale under the user's pan and zoom.
+// Where the gaps leave the nodes less than their floor, nodes too short to
+// draw make the fit too fine, so it is no finer than the first guess.
+function foldedBasesPerPixel(
+  viewport: number,
+  createdTracks: readonly InputTrack[],
+) {
+  const shown = createdTracks.map(track =>
+    track.hidden ? { ...track, hidden: false } : track,
+  )
   const target = viewport * FOLDED_MAP_SHARE
   const bp = (foldView?.nodes ?? []).reduce(
     (sum, node) => sum + node.sequenceLength,
     0,
   )
   const first = Math.max(1, Math.ceil(bp / target))
-  const atFirst = layOutAt(basesPerPixelWidth(first))
-  const atDouble = layOutAt(basesPerPixelWidth(first * 2))
+  const atFirst = layOutAt(basesPerPixelWidth(first), shown)
+  const atDouble = layOutAt(basesPerPixelWidth(first * 2), shown)
   const widthAtFirst = atFirst ? boundsWidth(atFirst.bounds) : 0
   const nodePx = atDouble
     ? 2 * (widthAtFirst - boundsWidth(atDouble.bounds))
     : 0
-  const fixedPx = widthAtFirst - nodePx
+  const floorPx = viewport * FOLDED_MIN_SHARE
+  const roomPx = target - (widthAtFirst - nodePx)
   return nodePx > 0
-    ? Math.max(
-        1,
-        Math.ceil(
-          (first * nodePx) /
-            Math.max(viewport * FOLDED_MIN_SHARE, target - fixedPx),
-        ),
-      )
+    ? roomPx > floorPx
+      ? Math.max(1, Math.ceil((first * nodePx) / roomPx))
+      : Math.max(first, Math.ceil((first * nodePx) / floorPx))
     : first
 }
 
@@ -946,7 +949,10 @@ function boundsWidth(bounds: ImageBounds) {
   return bounds.maxX - bounds.minX
 }
 
-function layOutAt(width: NodeWidth): FacetedLayout | undefined {
+function layOutAt(
+  width: NodeWidth,
+  layoutTracks = inputTracks,
+): FacetedLayout | undefined {
   const spec = tubeMapSpec(width)
   const host =
     nodeSizing() === 'character' ? { charWidth: measureCharWidth() } : {}
@@ -954,11 +960,11 @@ function layOutAt(width: NodeWidth): FacetedLayout | undefined {
     topologyCache,
     [
       inputNodes,
-      inputTracks,
+      layoutTracks,
       inputReads,
       JSON.stringify([topologySpec(spec), host]),
     ],
-    () => layoutTopology(inputNodes, inputTracks, inputReads, spec, host),
+    () => layoutTopology(inputNodes, layoutTracks, inputReads, spec, host),
   )
   const topology = topologyCache.value
   const placementHost = { focusReadNames: config.focusReadNames }
