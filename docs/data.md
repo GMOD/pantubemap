@@ -221,7 +221,9 @@ abridges 291 walks:
 - A bar over the tube map, **Length only: sequence not read yet**, lists each
   such walk as a block, such as `HG00133#1: 106 kb not read yet`: the bp of the
   walk's runs off the reference that the window did not read
-- The map leaves out a walk with such a run
+- The map draws such a walk with a grey box in its own track where each run was
+  not read, labelled with the run's length where there is room, such as
+  `105 kb · length only`. A map with variants folded leaves the walk out
 - Every gfa-tabix reader shows the same wording, from `abridgedText`
 - Clicking a block loads that walk in full and redraws; its tooltip says
   `Load HG00133#1 in full`. Double-clicking a walk to follow it does the same

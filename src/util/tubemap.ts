@@ -74,7 +74,7 @@ import type {
   ReadFacetField,
   ColorableTrack,
   ImageBounds,
-  InputNode,
+  InputNode as LayoutInputNode,
   InputTrack,
   Mismatch,
   NodeWidth,
@@ -109,7 +109,10 @@ function debugLog(...args: unknown[]): void {
   }
 }
 
-export type { InputNode, InputTrack, Mismatch } from '@jbrowse/tubemap-core'
+export type { InputTrack, Mismatch } from '@jbrowse/tubemap-core'
+export interface InputNode extends LayoutInputNode {
+  lengthOnly?: boolean
+}
 export {
   cigar_string,
   vgExtractNodes,
@@ -208,6 +211,7 @@ type SvgGroupSelection = d3.Selection<
 // --- inputs, owned by create() ---
 let svgID: string // the (html-tag) ID of the svg
 let inputNodes: InputNode[] = []
+let hollowBp = new Map<string, number>()
 let inputTracks: readonly InputTrack[] = []
 let inputReads: InputTrack[] = []
 let inputRegion: InputRegion = []
@@ -333,6 +337,7 @@ export function create(params: CreateParams): void {
   if (!sameDataset) {
     inputTracks = params.tracks
   }
+  hollowBp = params.nodes === inputNodes ? hollowBp : lengthOnlyBp(params.nodes)
   inputNodes = params.nodes
   lastCreateTracks = params.tracks
   svgID = params.svgID
@@ -342,6 +347,16 @@ export function create(params: CreateParams): void {
   foldView = params.fold
   inputGenes = params.genes
   createTubeMap(sameDataset)
+}
+
+function lengthOnlyBp(nodes: InputNode[]) {
+  const bp = new Map<string, number>()
+  for (const node of nodes) {
+    if (node.lengthOnly === true) {
+      bp.set(node.name, node.sequenceLength ?? 0)
+    }
+  }
+  return bp
 }
 
 const NO_READS: InputTrack[] = []
@@ -857,6 +872,62 @@ function nodeWidth(): NodeWidth {
       : { scale: { type: 'identity' } }
 }
 
+const LAYOUT_CHAR_WIDTH = 8.401
+const HOLLOW_FILL = '#f0f0f0'
+const HOLLOW_RIM = '#8a8a8a'
+const HOLLOW_INK = '#555555'
+const HOLLOW_FONT_SIZE = 12
+
+const HOLLOW_LABELLED_FROM_BP = 1000
+
+function fullHollowLabel(bp: number) {
+  return `${bpLabel(bp)} · length only`
+}
+
+function hollowLabel(bp: number, roomPx: number) {
+  return [fullHollowLabel(bp), bpLabel(bp)].find(
+    label => label.length * HOLLOW_FONT_SIZE * 0.6 <= roomPx,
+  )
+}
+
+function hollowPixelWidth(bp: number) {
+  return (
+    LAYOUT_CHAR_WIDTH *
+    Math.max(
+      Math.log2(Math.max(bp, 2)),
+      bp >= HOLLOW_LABELLED_FROM_BP ? fullHollowLabel(bp).length : 0,
+    )
+  )
+}
+
+function lengthDrawnAsWide(px: number, width: NodeWidth, charWidth: number) {
+  return 'value' in width
+    ? undefined
+    : width.scale?.type === 'linear'
+      ? Math.round(
+          ((px + LAYOUT_CHAR_WIDTH) * width.scale.domain[1]) /
+            width.scale.range[1],
+        )
+      : width.scale?.type === 'identity'
+        ? Math.round(px / charWidth) + 1
+        : 2 ** (px / LAYOUT_CHAR_WIDTH)
+}
+
+function nodesWithHollowSized(width: NodeWidth, charWidth: number) {
+  return hollowBp.size === 0
+    ? inputNodes
+    : inputNodes.map(node => {
+        const bp = hollowBp.get(node.name)
+        return bp === undefined
+          ? node
+          : {
+              ...node,
+              sequenceLength:
+                lengthDrawnAsWide(hollowPixelWidth(bp), width, charWidth) ?? bp,
+            }
+      })
+}
+
 function basesPerPixelWidth(basesPerPixel: number): NodeWidth {
   return {
     scale: { type: 'linear', domain: [0, basesPerPixel], range: [0, 1] },
@@ -926,7 +997,7 @@ function foldedBasesPerPixel(
   )
   const target = viewport * FOLDED_MAP_SHARE
   const bp = (foldView?.nodes ?? []).reduce(
-    (sum, node) => sum + node.sequenceLength,
+    (sum, node) => sum + (hollowBp.has(node.name) ? 0 : node.sequenceLength),
     0,
   )
   const first = Math.max(1, Math.ceil(bp / target))
@@ -964,7 +1035,14 @@ function layOutAt(
       inputReads,
       JSON.stringify([topologySpec(spec), host]),
     ],
-    () => layoutTopology(inputNodes, layoutTracks, inputReads, spec, host),
+    () =>
+      layoutTopology(
+        nodesWithHollowSized(width, host.charWidth ?? LAYOUT_CHAR_WIDTH),
+        layoutTracks,
+        inputReads,
+        spec,
+        host,
+      ),
   )
   const topology = topologyCache.value
   const placementHost = { focusReadNames: config.focusReadNames }
@@ -1391,13 +1469,43 @@ function drawNodes(dNodes: Node[], groupNode: SvgGroupSelection): void {
     .append('path')
     .attr('data-node', d => d.name)
     .attr('d', nodeOutlinePath)
-    .style('fill', d => colorNodes(d.name).fill)
-    .style('fill-opacity', d => colorNodes(d.name).fillOpacity)
-    .style('stroke', d => colorNodes(d.name).outline)
+    .style('fill', d =>
+      hollowBp.has(d.name) ? HOLLOW_FILL : colorNodes(d.name).fill,
+    )
+    .style('fill-opacity', d =>
+      hollowBp.has(d.name) ? '0.85' : colorNodes(d.name).fillOpacity,
+    )
+    .style('stroke', d =>
+      hollowBp.has(d.name) ? HOLLOW_RIM : colorNodes(d.name).outline,
+    )
     .style('stroke-width', '2px')
     .style('stroke-dasharray', d =>
-      foldedNode(d.name)?.cluster === undefined ? null : '6 4',
+      hollowBp.has(d.name) || foldedNode(d.name)?.cluster === undefined
+        ? null
+        : '6 4',
     )
+  groupNode
+    .selectAll('hollow-label')
+    .data(
+      dNodes.flatMap(node => {
+        const bp = hollowBp.get(node.name)
+        const label =
+          bp === undefined ? undefined : hollowLabel(bp, node.pixelWidth + 10)
+        return label === undefined ? [] : [{ node, label }]
+      }),
+    )
+    .enter()
+    .append('text')
+    .attr('class', 'hollow-label')
+    .attr('x', ({ node }) => node.x + node.pixelWidth / 2)
+    .attr('y', ({ node }) => node.y + node.contentHeight / 2)
+    .attr('text-anchor', 'middle')
+    .attr('dominant-baseline', 'central')
+    .attr('font-family', FONT)
+    .attr('font-size', `${HOLLOW_FONT_SIZE}px`)
+    .attr('fill', HOLLOW_INK)
+    .style('pointer-events', 'none')
+    .text(({ label }) => label)
 }
 
 function foldedNode(name: string) {
@@ -1464,7 +1572,10 @@ function nodeSingleClick(_path: SVGElement, _event: MouseEvent, node: Node) {
     return
   }
   const nodeAttributes: InfoAttribute[] = [
-    ['Length', currentNode.sequenceLength + ' bases'],
+    [
+      'Length',
+      `${hollowBp.get(currentNode.name) ?? currentNode.sequenceLength} bases`,
+    ],
     ['Haplotypes', currentNode.degree],
     ...foldedNodeAttributes(currentNode.name),
   ]

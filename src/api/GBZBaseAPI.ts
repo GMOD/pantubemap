@@ -969,7 +969,9 @@ export class GBZBaseAPI implements APIInterface {
     viewTarget: ViewTarget,
     cancelSignal?: AbortSignal,
   ): Promise<ChunkedDataResponse> {
-    const nodes = subgraphNodes(graph.node)
+    const nodes = subgraphNodes(
+      graph.node.filter(node => node.lengthOnly !== true),
+    )
     const gam = await Promise.all(
       viewTarget.tracks
         .filter(t => t.trackType === 'read')

@@ -69,9 +69,9 @@ export class WalkFiles {
    * gfa-tabix's browser preset as every reader cuts it: the nodes the cut
    * keeps and each walk through them, in the vg JSON the tube map draws.
    * `distinct` merges walks that take the same steps into one path whose
-   * `freq` counts them. A walk with a run off the reference the cut did not
-   * load is drawn only in its loaded fragments, and comes back in `abridged`
-   * with the bp gfa-tabix says it did not load. `unabridged` says which such
+   * `freq` counts them. A run off the reference the cut did not load is one
+   * node of its walk alone, flagged `lengthOnly`, and the walk comes back in
+   * `abridged` with the bp gfa-tabix says it did not load. `unabridged` says which such
    * walks the cut reads in full, gfa-tabix's `auto` when it is left out: every
    * one where the cut then keeps to its budget, and none where it does not.
    * `context` is the bp of reference kept past each end, the preset's where
@@ -134,12 +134,6 @@ function isPlaceholder({ placeholders }: GraphTables['nodes'], i: number) {
   return placeholders?.[i] === 1
 }
 
-function isAbridged({ nodes, walks }: GraphTables, p: number) {
-  return walks.steps
-    .subarray(walks.offsets[p], walks.offsets[p + 1])
-    .some(i => isPlaceholder(nodes, i))
-}
-
 // Each walk the tube map draws, from the walks the cut keeps. A walk leaving
 // the drawn stretch into sequence of its own goes on through it, and one
 // coming back from it starts there, where the cut holds all of that
@@ -174,9 +168,7 @@ function drawnWalks(tables: GraphTables): DrawnWalk[] {
   }
   const startingAt = new Map<string, number>()
   for (let p = 0; p < walks.names.length; p++) {
-    if (!isAbridged(tables, p)) {
-      startingAt.set(walkKey(walks.names[p]!, walks.starts[p]!), p)
-    }
+    startingAt.set(walkKey(walks.names[p]!, walks.starts[p]!), p)
   }
   const stepsOf = (p: number) => {
     const from = walks.offsets[p]!
@@ -189,7 +181,7 @@ function drawnWalks(tables: GraphTables): DrawnWalk[] {
   const joined = new Set<number>()
   const drawn: DrawnWalk[] = []
   for (let p = 0; p < walks.names.length; p++) {
-    if (!isAbridged(tables, p) && !joined.has(p)) {
+    if (!joined.has(p)) {
       const name = walks.names[p]!
       const walk: DrawnWalk = { name, start: walks.starts[p]!, ...stepsOf(p) }
       const before = rejoining.get(walkKey(name, walk.start))
@@ -239,13 +231,15 @@ function vgJson(
 } {
   const { nodes } = tables
   const node: VgNode[] = nodes.names.flatMap((name, i) =>
-    i < nodes.lengths.length && !isPlaceholder(nodes, i)
+    i < nodes.lengths.length
       ? [
-          {
-            id: name,
-            sequence: sequences?.get(Number(name)),
-            sequenceLength: nodes.lengths[i]!,
-          },
+          isPlaceholder(nodes, i)
+            ? { id: name, sequenceLength: nodes.lengths[i]!, lengthOnly: true }
+            : {
+                id: name,
+                sequence: sequences?.get(Number(name)),
+                sequenceLength: nodes.lengths[i]!,
+              },
         ]
       : [],
   )

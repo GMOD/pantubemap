@@ -82,6 +82,20 @@ const withHaplotype = <T extends { name?: string; freq?: number }>(track: T) =>
     ? { ...track, haplotype: track.name.split('#', 2).join('#') }
     : track
 
+function withoutLengthOnly(data: TubeMapData) {
+  const lengthOnly = new Set(
+    data.nodes.filter(node => node.lengthOnly === true).map(node => node.name),
+  )
+  return lengthOnly.size === 0
+    ? data
+    : {
+        nodes: data.nodes.filter(node => !lengthOnly.has(node.name)),
+        tracks: data.tracks.filter(
+          track => !track.sequence.some(name => lengthOnly.has(forward(name))),
+        ),
+      }
+}
+
 // Merges every variant under `threshold` bp into the reference, which is the
 // first track, and every allele of a site that carries sequence into one
 // branch. Reads map to the nodes the fold merges away, and the layout throws
@@ -91,9 +105,10 @@ export function foldTubeMapData(
   data: TubeMapData,
   threshold: number,
 ): TubeMapData {
+  const read = threshold > 0 ? withoutLengthOnly(data) : data
   const fold =
     threshold > 0
-      ? foldGraph(data.nodes, data.tracks.map(withHaplotype), {
+      ? foldGraph(read.nodes, read.tracks.map(withHaplotype), {
           threshold,
           cluster: true,
           referenceRevisits: data.referenceRevisits,
@@ -113,7 +128,7 @@ export function foldTubeMapData(
           hiddenReads: data.reads.length,
           fold: {
             threshold,
-            unfoldedNodes: data.nodes.length,
+            unfoldedNodes: read.nodes.length,
             nodes: fold.nodes,
             tracks: fold.tracks,
             members: fold.members,

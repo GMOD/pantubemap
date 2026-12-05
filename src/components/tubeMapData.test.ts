@@ -135,6 +135,34 @@ describe('foldTubeMapData', () => {
     })
   })
 
+  it('folds without a walk that has a stretch of unread sequence, and draws it when the fold is off', () => {
+    const data = foldable()
+    const hollow: TubeMapData = {
+      ...data,
+      nodes: [
+        ...data.nodes,
+        { name: 'hole', sequenceLength: 90_000, lengthOnly: true },
+      ],
+      tracks: [
+        ...data.tracks,
+        {
+          id: 3,
+          name: 'hap3',
+          sequence: ['a', 'hole', 'c'],
+          freq: 1,
+          sourceTrackID: 3,
+        },
+      ],
+    }
+
+    const folded = foldTubeMapData(hollow, 1000)
+
+    expect(folded.nodes).toEqual(foldTubeMapData(data, 1000).nodes)
+    expect(folded.tracks.map(track => track.freq)).toEqual([1, 2, 5])
+    expect(folded.fold?.unfoldedNodes).toBe(5)
+    expect(foldTubeMapData(hollow, 0)).toBe(hollow)
+  })
+
   it('counts two walks of one haplotype once, and a merged track as its walks', () => {
     const data = foldable()
     data.tracks = [

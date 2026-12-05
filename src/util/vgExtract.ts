@@ -34,6 +34,7 @@ export interface VgNode {
   id: number | string
   sequence?: string
   sequenceLength?: number
+  lengthOnly?: boolean
 }
 
 export interface VgRead {
@@ -56,6 +57,7 @@ interface ExtractedVgNode {
   name: string
   sequenceLength: number
   seq?: string
+  lengthOnly?: boolean
 }
 
 export function vgExtractNodes(
@@ -68,6 +70,7 @@ export function vgExtractNodes(
       name: nameMap[id] ?? id,
       sequenceLength: node.sequenceLength ?? node.sequence?.length ?? 0,
       seq: node.sequence,
+      ...(node.lengthOnly === true && { lengthOnly: true }),
     }
   })
 }

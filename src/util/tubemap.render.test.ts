@@ -453,6 +453,71 @@ describe('tubemap.create — node width options', () => {
   })
 })
 
+describe("tubemap.create — a walk's stretch of known length and unread sequence", () => {
+  beforeEach(() => {
+    setupSvg()
+  })
+
+  const nodes: InputNode[] = [
+    { name: 'a', seq: 'ACGTACGT', sequenceLength: 8 },
+    { name: 'kept', seq: 'TT', sequenceLength: 2 },
+    { name: 'long', sequenceLength: 106_000, lengthOnly: true },
+    { name: 'short', sequenceLength: 1, lengthOnly: true },
+    { name: 'b', seq: 'ACGTACGT', sequenceLength: 8 },
+  ]
+  const tracks: InputTrack[] = [
+    { id: 0, name: 'ref', sequence: ['a', 'kept', 'b'], sourceTrackID: 0 },
+    { id: 1, name: 'hap1', sequence: ['a', 'long', 'b'], sourceTrackID: 0 },
+    { id: 2, name: 'hap2', sequence: ['a', 'short', 'b'], sourceTrackID: 0 },
+  ]
+  const outline = (svg: SVGSVGElement, name: string) =>
+    svg.querySelector<SVGPathElement>(`g.node path[data-node="${name}"]`)
+  const widthOf = (svg: SVGSVGElement, name: string) => {
+    const xs = [
+      ...(outline(svg, name)?.getAttribute('d') ?? '').matchAll(
+        /[MLQ] ?(-?[\d.]+)/g,
+      ),
+    ].map(match => Number(match[1]))
+    return Math.max(...xs) - Math.min(...xs)
+  }
+
+  for (const type of ['identity', 'log'] as const) {
+    it(`draws it on a ${type} scale as a box with a solid grey rim, labelled where the label fits, and no wider for its 106 kb than the label needs`, () => {
+      setView(withNodeWidth(view, type), true)
+      const svg = render(nodes, tracks)
+
+      for (const name of ['long', 'short']) {
+        expect(outline(svg, name)?.style.strokeDasharray).toBe('')
+        expect(outline(svg, name)?.style.stroke).not.toBe(
+          outline(svg, 'kept')?.style.stroke,
+        )
+      }
+      expect(
+        [...svg.querySelectorAll('.hollow-label')].map(el => el.textContent),
+      ).toEqual(['106 kb · length only'])
+      expect(widthOf(svg, 'long')).toBeGreaterThan(150)
+      expect(widthOf(svg, 'long')).toBeLessThan(200)
+      expect(widthOf(svg, 'short')).toBeLessThan(40)
+    })
+  }
+
+  it('says its true length when clicked', () => {
+    setView(withNodeWidth(view, 'identity'), true)
+    const onInfo = vi.fn<(info: InfoContent) => void>()
+    tubeMap.setInfoCallback(onInfo)
+    const svg = render(nodes, tracks)
+
+    outline(svg, 'long')?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    )
+
+    expect(onInfo.mock.calls[0]?.[0].attributes[0]).toEqual([
+      'Length',
+      '106000 bases',
+    ])
+  })
+})
+
 describe('tubemap.create — node labels', () => {
   beforeEach(() => {
     setupSvg()

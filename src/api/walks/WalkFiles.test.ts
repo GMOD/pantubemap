@@ -339,27 +339,50 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
   const pathOf = (response: Awaited<ReturnType<typeof cut>>, name: string) =>
     response.graph!.path.find(p => p.name === name)
 
-  it('lists each abridged walk with its bp off the reference not loaded, apart from the paths', async () => {
+  it('keeps each abridged walk as a path, with one length-only node for each run off the reference not loaded', async () => {
     const response = await cut(abridged)
-    expect(response.graph!.path.map(p => p.name)).toEqual([
+    const nodes = response.graph?.node ?? []
+    const paths = response.graph?.path ?? []
+    expect(paths.map(p => p.name)).toEqual([
       'K12#1#chr',
       'CFT073#1#chr',
+      'IAI39#1#chr',
       'NCTC86#1#chr',
+      'Sakai#1#chr',
     ])
     expect(response.abridged).toStrictEqual([
       { name: 'IAI39#1#chr', bp: 11 },
       { name: 'Sakai#1#chr', bp: 6 },
     ])
-    expect(response.graph!.node.every(n => /^\d+$/.test(String(n.id)))).toBe(
-      true,
-    )
+    const lengthOnly = nodes.filter(n => n.lengthOnly === true)
+    const stepsOn = (name: string) =>
+      pathOf(response, name)?.mapping.map(m => m.position?.node_id) ?? []
+    for (const { name, bp } of response.abridged ?? []) {
+      const own = lengthOnly.filter(n => stepsOn(name).includes(n.id))
+      expect(own.reduce((sum, n) => sum + (n.sequenceLength ?? 0), 0)).toBe(bp)
+      expect(own.every(n => n.sequence === undefined)).toBe(true)
+    }
+    for (const node of lengthOnly) {
+      expect(
+        paths.filter(p => p.mapping.some(m => m.position?.node_id === node.id)),
+      ).toHaveLength(1)
+    }
+    expect(
+      nodes
+        .filter(n => n.lengthOnly !== true)
+        .every(n => /^\d+$/.test(String(n.id))),
+    ).toBe(true)
   })
 
   it('merges no abridged walks into one distinct path', async () => {
     const { graph } = await api.getChunkedData(
       view(abridged, region, { unabridged: false }),
     )
-    expect(total(graph!.path)).toBe(3)
+    const paths = graph?.path ?? []
+    expect(total(paths)).toBe(5)
+    expect(
+      paths.filter(p => p.name?.startsWith('IAI39')).map(p => p.freq),
+    ).toEqual([1])
   })
 
   it('reads a walk the view names in full, as the unabridged file holds it', async () => {
@@ -390,7 +413,9 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
 
     beforeAll(async () => {
       const { graph } = await cut(abridged)
-      limited = new GBZBaseAPI(graph!.node.length)
+      limited = new GBZBaseAPI(
+        graph?.node.filter(n => n.lengthOnly !== true).length,
+      )
       file = await upload(limited, 'ecoli_pggb_abridged.K12.walks.gz', 'ab')
       await upload(limited, 'ecoli_pggb_abridged.K12.walks.gz.idx', 'ab')
     })
