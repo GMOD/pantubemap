@@ -80,7 +80,7 @@ export interface Rule {
   label?: string
 }
 
-// What haplotubemap opens on before a link or a preference says otherwise
+// What pantubemap opens on before a link or a preference says otherwise
 export const STARTING_VIEW_SPEC: ViewSpec = {
   transform: [{ type: 'merge' }],
   nodes: { encoding: { width: { scale: { type: 'identity' } } } },

@@ -1,6 +1,6 @@
 {
   "name": "website",
-  "description": "The documentation site, with the app at /demo, deployed at cmdcolin.github.io/haplotubemap",
+  "description": "The documentation site, with the app at /demo, deployed at cmdcolin.github.io/pantubemap",
   "private": true,
   "type": "module",
   "version": "0.0.0",

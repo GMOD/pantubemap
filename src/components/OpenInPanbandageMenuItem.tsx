@@ -1,11 +1,11 @@
 import ListItemText from '@mui/material/ListItemText'
 import MenuItem from '@mui/material/MenuItem'
 
-import { bandageJsUrl } from '../util/bandageJs.ts'
+import { panbandageUrl } from '../util/panbandage.ts'
 
 import type { ViewTarget } from '../Types.ts'
 
-export function OpenInBandageJsMenuItem({
+export function OpenInPanbandageMenuItem({
   viewTarget,
   trackFileBaseURI,
   close,
@@ -17,7 +17,7 @@ export function OpenInBandageJsMenuItem({
   const url =
     viewTarget === undefined
       ? undefined
-      : bandageJsUrl(viewTarget, trackFileBaseURI)
+      : panbandageUrl(viewTarget, trackFileBaseURI)
   return url === undefined ? null : (
     <MenuItem
       component="a"
@@ -25,9 +25,9 @@ export function OpenInBandageJsMenuItem({
       target="_blank"
       rel="noopener noreferrer"
       onClick={close}
-      data-testid="openInBandageJsMenuItem"
+      data-testid="openInPanbandageMenuItem"
     >
-      <ListItemText primary="Open in BandageJS" />
+      <ListItemText primary="Open in panbandage" />
     </MenuItem>
   )
 }

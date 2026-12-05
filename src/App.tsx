@@ -383,7 +383,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
             folded={data?.fold !== undefined}
             compressedViewLocked={viewTarget.removeSequences}
             hasReads={hasReads}
-            bandageJsViewTarget={
+            panbandageViewTarget={
               dataOrigin === dataOriginTypes.API ? viewTarget : undefined
             }
             trackFileBaseURI={

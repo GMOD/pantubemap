@@ -54,7 +54,7 @@ const LOG_NODES: TubeMapSpec['nodes'] = {
   encoding: { width: { scale: { type: 'log' } } },
 }
 
-// haplotubemap's own width, a base a character, where a spec states none
+// pantubemap's own width, a base a character, where a spec states none
 function withBases(spec: TubeMapSpec): TubeMapSpec {
   return spec.nodes === undefined
     ? {

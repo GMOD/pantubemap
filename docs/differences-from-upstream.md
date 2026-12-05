@@ -5,8 +5,7 @@ branched at `33b7a7e` (2025-08-21) and about 200 commits ahead. The layout
 algorithm and the vg/Express backend are still upstream's; most of what
 surrounds them has changed.
 
-Live:
-[cmdcolin.github.io/haplotubemap](https://cmdcolin.github.io/haplotubemap/) ·
+Live: [cmdcolin.github.io/pantubemap](https://cmdcolin.github.io/pantubemap/) ·
 upstream:
 [vgteam.github.io/sequenceTubeMap](https://vgteam.github.io/sequenceTubeMap/)
 

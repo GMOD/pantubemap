@@ -143,8 +143,8 @@ label names at most four genes for each verb, then counts the rest.
   coordinates, with each node's bases spread evenly over its width.
 - **Hiding the reference** hides the lane.
 
-## Opening the window in BandageJS
+## Opening the window in panbandage
 
-For a hosted walk file or `.gbz.db`, **View → Open in BandageJS** opens the same
-window in [BandageJS](https://gmod.org/BandageJS/), a force-directed graph
-viewer. A hosted plain GFA opens there whole.
+For a hosted walk file or `.gbz.db`, **View → Open in panbandage** opens the
+same window in [panbandage](https://gmod.org/panbandage/), a force-directed
+graph viewer. A hosted plain GFA opens there whole.

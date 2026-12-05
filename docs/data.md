@@ -93,7 +93,7 @@ walk file with its `.idx`, and `graph.gbz.db` with `graph.haplotype-index.db`.
 The browser reads a `.gfa` or `.gfa.gz` whole and parses it once, so a region is
 cut from memory with no index. The GFA needs at least one P or W line to read a
 region along; an rGFA or an assembly graph with none opens in
-[BandageJS](https://gmod.org/BandageJS/) instead.
+[panbandage](https://gmod.org/panbandage/) instead.
 
 - Any P or W line can be the reference: a region names it as
   `GRCh38#0#chr6:31500000-31501000`, `GRCh38#chr6:…` or a bare path name. A W
@@ -119,7 +119,7 @@ browser:
 - reads a region with a few range requests
 - names every haplotype `sample#haplotype#contig` without a companion index
 
-The JBrowse graph track and BandageJS read the same files, all through
+The JBrowse graph track and panbandage read the same files, all through
 [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js).
 
 ```bash
@@ -174,7 +174,7 @@ A view can keep another context than the preset's 1,000 bp:
   a narrow window stays narrow: BRCA1 at `17:1-100` draws 2,296 units across in
   place of 9,395
 - Keep the default outside a figure. Every gfa-tabix reader cuts by the same
-  preset, so the same region draws the same graph in JBrowse, BandageJS and
+  preset, so the same region draws the same graph in JBrowse, panbandage and
   here, and a view with a different context no longer matches them
 - A smaller context can also draw less of a haplotype. A cut includes a
   departure from the reference only where it leaves or rejoins on the region or
@@ -942,7 +942,7 @@ so each figure is a 400 bp window around one breakpoint.
 
 The cap resets with each new region, and `pnpm tubemap-cli` ignores it.
 
-To see the structure of a window too wide to draw, **View → Open in BandageJS**
+To see the structure of a window too wide to draw, **View → Open in panbandage**
 shows it as a force-directed graph, whose drawing work grows with nodes rather
 than node visits.
 

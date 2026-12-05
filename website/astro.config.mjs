@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url'
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark'
 import { defineConfig } from 'astro/config'
 
-const BASE = '/haplotubemap'
-const LIVE = 'https://cmdcolin.github.io/haplotubemap/'
-const REPO = 'https://github.com/cmdcolin/haplotubemap'
+const BASE = '/pantubemap'
+const LIVE = 'https://cmdcolin.github.io/pantubemap/'
+const REPO = 'https://github.com/cmdcolin/pantubemap'
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',

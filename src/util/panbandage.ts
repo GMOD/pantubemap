@@ -14,10 +14,10 @@ import {
 
 import type { ViewTarget } from '../Types.ts'
 
-export const BANDAGEJS_URL = 'https://gmod.org/BandageJS/demo/'
+export const PANBANDAGE_URL = 'https://gmod.org/panbandage/demo/'
 
 // `baseURI` is where the page serves a relative track file from, or undefined
-// when relative track files are paths on a vg server that BandageJS can't
+// when relative track files are paths on a vg server that panbandage can't
 // reach.
 function hostedUrl(file: string, baseURI: string | undefined) {
   return isValidURL(file)
@@ -45,10 +45,10 @@ function formatOf(file: string) {
         : undefined
 }
 
-// BandageJS opening the same graph, in its address's `spec`: a plain GFA
+// panbandage opening the same graph, in its address's `spec`: a plain GFA
 // whole, and a walk file or database cut to the window this view draws, which
 // the tube map reads as `[start, end + 1)` and the spec states half-open
-export function bandageJsUrl(
+export function panbandageUrl(
   viewTarget: ViewTarget,
   baseURI: string | undefined,
 ) {
@@ -80,5 +80,5 @@ export function bandageJsUrl(
           ...(index !== undefined && { index }),
           ...(reference !== undefined && { reference }),
         }
-  return `${BANDAGEJS_URL}#${new URLSearchParams({ spec: JSON.stringify({ data }) })}`
+  return `${PANBANDAGE_URL}#${new URLSearchParams({ spec: JSON.stringify({ data }) })}`
 }

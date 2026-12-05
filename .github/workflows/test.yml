@@ -71,12 +71,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build the docs site with the app at /demo
         run: pnpm build:pages
-      # The site's links are absolute under /haplotubemap, so the check needs
+      # The site's links are absolute under /pantubemap, so the check needs
       # the bundle staged at that path
       - name: Stage the site under its base path
         run: |
-          mkdir -p _linkcheck/haplotubemap
-          cp -r pages-dist/. _linkcheck/haplotubemap/
+          mkdir -p _linkcheck/pantubemap
+          cp -r pages-dist/. _linkcheck/pantubemap/
       - name: Check internal links and anchors
         uses: untitaker/hyperlink@0.3.2
         with:

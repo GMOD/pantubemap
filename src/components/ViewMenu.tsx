@@ -39,7 +39,7 @@ import {
 } from '../util/viewSpec.ts'
 import { AppBarMenu } from './AppBarMenu.tsx'
 import { CheckboxMenuItem } from './CheckboxMenuItem.tsx'
-import { OpenInBandageJsMenuItem } from './OpenInBandageJsMenuItem.tsx'
+import { OpenInPanbandageMenuItem } from './OpenInPanbandageMenuItem.tsx'
 import PathVisibilityPanel from './PathVisibilityPanel.tsx'
 import { PopupDialog } from './PopupDialog.tsx'
 
@@ -126,7 +126,7 @@ interface ViewMenuProps {
   // Whether a read track is loaded, without which the Reads menu has nothing
   // to act on
   hasReads: boolean
-  bandageJsViewTarget: ViewTarget | undefined
+  panbandageViewTarget: ViewTarget | undefined
   trackFileBaseURI: string | undefined
 }
 
@@ -138,7 +138,7 @@ export function ViewMenu({
   folded,
   compressedViewLocked,
   hasReads,
-  bandageJsViewTarget,
+  panbandageViewTarget,
   trackFileBaseURI,
 }: ViewMenuProps) {
   const [visibilityDialogOpen, setVisibilityDialogOpen] = useState(false)
@@ -293,8 +293,8 @@ export function ViewMenu({
             >
               Path visibility…
             </MenuItem>
-            <OpenInBandageJsMenuItem
-              viewTarget={bandageJsViewTarget}
+            <OpenInPanbandageMenuItem
+              viewTarget={panbandageViewTarget}
               trackFileBaseURI={trackFileBaseURI}
               close={close}
             />

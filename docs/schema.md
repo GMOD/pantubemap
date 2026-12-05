@@ -16,7 +16,7 @@ differ from it.
 
 The view spec is one JSON object in bandage-core's
 [graph grammar](https://github.com/GMOD/bandage-core/blob/main/agent-docs/graph-grammar.md),
-the words tubemap-core and BandageJS share. `readViewSpec` in
+the words tubemap-core and panbandage share. `readViewSpec` in
 `src/util/viewSpec.ts` reads it.
 
 - The View and Reads menus write it.

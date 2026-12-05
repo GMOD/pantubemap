@@ -1,6 +1,6 @@
 const base = import.meta.env.BASE_URL
 
-export const repo = 'https://github.com/cmdcolin/haplotubemap'
+export const repo = 'https://github.com/cmdcolin/pantubemap'
 
 export interface SiteLink {
   label: string

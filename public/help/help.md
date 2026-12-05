@@ -1,8 +1,8 @@
-#### haplotubemap
+#### pantubemap
 
 Pangenome graph viewer. Runs in-browser — no server needed, nothing uploaded.
 
-> **haplotubemap** is based on the excellent
+> **pantubemap** is based on the excellent
 > [sequenceTubeMap / IVG](https://github.com/vgteam/sequenceTubeMap) by the
 > vgteam. Same core tube-map visualization, with a server-free in-browser mode,
 > ribbon-style reads, MUI rewrite, and other additions on top.
@@ -12,7 +12,7 @@ Pangenome graph viewer. Runs in-browser — no server needed, nothing uploaded.
 removes and recolors tracks. File → Gene file… draws genes from a GFF3, GTF or
 BED URL.
 
-[How to prepare your own files →](https://cmdcolin.github.io/haplotubemap/data/#option-2--in-browser)
+[How to prepare your own files →](https://cmdcolin.github.io/pantubemap/data/#option-2--in-browser)
 
 ---
 
@@ -58,5 +58,5 @@ Shortcuts are ignored while you are typing in a text field.
 
 ---
 
-[Docs & source →](https://github.com/cmdcolin/haplotubemap) ·
-[URL parameters →](https://github.com/cmdcolin/haplotubemap/blob/main/docs/urlparams.md)
+[Docs & source →](https://github.com/cmdcolin/pantubemap) ·
+[URL parameters →](https://github.com/cmdcolin/pantubemap/blob/main/docs/urlparams.md)

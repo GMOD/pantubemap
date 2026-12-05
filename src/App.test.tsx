@@ -44,7 +44,7 @@ const pickDataSource = async (name: string) => {
 
 it('renders without crashing', () => {
   renderApp()
-  expect(screen.getByAltText('haplotubemap')).toBeInTheDocument()
+  expect(screen.getByAltText('pantubemap')).toBeInTheDocument()
 })
 
 it('renders with error when api call to server throws', async () => {
@@ -258,7 +258,7 @@ it.each([
   })
 })
 
-it('links a hosted graph to BandageJS from the View menu', async () => {
+it('links a hosted graph to panbandage from the View menu', async () => {
   window.history.replaceState(
     null,
     '',
@@ -274,7 +274,7 @@ it('links a hosted graph to BandageJS from the View menu', async () => {
 
   await userEvent.click(screen.getByTestId('viewMenuButton'))
   const href = screen
-    .getByTestId('openInBandageJsMenuItem')
+    .getByTestId('openInPanbandageMenuItem')
     .getAttribute('href')
 
   const spec = new URLSearchParams(new URL(href ?? '').hash.slice(1)).get(
@@ -287,14 +287,14 @@ it('links a hosted graph to BandageJS from the View menu', async () => {
   })
 })
 
-it('leaves Open in BandageJS out for a graph only the server can read', async () => {
+it('leaves Open in panbandage out for a graph only the server can read', async () => {
   renderApp()
 
   await userEvent.click(screen.getByTestId('viewMenuButton'))
 
   expect(screen.getByTestId('pathVisibilityMenuItem')).toBeInTheDocument()
   expect(
-    screen.queryByTestId('openInBandageJsMenuItem'),
+    screen.queryByTestId('openInPanbandageMenuItem'),
   ).not.toBeInTheDocument()
 })
 

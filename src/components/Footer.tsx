@@ -11,11 +11,11 @@ export const Footer = () => (
     }}
   >
     <a
-      href="https://github.com/cmdcolin/haplotubemap"
+      href="https://github.com/cmdcolin/pantubemap"
       target="_blank"
       rel="noopener noreferrer"
     >
-      <Icon icon={faGithub} /> haplotubemap
+      <Icon icon={faGithub} /> pantubemap
     </a>{' '}
     is based on the vgteam&apos;s{' '}
     <a

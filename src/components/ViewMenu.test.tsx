@@ -21,7 +21,7 @@ async function openMenu(folded: boolean, threshold = 0) {
       onSpecChange={onSpecChange}
       folded={folded}
       hasReads
-      bandageJsViewTarget={undefined}
+      panbandageViewTarget={undefined}
       trackFileBaseURI={undefined}
     />,
   )
@@ -112,7 +112,7 @@ describe('the Reads menu', () => {
         onSpecChange={() => {}}
         folded={false}
         hasReads={hasReads}
-        bandageJsViewTarget={undefined}
+        panbandageViewTarget={undefined}
         trackFileBaseURI={undefined}
       />,
     )
@@ -156,7 +156,7 @@ describe('Ignore strand', () => {
         onSpecChange={() => {}}
         folded={false}
         hasReads={false}
-        bandageJsViewTarget={undefined}
+        panbandageViewTarget={undefined}
         trackFileBaseURI={undefined}
       />,
     )
