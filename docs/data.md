@@ -104,9 +104,9 @@ vg convert --no-translation -f graph.gbz > graph.gfa   # or any base-level GFA w
 gfa-to-tabix graph.gfa --walks --refs GRCh38 --sequences -o graph
 ```
 
-- The command writes `graph.GRCh38.walks.gz` and its directory `.idx`. Give the
-  walk file as the graph track, with its `.idx` dropped in beside it or at the
-  same URL plus `.idx`
+- The command writes `graph.GRCh38.walks.gz` and its index file
+  `graph.GRCh38.walks.gz.idx`. Give the walk file as the graph track, with its
+  `.idx` dropped in beside it or at the same URL plus `.idx`
 - The reader takes walk format 8, which gfa-to-tabix writes from 5.0, and
   reports that an older file needs a rebuild
 - `--sequences` adds the nodes' bases, which the tube map shows as node labels.
