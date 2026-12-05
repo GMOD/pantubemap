@@ -1,8 +1,9 @@
 # <img src="public/favicon.svg" alt="" height="32"> haplotubemap
 
-A fork of [vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap)
-that draws haplotype walks. It reads large GFA files through the
-[GFA tabix](https://github.com/GMOD/gfa-to-tabix/) file format.
+A tube map of haplotype walks, based on
+[vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap). It reads
+large GFA files through the [GFA tabix](https://github.com/GMOD/gfa-to-tabix/)
+file format.
 
 **[Live demo](https://cmdcolin.github.io/haplotubemap/)**
 
