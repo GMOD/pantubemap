@@ -70,7 +70,7 @@ shrink "$out/layers-reads-vs-bands.png"
 # The chr16 inversion folded at 1 kb
 pnpm --silent tubemap-cli \
   --url '?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&region=GRCh38%23chr16:75204000-75225000' \
-  --legend --spec '{"transform":[{"type":"fold","threshold":1000},{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}' \
+  --legend --width 1000 --spec '{"transform":[{"type":"fold","threshold":1000},{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}' \
   --out "$work/folded.svg"
 rsvg-convert -w 2000 -b white "$work/folded.svg" \
   -o "$out/fold-chr16-folded.png"
@@ -80,7 +80,7 @@ shrink "$out/fold-chr16-folded.png"
 demo=https://cmdcolin.github.io/haplotubemap/demo/
 hprc="$demo?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}"
 gallery() {
-  pnpm --silent tubemap-cli --url "$2" --legend --out "$work/$1.svg"
+  pnpm --silent tubemap-cli --url "$2" --legend --width 1000 --out "$work/$1.svg"
   rsvg-convert -w 2000 -b white "$work/$1.svg" -o "$out/cli-$1.png"
   shrink "$out/cli-$1.png"
 }

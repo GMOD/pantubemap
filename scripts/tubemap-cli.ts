@@ -80,7 +80,8 @@ read away from the app.
 
 The exported viewBox is cropped to the drawing at natural scale, so a figure
 depends on the data and the view options alone. --width/--height size the
-viewport the map is laid out in, which only reaches the output through
+viewport the map is laid out in. --width also sets a folded map's scale, which
+fits the map to most of it; otherwise both reach the output only through
 --viewport: the whole canvas, framed and zoomed as the app would show it.
 
 Every read in the region is drawn unless --read-limit caps it, in which case

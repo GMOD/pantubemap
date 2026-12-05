@@ -1755,6 +1755,34 @@ describe('tubemap.create — folded variants', () => {
     },
   )
 
+  it.each([600, 1800])('fits the map to most of a window %i px wide', width => {
+    setupSvg(width)
+    setView(withNodeWidth(view, 'identity'), true)
+    vi.mocked(placeFacets).mockClear()
+    renderFolded()
+    const placed = vi.mocked(placeFacets).mock.results.at(-1)
+    const mapWidth =
+      placed?.type === 'return'
+        ? placed.value.bounds.maxX - placed.value.bounds.minX
+        : 0
+
+    expect(mapWidth).toBeLessThanOrEqual(width * 0.85)
+    expect(mapWidth).toBeGreaterThan(width * 0.75)
+  })
+
+  it('neither lays out nor places a folded map again after a color change', () => {
+    setView(withNodeWidth(view, 'identity'), true)
+    const data = foldedExample()
+    renderFolded(data)
+    vi.mocked(layoutTopology).mockClear()
+    vi.mocked(placeFacets).mockClear()
+    setView(withReadColor(withNodeWidth(view, 'identity'), 'mapping_quality'))
+    renderFolded(data)
+
+    expect(layoutTopology).not.toHaveBeenCalled()
+    expect(placeFacets).not.toHaveBeenCalled()
+  })
+
   it('drops the label of a deletion whose only carrier is hidden', () => {
     const data = foldedExample()
     renderFolded(data)

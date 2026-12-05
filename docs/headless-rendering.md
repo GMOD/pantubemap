@@ -81,13 +81,14 @@ draws every read unless `--read-limit` sets a cap.
 
 The exported `viewBox` is cropped to the whole drawing, at natural scale, with
 no empty margin around it. Two renders of the same data and view options are the
-same file whatever the `--width`/`--height` values, and the same file the app's
-**Download Image** button saves.
+same file whatever the `--width`/`--height` values, unless the map is folded,
+and the same file the app's **Download Image** button saves.
 
 `--width`/`--height` size the viewport the map is laid out in, which sets the
-zoom the app would open it at. They change the output only under `--viewport`,
-which exports the whole canvas at that zoom, as the app would show it, in place
-of the cropped figure.
+zoom the app would open it at. `--width` also sets a folded map's scale, which
+fits the map to most of it; otherwise both change the output only under
+`--viewport`, which exports the whole canvas at that zoom, as the app would show
+it, in place of the cropped figure.
 
 ## View options
 

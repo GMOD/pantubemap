@@ -286,6 +286,9 @@ interface Cached<T> {
 // only the coloring skips both
 let topologyCache: Cached<TubeMapTopology | undefined> | undefined
 let placementCache: Cached<FacetedLayout | undefined> | undefined
+// The latest folded scale with the inputs it was fitted to, so a redraw of the
+// same folded map lays it out once, at that scale, and not three times
+let foldScaleCache: Cached<number> | undefined
 
 // alignSVG attaches a wheel listener and ResizeObserver to the parent each
 // time it runs; create() runs on every TubeMap prop change, so without
@@ -837,25 +840,10 @@ function nodeSizing(): NodeSizing {
         : 'linear'
 }
 
-// What a folded map is fitted to: most of the viewport, less a gap per node
+// What a folded map is fitted to: most of the viewport, and no less than a
+// quarter of it for its nodes
 const FOLDED_MAP_SHARE = 0.85
-const FOLDED_NODE_GAP = 70
 const FOLDED_MIN_SHARE = 0.25
-
-// The scale at which the folded map about fits the viewport, in whole bases
-// and no finer than one to the px. The branch nodes are counted as if end to
-// end with the reference, which is as wide as they can make it.
-function foldedBasesPerPixel(): number {
-  const nodes = foldView?.nodes ?? []
-  const bp = nodes.reduce((sum, node) => sum + node.sequenceLength, 0)
-  const measured = getSvgParent()?.clientWidth ?? 0
-  const width = measured > 0 ? measured : 1200
-  const nodePx = Math.max(
-    width * FOLDED_MIN_SHARE,
-    width * FOLDED_MAP_SHARE - nodes.length * FOLDED_NODE_GAP,
-  )
-  return Math.max(1, Math.ceil(bp / nodePx))
-}
 
 // sequenceTubeMap's width for every node of a graph with no bases
 const UNSIZED_NODE_PX = 84
@@ -866,21 +854,19 @@ function nodeWidth(): NodeWidth {
     ? { value: UNSIZED_NODE_PX }
     : sizing === 'log'
       ? { scale: { type: 'log' } }
-      : sizing === 'linear'
-        ? {
-            scale: {
-              type: 'linear',
-              domain: [0, foldedBasesPerPixel()],
-              range: [0, 1],
-            },
-          }
-        : { scale: { type: 'identity' } }
+      : { scale: { type: 'identity' } }
+}
+
+function basesPerPixelWidth(basesPerPixel: number): NodeWidth {
+  return {
+    scale: { type: 'linear', domain: [0, basesPerPixel], range: [0, 1] },
+  }
 }
 
 // The view as tubemap-core draws it. The fold ran on the graph before it got
 // here, and a folded node is named in the fold's branches and members, which
 // a merge would drop.
-function tubeMapSpec() {
+function tubeMapSpec(width: NodeWidth) {
   const { view } = config
   return {
     transform: (view.transform ?? []).filter(
@@ -888,7 +874,7 @@ function tubeMapSpec() {
         step.type === 'unstrand' ||
         (step.type === 'merge' && foldView === undefined),
     ),
-    nodes: { encoding: { width: nodeWidth() } },
+    nodes: { encoding: { width } },
     tubes: { stat: tubeStat(view) },
     reads: {
       show: showsReads(view),
@@ -900,7 +886,68 @@ function tubeMapSpec() {
 }
 
 function layOut(): FacetedLayout | undefined {
-  const spec = tubeMapSpec()
+  return nodeSizing() === 'linear' ? layOutFolded() : layOutAt(nodeWidth())
+}
+
+function layOutFolded(): FacetedLayout | undefined {
+  const measured = getSvgParent()?.clientWidth ?? 0
+  const viewport = measured > 0 ? measured : 1200
+  const unscaled = tubeMapSpec(basesPerPixelWidth(1))
+  foldScaleCache = cached(
+    foldScaleCache,
+    [
+      inputNodes,
+      inputTracks,
+      inputReads,
+      foldView,
+      JSON.stringify([
+        topologySpec(unscaled),
+        unscaled.reads,
+        unscaled.facet,
+        config.focusReadNames,
+        viewport,
+      ]),
+    ],
+    () => foldedBasesPerPixel(viewport),
+  )
+  return layOutAt(basesPerPixelWidth(foldScaleCache.value))
+}
+
+// A folded map's width is its gaps and curves, which no scale changes, plus
+// its nodes' bases over the scale. Laid out at one scale and at twice it, the
+// map gives both parts, and the scale, in whole bases and no finer than one
+// to the px, that fits it to most of the viewport.
+function foldedBasesPerPixel(viewport: number) {
+  const target = viewport * FOLDED_MAP_SHARE
+  const bp = (foldView?.nodes ?? []).reduce(
+    (sum, node) => sum + node.sequenceLength,
+    0,
+  )
+  const first = Math.max(1, Math.ceil(bp / target))
+  const atFirst = layOutAt(basesPerPixelWidth(first))
+  const atDouble = layOutAt(basesPerPixelWidth(first * 2))
+  const widthAtFirst = atFirst ? boundsWidth(atFirst.bounds) : 0
+  const nodePx = atDouble
+    ? 2 * (widthAtFirst - boundsWidth(atDouble.bounds))
+    : 0
+  const fixedPx = widthAtFirst - nodePx
+  return nodePx > 0
+    ? Math.max(
+        1,
+        Math.ceil(
+          (first * nodePx) /
+            Math.max(viewport * FOLDED_MIN_SHARE, target - fixedPx),
+        ),
+      )
+    : first
+}
+
+function boundsWidth(bounds: ImageBounds) {
+  return bounds.maxX - bounds.minX
+}
+
+function layOutAt(width: NodeWidth): FacetedLayout | undefined {
+  const spec = tubeMapSpec(width)
   const host =
     nodeSizing() === 'character' ? { charWidth: measureCharWidth() } : {}
   topologyCache = cached(
