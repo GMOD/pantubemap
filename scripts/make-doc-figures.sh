@@ -84,6 +84,6 @@ gallery() {
   rsvg-convert -w 2000 -b white "$work/$1.svg" -o "$out/cli-$1.png"
   shrink "$out/cli-$1.png"
 }
-gallery cfhr "$hprc&region=GRCh38%23chr1:196745000-196850000"
+gallery rhd "$hprc&region=GRCh38%23chr1:25260000-25345000"
 gallery flna "$hprc&region=GRCh38%23chrX:154320000-154420000"
 gallery facets "$demo?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&spec={%22transform%22:[{%22type%22:%22merge%22},{%22type%22:%22unstrand%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}},%22tubes%22:{%22stat%22:%22band%22},%22reads%22:{%22stat%22:%22band%22},%22facet%22:{%22field%22:%22sample_name%22}}"

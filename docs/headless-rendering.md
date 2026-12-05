@@ -377,15 +377,15 @@ The [gallery](gallery.md) shows these views in the app; here each is drawn
 headlessly from the same live-demo link with `--url` and `--legend`, so the
 figure is the map and its color key alone, ready to drop into a paper.
 
-The CFHR3–CFHR1 deletion on 139 HPRC v2.1 haplotypes, variants under 1 kb folded
-into the reference:
+The RHD deletion on 86 HPRC v2.1 haplotypes, variants under 1 kb folded into the
+reference:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:196745000-196850000' \
-  --legend --out cfhr.svg
+pnpm tubemap-cli --url 'https://cmdcolin.github.io/haplotubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:25260000-25345000' \
+  --legend --out rhd.svg
 ```
 
-![The CFHR3–CFHR1 deletion, drawn headlessly](images/cli-cfhr.png)
+![The RHD deletion, drawn headlessly](images/cli-rhd.png)
 
 The FLNA / EMD inversion on Xq28, which 190 haplotypes have:
 

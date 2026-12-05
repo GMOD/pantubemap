@@ -55,6 +55,15 @@ function gallery(out, query, until = drawn, width = GALLERY_WIDTH) {
   }
 }
 
+function hprcGallery(name, region, width) {
+  return gallery(
+    `gallery-${name}.png`,
+    `${V21_WALKS}&region=GRCh38%23${region}${FOLDED}${REFSEQ}`,
+    geneLabelled,
+    width,
+  )
+}
+
 const TABIX_INDEX = [
   { trackFile: 'exampleData/tabix/hprc-chrM.pos.bed.gz', trackType: 'graph' },
   { trackFile: 'exampleData/tabix/hprc-chrM.nodes.tsv.gz', trackType: 'node' },
@@ -101,16 +110,11 @@ const READS_BANDED_LOG = spec({
 })
 
 const allShots = [
-  gallery(
-    'gallery-cfhr.png',
-    `${V21_WALKS}&region=GRCh38%23chr1:196745000-196850000${FOLDED}${REFSEQ}`,
-    foldLabelled,
-  ),
-  gallery(
-    'gallery-flna.png',
-    `${V21_WALKS}&region=GRCh38%23chrX:154320000-154420000${FOLDED}${REFSEQ}`,
-    foldLabelled,
-  ),
+  hprcGallery('rhd', 'chr1:25260000-25345000'),
+  hprcGallery('c4', 'chr6:31970000-32050000', 1500),
+  hprcGallery('flna', 'chrX:154320000-154420000'),
+  hprcGallery('opsin', 'chrX:154140000-154300000', 1700),
+  hprcGallery('cyp2d6', 'chr22:42120000-42160000'),
   gallery(
     'gallery-facets.png',
     `${CHRM}${spec({
