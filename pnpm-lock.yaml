@@ -30,8 +30,8 @@ importers:
         specifier: ^3.13.1
         version: 3.13.1
       '@jbrowse/graph-fold':
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.1.1
+        version: 2.1.1
       '@jbrowse/tubemap-core':
         specifier: 4.0.0
         version: 4.0.0
@@ -667,8 +667,8 @@ packages:
     resolution: {integrity: sha512-pG3TmuHldH/2OCQ75Rfsh4BvX81Q2q4id/U08HIu9OPA9ty5ahXEmDsBdqW4R2Tbpj5OOj0HUqT/IzGKvFxTJw==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/graph-fold@2.0.0':
-    resolution: {integrity: sha512-mEp4hWam8LPgLiOyj5bvw4mnJqeNXAoFb+Ch1No2Gp9FSCQInsSFycwGqHn3XDSFPdY7xZKUj1BHgzKbdZzOhg==}
+  '@jbrowse/graph-fold@2.1.1':
+    resolution: {integrity: sha512-JCKs6de9M/EbAXukfBAtHvbKs44uiS/i01ughIdpLPM6SDty2a5qpj90L7RDokCLQ9qiPQTFh3TPLlmpNTI1nQ==}
 
   '@jbrowse/quick-lru@8.0.0':
     resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
@@ -4367,7 +4367,7 @@ snapshots:
 
   '@jbrowse/autogen@1.2.1': {}
 
-  '@jbrowse/graph-fold@2.0.0': {}
+  '@jbrowse/graph-fold@2.1.1': {}
 
   '@jbrowse/quick-lru@8.0.0': {}
 

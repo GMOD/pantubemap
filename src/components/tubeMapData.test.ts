@@ -135,20 +135,28 @@ describe('foldTubeMapData', () => {
     })
   })
 
-  it('folds without a walk that has a stretch of unread sequence, and draws it when the fold is off', () => {
+  it('folds a walk with a stretch of unread sequence, drawing the stretch as its own node, apart from another walk of its length there', () => {
     const data = foldable()
     const hollow: TubeMapData = {
       ...data,
       nodes: [
         ...data.nodes,
         { name: 'hole', sequenceLength: 90_000, lengthOnly: true },
+        { name: 'hole2', sequenceLength: 90_000, lengthOnly: true },
       ],
       tracks: [
         ...data.tracks,
         {
           id: 3,
           name: 'hap3',
-          sequence: ['a', 'hole', 'c'],
+          sequence: ['a', 'hole', 'b', 'c'],
+          freq: 1,
+          sourceTrackID: 3,
+        },
+        {
+          id: 4,
+          name: 'hap4',
+          sequence: ['a', 'hole2', 'b', 'c'],
           freq: 1,
           sourceTrackID: 3,
         },
@@ -157,10 +165,19 @@ describe('foldTubeMapData', () => {
 
     const folded = foldTubeMapData(hollow, 1000)
 
-    expect(folded.nodes).toEqual(foldTubeMapData(data, 1000).nodes)
-    expect(folded.tracks.map(track => track.freq)).toEqual([1, 2, 5])
+    expect(folded.nodes.filter(node => node.lengthOnly === true)).toMatchObject(
+      [
+        { name: 'hole', sequenceLength: 90_000 },
+        { name: 'hole2', sequenceLength: 90_000 },
+      ],
+    )
+    expect(folded.nodes.some(node => 'cluster' in node)).toBe(false)
+    expect(folded.tracks.map(track => track.freq)).toEqual([1, 2, 5, 1, 1])
+    expect(
+      folded.tracks.slice(3).map(track => track.sequence.includes('hole')),
+    ).toEqual([true, false])
     expect(folded.fold?.unfoldedNodes).toBe(5)
-    expect(foldTubeMapData(hollow, 0)).toBe(hollow)
+    expect(folded.fold?.branches).toMatchObject([{ kind: 'deletion' }])
   })
 
   it('counts two walks of one haplotype once, and a merged track as its walks', () => {
