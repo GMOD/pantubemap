@@ -19,7 +19,7 @@ file format.
 Click a screenshot to open its view in the live demo, or a title for its
 description.
 
-## Your own data
+## Loading your own data
 
 Convert a GFA once:
 
@@ -32,8 +32,8 @@ ls graph.GRCh38.*
 
 Open both files in the app with **File → Open…**.
 
-Local files never leave your machine. [Loading your own data](docs/data.md)
-covers reads, the other graph formats and running your own server.
+Local files never leave your machine. [The full guide](docs/data.md) covers
+reads, the other graph formats and running your own server.
 
 ## Docs
 
