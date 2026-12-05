@@ -973,8 +973,18 @@ function getSvgParent(): HTMLElement | null {
     : null
 }
 
-function preventWheelScroll(e: WheelEvent): void {
-  e.preventDefault()
+const WHEEL_LINE_PX = 16
+
+function isSideScroll(e: WheelEvent): boolean {
+  return !e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)
+}
+
+function sideScrollPixels(e: WheelEvent): number {
+  return e.deltaMode === 1
+    ? e.deltaX * WHEEL_LINE_PX
+    : e.deltaMode === 2
+      ? e.deltaX * window.innerWidth
+      : e.deltaX
 }
 
 // align visualization to the top and left within svg and resize svg to correct size
@@ -1089,7 +1099,17 @@ function attachZoom(
     rafHandle ??= requestAnimationFrame(flushTransform)
   }
 
-  zoom = d3.zoom()
+  const behavior = d3.zoom()
+  zoom = behavior
+  // A sideways trackpad swipe pans, below, where d3 would zoom on its small
+  // vertical component
+  const zoomsOrDrags = behavior.filter()
+  behavior.filter(function (event: Event, datum) {
+    return (
+      zoomsOrDrags.call(this, event, datum) &&
+      !(event instanceof WheelEvent && isSideScroll(event))
+    )
+  })
   zoom.on('start', () => {
     gestureMoved = false
   })
@@ -1157,7 +1177,22 @@ function attachZoom(
 
   // createTubeMap already released the previous draw's bindings, so attaching
   // fresh ones here cannot stack up.
-  parentElement.addEventListener('wheel', preventWheelScroll)
+  let pendingPanX = 0
+  let panHandle: number | null = null
+  function flushPan(): void {
+    panHandle = null
+    const { k } = d3.zoomTransform(svgElement)
+    behavior.translateBy(root, -pendingPanX / k, 0)
+    pendingPanX = 0
+  }
+  function onWheel(e: WheelEvent): void {
+    e.preventDefault()
+    if (isSideScroll(e)) {
+      pendingPanX += sideScrollPixels(e)
+      panHandle ??= requestAnimationFrame(flushPan)
+    }
+  }
+  parentElement.addEventListener('wheel', onWheel)
   // jsdom, under the tests and the CLI, has no ResizeObserver
   const resizeObserver =
     typeof ResizeObserver === 'function'
@@ -1167,7 +1202,10 @@ function attachZoom(
       : null
   resizeObserver?.observe(parentElement)
   cleanupParentBindings = () => {
-    parentElement.removeEventListener('wheel', preventWheelScroll)
+    parentElement.removeEventListener('wheel', onWheel)
+    if (panHandle !== null) {
+      cancelAnimationFrame(panHandle)
+    }
     resizeObserver?.disconnect()
   }
 

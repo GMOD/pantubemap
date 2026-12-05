@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react'
+import { zoomTransform } from 'd3'
 
 import { dataOriginTypes } from '../enums.ts'
 import * as demo from '../util/demo-data.js'
@@ -18,6 +19,12 @@ function wheelIsCancelled(target: Element): boolean {
   const event = new WheelEvent('wheel', { cancelable: true })
   target.dispatchEvent(event)
   return event.defaultPrevented
+}
+
+function nextFrame() {
+  return new Promise(resolve => {
+    requestAnimationFrame(resolve)
+  })
 }
 
 function tubeMapElement() {
@@ -81,5 +88,25 @@ describe('TubeMap', () => {
       example.nodes.length,
     )
     expect(wheelIsCancelled(container)).toBe(true)
+  })
+
+  it('pans sideways on a horizontal wheel swipe without zooming', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(2000)
+    const { container } = render(tubeMapElement())
+    const svgElement = container.querySelector('svg')!
+    const before = zoomTransform(svgElement)
+    svgElement.dispatchEvent(
+      new WheelEvent('wheel', { deltaX: 40, deltaY: 3, bubbles: true }),
+    )
+    svgElement.dispatchEvent(
+      new WheelEvent('wheel', { deltaX: 20, deltaY: -1, bubbles: true }),
+    )
+    await nextFrame()
+    const after = zoomTransform(svgElement)
+    expect(after.k).toBe(before.k)
+    expect(after.y).toBe(before.y)
+    expect(after.x).toBeCloseTo(before.x - 60)
+    vi.restoreAllMocks()
   })
 })

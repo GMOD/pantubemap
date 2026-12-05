@@ -41,6 +41,14 @@ server. Use **Paths in this graph** to browse path names.
 
 Shortcuts are ignored while you are typing in a text field.
 
+#### Mouse and trackpad
+
+| Gesture                         | Action             |
+| ------------------------------- | ------------------ |
+| Drag                            | Pan the tube map   |
+| Scroll up or down, or pinch     | Zoom in and out    |
+| Swipe sideways with two fingers | Pan left and right |
+
 ---
 
 **BED file** — jump between pre-extracted regions with Prev / Next.
