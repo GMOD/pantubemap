@@ -24,7 +24,13 @@ import { parseArgs } from 'node:util'
 import { JSDOM } from 'jsdom'
 import type { GBZBaseAPI } from '../src/api/GBZBaseAPI.ts'
 import type { FetchKey } from '../src/components/tubeMapData.ts'
-import type { TrackColor, Tracks, ViewTarget } from '../src/Types.ts'
+import type {
+  TrackColor,
+  Tracks,
+  Unabridged,
+  ViewTarget,
+} from '../src/Types.ts'
+import { readUnabridged } from '../src/util/unabridged.ts'
 import {
   problemText,
   readViewSpecText,
@@ -42,7 +48,7 @@ Either form also takes
              [--spec <json> | --spec-file <file.json>]
              [--out file.svg] [--width N] [--height N]
              [--viewport] [--read-limit N] [--legend] [--context N]
-             [--haplotypes a,b]
+             [--haplotypes a,b] [--unabridged auto|true|false|a,b]
 
 --graph draws your own files. Each is a local path, relative to the working
 directory, or an http(s) URL read by range requests. --haplotype-index names
@@ -74,6 +80,12 @@ overrides it. A .gbz.db ignores it.
 named haplotypes in place of every one. Each is a PanSN prefix: HG002 keeps
 both of HG002's haplotypes, HG002#1 the first alone. A link's haplotypes= says
 the same, and the flag overrides it. A .gbz.db and a plain GFA ignore it.
+
+--unabridged says which abridged walks of a gfa-to-tabix .walks.gz are read in
+full: auto, the default, reads every one where the cut then keeps to its
+budget and none where it does not; true reads every one; false none; and
+HG002,HG003#1 those walks alone. A link's unabridged= says the same, and the
+flag overrides it. A .gbz.db and a plain GFA ignore it.
 
 --legend draws the app's color key into the figure, above the map, so it can be
 read away from the app.
@@ -123,6 +135,9 @@ interface CliArgs {
   // The haplotypes a walk file's cut keeps beside the reference, or undefined
   // for what the target says.
   haplotypes: string[] | undefined
+  // Which abridged walks a walk file's cut reads in full, or undefined for
+  // what the target says.
+  unabridged: Unabridged | undefined
   // The spec --spec or --spec-file states, over whatever the target says
   spec: ViewSpec | undefined
 }
@@ -200,6 +215,7 @@ function parseCli(): CliArgs {
       'read-limit': { type: 'string' },
       context: { type: 'string' },
       haplotypes: { type: 'string' },
+      unabridged: { type: 'string' },
       spec: { type: 'string' },
       'spec-file': { type: 'string' },
       help: { type: 'boolean', default: false },
@@ -239,6 +255,7 @@ function parseCli(): CliArgs {
       ?.split(',')
       .map(name => name.trim())
       .filter(name => name !== ''),
+    unabridged: readUnabridged(values.unabridged),
     spec: specArg(values.spec, values['spec-file']),
   }
 }
@@ -500,6 +517,7 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
     ...target,
     ...(args.context !== undefined && { context: args.context }),
     ...(args.haplotypes !== undefined && { haplotypes: args.haplotypes }),
+    ...(args.unabridged !== undefined && { unabridged: args.unabridged }),
   }
   console.error(
     `querying ${viewTarget.name ?? 'the link'} @ ${viewTarget.region} ...`,
@@ -550,6 +568,12 @@ async function main(): Promise<void> {
       : await referenceGenes(unfolded, viewTarget.genes)),
   }
   const { fold } = data
+  if (data.walksTooLarge !== undefined) {
+    const { walks, advice } = data.walksTooLarge
+    console.error(
+      `warning: ${walks === true ? 'every walk' : walks.join(', ')} in full does not fit, so the figure draws without. ${advice}`,
+    )
+  }
   if (data.genesRefused !== undefined) {
     console.error(`warning: genes are not drawn: ${data.genesRefused}`)
   }

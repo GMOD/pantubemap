@@ -14,7 +14,7 @@ import TubeMapContainer from './TubeMapContainer.tsx'
 import { foldTubeMapData, type TubeMapData } from './tubeMapData.ts'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 
-import type { ViewTarget } from '../Types.ts'
+import type { Unabridged, ViewTarget } from '../Types.ts'
 import type { InputTrack } from '../util/tubemap.ts'
 
 interface ReadMenu {
@@ -132,8 +132,7 @@ interface RenderOptions {
   onCoarsen?: () => void
   legendVisible?: boolean
   largeRegion?: { spanBp: number; onLoadAnyway: () => void }
-  expanded?: string[]
-  onExpandedChange?: (names: string[]) => void
+  onUnabridgedChange?: (unabridged: Unabridged | undefined) => void
 }
 
 function renderContainer(options: RenderOptions = {}) {
@@ -155,8 +154,7 @@ function renderContainer(options: RenderOptions = {}) {
     legendTracks: (options.viewTarget ?? VIEW_TARGET).tracks,
     onLegendClose: () => {},
     onCoarsen: options.onCoarsen ?? (() => {}),
-    expanded: options.expanded ?? [],
-    onExpandedChange: options.onExpandedChange ?? (() => {}),
+    onUnabridgedChange: options.onUnabridgedChange ?? (() => {}),
   }
   const result = render(<TubeMapContainer {...props} />)
   return {
@@ -493,56 +491,107 @@ describe('TubeMapContainer', () => {
   describe('abridged walks', () => {
     const abridged = [{ name: 'HG00097#1#chr6', bp: 2_093_000 }]
     const data = { ...makeData(0, [makeWalk(1, 3)]), abridged }
+    const loading = (unabridged: Unabridged) => ({
+      ...VIEW_TARGET,
+      unabridged,
+    })
 
-    it('labels each one as a block that reads it in full', async () => {
-      const onExpandedChange = vi.fn()
-      renderContainer({ data, expanded: ['NA1#2#chr6'], onExpandedChange })
+    it('labels each one as a block that loads it in full', async () => {
+      const onUnabridgedChange = vi.fn()
+      renderContainer({
+        data,
+        viewTarget: loading(['NA1#2#chr6']),
+        onUnabridgedChange,
+      })
 
-      await userEvent.click(
-        screen.getByRole('button', {
-          name: 'HG00097#1: 2093 kb off the reference not loaded',
-        }),
-      )
-      expect(onExpandedChange).toHaveBeenCalledWith([
+      const block = screen.getByRole('button', {
+        name: 'HG00097#1: 2093 kb not read yet',
+      })
+      expect(block).toHaveAttribute('title', 'Load HG00097#1 in full')
+      await userEvent.click(block)
+      expect(onUnabridgedChange).toHaveBeenCalledWith([
         'NA1#2#chr6',
         'HG00097#1#chr6',
       ])
     })
 
-    it('reads one in full when the user follows it, and leaves the rest', () => {
-      const onExpandedChange = vi.fn()
-      renderContainer({ data, onExpandedChange })
+    it('loads one in full when the user follows it, and leaves the rest', () => {
+      const onUnabridgedChange = vi.fn()
+      renderContainer({ data, onUnabridgedChange })
 
       act(() => {
         mocks.menus.follow!('hap1')
       })
-      expect(onExpandedChange).not.toHaveBeenCalled()
+      expect(onUnabridgedChange).not.toHaveBeenCalled()
       act(() => {
         mocks.menus.follow!('HG00097#1#chr6')
       })
-      expect(onExpandedChange).toHaveBeenCalledWith(['HG00097#1#chr6'])
+      expect(onUnabridgedChange).toHaveBeenCalledWith(['HG00097#1#chr6'])
     })
 
-    it('lists the walks read in full, each of which can be abridged again', async () => {
-      const onExpandedChange = vi.fn()
+    it('lists the walks loaded in full, each of which can go back to lengths', async () => {
+      const onUnabridgedChange = vi.fn()
       renderContainer({
         data: makeData(0),
-        expanded: ['A#1#c', 'B#2#c'],
-        onExpandedChange,
+        viewTarget: loading(['A#1#c', 'B#2#c']),
+        onUnabridgedChange,
       })
 
-      expect(screen.queryByText(/Abridged walks/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Length only/)).not.toBeInTheDocument()
       await userEvent.click(
-        screen.getByRole('button', { name: 'Abridge A#1#c again' }),
+        screen.getByRole('button', { name: 'Show A#1 as lengths again' }),
       )
-      expect(onExpandedChange).toHaveBeenCalledWith(['B#2#c'])
+      expect(onUnabridgedChange).toHaveBeenCalledWith(['B#2#c'])
     })
 
-    it('shows no bar for a cut that abridged nothing', () => {
+    it('goes back to loading what fits once the last walk is shown as lengths again', async () => {
+      const onUnabridgedChange = vi.fn()
+      renderContainer({
+        data: makeData(0),
+        viewTarget: loading(['A#1#c']),
+        onUnabridgedChange,
+      })
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Show A#1 as lengths again' }),
+      )
+      expect(onUnabridgedChange).toHaveBeenCalledWith(undefined)
+    })
+
+    it('shows no bar for a cut that read every walk', () => {
       renderContainer({ data: makeData(0) })
 
-      expect(screen.queryByText(/Abridged walks/)).not.toBeInTheDocument()
-      expect(screen.queryByText(/Read in full/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Length only/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Loaded in full/)).not.toBeInTheDocument()
+    })
+
+    it('never says abridged', () => {
+      renderContainer({ data, viewTarget: loading(['A#1#c']) })
+
+      expect(
+        screen.getByText('Length only: sequence not read yet'),
+      ).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/abridge/i)
+    })
+
+    it('says which walk asked for in full did not fit, and what would', () => {
+      renderContainer({
+        data: {
+          ...data,
+          walksTooLarge: {
+            walks: ['HG00097#1#chr6'],
+            advice: 'A region of about 12,000 bp would fit.',
+          },
+        },
+        viewTarget: loading(['A#1#c', 'HG00097#1#chr6']),
+      })
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'HG00097#1 in full does not fit in this view, so it is still length only. A region of about 12,000 bp would fit.',
+      )
+      expect(
+        screen.getByText('HG00097#1 (does not fit here)'),
+      ).toBeInTheDocument()
     })
 
     it('shows the first few of many, and the rest on request', async () => {
@@ -553,11 +602,11 @@ describe('TubeMapContainer', () => {
       renderContainer({ data: { ...makeData(0), abridged: many } })
 
       expect(
-        screen.getAllByRole('button', { name: /not loaded/ }),
+        screen.getAllByRole('button', { name: /not read yet/ }),
       ).toHaveLength(8)
       await userEvent.click(screen.getByRole('button', { name: '+292 more…' }))
       expect(
-        screen.getAllByRole('button', { name: /not loaded/ }),
+        screen.getAllByRole('button', { name: /not read yet/ }),
       ).toHaveLength(300)
     })
 
@@ -570,7 +619,7 @@ describe('TubeMapContainer', () => {
       })
 
       expect(
-        screen.getByText('IAI39#1: 460 bp off the reference not loaded'),
+        screen.getByText('IAI39#1: 460 bp not read yet'),
       ).toBeInTheDocument()
     })
   })

@@ -1,5 +1,7 @@
 // Shared types used across the frontend.
 
+import type { Unabridged } from '@gmod/gfa-tabix'
+
 // Possible track filetypes taken from the request.
 // Files like GBZ contain graph and maybe haplotype and so can be either.
 // Tabix-indexed TSV/BED needs a "node" and "graph" file pair to produce graph data.
@@ -53,9 +55,11 @@ export interface ViewTarget {
   // Keep every haplotype rather than one walk per distinct traversal, so each
   // walk keeps its own name. gbz-base honors it; the server ignores it.
   allHaplotypes?: boolean
-  // Abridged walks to read in full, by `sample#haplotype#contig`. Only a walk
-  // file abridges walks, and only the in-browser backend reads one.
-  expand?: string[]
+  // Which of a walk file's abridged walks its cut reads in full: every one
+  // where the cut then keeps to its budget (`auto`, and when absent), every
+  // one, none, or those a PanSN prefix or walk name lists. Only the in-browser
+  // backend reads a walk file.
+  unabridged?: Unabridged
   // bp of reference a walk file's cut keeps past each end of the region, in
   // place of gfa-tabix's 1000. Only the in-browser backend reads a walk file.
   context?: number
@@ -81,8 +85,15 @@ export interface ViewTarget {
 
 // A walk that gfa-to-tabix abridged in a costly chunk, such as a satellite
 // array: `bp` of its runs off the reference the cut did not load, until a view
-// names it in `expand`.
-export type { AbridgedWalk } from '@gmod/gfa-tabix'
+// reads it in full.
+export type { AbridgedWalk, Unabridged } from '@gmod/gfa-tabix'
+
+// The walks a view asked for in full that its cut could not hold, every one
+// when `walks` is true, and what would hold them
+export interface WalksTooLarge {
+  walks: true | string[]
+  advice: string
+}
 
 // Per-region data stored as parallel arrays keyed by a region index.
 // e.g. desc[4] is the description of the region whose chr/start/end are

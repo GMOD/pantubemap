@@ -16,6 +16,7 @@ import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 import { mergeUnique, subsampleReads } from '../util/array.ts'
 import { errorMessage } from '../util/error.ts'
 import * as tubeMap from '../util/tubemap.ts'
+import { walksInFull, withWalkInFull } from '../util/unabridged.ts'
 import {
   drawnViewSpec,
   nodeWidthScale,
@@ -42,6 +43,7 @@ import type {
   TrackColor,
   Palette,
   Tracks,
+  Unabridged,
   ViewTarget,
 } from '../Types.ts'
 import type { FoldView } from '../util/foldVariants.ts'
@@ -405,9 +407,9 @@ interface TubeMapContainerProps {
   // Switches on the coarsened view, offered when a region is too big to draw
   // without it
   onCoarsen: () => void
-  // The abridged walks App asks the walk file to read in full
-  expanded: string[]
-  onExpandedChange: (names: string[]) => void
+  // Which abridged walks the view reads in full, as it would be with one
+  // more or one fewer
+  onUnabridgedChange: (unabridged: Unabridged | undefined) => void
 }
 
 function TubeMapContainer({
@@ -428,8 +430,7 @@ function TubeMapContainer({
   legendTracks,
   onLegendClose,
   onCoarsen,
-  expanded,
-  onExpandedChange,
+  onUnabridgedChange,
 }: TubeMapContainerProps) {
   const [infoDialogContent, setInfoDialogContent] = useState<InfoContent>()
   const [readContextMenu, setReadContextMenu] =
@@ -457,6 +458,7 @@ function TubeMapContainer({
     region,
     coloredNodes,
     abridged = [],
+    walksTooLarge,
     fold,
     foldRefused,
     hiddenReads = 0,
@@ -493,7 +495,7 @@ function TubeMapContainer({
   // A walk the user follows is worth its detail records
   const followWalk = useEffectEvent((name: string) => {
     if (abridged.some(walk => walk.name === name)) {
-      onExpandedChange([...expanded, name])
+      onUnabridgedChange(withWalkInFull(viewTarget.unabridged, name))
     }
   })
 
@@ -823,11 +825,14 @@ function TubeMapContainer({
           }}
         />
       ) : null}
-      {abridged.length > 0 || expanded.length > 0 ? (
+      {abridged.length > 0 ||
+      walksInFull(viewTarget.unabridged).length > 0 ||
+      walksTooLarge !== undefined ? (
         <AbridgedWalksPanel
           abridged={abridged}
-          expanded={expanded}
-          onExpandedChange={onExpandedChange}
+          unabridged={viewTarget.unabridged}
+          walksTooLarge={walksTooLarge}
+          onUnabridgedChange={onUnabridgedChange}
         />
       ) : null}
       {focusReadNames ? (

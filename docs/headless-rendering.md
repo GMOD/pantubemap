@@ -65,6 +65,11 @@ A walk file's cut keeps every haplotype. `--haplotypes CHM13#0,HG002#1` keeps
 those two beside the reference, one tube each, for a figure of a few named
 haplotypes; [`haplotypes`](urlparams.md#haplotypes) says how they are matched.
 
+A walk file's [abridged walks](data.md#abridged-walks) are read in full where
+the cut then fits. `--unabridged true`, `false` or `HG002,HG003#1` says
+otherwise, as [`unabridged`](urlparams.md#unabridged) does in a link; a walk
+asked for in full that does not fit is left out with a warning.
+
 ## Rendering a link
 
 `--url` takes a link from the app's **Copy link** button, or the address bar

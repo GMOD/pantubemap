@@ -6,7 +6,7 @@ import {
   panSNSample,
 } from '@gmod/gfa-tabix'
 
-import type { AbridgedWalk, PathInfo } from '../../Types.ts'
+import type { AbridgedWalk, PathInfo, Unabridged } from '../../Types.ts'
 import type { VgJson, VgNode, VgPath } from '../../util/tubemap.ts'
 import type { GraphTables, WalkFilehandle } from '@gmod/gfa-tabix'
 
@@ -71,7 +71,9 @@ export class WalkFiles {
    * `distinct` merges walks that take the same steps into one path whose
    * `freq` counts them. A walk with a run off the reference the cut did not
    * load is drawn only in its loaded fragments, and comes back in `abridged`
-   * with the bp gfa-tabix says it did not load, unless `expand` names it.
+   * with the bp gfa-tabix says it did not load. `unabridged` says which such
+   * walks the cut reads in full, gfa-tabix's `auto` when it is left out: every
+   * one where the cut then keeps to its budget, and none where it does not.
    * `context` is the bp of reference kept past each end, the preset's where
    * it is left out. `haplotypes` keeps only the walks those PanSN prefixes
    * name, `HG002` or `HG002#1`, beside the reference's, which is always kept.
@@ -87,7 +89,7 @@ export class WalkFiles {
       distinct: boolean
       nodeLimit: number
       context?: number
-      expand?: string[]
+      unabridged?: Unabridged
       haplotypes?: string[]
       signal?: AbortSignal
     },
@@ -96,7 +98,6 @@ export class WalkFiles {
     abridged: AbridgedWalk[]
     referenceRevisits: number
   }> {
-    const expand = new Set(opts.expand)
     const { tables, sequences } = await this.reader.getGraphForRange(
       anchor,
       start,
@@ -109,7 +110,7 @@ export class WalkFiles {
         links: 'none',
         sequences: true,
         nodeLimit: opts.nodeLimit,
-        expand: name => expand.has(name),
+        unabridged: opts.unabridged ?? 'auto',
       },
     )
     return vgJson(tables, sequences, opts.distinct)

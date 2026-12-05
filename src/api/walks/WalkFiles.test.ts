@@ -7,7 +7,7 @@ import { isLocalGraphFilename, isWalksFilename } from '../../common.ts'
 import { config } from '../../config-global.mjs'
 import { GBZBaseAPI } from '../GBZBaseAPI.ts'
 
-import type { ViewTarget } from '../../Types.ts'
+import type { Unabridged, ViewTarget } from '../../Types.ts'
 import type * as GfaTabix from '@gmod/gfa-tabix'
 
 const drawnPast = vi.hoisted((): { bp?: number } => ({}))
@@ -332,7 +332,9 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
   })
 
   const cut = (file: string, extra = {}) =>
-    api.getChunkedData(view(file, region, { allHaplotypes: true, ...extra }))
+    api.getChunkedData(
+      view(file, region, { allHaplotypes: true, unabridged: false, ...extra }),
+    )
 
   const pathOf = (response: Awaited<ReturnType<typeof cut>>, name: string) =>
     response.graph!.path.find(p => p.name === name)
@@ -354,18 +356,70 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
   })
 
   it('merges no abridged walks into one distinct path', async () => {
-    const { graph } = await api.getChunkedData(view(abridged, region))
+    const { graph } = await api.getChunkedData(
+      view(abridged, region, { unabridged: false }),
+    )
     expect(total(graph!.path)).toBe(3)
   })
 
-  it('reads a walk the view expands in full, as the unabridged file holds it', async () => {
-    const expanded = await cut(abridged, { expand: ['IAI39#1#chr'] })
+  it('reads a walk the view names in full, as the unabridged file holds it', async () => {
     const unabridged = await cut(full)
-    expect(expanded.abridged).toStrictEqual([{ name: 'Sakai#1#chr', bp: 6 }])
-    expect(pathOf(expanded, 'IAI39#1#chr')!.mapping).toHaveLength(35)
-    expect(pathOf(expanded, 'IAI39#1#chr')).toEqual(
-      pathOf(unabridged, 'IAI39#1#chr'),
-    )
+    for (const name of ['IAI39', 'IAI39#1', 'IAI39#1#chr']) {
+      const named = await cut(abridged, { unabridged: [name] })
+      expect(named.abridged).toStrictEqual([{ name: 'Sakai#1#chr', bp: 6 }])
+      expect(pathOf(named, 'IAI39#1#chr')!.mapping).toHaveLength(35)
+      expect(pathOf(named, 'IAI39#1#chr')).toEqual(
+        pathOf(unabridged, 'IAI39#1#chr'),
+      )
+    }
+  })
+
+  it('reads every abridged walk in full where that fits, when the view says nothing or auto', async () => {
+    const unabridged = await cut(full)
+    for (const stated of [{ unabridged: undefined }, { unabridged: 'auto' }]) {
+      const response = await cut(abridged, stated)
+      expect(response.abridged).toEqual([])
+      expect(response.walksTooLarge).toBeUndefined()
+      expect(response.graph!.path).toEqual(unabridged.graph!.path)
+    }
+  })
+
+  describe('under a node limit that the cut keeps to only with no walk in full', () => {
+    let limited: GBZBaseAPI
+    let file: string
+
+    beforeAll(async () => {
+      const { graph } = await cut(abridged)
+      limited = new GBZBaseAPI(graph!.node.length)
+      file = await upload(limited, 'ecoli_pggb_abridged.K12.walks.gz', 'ab')
+      await upload(limited, 'ecoli_pggb_abridged.K12.walks.gz.idx', 'ab')
+    })
+
+    const limitedCut = (unabridged?: Unabridged) =>
+      limited.getChunkedData(
+        view(file, region, { allHaplotypes: true, unabridged }),
+      )
+
+    it('reads none in full under auto, and says nothing of it', async () => {
+      const response = await limitedCut()
+      expect(response.abridged).toHaveLength(2)
+      expect(response.walksTooLarge).toBeUndefined()
+    })
+
+    it('keeps the drawing when every walk in full is asked for, and says none fits', async () => {
+      const response = await limitedCut(true)
+      expect(response.abridged).toHaveLength(2)
+      expect(response.walksTooLarge?.walks).toBe(true)
+      expect(response.walksTooLarge?.advice).toMatch(
+        /^A region of about [\d,]+ bp would fit\.$/,
+      )
+    })
+
+    it('names the walk asked for in full that does not fit', async () => {
+      const response = await limitedCut(['IAI39#1#chr'])
+      expect(response.abridged).toHaveLength(2)
+      expect(response.walksTooLarge?.walks).toEqual(['IAI39#1#chr'])
+    })
   })
 
   it('lists a reference sequence that starts past 0 with where it ends', async () => {
@@ -478,11 +532,11 @@ describe('a walk file that abridges the sequence of its own a walk leaves the dr
   }
 
   it('stops the walk where it leaves, as the cut did not load that sequence', async () => {
-    expect(await nodesOf()).toEqual(['1', '2'])
+    expect(await nodesOf({ unabridged: false })).toEqual(['1', '2'])
   })
 
   it('runs the walk on through it once the view reads the walk in full', async () => {
-    expect(await nodesOf({ expand: ['H#1#h'] })).toEqual([
+    expect(await nodesOf({ unabridged: ['H#1#h'] })).toEqual([
       '1',
       '2',
       '20',

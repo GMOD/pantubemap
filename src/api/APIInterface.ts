@@ -6,6 +6,7 @@ import type {
   RegionInfo,
   Track,
   ViewTarget,
+  WalksTooLarge,
 } from '../Types.ts'
 import type { InputRegion, VgJson, VgRead } from '../util/tubemap.ts'
 
@@ -17,6 +18,7 @@ export interface ChunkedDataResponse {
   region?: InputRegion
   coloredNodes?: string[]
   abridged?: AbridgedWalk[]
+  walksTooLarge?: WalksTooLarge
   // How many nodes the reference passes more than once in the whole graph
   referenceRevisits?: number
 }

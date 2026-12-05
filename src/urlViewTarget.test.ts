@@ -104,6 +104,37 @@ describe('urlViewTarget round trip', () => {
     )
   })
 
+  it('round trips which abridged walks a walk cut reads in full, and leaves auto out of a link', () => {
+    const target: ViewTarget = {
+      region: 'GRCh38#chr6:1-100',
+      tracks: [{ trackType: 'graph', trackFile: 'x.walks.gz' }],
+      name: undefined,
+    }
+    for (const unabridged of [true, false, ['HG002', 'HG003#1#chr6']]) {
+      expect(roundTrip({ ...target, unabridged })).toEqual({
+        ...target,
+        unabridged,
+      })
+    }
+    expect(
+      viewTargetToUrlParams({ ...target, unabridged: ['HG002', 'HG003#1'] }),
+    ).toContain('unabridged=HG002,HG003%231')
+    expect(viewTargetToUrlParams(target)).not.toContain('unabridged')
+    expect(
+      viewTargetToUrlParams({ ...target, unabridged: 'auto' }),
+    ).not.toContain('unabridged')
+    expect(
+      urlParamsToViewTarget(
+        'http://x/?region=x:1-100&tracks=graph:x.walks.gz&unabridged=auto',
+      ),
+    ).toHaveProperty('unabridged', 'auto')
+    expect(
+      urlParamsToViewTarget(
+        'http://x/?region=x:1-100&tracks=graph:x.walks.gz&unabridged=',
+      ),
+    ).not.toHaveProperty('unabridged')
+  })
+
   it('reads an empty haplotypes list as every haplotype', () => {
     expect(
       urlParamsToViewTarget(

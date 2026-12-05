@@ -229,6 +229,13 @@ export const VIEW_TARGET_KEYS: Record<keyof ViewTarget, KeyDoc> = {
     description:
       "The haplotypes a walk file's cut keeps beside the reference, which it always keeps",
   },
+  unabridged: {
+    takes:
+      '`"auto"`, `true`, `false`, or a list of `sample`, `sample#haplotype` or `sample#haplotype#contig`',
+    unset: '`"auto"`',
+    description:
+      "Which of a walk file's [abridged walks](data.md#abridged-walks) the cut reads in full: every one where it then fits, every one, none, or those listed",
+  },
   simplify: {
     takes: '`true`, `false`',
     unset: '`false`',
@@ -258,12 +265,6 @@ export const VIEW_TARGET_KEYS: Record<keyof ViewTarget, KeyDoc> = {
     unset: '`false`',
     description:
       "The app's own: it keeps every haplotype where `facet.field` is `sample`; a config entry leaves it out",
-  },
-  expand: {
-    takes: 'a list of `sample#haplotype#contig`',
-    unset: 'none',
-    description:
-      "The app's own: the abridged walks the user opened in full; a config entry leaves it out",
   },
 }
 
@@ -321,6 +322,11 @@ export const VIEW_PARAMS: Record<ViewParamKey, ParamDoc> = {
     description:
       "The haplotypes a walk file's cut keeps beside the reference, `sample#haplotype` each, comma-separated",
     section: 'haplotypes',
+  },
+  unabridged: {
+    description:
+      "Which of a walk file's abridged walks the cut reads in full: `auto`, `true`, `false`, or walks, comma-separated",
+    section: 'unabridged',
   },
   genes: { description: 'A gene file drawn under the map', section: 'genes' },
   skipAutoLoad: {

@@ -3,6 +3,7 @@ import {
   trackColorOf,
   parseRegion,
 } from '../common.ts'
+import { statedUnabridged } from '../util/unabridged.ts'
 
 export const dataTypes = {
   BUILT_IN: 'built-in',
@@ -89,6 +90,9 @@ export function normalizeViewTarget(target: ViewTarget): ViewTarget {
     ...(target.context !== undefined && { context: target.context }),
     ...(target.haplotypes !== undefined &&
       target.haplotypes.length > 0 && { haplotypes: target.haplotypes }),
+    ...(statedUnabridged(target.unabridged) !== undefined && {
+      unabridged: target.unabridged,
+    }),
     ...(target.genes !== undefined && { genes: target.genes }),
     ...(target.skipAutoLoad !== undefined && {
       skipAutoLoad: target.skipAutoLoad,
@@ -254,15 +258,18 @@ export function viewTargetsEqual(
     a.removeSequences === b.removeSequences &&
     a.context === b.context &&
     JSON.stringify(a.haplotypes ?? []) === JSON.stringify(b.haplotypes ?? []) &&
+    JSON.stringify(a.unabridged ?? 'auto') ===
+      JSON.stringify(b.unabridged ?? 'auto') &&
     a.genes === b.genes
   )
 }
 
-// The same graph drawn, whatever is drawn over it
+// The same region of the same files, whatever is drawn over it and whichever
+// walks are read in full
 export function sameGraphView(a: ViewTarget, b: ViewTarget) {
   return viewTargetsEqual(
-    { ...a, genes: undefined },
-    { ...b, genes: undefined },
+    { ...a, genes: undefined, unabridged: undefined },
+    { ...b, genes: undefined, unabridged: undefined },
   )
 }
 

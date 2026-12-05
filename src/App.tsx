@@ -59,6 +59,10 @@ const READ_RENDER_LIMIT_KEY = 'readRenderLimit'
 
 // The width of a view's region in bases, or undefined when it is a node
 // region or not a region at all, neither of which this measures.
+function graphFileOf(viewTarget: ViewTarget) {
+  return viewTarget.tracks.find(t => t.trackType === 'graph')?.trackFile
+}
+
 function viewSpanBp(viewTarget: ViewTarget): number | undefined {
   try {
     return regionSpanBp(parseRegion(viewTarget.region))
@@ -175,17 +179,6 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   const [confirmedWideView, setConfirmedWideView] = useState<ViewTarget | null>(
     null,
   )
-  // The abridged walks the user asked to read in full, which hold for every
-  // region of the graph file they were asked on
-  const [expandedWalks, setExpandedWalks] = useState<{
-    graphFile?: string
-    names: string[]
-  }>({ names: [] })
-  const graphFile = viewTarget.tracks.find(
-    t => t.trackType === 'graph',
-  )?.trackFile
-  const expand =
-    expandedWalks.graphFile === graphFile ? expandedWalks.names : []
   const spanBp = viewSpanBp(viewTarget)
   const holdingWideRegion =
     dataOrigin === dataOriginTypes.API &&
@@ -203,14 +196,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
     dataOrigin === dataOriginTypes.API
       ? viewTarget.tracks.length === 0 || holdingWideRegion
         ? null
-        : [
-            'tubeMap.api',
-            apiInterface.mode,
-            fetchTargetFor(
-              expand.length > 0 ? { ...viewTarget, expand } : viewTarget,
-              spec,
-            ),
-          ]
+        : ['tubeMap.api', apiInterface.mode, fetchTargetFor(viewTarget, spec)]
       : ['tubeMap.example', dataOrigin]
 
   const {
@@ -278,7 +264,14 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   })
 
   const setCurrentViewTarget = (newTarget: ViewTarget) => {
-    const newViewTarget = normalizeViewTarget(newTarget)
+    // The form states no `unabridged`, so the walks loaded in full hold for
+    // every region of the graph file they were loaded on
+    const newViewTarget = normalizeViewTarget(
+      newTarget.unabridged === undefined &&
+        graphFileOf(newTarget) === graphFileOf(viewTarget)
+        ? { ...newTarget, unabridged: viewTarget.unabridged }
+        : newTarget,
+    )
     if (
       !viewTargetsEqual(viewTarget, newViewTarget) ||
       dataOrigin !== dataOriginTypes.API
@@ -430,9 +423,8 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
           onCoarsen={() => {
             updateSpec(withTubeStat(spec, 'band'))
           }}
-          expanded={expand}
-          onExpandedChange={names => {
-            setExpandedWalks({ graphFile, names })
+          onUnabridgedChange={unabridged => {
+            setViewTarget(normalizeViewTarget({ ...viewTarget, unabridged }))
           }}
         />
       </div>

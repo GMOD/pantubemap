@@ -6,7 +6,12 @@ import { contigOf, readGenes, type ReferenceGenes } from '../genes/readGenes.ts'
 import { errorMessage, isAbortError } from '../util/error.ts'
 import * as tubeMap from '../util/tubemap.ts'
 
-import type { AbridgedWalk, Tracks, ViewTarget } from '../Types.ts'
+import type {
+  AbridgedWalk,
+  Tracks,
+  ViewTarget,
+  WalksTooLarge,
+} from '../Types.ts'
 import type { APIInterface, ChunkedDataResponse } from '../api/APIInterface.ts'
 import type { FoldView } from '../util/foldVariants.ts'
 import type {
@@ -58,6 +63,7 @@ export interface TubeMapData {
   region: InputRegion | undefined
   coloredNodes: string[] | undefined
   abridged: AbridgedWalk[]
+  walksTooLarge?: WalksTooLarge
   // How many nodes the reference passes more than once in the whole graph,
   // where the backend knows
   referenceRevisits?: number
@@ -166,6 +172,9 @@ export function parseChunkedData(
     region: json.region,
     coloredNodes: json.coloredNodes,
     abridged: json.abridged ?? [],
+    ...(json.walksTooLarge === undefined
+      ? {}
+      : { walksTooLarge: json.walksTooLarge }),
     ...(json.referenceRevisits === undefined
       ? {}
       : { referenceRevisits: json.referenceRevisits }),

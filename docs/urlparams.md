@@ -224,6 +224,23 @@ reference, comma-separated: `haplotypes=CHM13%230,HG002%231`.
   tube, unless a haplotype facet keeps each on its own.
 - A `.gbz.db`, a plain GFA and the server backend ignore `haplotypes`.
 
+### `unabridged`
+
+`unabridged` says which [abridged walks](data.md#abridged-walks) of a walk
+file's cut are read in full.
+
+- `unabridged=auto`, and a link without the parameter, reads every one where the
+  cut then keeps to its budget, and none where it does not.
+- `unabridged=true` reads every one, and `unabridged=false` none.
+- `unabridged=HG002,HG003%231` reads the walks it names and no others,
+  comma-separated. A name is a sample (`HG002`), a haplotype (`HG002%231`) or a
+  full walk name (`HG002%231%23chr6`).
+- A walk a link names that does not fit is left as it was, and a notice over the
+  map says what would fit. `auto` never fails a view.
+- Loading a walk in full in the app writes its name here, and Copy link carries
+  it.
+- A `.gbz.db`, a plain GFA and the server backend ignore `unabridged`.
+
 ### `genes`
 
 Path or URL to a GFF3, GTF or BED file of genes on the reference assembly; see

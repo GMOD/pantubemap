@@ -4,10 +4,12 @@ import {
   type Palette,
   type Track,
   type Tracks,
+  type Unabridged,
   type ViewTarget,
 } from './Types.ts'
 import { isRecord } from './util/isRecord.ts'
 import { colorDomain, trackColor } from './util/trackColor.ts'
+import { readUnabridged, statedUnabridged } from './util/unabridged.ts'
 import {
   readViewSpecText,
   statedViewSpec,
@@ -61,6 +63,7 @@ export const VIEW_PARAM_KEYS = [
   'removeSequences',
   'context',
   'haplotypes',
+  'unabridged',
   'genes',
   'skipAutoLoad',
   'spec',
@@ -119,6 +122,14 @@ function specParam(spec: ViewSpec) {
 
 function listParam(key: ViewParamKey, values: readonly string[]) {
   return `${key}=${values.map(encodeParam).join(',')}`
+}
+
+function unabridgedParams(value: Unabridged | undefined) {
+  return value === undefined
+    ? []
+    : Array.isArray(value)
+      ? [listParam('unabridged', value)]
+      : [scalarParam('unabridged', String(value))]
 }
 
 // Values stay raw so a list can be split on its separators before its elements
@@ -330,6 +341,7 @@ function parseViewFields(params: Map<string, string>) {
   const removeSequences = asBoolean(readScalar(params, 'removeSequences'))
   const context = asBp(readScalar(params, 'context'))
   const haplotypes = readList(params, 'haplotypes')?.filter(name => name !== '')
+  const unabridged = readUnabridged(readScalar(params, 'unabridged'))
   const genes = readScalar(params, 'genes')
   return {
     ...(region !== undefined && { region }),
@@ -339,6 +351,7 @@ function parseViewFields(params: Map<string, string>) {
     ...(removeSequences !== undefined && { removeSequences }),
     ...(context !== undefined && { context }),
     ...(haplotypes !== undefined && haplotypes.length > 0 && { haplotypes }),
+    ...(unabridged !== undefined && { unabridged }),
     ...(genes !== undefined && genes !== '' && { genes }),
   }
 }
@@ -452,6 +465,7 @@ export function viewTargetToUrlParams(
     ...(target.haplotypes === undefined || target.haplotypes.length === 0
       ? []
       : [listParam('haplotypes', target.haplotypes)]),
+    ...unabridgedParams(statedUnabridged(target.unabridged)),
     ...(target.genes === undefined ? [] : [scalarParam('genes', target.genes)]),
     ...(spec === undefined ? [] : [specParam(spec)]),
   ].join('&')

@@ -161,7 +161,7 @@ const allShots = [
   {
     out: 'abridged-walks.png',
     query: `${V21_WALKS}&region=GRCh38%23chr6:160614798-160647758${FOLDED}`,
-    until: `${foldLabelled} && ${text('Abridged walks, not drawn in full:')}`,
+    until: `${foldLabelled} && ${text('Length only: sequence not read yet')}`,
   },
   {
     out: 'genes-lane.png',

@@ -6,6 +6,7 @@ import { SWRConfig } from 'swr'
 
 import App from './App.tsx'
 
+import type { Unabridged } from './Types.ts'
 import type { APIInterface } from './api/APIInterface.ts'
 
 // A backend that answers everything with empty results, so nothing but the
@@ -991,15 +992,15 @@ describe('abridged walks', () => {
     ],
   }
 
-  it('asks for a walk in full once its block is clicked, for every region until abridged again', async () => {
-    const asked: (string[] | undefined)[] = []
+  it('asks for a walk in full once its block is clicked, for every region until it is shown as lengths again', async () => {
+    const asked: (Unabridged | undefined)[] = []
     renderApp(
       fakeAPI({
         getChunkedData: target => {
-          asked.push(target.expand)
+          asked.push(target.unabridged)
           return Promise.resolve({
             graph,
-            abridged: target.expand
+            abridged: target.unabridged
               ? []
               : [{ name: 'HG00097#1#chr6', bp: 460 }],
           })
@@ -1009,7 +1010,7 @@ describe('abridged walks', () => {
 
     await userEvent.click(
       await screen.findByRole('button', {
-        name: 'HG00097#1: 460 bp off the reference not loaded',
+        name: 'HG00097#1: 460 bp not read yet',
       }),
     )
     await waitFor(() => {
@@ -1025,12 +1026,33 @@ describe('abridged walks', () => {
     expect(asked[2]).toEqual(['HG00097#1#chr6'])
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Abridge HG00097#1#chr6 again' }),
+      screen.getByRole('button', { name: 'Show HG00097#1 as lengths again' }),
     )
     await waitFor(() => {
       expect(asked).toHaveLength(4)
     })
     expect(asked[3]).toBeUndefined()
+  })
+
+  it('writes the walks loaded in full to the address', async () => {
+    renderApp(
+      fakeAPI({
+        getChunkedData: () =>
+          Promise.resolve({
+            graph,
+            abridged: [{ name: 'HG00097#1#chr6', bp: 460 }],
+          }),
+      }),
+    )
+
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'HG00097#1: 460 bp not read yet',
+      }),
+    )
+    await waitFor(() => {
+      expect(window.location.search).toContain('unabridged=HG00097%231%23chr6')
+    })
   })
 })
 

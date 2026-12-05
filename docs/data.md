@@ -161,8 +161,8 @@ either side, and each haplotype from its first step there to its last.
 - The app draws two W lines of one contig as one walk when no sequence is
   missing between them
 - A haplotype's sequence past either end of the reference path is not drawn
-- A walk file can list a haplotype as [abridged](#abridged-walks) until it is
-  read in full
+- A walk file can hold a haplotype as [abridged](#abridged-walks), which a view
+  reads in full where that fits
 
 A view can keep another context than the preset's 1,000 bp:
 
@@ -208,24 +208,42 @@ that a window doesn't read.
 [walks-format.md](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/walks-format.md#abridged-tiles)
 describes the records.
 
+A view reads every abridged walk in full where its cut then keeps to gfa-tabix's
+budget, so most windows draw every walk whole and say nothing of it. Where the
+walks in full do not fit, the view reads none of them in full, and holds only
+the length of each one's runs off the reference.
+
 At HPRC v2.1's LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, the window
 abridges 291 walks:
 
-![The KIV-2 window folded at 1 kb under the abridged walks bar, which lists eight walks as blocks, such as HG00133#1: 106 kb off the reference not loaded, and a +283 more… button](images/abridged-walks.png)
+![The KIV-2 window folded at 1 kb under a bar that lists eight walks as blocks and a +283 more… button](images/abridged-walks.png)
 
-- A bar over the tube map lists each abridged walk as a block, such as
-  `HG00133#1: 106 kb off the reference not loaded`: the bp of the walk's runs
-  off the reference that the window did not load
+- A bar over the tube map, **Length only: sequence not read yet**, lists each
+  such walk as a block, such as `HG00133#1: 106 kb not read yet`: the bp of the
+  walk's runs off the reference that the window did not read
 - The map leaves out a walk with such a run
 - Every gfa-tabix reader shows the same wording, from `abridgedText`
-- Clicking a block reads that walk in full and redraws. Double-clicking a walk
-  to follow it does the same when the window abridged it
-- A walk read in full stays so for every region of that file, until you click
-  its × under **Read in full** to abridge it again
+- Clicking a block loads that walk in full and redraws; its tooltip says
+  `Load HG00133#1 in full`. Double-clicking a walk to follow it does the same
+- A walk loaded in full stays so for every region of that file, and is listed
+  under **Loaded in full**. Its × shows it as lengths again
+- A walk that does not fit in full stays as it was, with the drawing kept, and
+  the bar says so and the width of region that would fit
 - The node limit and the draw limit apply to the cut with the walk in full
 
-Read in full there, HG00133#1 runs 150 kb through the array, and HG00133#2 runs
-166 kb.
+Loaded in full there, HG00133#1 runs 150 kb through the array, and HG00133#2
+runs 166 kb.
+
+[`unabridged`](urlparams.md#unabridged) states the same in a link, a
+`DATA_SOURCES` entry in `config.json` or `--unabridged` on `pnpm tubemap-cli`:
+
+- `"auto"`, the default, reads every abridged walk in full where that fits
+- `true` reads every one, and `false` none
+- a list such as `["HG002", "HG003#1"]` reads those walks alone, each a sample,
+  a haplotype or a full walk name
+- loading a walk in the app adds its name to the list, starting a list where the
+  view had `"auto"` or `false`; showing the last one as lengths again goes back
+  to `"auto"`
 
 ### Converting a graph to `.gbz.db`
 

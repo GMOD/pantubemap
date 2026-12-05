@@ -602,6 +602,7 @@ function HeaderForm({
               removeSequences: ds.removeSequences ?? false,
               context: ds.context,
               haplotypes: ds.haplotypes,
+              unabridged: ds.unabridged,
               genes: ds.genes,
             }),
           )
