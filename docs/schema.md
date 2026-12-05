@@ -234,6 +234,7 @@ Each entry of `DATA_SOURCES` is a view, as a link states one:
 | `bedFile` | a path or URL | none | A BED of regions, with prepared chunks in columns 4 and 5 |
 | `genes` | a path or URL | none | A GFF3, GTF or BED file of genes drawn under the map; see [Genes](views.md#genes) |
 | `context` | bp, a whole number from 0 | `1000` | The reference a walk file's cut keeps past each end of the region |
+| `haplotypes` | a list of `sample` or `sample#haplotype` | every haplotype | The haplotypes a walk file's cut keeps beside the reference, which it always keeps |
 | `simplify` | `true`, `false` | `false` | Remove small snarls with `vg simplify`; the server alone reads it |
 | `removeSequences` | `true`, `false` | `false` | Strip node sequences server-side, which locks the compressed view |
 | `dataType` | `built-in`, `mounted files`, `examples` | `built-in` | How the view was built, which sets the mode of the form above the map; picking an entry from the menu sets `built-in` |
@@ -268,6 +269,7 @@ Auto-generated from the link parameters' description table in [`src/schemaKeys.t
 | [`simplify`](urlparams.md#simplify) | `true` removes small snarls server-side |
 | [`removeSequences`](urlparams.md#removesequences) | `true` strips node sequences server-side |
 | [`context`](urlparams.md#context) | The bp a walk file's cut keeps past each end of the region |
+| [`haplotypes`](urlparams.md#haplotypes) | The haplotypes a walk file's cut keeps beside the reference, `sample#haplotype` each, comma-separated |
 | [`genes`](urlparams.md#genes) | A gene file drawn under the map |
 | `skipAutoLoad` | Not read from a link; the app strips it from the address with the rest of the view |
 | [`spec`](urlparams.md#spec-the-view-spec) | The [view spec](#view-spec) as JSON |

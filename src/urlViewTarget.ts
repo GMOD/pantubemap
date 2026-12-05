@@ -60,6 +60,7 @@ export const VIEW_PARAM_KEYS = [
   'simplify',
   'removeSequences',
   'context',
+  'haplotypes',
   'genes',
   'skipAutoLoad',
   'spec',
@@ -328,6 +329,7 @@ function parseViewFields(params: Map<string, string>) {
   const simplify = asBoolean(readScalar(params, 'simplify'))
   const removeSequences = asBoolean(readScalar(params, 'removeSequences'))
   const context = asBp(readScalar(params, 'context'))
+  const haplotypes = readList(params, 'haplotypes')?.filter(name => name !== '')
   const genes = readScalar(params, 'genes')
   return {
     ...(region !== undefined && { region }),
@@ -336,6 +338,7 @@ function parseViewFields(params: Map<string, string>) {
     ...(simplify !== undefined && { simplify }),
     ...(removeSequences !== undefined && { removeSequences }),
     ...(context !== undefined && { context }),
+    ...(haplotypes !== undefined && haplotypes.length > 0 && { haplotypes }),
     ...(genes !== undefined && genes !== '' && { genes }),
   }
 }
@@ -446,6 +449,9 @@ export function viewTargetToUrlParams(
     ...(target.context === undefined
       ? []
       : [scalarParam('context', String(target.context))]),
+    ...(target.haplotypes === undefined || target.haplotypes.length === 0
+      ? []
+      : [listParam('haplotypes', target.haplotypes)]),
     ...(target.genes === undefined ? [] : [scalarParam('genes', target.genes)]),
     ...(spec === undefined ? [] : [specParam(spec)]),
   ].join('&')

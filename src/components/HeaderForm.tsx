@@ -167,6 +167,7 @@ function HeaderForm({
     currentViewTarget.removeSequences ?? false,
   )
   const [context, setContext] = useState(currentViewTarget.context)
+  const [haplotypes, setHaplotypes] = useState(currentViewTarget.haplotypes)
   const [genes, setGenes] = useState(currentViewTarget.genes)
   // Filenames of files uploaded via the "Open custom files" dialog. Shown as a
   // success banner so the user gets confirmation. Cleared when the user
@@ -394,6 +395,7 @@ function HeaderForm({
       simplify,
       removeSequences,
       context,
+      haplotypes,
       genes,
     })
   }
@@ -425,6 +427,7 @@ function HeaderForm({
     setSimplify(target.simplify ?? false)
     setRemoveSequences(target.removeSequences ?? false)
     setContext(target.context)
+    setHaplotypes(target.haplotypes)
     setGenes(target.genes)
     setManualError(null)
     setRecentlyUploaded([])
@@ -598,6 +601,7 @@ function HeaderForm({
               simplify: ds.simplify ?? false,
               removeSequences: ds.removeSequences ?? false,
               context: ds.context,
+              haplotypes: ds.haplotypes,
               genes: ds.genes,
             }),
           )

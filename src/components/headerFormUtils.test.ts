@@ -162,6 +162,29 @@ describe('normalizeViewTarget — fresh values are honored', () => {
     ).toBe(false)
   })
 
+  it('carries the haplotypes a view names, and tells views that name others apart', () => {
+    const inputs = { tracks: graphTracks, name: 'x', region: 'x:0-1000' }
+    const chosen = normalizeViewTarget({ ...inputs, haplotypes: ['HG002#1'] })
+    expect(chosen.haplotypes).toEqual(['HG002#1'])
+    expect(normalizeViewTarget(inputs)).not.toHaveProperty('haplotypes')
+    expect(
+      normalizeViewTarget({ ...inputs, haplotypes: [] }),
+    ).not.toHaveProperty('haplotypes')
+    expect(viewTargetsEqual(normalizeViewTarget(inputs), chosen)).toBe(false)
+    expect(
+      viewTargetsEqual(
+        chosen,
+        normalizeViewTarget({ ...inputs, haplotypes: ['HG002#2'] }),
+      ),
+    ).toBe(false)
+    expect(
+      viewTargetsEqual(
+        chosen,
+        normalizeViewTarget({ ...inputs, haplotypes: ['HG002#1'] }),
+      ),
+    ).toBe(true)
+  })
+
   it('carries a gene file, and tells a view with one from the same view without', () => {
     const inputs = {
       tracks: graphTracks,

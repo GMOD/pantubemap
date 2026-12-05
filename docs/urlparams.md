@@ -209,6 +209,21 @@ of the region: `context=100`.
 - The default is 1,000, the value every other gfa-tabix reader uses.
 - A `.gbz.db` and the server backend ignore `context`.
 
+### `haplotypes`
+
+`haplotypes` keeps only the haplotypes it names of a
+[walk file's cut](data.md#reading-gfa-to-tabix-walk-files), beside the
+reference, comma-separated: `haplotypes=CHM13%230,HG002%231`.
+
+- Each is a PanSN prefix of a walk's name: `HG002%231` keeps HG002's first
+  haplotype, and `HG002` both.
+- The reference is always kept, so a link need not name it.
+- Without it, or with it empty, the cut keeps every haplotype.
+- A `#` stays percent-encoded as `%23`, as in `region`.
+- Haplotypes that take the same steps through the window still merge into one
+  tube, unless a haplotype facet keeps each on its own.
+- A `.gbz.db`, a plain GFA and the server backend ignore `haplotypes`.
+
 ### `genes`
 
 Path or URL to a GFF3, GTF or BED file of genes on the reference assembly; see

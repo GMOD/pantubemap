@@ -73,8 +73,9 @@ export class WalkFiles {
    * load is drawn only in its loaded fragments, and comes back in `abridged`
    * with the bp gfa-tabix says it did not load, unless `expand` names it.
    * `context` is the bp of reference kept past each end, the preset's where
-   * it is left out. A
-   * cut past `nodeLimit` nodes or gfa-tabix's budgets throws its
+   * it is left out. `haplotypes` keeps only the walks those PanSN prefixes
+   * name, `HG002` or `HG002#1`, beside the reference's, which is always kept.
+   * A cut past `nodeLimit` nodes or gfa-tabix's budgets throws its
    * RegionTooLargeError, and one whose departure read is past its budget a
    * DepartureReadError.
    */
@@ -87,6 +88,7 @@ export class WalkFiles {
       nodeLimit: number
       context?: number
       expand?: string[]
+      haplotypes?: string[]
       signal?: AbortSignal
     },
   ): Promise<{
@@ -102,6 +104,7 @@ export class WalkFiles {
       {
         ...CUT_PRESETS.browser,
         ...(opts.context !== undefined && { context: opts.context }),
+        ...(opts.haplotypes !== undefined && { haplotypes: opts.haplotypes }),
         signal: opts.signal,
         links: 'none',
         sequences: true,

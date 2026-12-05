@@ -42,6 +42,7 @@ Either form also takes
              [--spec <json> | --spec-file <file.json>]
              [--out file.svg] [--width N] [--height N]
              [--viewport] [--read-limit N] [--legend] [--context N]
+             [--haplotypes a,b]
 
 --graph draws your own files. Each is a local path, relative to the working
 directory, or an http(s) URL read by range requests. --haplotype-index names
@@ -67,6 +68,12 @@ narrow region draws narrow: --context 100 frames it as a .gbz.db is framed. A
 haplotype that leaves the region and rejoins the reference past the context is
 drawn only up to where it leaves. A link's context= says the same, and the flag
 overrides it. A .gbz.db ignores it.
+
+--haplotypes CHM13#0,HG002#1 keeps only those haplotypes of a gfa-to-tabix
+.walks.gz beside its reference, which is always kept, so a figure draws a few
+named haplotypes in place of every one. Each is a PanSN prefix: HG002 keeps
+both of HG002's haplotypes, HG002#1 the first alone. A link's haplotypes= says
+the same, and the flag overrides it. A .gbz.db and a plain GFA ignore it.
 
 --legend draws the app's color key into the figure, above the map, so it can be
 read away from the app.
@@ -113,6 +120,9 @@ interface CliArgs {
   // bp of reference a walk file's cut keeps past the region, or undefined for
   // what the target says.
   context: number | undefined
+  // The haplotypes a walk file's cut keeps beside the reference, or undefined
+  // for what the target says.
+  haplotypes: string[] | undefined
   // The spec --spec or --spec-file states, over whatever the target says
   spec: ViewSpec | undefined
 }
@@ -189,6 +199,7 @@ function parseCli(): CliArgs {
       legend: { type: 'boolean', default: false },
       'read-limit': { type: 'string' },
       context: { type: 'string' },
+      haplotypes: { type: 'string' },
       spec: { type: 'string' },
       'spec-file': { type: 'string' },
       help: { type: 'boolean', default: false },
@@ -224,6 +235,10 @@ function parseCli(): CliArgs {
       values.context === undefined
         ? undefined
         : Math.round(parseCount('context', values.context)),
+    haplotypes: values.haplotypes
+      ?.split(',')
+      .map(name => name.trim())
+      .filter(name => name !== ''),
     spec: specArg(values.spec, values['spec-file']),
   }
 }
@@ -481,8 +496,11 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
     kind === 'graph'
       ? await viewTargetForGraph(api, value, args)
       : await viewTargetForUrl(api, value, args.region)
-  const viewTarget =
-    args.context === undefined ? target : { ...target, context: args.context }
+  const viewTarget = {
+    ...target,
+    ...(args.context !== undefined && { context: args.context }),
+    ...(args.haplotypes !== undefined && { haplotypes: args.haplotypes }),
+  }
   console.error(
     `querying ${viewTarget.name ?? 'the link'} @ ${viewTarget.region} ...`,
   )

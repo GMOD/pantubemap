@@ -61,6 +61,10 @@ so a figure of a narrow window comes out far wider from the walk file.
   `--sequences`, since the whole-genome one has no bases to label the repeat's
   nodes with.
 
+A walk file's cut keeps every haplotype. `--haplotypes CHM13#0,HG002#1` keeps
+those two beside the reference, one tube each, for a figure of a few named
+haplotypes; [`haplotypes`](urlparams.md#haplotypes) says how they are matched.
+
 ## Rendering a link
 
 `--url` takes a link from the app's **Copy link** button, or the address bar

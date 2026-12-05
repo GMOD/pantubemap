@@ -84,6 +84,34 @@ describe('urlViewTarget round trip', () => {
     expect(viewTargetToUrlParams(target)).not.toContain('context')
   })
 
+  it('round trips the haplotypes a walk cut keeps, with each # as %23', () => {
+    const target = {
+      region: 'GRCh38#chr1:1-100',
+      tracks: [{ trackType: 'graph' as const, trackFile: 'x.walks.gz' }],
+      name: undefined,
+    }
+    const haplotypes = ['CHM13#0', 'HG002#1']
+    expect(roundTrip({ ...target, haplotypes })).toEqual({
+      ...target,
+      haplotypes,
+    })
+    expect(viewTargetToUrlParams({ ...target, haplotypes })).toContain(
+      'haplotypes=CHM13%230,HG002%231',
+    )
+    expect(viewTargetToUrlParams(target)).not.toContain('haplotypes')
+    expect(viewTargetToUrlParams({ ...target, haplotypes: [] })).not.toContain(
+      'haplotypes',
+    )
+  })
+
+  it('reads an empty haplotypes list as every haplotype', () => {
+    expect(
+      urlParamsToViewTarget(
+        'http://x/?region=x:1-100&tracks=graph:x.walks.gz&haplotypes=',
+      ),
+    ).not.toHaveProperty('haplotypes')
+  })
+
   it('round trips a gene file, and leaves it out of a link for a view that names none', () => {
     const target = {
       region: 'x:1-100',

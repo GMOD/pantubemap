@@ -223,6 +223,12 @@ export const VIEW_TARGET_KEYS: Record<keyof ViewTarget, KeyDoc> = {
     description:
       "The reference a walk file's cut keeps past each end of the region",
   },
+  haplotypes: {
+    takes: 'a list of `sample` or `sample#haplotype`',
+    unset: 'every haplotype',
+    description:
+      "The haplotypes a walk file's cut keeps beside the reference, which it always keeps",
+  },
   simplify: {
     takes: '`true`, `false`',
     unset: '`false`',
@@ -310,6 +316,11 @@ export const VIEW_PARAMS: Record<ViewParamKey, ParamDoc> = {
   context: {
     description: "The bp a walk file's cut keeps past each end of the region",
     section: 'context',
+  },
+  haplotypes: {
+    description:
+      "The haplotypes a walk file's cut keeps beside the reference, `sample#haplotype` each, comma-separated",
+    section: 'haplotypes',
   },
   genes: { description: 'A gene file drawn under the map', section: 'genes' },
   skipAutoLoad: {

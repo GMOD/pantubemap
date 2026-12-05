@@ -54,6 +54,14 @@ describe('fetchTargetFor', () => {
     }
   })
 
+  it('keeps the haplotypes a view names, so changing them fetches anew', () => {
+    const chosen = { ...target, haplotypes: ['CHM13#0', 'HG002#1'] }
+    expect(fetchTargetFor(chosen, {})).toEqual(chosen)
+    expect(fetchTargetFor(chosen, {})).not.toEqual(
+      fetchTargetFor({ ...target, haplotypes: ['CHM13#0'] }, {}),
+    )
+  })
+
   it('leaves the gene file out, which the page reads after the graph', () => {
     expect(fetchTargetFor({ ...target, genes: 'genes.bed' }, {})).toEqual(
       target,

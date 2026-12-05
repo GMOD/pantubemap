@@ -87,6 +87,8 @@ export function normalizeViewTarget(target: ViewTarget): ViewTarget {
     simplify: simplifyApplies(target.tracks, target.simplify),
     removeSequences: target.removeSequences ?? false,
     ...(target.context !== undefined && { context: target.context }),
+    ...(target.haplotypes !== undefined &&
+      target.haplotypes.length > 0 && { haplotypes: target.haplotypes }),
     ...(target.genes !== undefined && { genes: target.genes }),
     ...(target.skipAutoLoad !== undefined && {
       skipAutoLoad: target.skipAutoLoad,
@@ -251,6 +253,7 @@ export function viewTargetsEqual(
     a.simplify === b.simplify &&
     a.removeSequences === b.removeSequences &&
     a.context === b.context &&
+    JSON.stringify(a.haplotypes ?? []) === JSON.stringify(b.haplotypes ?? []) &&
     a.genes === b.genes
   )
 }

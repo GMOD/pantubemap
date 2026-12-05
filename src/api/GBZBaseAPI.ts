@@ -726,7 +726,7 @@ export class GBZBaseAPI implements APIInterface {
 
   private async walkGraph(
     graphFile: string,
-    { region, allHaplotypes, expand, context }: ViewTarget,
+    { region, allHaplotypes, expand, context, haplotypes }: ViewTarget,
     cancelSignal?: AbortSignal,
   ) {
     const parsed = parseRegion(region)
@@ -744,6 +744,7 @@ export class GBZBaseAPI implements APIInterface {
         nodeLimit: this.subgraphNodeLimit,
         context,
         expand,
+        haplotypes,
         signal: cancelSignal,
       })
     } catch (e) {

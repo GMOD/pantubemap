@@ -109,6 +109,29 @@ describe('a gfa-to-tabix walk file set', () => {
     cut.mockRestore()
   })
 
+  it('passes the haplotypes a view names to the cut, and none for a view that names none', async () => {
+    const cut = vi.spyOn(WalkFile.prototype, 'getGraphForRange')
+    const region = 'GRCh38#chrM:2000-2100'
+    await api.getChunkedData(view(id, region))
+    await api.getChunkedData(view(id, region, { haplotypes: ['HG00621#2'] }))
+    expect(
+      cut.mock.calls.map(([, , , options]) => options?.haplotypes),
+    ).toEqual([undefined, ['HG00621#2']])
+    cut.mockRestore()
+  })
+
+  it('keeps the reference and the haplotypes a view names, one path each', async () => {
+    const { graph } = await api.getChunkedData(
+      view(id, 'GRCh38#chrM:1000-1300', {
+        haplotypes: ['HG00621#2', 'CHM13'],
+      }),
+    )
+    expect(new Set(graph!.path.map(p => p.name))).toEqual(
+      new Set(['GRCh38#0#chrM', 'CHM13#0#chrM', 'HG00621#2#MT']),
+    )
+    expect(graph!.path[0]!.name).toBe('GRCh38#0#chrM')
+  })
+
   it('lists each haplotype on its own when asked for all of them', async () => {
     const { graph } = await api.getChunkedData(
       view(id, 'GRCh38#chrM:1000-1300', { allHaplotypes: true }),

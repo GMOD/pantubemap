@@ -59,6 +59,10 @@ export interface ViewTarget {
   // bp of reference a walk file's cut keeps past each end of the region, in
   // place of gfa-tabix's 1000. Only the in-browser backend reads a walk file.
   context?: number
+  // The haplotypes a walk file's cut keeps beside the reference, each a PanSN
+  // prefix at sample or haplotype depth, `HG002` or `HG002#1`; every one when
+  // absent. Only the in-browser backend reads a walk file.
+  haplotypes?: string[]
   // A GFF3, GTF or BED file of genes on the reference assembly, bgzipped and
   // tabix-indexed or small enough to read whole. Read by the page, never the
   // backend.
