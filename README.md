@@ -21,7 +21,20 @@ description.
 
 ## Loading your own data
 
-Convert a GFA once:
+Local files never leave your machine. [The full guide](docs/data.md) covers
+reads, the vgteam upload server and running your own server.
+
+### GFA
+
+The app does not open a `.gfa` itself. Convert it once into GFA tabix walk
+files, below, which works up to a whole pangenome. A small graph can instead go
+to the [vgteam server](docs/data.md#option-1--vgteam-server) as an `.xg` built
+with `vg`, up to 5 MB.
+
+### GFA tabix walk files
+
+[gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) writes one walk file per
+reference sample, with an index beside it:
 
 ```bash
 cargo install gfa-to-tabix
@@ -30,10 +43,23 @@ ls graph.GRCh38.*
 # graph.GRCh38.walks.gz  graph.GRCh38.walks.gz.idx
 ```
 
-Open both files in the app with **File → Open…**.
+Open both files in the app with **File → Open…**. Hosted on a server with CORS
+and range requests, such as S3, the walk file's URL works as a track, and the
+app fetches only the region it draws.
 
-Local files never leave your machine. [The full guide](docs/data.md) covers
-reads, the other graph formats and running your own server.
+### gbz-base databases
+
+The app also reads a [gbz-base](https://github.com/jltsiren/gbz-base) database
+(`.gbz.db`), the older format. Only it gives node regions such as `node:42-55`,
+read counts per path, and a haplotype's sequence past the end of the reference:
+
+```bash
+vg gbwt -G graph.gfa --gbz-format -g graph.gbz
+gbz-base construct graph.gbz   # writes graph.gbz.db
+```
+
+[Converting a graph to `.gbz.db`](docs/data.md#converting-a-graph-to-gbzdb)
+covers the details.
 
 ## Docs
 
