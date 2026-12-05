@@ -2,7 +2,7 @@
 
 Pangenome graph viewer. Runs in-browser — no server needed, nothing uploaded.
 
-> **haplotubemap** is a fork of the excellent
+> **haplotubemap** is based on the excellent
 > [sequenceTubeMap / IVG](https://github.com/vgteam/sequenceTubeMap) by the
 > vgteam. Same core tube-map visualization, with a server-free in-browser mode,
 > ribbon-style reads, MUI rewrite, and other additions on top.

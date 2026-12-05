@@ -17,7 +17,7 @@ export const Footer = () => (
     >
       <Icon icon={faGithub} /> haplotubemap
     </a>{' '}
-    is a fork of the vgteam&apos;s{' '}
+    is based on the vgteam&apos;s{' '}
     <a
       href="https://github.com/vgteam/sequenceTubeMap"
       target="_blank"
