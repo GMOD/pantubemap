@@ -10,6 +10,7 @@ import {
   detectType,
   isIndexSibling,
   isLocallyAccepted,
+  isServerAccepted,
   pairHaplotypeIndexes,
 } from './uploadFileTypes.ts'
 
@@ -96,6 +97,10 @@ describe('gfa-to-tabix walk files', () => {
 
   it('are not offered to a server, which cannot read them', () => {
     expect(SERVER_ACCEPT.split(',')).not.toContain('.walks.gz')
+    expect(isServerAccepted('hprc.GRCh38.walks.gz')).toBe(false)
+    expect(isServerAccepted('graph.gfa.gz')).toBe(false)
+    expect(isServerAccepted('graph.xg')).toBe(true)
+    expect(isServerAccepted('reads.gam.gai')).toBe(true)
   })
 })
 

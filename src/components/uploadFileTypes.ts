@@ -26,13 +26,15 @@ export const LOCAL_EXTS = [
   '.gai',
 ]
 
-export const LOCAL_ACCEPT = LOCAL_EXTS.join(',')
-export const SERVER_ACCEPT = [
+const SERVER_EXTS = [
   ...GRAPH_EXTS,
   ...READ_EXTS,
   ...HAPLOTYPE_EXTS,
   ...INDEX_EXTS,
-].join(',')
+]
+
+export const LOCAL_ACCEPT = LOCAL_EXTS.join(',')
+export const SERVER_ACCEPT = SERVER_EXTS.join(',')
 
 export function isIndexSibling(name: string): boolean {
   const lower = name.toLowerCase()
@@ -59,6 +61,11 @@ export function detectType(name: string): FileType | null {
 export function isLocallyAccepted(name: string): boolean {
   const lower = name.toLowerCase()
   return LOCAL_EXTS.some(e => lower.endsWith(e))
+}
+
+export function isServerAccepted(name: string): boolean {
+  const lower = name.toLowerCase()
+  return SERVER_EXTS.some(e => lower.endsWith(e))
 }
 
 function stem(name: string) {

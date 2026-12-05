@@ -21,6 +21,7 @@ import {
   detectType,
   isIndexSibling,
   isLocallyAccepted,
+  isServerAccepted,
   pairHaplotypeIndexes,
 } from './uploadFileTypes.ts'
 
@@ -118,7 +119,9 @@ function names(files: File[]) {
 
 // The files a mode takes, and why it turned any others away.
 function screenFiles(files: File[], isLocal: boolean) {
-  const extOk = isLocal ? files.filter(f => isLocallyAccepted(f.name)) : files
+  const extOk = files.filter(f =>
+    isLocal ? isLocallyAccepted(f.name) : isServerAccepted(f.name),
+  )
   // Server-mode uploads have a size limit (5 MB by default); local mode
   // streams the blob in-browser, so no cap.
   const accepted = isLocal
@@ -132,7 +135,9 @@ function screenFiles(files: File[], isLocal: boolean) {
     skipped: [
       ...(wrongType.length > 0
         ? [
-            `Skipped ${names(wrongType)}: the browser reads only .gfa, .gbz.db, gfa-to-tabix .walks.gz sets and .gam reads`,
+            isLocal
+              ? `Skipped ${names(wrongType)}: the browser reads only .gfa, .gbz.db, gfa-to-tabix .walks.gz sets and .gam reads`
+              : `Skipped ${names(wrongType)}: a server reads only ${GRAPH_EXTS.join(' ')} graphs and .gam reads; open .gfa and walk files In browser`,
           ]
         : []),
       ...(tooBig.length > 0

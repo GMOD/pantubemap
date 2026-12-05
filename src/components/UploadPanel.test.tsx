@@ -303,6 +303,20 @@ describe('UploadPanel server-mode .gam.gai handling', () => {
     expect(screen.queryByText('graph.xg')).toBeNull()
   })
 
+  it('turns away a plain GFA in server mode, pointing at the browser', async () => {
+    const { input, puts } = renderPanel({ apiMode: 'upstream' })
+
+    await userEvent.upload(input, [fakeFile('graph.gfa')], {
+      applyAccept: false,
+    })
+
+    expect(
+      screen.getByText(/Skipped graph\.gfa: a server reads only .* In browser/),
+    ).toBeTruthy()
+    expect(screen.queryByText('graph.gfa')).toBeNull()
+    expect(puts.upstream).not.toHaveBeenCalled()
+  })
+
   it('rejects oversized files at stage time in server mode', async () => {
     const { input, puts } = renderPanel({ apiMode: 'upstream' })
 
