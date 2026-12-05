@@ -1,3 +1,5 @@
+packages:
+  - website
 allowBuilds:
   bufferutil: true
   es5-ext: true
@@ -5,6 +7,8 @@ allowBuilds:
   puppeteer: false
   utf-8-validate: true
 minimumReleaseAgeExclude:
+  - '@astrojs/*'
+  - astro
   - '@gmod/gbz-base'
   - '@rolldown/plugin-babel@0.2.4'
   - '@jbrowse/tubemap-core'

@@ -16,7 +16,7 @@ const descriptions: Record<APIMode, ReactNode> = {
     <>
       Files stay on your machine and are read in the browser.{' '}
       <a
-        href="https://github.com/cmdcolin/haplotubemap/blob/main/docs/data.md"
+        href="https://cmdcolin.github.io/haplotubemap/data"
         target="_blank"
         rel="noreferrer"
       >

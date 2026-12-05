@@ -76,12 +76,22 @@ jobs:
           cache: pnpm
       - name: Install node modules as specified in lockfile
         run: pnpm install --frozen-lockfile
-      - name: Build
-        run: pnpm build
+      - name: Build the docs site with the app at /demo
+        run: pnpm build:pages
+      # The site's links are absolute under /haplotubemap, so the check needs
+      # the bundle staged at that path
+      - name: Stage the site under its base path
+        run: |
+          mkdir -p _linkcheck/haplotubemap
+          cp -r pages-dist/. _linkcheck/haplotubemap/
+      - name: Check internal links and anchors
+        uses: untitaker/hyperlink@0.3.2
+        with:
+          args: _linkcheck/ --check-anchors
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: ./build
+          path: ./pages-dist
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

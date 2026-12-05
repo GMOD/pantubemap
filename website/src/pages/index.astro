@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro'
+import { Content } from '../../../README.md'
+---
+
+<Base
+  title="haplotubemap — haplotype tube maps of pangenome graphs"
+  description="A fork of vgteam/sequenceTubeMap that draws haplotype walks, reading large GFA files through the GFA tabix format."
+>
+  <script is:inline>
+    // Links to the app from before the site put it at /demo/ still carry their
+    // view in the query, or #local for the in-browser backend
+    ;(() => {
+      const { search, hash } = window.location
+      if (search || /^#\??(local\b|.*=)/.test(hash)) {
+        window.location.replace(`demo/${search}${hash}`)
+      }
+    })()
+  </script>
+  <article class="prose home">
+    <Content />
+  </article>
+</Base>

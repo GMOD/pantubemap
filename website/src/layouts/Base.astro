@@ -1,0 +1,77 @@
+---
+import { demo, docs } from '../lib/links.ts'
+import '../styles/global.css'
+
+interface Props {
+  title: string
+  description?: string
+  wide?: boolean
+}
+const { title, description, wide } = Astro.props
+const base = import.meta.env.BASE_URL
+
+const strip = (s: string) => s.replace(/\/$/, '')
+const current = strip(Astro.url.pathname)
+const [firstDoc] = docs
+const nav = [
+  {
+    label: 'Docs',
+    href: firstDoc?.href ?? base,
+    active: docs.some(d => strip(d.href) === current),
+  },
+  { ...demo, active: false },
+]
+const canonical = new URL(Astro.url.pathname, Astro.site).href
+const socialImage = new URL(`${base}/images/gallery-cfhr.png`, Astro.site).href
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={`${base}/favicon.svg`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="haplotubemap" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={socialImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href={`${base}/`}>
+        <img src={`${base}/favicon.svg`} alt="" height="22" />
+        haplotubemap
+      </a>
+      <nav aria-label="Primary">
+        {nav.map(item => (
+          <a href={item.href} class:list={{ active: item.active }}>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+      <a
+        class="github-icon"
+        href="https://github.com/cmdcolin/haplotubemap"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub"
+      ></a>
+    </header>
+    <main class:list={{ wide }}>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <span>
+        haplotubemap ·
+        <a href="https://github.com/cmdcolin/haplotubemap">GitHub</a> · a fork of
+        <a href="https://github.com/vgteam/sequenceTubeMap">sequenceTubeMap</a>
+      </span>
+    </footer>
+  </body>
+</html>

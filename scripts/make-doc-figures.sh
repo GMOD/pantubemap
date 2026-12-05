@@ -77,7 +77,7 @@ rsvg-convert -w 2000 -b white "$work/folded.svg" \
 shrink "$out/fold-chr16-folded.png"
 
 # headless-rendering.md's gallery, each figure drawn from a live-demo link
-demo=https://cmdcolin.github.io/haplotubemap/
+demo=https://cmdcolin.github.io/haplotubemap/demo/
 hprc="$demo?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}"
 gallery() {
   pnpm --silent tubemap-cli --url "$2" --legend --out "$work/$1.svg"

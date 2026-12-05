@@ -1,0 +1,33 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro'
+import { docs } from '../lib/links.ts'
+
+import type { DocPage } from '../lib/links.ts'
+import type { MarkdownInstance } from 'astro'
+
+type Markdown = MarkdownInstance<Record<string, unknown>>
+
+export function getStaticPaths() {
+  const sources = import.meta.glob<Markdown>('../../../docs/*.md', {
+    eager: true,
+  })
+  return docs.map(page => {
+    const source = sources[`../../../${page.source}`]
+    if (!source) {
+      throw new Error(`[doc].astro found no ${page.source}`)
+    }
+    return { params: { doc: page.slug }, props: { page, source } }
+  })
+}
+
+const { page, source } = Astro.props as { page: DocPage; source: Markdown }
+const { Content } = source
+---
+
+<DocsLayout
+  title={`${page.label} — haplotubemap`}
+  description={page.body}
+  headings={source.getHeadings()}
+>
+  <Content />
+</DocsLayout>

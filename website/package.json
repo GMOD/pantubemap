@@ -1,0 +1,17 @@
+{
+  "name": "website",
+  "description": "The documentation site, with the app at /demo, deployed at cmdcolin.github.io/haplotubemap",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "scripts": {
+    "sync-assets": "node scripts/sync-assets.mjs",
+    "dev": "pnpm sync-assets && astro dev",
+    "build": "pnpm sync-assets && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.6",
+    "astro": "^7.4.9"
+  }
+}

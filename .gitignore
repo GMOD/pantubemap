@@ -13,3 +13,4 @@ build/
 *~
 tmp
 .eslintcache
+pages-dist/
