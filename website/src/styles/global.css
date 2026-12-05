@@ -96,6 +96,10 @@ main {
   padding: 24px;
 }
 
+main:has(.home) {
+  max-width: 1200px;
+}
+
 main.wide {
   max-width: var(--maxw-wide);
 }
@@ -285,7 +289,7 @@ body.app-layout .site-footer {
 }
 
 .hero {
-  padding: 40px 0 24px;
+  padding: 16px 0 8px;
   text-align: center;
 }
 
@@ -404,6 +408,7 @@ body.app-layout .site-footer {
 .prose table {
   border-collapse: collapse;
   width: 100%;
+  overflow-wrap: normal;
 }
 
 .prose th,

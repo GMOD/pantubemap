@@ -49,11 +49,32 @@ function siteUrl(url, file) {
   }
 }
 
+// A link whose text is the doc's own filename, as in "(urlparams.md)", reads
+// on the site as that doc's title
+function docTitle(link, file) {
+  const [only] = link.children
+  const target = link.url.replace(/[?#].*$/, '')
+  const abs = file && path.resolve(path.dirname(file), target)
+  const title =
+    link.children.length === 1 &&
+    (only.type === 'text' || only.type === 'inlineCode') &&
+    only.value === path.basename(target) &&
+    abs &&
+    path.relative(repoRoot, abs).startsWith('docs/') &&
+    fs.existsSync(abs)
+      ? /^#\s+(.+)$/m.exec(fs.readFileSync(abs, 'utf8'))?.[1]
+      : undefined
+  return title ? [{ type: 'text', value: title }] : link.children
+}
+
 // A remark plugin, not a rehype one, because Astro turns a relative markdown
 // image into an import of the file and emits a second, optimized copy of it.
 function rewriteMarkdownUrls() {
   return (tree, file) => {
     const visit = node => {
+      if (node.type === 'link') {
+        node.children = docTitle(node, file.path)
+      }
       if (
         node.type === 'image' ||
         node.type === 'link' ||
