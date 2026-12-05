@@ -55,10 +55,10 @@ function gallery(out, query, until = drawn, width = GALLERY_WIDTH) {
   }
 }
 
-function hprcGallery(name, region, width) {
+function hprcGallery(name, region, haplotypes, width) {
   return gallery(
     `gallery-${name}.png`,
-    `${V21_WALKS}&region=GRCh38%23${region}${FOLDED}${REFSEQ}`,
+    `${V21_WALKS}&region=GRCh38%23${region}&haplotypes=${haplotypes.map(encodeURIComponent).join(',')}${FOLDED}${REFSEQ}`,
     geneLabelled,
     width,
   )
@@ -110,24 +110,23 @@ const READS_BANDED_LOG = spec({
 })
 
 const allShots = [
-  hprcGallery('rhd', 'chr1:25260000-25345000'),
-  hprcGallery('c4', 'chr6:31970000-32050000', 1500),
-  hprcGallery('flna', 'chrX:154320000-154420000'),
-  hprcGallery('opsin', 'chrX:154140000-154300000', 1700),
-  hprcGallery('cyp2d6', 'chr22:42120000-42160000'),
-  gallery(
-    'gallery-facets.png',
-    `${CHRM}${spec({
-      transform: [MERGE, UNSTRAND],
-      nodes: BASE_NODES,
-      tubes: { stat: 'band' },
-      reads: { stat: 'band' },
-      facet: { field: 'sample_name' },
-      encoding: { x: { rules: [{ value: 146 }, { value: 152 }] } },
-    })}&colors=,blues/blues`,
-    drawn,
-    1500,
-  ),
+  hprcGallery('rhd', 'chr1:25260000-25345000', ['CHM13#0', 'HG00099#1']),
+  hprcGallery('c4', 'chr6:31970000-32050000', [
+    'HG01081#1',
+    'HG00146#2',
+    'HG00133#1',
+  ]),
+  hprcGallery('opsin', 'chrX:154140000-154300000', [
+    'CHM13#0',
+    'HG00133#2',
+    'HG03195#2',
+  ]),
+  hprcGallery('flna', 'chrX:154320000-154420000', ['CHM13#0', 'HG00099#2']),
+  hprcGallery('cyp2d6', 'chr22:42120000-42160000', [
+    'CHM13#0',
+    'HG00099#1',
+    'HG00320#2',
+  ]),
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },
   { out: 'example3.png', query: concept('inversion'), detail: '#svg' },
