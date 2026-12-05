@@ -277,12 +277,14 @@ it('links a hosted graph to BandageJS from the View menu', async () => {
     .getByTestId('openInBandageJsMenuItem')
     .getAttribute('href')
 
-  const params = new URL(href!).searchParams
-  expect(params.get('gbz')).toMatch(
-    /hprc-v2\.1-mc-grch38-f8\.GRCh38\.walks\.gz$/,
+  const spec = new URLSearchParams(new URL(href ?? '').hash.slice(1)).get(
+    'spec',
   )
-  expect(params.get('loc')).toBe('chr20:48000600-48001000')
-  expect(params.get('ref')).toBe('GRCh38')
+  expect(spec).toMatch(/hprc-v2\.1-mc-grch38-f8\.GRCh38\.walks\.gz"/)
+  const parsed: unknown = JSON.parse(spec ?? '{}')
+  expect(parsed).toMatchObject({
+    data: { region: 'chr20:48000600-48001001', reference: 'GRCh38' },
+  })
 })
 
 it('leaves Open in BandageJS out for a graph only the server can read', async () => {

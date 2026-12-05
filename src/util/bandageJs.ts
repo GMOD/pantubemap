@@ -6,6 +6,7 @@ import { isUploadId } from '../api/local/fileRegistry.ts'
 import {
   convertRegionToRangeRegion,
   isGbzDbFilename,
+  isGfaFilename,
   isValidURL,
   isWalksFilename,
   parseRegion,
@@ -13,7 +14,7 @@ import {
 
 import type { ViewTarget } from '../Types.ts'
 
-export const BANDAGEJS_URL = 'https://jbrowse.org/demos/bandagejs/'
+export const BANDAGEJS_URL = 'https://gmod.org/BandageJS/demo/'
 
 // `baseURI` is where the page serves a relative track file from, or undefined
 // when relative track files are paths on a vg server that BandageJS can't
@@ -34,18 +35,32 @@ function rangeRegion(region: string) {
   }
 }
 
+function formatOf(file: string) {
+  return isGfaFilename(file)
+    ? 'gfa'
+    : isWalksFilename(file)
+      ? 'walks'
+      : isGbzDbFilename(file)
+        ? 'gbz'
+        : undefined
+}
+
+// BandageJS opening the same graph, in its address's `spec`: a plain GFA
+// whole, and a walk file or database cut to the window this view draws, which
+// the tube map reads as `[start, end + 1)` and the spec states half-open
 export function bandageJsUrl(
   viewTarget: ViewTarget,
   baseURI: string | undefined,
 ) {
   const graph = viewTarget.tracks.find(track => track.trackType === 'graph')
-  const db =
-    graph?.trackFile !== undefined &&
-    (isGbzDbFilename(graph.trackFile) || isWalksFilename(graph.trackFile))
-      ? hostedUrl(graph.trackFile, baseURI)
-      : undefined
+  const trackFile = graph?.trackFile
+  const format = trackFile === undefined ? undefined : formatOf(trackFile)
+  const url =
+    trackFile === undefined || format === undefined
+      ? undefined
+      : hostedUrl(trackFile, baseURI)
   const region = rangeRegion(viewTarget.region)
-  if (db === undefined || region === undefined) {
+  if (url === undefined || format === undefined || region === undefined) {
     return undefined
   }
   const index =
@@ -54,12 +69,16 @@ export function bandageJsUrl(
       : hostedUrl(graph.haplotypeIndexFile, baseURI)
   const { sample, contig } = pathQueryFor(region.contig)
   // A walk file set is cut along the one reference it was written for
-  const ref = isWalksFilename(db) ? sample : (sample ?? GENERIC_SAMPLE)
-  const params = new URLSearchParams({
-    gbz: db,
-    ...(index !== undefined && { index }),
-    loc: `${contig}:${region.start}-${region.end}`,
-    ...(ref !== undefined && { ref }),
-  })
-  return `${BANDAGEJS_URL}?${params}`
+  const reference = format === 'gbz' ? (sample ?? GENERIC_SAMPLE) : sample
+  const data =
+    format === 'gfa'
+      ? { url, format: { type: format } }
+      : {
+          url,
+          format: { type: format },
+          region: `${contig}:${region.start}-${region.end + 1}`,
+          ...(index !== undefined && { index }),
+          ...(reference !== undefined && { reference }),
+        }
+  return `${BANDAGEJS_URL}#${new URLSearchParams({ spec: JSON.stringify({ data }) })}`
 }

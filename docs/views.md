@@ -146,5 +146,5 @@ label names at most four genes for each verb, then counts the rest.
 ## Opening the window in BandageJS
 
 For a hosted walk file or `.gbz.db`, **View → Open in BandageJS** opens the same
-window in [BandageJS](https://jbrowse.org/demos/bandagejs/), a force-directed
-graph viewer.
+window in [BandageJS](https://gmod.org/BandageJS/), a force-directed graph
+viewer. A hosted plain GFA opens there whole.

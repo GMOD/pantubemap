@@ -19,9 +19,13 @@ function view(region: string, graph: Partial<Track> = {}): ViewTarget {
   }
 }
 
-function params(url: string | undefined) {
-  expect(url?.startsWith(`${BANDAGEJS_URL}?`)).toBe(true)
-  return Object.fromEntries(new URL(url!).searchParams)
+function data(url: string | undefined) {
+  expect(url?.startsWith(`${BANDAGEJS_URL}#`)).toBe(true)
+  const spec = new URLSearchParams(new URL(url ?? '').hash.slice(1)).get('spec')
+  const parsed: unknown = JSON.parse(spec ?? '{}')
+  return typeof parsed === 'object' && parsed !== null && 'data' in parsed
+    ? parsed.data
+    : undefined
 }
 
 describe('bandageJsUrl', () => {
@@ -33,25 +37,26 @@ describe('bandageJsUrl', () => {
       undefined,
     )
 
-    expect(params(url)).toEqual({
-      gbz: HPRC,
+    expect(data(url)).toEqual({
+      url: HPRC,
+      format: { type: 'gbz' },
       index: HPRC_INDEX,
-      loc: 'chr6:160620000-160620500',
-      ref: 'GRCh38',
+      region: 'chr6:160620000-160620501',
+      reference: 'GRCh38',
     })
   })
 
   it('names the generic reference for a bare contig', () => {
-    expect(params(bandageJsUrl(view('17:1-100'), undefined))).toMatchObject({
-      loc: '17:1-100',
-      ref: '_gbwt_ref',
+    expect(data(bandageJsUrl(view('17:1-100'), undefined))).toMatchObject({
+      region: '17:1-101',
+      reference: '_gbwt_ref',
     })
   })
 
   it('takes the sample from a full PanSN region and a distance region', () => {
     expect(
-      params(bandageJsUrl(view('HG002#1#chr1:1000+500'), undefined)),
-    ).toMatchObject({ loc: 'chr1:1000-1500', ref: 'HG002' })
+      data(bandageJsUrl(view('HG002#1#chr1:1000+500'), undefined)),
+    ).toMatchObject({ region: 'chr1:1000-1501', reference: 'HG002' })
   })
 
   it('resolves a relative track file against the page when the browser serves it', () => {
@@ -63,8 +68,8 @@ describe('bandageJsUrl', () => {
       PAGE,
     )
 
-    expect(params(url)).toMatchObject({
-      gbz: `${PAGE}exampleData/hprc-chrM.gbz.db`,
+    expect(data(url)).toMatchObject({
+      url: `${PAGE}exampleData/hprc-chrM.gbz.db`,
       index: `${PAGE}exampleData/hprc-chrM.haplotype-index.db`,
     })
   })
@@ -72,13 +77,29 @@ describe('bandageJsUrl', () => {
   it('links a walk file set, naming its reference only where the region does', () => {
     const walks = 'https://h/hprc.GRCh38.walks.gz'
     expect(
-      params(
+      data(
         bandageJsUrl(view('GRCh38#0#chr6:1-100', { trackFile: walks }), PAGE),
       ),
-    ).toMatchObject({ gbz: walks, loc: 'chr6:1-100', ref: 'GRCh38' })
+    ).toMatchObject({
+      url: walks,
+      format: { type: 'walks' },
+      region: 'chr6:1-101',
+      reference: 'GRCh38',
+    })
     expect(
-      params(bandageJsUrl(view('chr6:1-100', { trackFile: walks }), PAGE)),
-    ).not.toHaveProperty('ref')
+      data(bandageJsUrl(view('chr6:1-100', { trackFile: walks }), PAGE)),
+    ).not.toHaveProperty('reference')
+  })
+
+  it('opens a hosted GFA whole', () => {
+    expect(
+      data(
+        bandageJsUrl(
+          view('GRCh38#chr6:1-100', { trackFile: 'exampleData/g.gfa.gz' }),
+          PAGE,
+        ),
+      ),
+    ).toEqual({ url: `${PAGE}exampleData/g.gfa.gz`, format: { type: 'gfa' } })
   })
 
   it('has no link for a file BandageJS cannot fetch or read', () => {
@@ -102,7 +123,7 @@ describe('bandageJsUrl', () => {
 
   it('drops an uploaded index but keeps the hosted graph', () => {
     expect(
-      params(
+      data(
         bandageJsUrl(
           view('GRCh38#chr6:1-100', { haplotypeIndexFile: '4' }),
           PAGE,
