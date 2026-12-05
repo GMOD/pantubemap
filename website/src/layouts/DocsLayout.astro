@@ -1,26 +1,52 @@
 ---
 import DocsSidebar from '../components/DocsSidebar.astro'
 import OnThisPage from '../components/OnThisPage.astro'
+import { docs, repo } from '../lib/links.ts'
 import Base from './Base.astro'
 
+import type { DocPage } from '../lib/links.ts'
 import type { MarkdownHeading } from 'astro'
 
 interface Props {
-  title: string
-  description?: string
+  page: DocPage
   headings?: MarkdownHeading[]
 }
-const { title, description, headings = [] } = Astro.props
+const { page, headings = [] } = Astro.props
 const sections = headings.filter(h => h.depth === 2)
 const toc = sections.length >= 4
+const index = docs.findIndex(d => d.slug === page.slug)
+const prev = docs[index - 1]
+const next = docs[index + 1]
 ---
 
-<Base title={title} description={description} wide>
+<Base title={`${page.label} — haplotubemap`} description={page.body} wide>
   <div class:list={['docs-layout', { 'with-toc': toc }]}>
     <DocsSidebar />
-    <article class="prose">
-      <slot />
-    </article>
+    <div>
+      <article class="prose">
+        <p class="eyebrow">{page.group}</p>
+        <slot />
+      </article>
+      <a class="edit-link" href={`${repo}/edit/main/${page.source}`}>
+        Edit this page on GitHub
+      </a>
+      <nav class="pager" aria-label="Previous and next page">
+        {prev ? (
+          <a href={prev.href} class="prev">
+            <span>Previous</span>
+            {prev.label}
+          </a>
+        ) : (
+          <span />
+        )}
+        {next && (
+          <a href={next.href} class="next">
+            <span>Next</span>
+            {next.label}
+          </a>
+        )}
+      </nav>
+    </div>
     {toc && <OnThisPage sections={sections} />}
   </div>
 </Base>
@@ -28,12 +54,12 @@ const toc = sections.length >= 4
 <style>
   .docs-layout {
     display: grid;
-    grid-template-columns: 210px minmax(0, 1fr);
-    gap: 40px;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 48px;
   }
   @media (min-width: 1201px) {
     .docs-layout.with-toc {
-      grid-template-columns: 210px minmax(0, 1fr) 190px;
+      grid-template-columns: 220px minmax(0, 1fr) 200px;
     }
   }
   @media (max-width: 900px) {
@@ -41,5 +67,53 @@ const toc = sections.length >= 4
       grid-template-columns: minmax(0, 1fr);
       gap: 16px;
     }
+  }
+  .eyebrow {
+    margin: 8px 0 -12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .edit-link {
+    display: inline-block;
+    margin-top: 32px;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  .pager a {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .pager a:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .pager span {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .pager .next {
+    grid-column: 2;
+    text-align: right;
   }
 </style>

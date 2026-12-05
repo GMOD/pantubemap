@@ -24,10 +24,6 @@ const { page, source } = Astro.props as { page: DocPage; source: Markdown }
 const { Content } = source
 ---
 
-<DocsLayout
-  title={`${page.label} — haplotubemap`}
-  description={page.body}
-  headings={source.getHeadings()}
->
+<DocsLayout page={page} headings={source.getHeadings()}>
   <Content />
 </DocsLayout>

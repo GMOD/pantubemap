@@ -1,5 +1,5 @@
 ---
-import { docs } from '../lib/links.ts'
+import { docGroups, docs } from '../lib/links.ts'
 
 const strip = (s: string) => s.replace(/\/$/, '')
 const current = strip(Astro.url.pathname)
@@ -14,18 +14,25 @@ const current = strip(Astro.url.pathname)
   Menu
 </button>
 <nav class="sidebar" id="docs-sidebar" aria-label="Documentation">
-  <ul>
-    {docs.map(link => (
-      <li>
-        <a
-          href={link.href}
-          aria-current={strip(link.href) === current ? 'page' : undefined}
-        >
-          {link.label}
-        </a>
-      </li>
-    ))}
-  </ul>
+  {docGroups.map(group => (
+    <>
+      <p class="sidebar-heading">{group}</p>
+      <ul>
+        {docs
+          .filter(link => link.group === group)
+          .map(link => (
+            <li>
+              <a
+                href={link.href}
+                aria-current={strip(link.href) === current ? 'page' : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+      </ul>
+    </>
+  ))}
 </nav>
 
 <script>
@@ -63,8 +70,27 @@ const current = strip(Astro.url.pathname)
   }
   a[aria-current='page'] {
     border-left-color: var(--accent);
+    background: var(--accent-soft);
     color: var(--accent);
     font-weight: 600;
+  }
+  ul {
+    border-left: 1px solid var(--border);
+  }
+  a {
+    margin-left: -1px;
+  }
+  .sidebar-heading {
+    margin: 18px 0 4px;
+    padding: 0 12px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sidebar-heading:first-child {
+    margin-top: 0;
   }
   .sidebar-toggle {
     display: none;

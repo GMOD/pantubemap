@@ -1,5 +1,5 @@
 ---
-import { demo, docs } from '../lib/links.ts'
+import { demo, docs, repo } from '../lib/links.ts'
 import '../styles/global.css'
 
 interface Props {
@@ -12,14 +12,14 @@ const base = import.meta.env.BASE_URL
 
 const strip = (s: string) => s.replace(/\/$/, '')
 const current = strip(Astro.url.pathname)
-const [firstDoc] = docs
+const isDoc = (slug: string) => strip(`${base}/${slug}/`) === current
 const nav = [
   {
     label: 'Docs',
-    href: firstDoc?.href ?? base,
-    active: docs.some(d => strip(d.href) === current),
+    href: `${base}/data/`,
+    active: docs.some(d => d.slug !== 'gallery' && isDoc(d.slug)),
   },
-  { ...demo, active: false },
+  { label: 'Gallery', href: `${base}/gallery/`, active: isDoc('gallery') },
 ]
 const canonical = new URL(Astro.url.pathname, Astro.site).href
 const socialImage = new URL(`${base}/images/gallery-cfhr.png`, Astro.site).href
@@ -45,7 +45,7 @@ const socialImage = new URL(`${base}/images/gallery-cfhr.png`, Astro.site).href
   <body>
     <header class="site-header">
       <a class="brand" href={`${base}/`}>
-        <img src={`${base}/favicon.svg`} alt="" height="22" />
+        <img src={`${base}/favicon.svg`} alt="" width="28" height="28" />
         haplotubemap
       </a>
       <nav aria-label="Primary">
@@ -55,9 +55,10 @@ const socialImage = new URL(`${base}/images/gallery-cfhr.png`, Astro.site).href
           </a>
         ))}
       </nav>
+      <a class="button" href={demo.href}>{demo.label}</a>
       <a
         class="github-icon"
-        href="https://github.com/cmdcolin/haplotubemap"
+        href={repo}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="GitHub"
@@ -68,8 +69,7 @@ const socialImage = new URL(`${base}/images/gallery-cfhr.png`, Astro.site).href
     </main>
     <footer class="site-footer">
       <span>
-        haplotubemap ·
-        <a href="https://github.com/cmdcolin/haplotubemap">GitHub</a> · a fork of
+        haplotubemap · <a href={repo}>GitHub</a> · a fork of
         <a href="https://github.com/vgteam/sequenceTubeMap">sequenceTubeMap</a>
       </span>
     </footer>

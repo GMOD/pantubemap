@@ -74,6 +74,69 @@ function rewriteMarkdownUrls() {
   }
 }
 
+const mdNode = (type, hName, className, children, props = {}) => ({
+  type,
+  data: { hName, hProperties: { className: [className], ...props } },
+  children,
+})
+
+// A list whose every item is "[link](url): what it is" becomes a grid of cards
+function linkListCards(list) {
+  const items = list.children.map(item => {
+    const [first] = item.children
+    const [link, ...rest] = first?.type === 'paragraph' ? first.children : []
+    const [lead] = rest
+    return link?.type === 'link' &&
+      lead?.type === 'text' &&
+      /^:\s/.test(lead.value)
+      ? {
+          link,
+          rest: [
+            { ...lead, value: lead.value.replace(/^:\s+/, '') },
+            ...rest.slice(1),
+          ],
+        }
+      : undefined
+  })
+  return items.every(Boolean)
+    ? mdNode(
+        'cards',
+        'div',
+        'cards',
+        items.map(({ link, rest }) =>
+          mdNode(
+            'card',
+            'a',
+            'card',
+            [
+              mdNode('cardTitle', 'span', 'card-title', link.children),
+              mdNode('cardBody', 'span', 'card-body', rest),
+            ],
+            { href: link.url },
+          ),
+        ),
+      )
+    : list
+}
+
+// The home page is the README: the page's own header replaces its title and
+// demo link, and its lists of links read as cards
+function readmeHome() {
+  return (tree, file) => {
+    if (path.relative(repoRoot, file.path ?? '') === 'README.md') {
+      const isDemoLinks = n =>
+        n.type === 'paragraph' &&
+        n.children[0]?.type === 'strong' &&
+        n.children[0].children[0]?.url === `${BASE}/demo/`
+      tree.children = tree.children
+        .filter(
+          n => !(n.type === 'heading' && n.depth === 1) && !isDemoLinks(n),
+        )
+        .map(n => (n.type === 'list' ? linkListCards(n) : n))
+    }
+  }
+}
+
 // A hover-reveal '#' link on every h2–h4, drawn by CSS so the heading text the
 // page contents list stays clean
 function headingAnchors() {
@@ -108,7 +171,7 @@ export default defineConfig({
   compressHTML: false,
   markdown: {
     processor: unified({
-      remarkPlugins: [rewriteMarkdownUrls],
+      remarkPlugins: [rewriteMarkdownUrls, readmeHome],
       rehypePlugins: [rehypeHeadingIds, headingAnchors],
     }),
   },

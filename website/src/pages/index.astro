@@ -1,6 +1,10 @@
 ---
 import Base from '../layouts/Base.astro'
+import { demo, docs } from '../lib/links.ts'
 import { Content } from '../../../README.md'
+
+const base = import.meta.env.BASE_URL
+const [firstGuide] = docs.filter(d => d.group === 'Guide' && d.slug !== 'gallery')
 ---
 
 <Base
@@ -17,6 +21,19 @@ import { Content } from '../../../README.md'
       }
     })()
   </script>
+  <section class="hero">
+    <img src={`${base}/favicon.svg`} alt="" width="72" height="72" />
+    <h1>haplotubemap</h1>
+    <p class="tagline">Haplotype tube maps of pangenome graphs, in the browser</p>
+    <div class="actions">
+      <a class="button large" href={demo.href}>{demo.label}</a>
+      {firstGuide && (
+        <a class="button large secondary" href={firstGuide.href}>
+          Load your own data
+        </a>
+      )}
+    </div>
+  </section>
   <article class="prose home">
     <Content />
   </article>

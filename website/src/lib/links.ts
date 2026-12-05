@@ -1,5 +1,7 @@
 const base = import.meta.env.BASE_URL
 
+export const repo = 'https://github.com/cmdcolin/haplotubemap'
+
 export interface SiteLink {
   label: string
   href: string
@@ -9,15 +11,25 @@ export interface DocPage extends SiteLink {
   slug: string
   body: string
   source: string
+  group: DocGroup
 }
 
+export const docGroups = ['Guide', 'Reference'] as const
+type DocGroup = (typeof docGroups)[number]
+
 export const demo: SiteLink = {
-  label: 'Demo',
+  label: 'Open the demo',
   href: `${base}/demo/`,
 }
 
-function doc(slug: string, label: string, body: string): DocPage {
+function doc(
+  group: DocGroup,
+  slug: string,
+  label: string,
+  body: string,
+): DocPage {
   return {
+    group,
     slug,
     label,
     body,
@@ -27,25 +39,44 @@ function doc(slug: string, label: string, body: string): DocPage {
 }
 
 export const docs = [
-  doc('gallery', 'Gallery', 'The figures on the home page, each described'),
-  doc('data', 'Loading your own data', 'The three ways to load a graph'),
   doc(
+    'Guide',
+    'gallery',
+    'Gallery',
+    'The figures on the home page, each described',
+  ),
+  doc(
+    'Guide',
+    'data',
+    'Loading your own data',
+    'The three ways to load a graph',
+  ),
+  doc(
+    'Guide',
     'views',
     'Visualization features',
     'Reading a tube map, facets, folding and genes',
   ),
-  doc('urlparams', 'URL parameters', 'The view state a link holds'),
   doc(
+    'Reference',
+    'urlparams',
+    'URL parameters',
+    'The view state a link holds',
+  ),
+  doc(
+    'Reference',
     'schema',
     'Schema reference',
     'Every key of the view spec, a track and config.json',
   ),
   doc(
+    'Reference',
     'headless-rendering',
     'Headless rendering',
     'Drawing a view from the command line',
   ),
   doc(
+    'Reference',
     'differences-from-upstream',
     'Differences from upstream',
     'What the fork changes from sequenceTubeMap',

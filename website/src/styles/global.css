@@ -1,13 +1,17 @@
 :root {
-  --fg: #1a1a2e;
-  --muted: #555;
-  /* JBrowse "midnight" navy — matches createJBrowseTheme() primary */
-  --accent: #0d233f;
-  --border: #e2e2e2;
+  --fg: #1b2330;
+  --muted: #5b6573;
+  /* the app bar's blue, and the logo's */
+  --accent: #1a5276;
+  --accent-soft: #eaf2f8;
+  --link: #1f6fb2;
+  --logo-red: #e55b5b;
+  --border: #e3e6ea;
   --bg: #fff;
-  --bg-soft: #f7f8f8;
-  --maxw: 960px;
-  --maxw-wide: 1400px;
+  --bg-soft: #f6f8fa;
+  --shadow: 0 4px 14px rgb(16 42 67 / 0.1);
+  --maxw: 1040px;
+  --maxw-wide: 1440px;
 }
 
 * {
@@ -38,8 +42,11 @@ body {
 }
 
 .site-header .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   color: var(--accent);
   text-decoration: none;
 }
@@ -189,47 +196,6 @@ body.app-layout .site-footer {
   margin: 1em 0;
 }
 
-/* the Web | R switch; with no script both panels show and the switch hides */
-.usage {
-  margin: 1.5em 0;
-}
-
-html:not([data-usage]) .usage-switch {
-  display: none;
-}
-
-html[data-usage='web'] .usage-panel:not([data-usage='web']),
-html[data-usage='r'] .usage-panel:not([data-usage='r']) {
-  display: none;
-}
-
-.usage-switch {
-  display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.usage-switch button {
-  font: inherit;
-  font-size: 0.9rem;
-  padding: 4px 14px;
-  border: 0;
-  background: var(--bg);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.usage-switch button + button {
-  border-left: 1px solid var(--border);
-}
-
-html[data-usage='web'] .usage-switch [data-usage-pick='web'],
-html[data-usage='r'] .usage-switch [data-usage-pick='r'] {
-  background: var(--accent);
-  color: #fff;
-}
-
 .prose summary {
   cursor: pointer;
   color: var(--muted);
@@ -242,8 +208,197 @@ html[data-usage='r'] .usage-switch [data-usage-pick='r'] {
   overflow-x: auto;
 }
 
-.prose code {
-  font-size: 0.9em;
+.prose a {
+  color: var(--link);
+  text-underline-offset: 2px;
+}
+
+.prose a:hover {
+  color: var(--accent);
+}
+
+.prose :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  font-size: 0.85em;
+}
+
+.prose blockquote {
+  margin: 1.2em 0;
+  padding: 2px 18px;
+  border-left: 4px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: var(--accent-soft);
+}
+
+.prose h1 {
+  font-size: 2.2rem;
+  line-height: 1.2;
+  margin: 0.4em 0 0.6em;
+}
+
+.prose h2 {
+  margin-top: 2em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--border);
+}
+
+.prose th {
+  background: var(--bg-soft);
+}
+
+.button {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+
+.button:hover {
+  background: #154360;
+  box-shadow: var(--shadow);
+}
+
+.button.large {
+  padding: 10px 22px;
+  font-size: 1rem;
+}
+
+.button.secondary {
+  background: var(--bg);
+  color: var(--accent);
+}
+
+.button.secondary:hover {
+  background: var(--accent-soft);
+}
+
+.hero {
+  padding: 40px 0 24px;
+  text-align: center;
+}
+
+.hero h1 {
+  margin: 8px 0 4px;
+  font-size: 2.8rem;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+
+.hero .tagline {
+  margin: 0 0 24px;
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+.hero .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.home > p:first-child {
+  max-width: 680px;
+  margin: 0 auto 8px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* the README's gallery table, as cards */
+.home table,
+.home tbody {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.home table {
+  display: block;
+}
+
+.home tr {
+  display: contents;
+}
+
+.home td {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: auto !important;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+
+.home td:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.home td br {
+  display: none;
+}
+
+.home td b a {
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.home td img {
+  border-radius: 6px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 1em 0;
+}
+
+.prose a.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--fg);
+  text-decoration: none;
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+
+.prose a.card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.card-title {
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.card-body {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.45;
 }
 
 .prose table {
@@ -277,8 +432,14 @@ html[data-usage='r'] .usage-switch [data-usage-pick='r'] {
     flex-wrap: wrap;
     gap: 4px 14px;
   }
+  .site-header .button {
+    display: none;
+  }
   .github-icon {
     margin-left: auto;
+  }
+  .hero h1 {
+    font-size: 2.2rem;
   }
 
   main {
@@ -289,4 +450,8 @@ html[data-usage='r'] .usage-switch [data-usage-pick='r'] {
     display: block;
     overflow-x: auto;
   }
+}
+
+.site-footer a {
+  color: var(--link);
 }
