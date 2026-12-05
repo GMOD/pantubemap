@@ -1,16 +1,18 @@
-import { unzip } from '@gmod/bgzf-filehandle'
+import { scanBgzfBlocks, unzip } from '@gmod/bgzf-filehandle'
 import { CUT_PRESETS } from '@gmod/gfa-tabix'
 
 import type { PathInfo } from '../../Types.ts'
 import type { VgJson, VgNode, VgPath } from '../../util/vgExtract.ts'
 import type { VgEdge } from '../walks/WalkFiles.ts'
 
-// A JavaScript string holds at most about 512 M characters. The parsed graph
-// costs the text again plus five bytes a path step, so past this a GFA is
-// refused with a pointer to gfa-to-tabix rather than run the tab out of memory
 export const GFA_MAX_BYTES = 400 * 1024 * 1024
 
 export class GfaTooLargeError extends Error {}
+
+export const gfaTooLarge = (bytes: number) =>
+  new GfaTooLargeError(
+    `This GFA is ${Math.round(bytes / 1024 / 1024)} MB, more than the ${GFA_MAX_BYTES / 1024 / 1024} MB the browser reads whole. Convert it with gfa-to-tabix, whose walk files the browser reads a region at a time.`,
+  )
 
 export class GfaRegionTooLargeError extends Error {
   readonly limit: number
@@ -37,7 +39,6 @@ interface Fragment {
   start: number
 }
 
-// A P or W line as read, its steps still text until every segment is known
 interface PathLine {
   name: string
   start: number
@@ -47,7 +48,16 @@ interface PathLine {
 
 const isGzip = (bytes: Uint8Array) => bytes[0] === 0x1f && bytes[1] === 0x8b
 
-// `name[start-end]` and `name[start]` are how vg and odgi name a subpath
+const inflatedSize = (gzip: Uint8Array) => {
+  const blocks = scanBgzfBlocks(gzip, 0, Number.MAX_SAFE_INTEGER)
+  return blocks.length > 0
+    ? blocks.reduce((sum, block) => sum + block.decompressedSize, 0)
+    : new DataView(gzip.buffer, gzip.byteOffset).getUint32(
+        gzip.byteLength - 4,
+        true,
+      )
+}
+
 function subpath(name: string) {
   const match = /^(.*)\[(\d+)(?:-\d+)?\]$/.exec(name)
   return match
@@ -58,8 +68,6 @@ function subpath(name: string) {
 const sampleOf = (name: string) => name.split('#')[0]!
 const contigOf = (name: string) => name.split('#').at(-1)!
 
-// PanSN gives a reference haplotype 0, and a P line names no haplotype, so
-// either is the reference a bare contig means before a sample's own copy
 const isReferenceLike = (name: string) => {
   const parts = name.split('#')
   return parts.length !== 3 || parts[1] === '0'
@@ -71,16 +79,8 @@ function lengthOf(sequence: string, tags: string[]) {
 }
 
 /**
- * A plain GFA read whole into memory, with no index: the browser has the whole
- * graph, so a region is cut from it directly. Any P or W line can be the
- * reference a region is read along. The cut keeps the reference's nodes under
- * the window and, for every path, each stretch from where it enters those
- * nodes to where it last leaves them, so a bubble or an insertion off the
- * reference comes along; a stretch that touches the reference outside the
- * window is where the path went elsewhere, so it ends there.
- *
- * Its own reader rather than a general GFA parser keeps every path step in a
- * typed array, where an object per step would cost ten times the text.
+ * A region's cut keeps the reference's nodes under the window and each path's
+ * stretch through them, ended where the path touches the reference elsewhere.
  */
 export class GfaGraph {
   private names: string[] = []
@@ -90,17 +90,18 @@ export class GfaGraph {
   private byName = new Map<string, GfaPath[]>()
 
   static async fromBlob(blob: Blob): Promise<GfaGraph> {
-    const tooLarge = (bytes: number) =>
-      new GfaTooLargeError(
-        `This GFA is ${Math.round(bytes / 1024 / 1024)} MB, more than the ${GFA_MAX_BYTES / 1024 / 1024} MB the browser reads whole. Convert it with gfa-to-tabix, whose walk files the browser reads a region at a time.`,
-      )
     if (blob.size > GFA_MAX_BYTES) {
-      throw tooLarge(blob.size)
+      throw gfaTooLarge(blob.size)
     }
     const raw = new Uint8Array(await blob.arrayBuffer())
-    const bytes = isGzip(raw) ? await unzip(raw) : raw
+    const gzipped = isGzip(raw)
+    const expected = gzipped ? inflatedSize(raw) : raw.length
+    if (expected > GFA_MAX_BYTES) {
+      throw gfaTooLarge(expected)
+    }
+    const bytes = gzipped ? await unzip(raw) : raw
     if (bytes.length > GFA_MAX_BYTES) {
-      throw tooLarge(bytes.length)
+      throw gfaTooLarge(bytes.length)
     }
     return new GfaGraph(new TextDecoder().decode(bytes))
   }
@@ -146,7 +147,6 @@ export class GfaGraph {
     }
   }
 
-  // A W line's `>1<2` or a P line's `1+,2-` as step and strand arrays
   private readSteps(
     { name, start, body, walk }: PathLine,
     index: Map<string, number>,
@@ -172,7 +172,12 @@ export class GfaGraph {
 
   private addPath(path: GfaPath) {
     this.paths.push(path)
-    this.byName.set(path.name, [...(this.byName.get(path.name) ?? []), path])
+    const named = this.byName.get(path.name)
+    if (named) {
+      named.push(path)
+    } else {
+      this.byName.set(path.name, [path])
+    }
   }
 
   private bpOf(path: GfaPath) {
@@ -188,10 +193,6 @@ export class GfaGraph {
     }))
   }
 
-  // The path a region's contig names: the path of that name, or a PanSN
-  // `sample#contig` or bare contig, a bare one on the reference before a
-  // sample's copy, choosing the fragment that reaches the window when a contig
-  // is split into several
   private reference(contig: string, start: number): GfaPath {
     if (this.paths.length === 0) {
       throw new Error(
@@ -223,7 +224,6 @@ export class GfaGraph {
     return found
   }
 
-  // Each stretch of `path` through `window`, by step index
   private fragments(
     path: GfaPath,
     window: Set<number>,
@@ -249,11 +249,6 @@ export class GfaGraph {
     return found
   }
 
-  /**
-   * The graph under `start`-`end` of the path `contig` names, in the vg JSON
-   * the tube map draws, with the reference's stretch first. `distinct` merges
-   * paths that take the same steps into one whose `freq` counts them.
-   */
   subgraph(
     contig: string,
     start: number,
@@ -282,8 +277,6 @@ export class GfaGraph {
       )
     }
     const onReference = new Set(reference.steps)
-    // The reference's stretch under the window goes first, ahead of any place
-    // the reference comes back to the same nodes
     const referenceFragments = this.fragments(
       reference,
       window,
@@ -338,7 +331,7 @@ export class GfaGraph {
           to_end: reversed[s]!,
         }
         edges.set(
-          `${edge.from}${edge.from_start}${edge.to}${edge.to_end}`,
+          [edge.from, edge.from_start, edge.to, edge.to_end].join('\t'),
           edge,
         )
       }

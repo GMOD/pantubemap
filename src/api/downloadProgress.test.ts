@@ -54,6 +54,7 @@ function trackFileReader(api: GBZBaseAPI) {
     resolveTrackFile: (
       trackFile: string,
       cancelSignal?: AbortSignal,
+      limit?: { bytes: number; tooLarge: (bytes: number) => Error },
     ) => Promise<Blob>
   }
 }
@@ -142,5 +143,41 @@ describe('GBZBaseAPI download progress', () => {
     // A rejected promise left in the cache would poison every later attempt.
     await expect(reader.resolveTrackFile(url)).rejects.toThrow(/404/)
     expect(globalThis.fetch).toHaveBeenCalledTimes(2)
+  })
+
+  describe('with a size limit', () => {
+    const limit = {
+      bytes: 6,
+      tooLarge: (bytes: number) => new Error(`${bytes} bytes is too many`),
+    }
+
+    it('refuses on Content-Length before reading the body', async () => {
+      const url = 'https://test.example/big.gfa'
+      const response = fakeStreamingResponse(CHUNKS)
+      const cancel = vi.spyOn(response.body!, 'cancel')
+      globalThis.fetch = vi.fn().mockResolvedValue(response)
+
+      const reader = trackFileReader(new GBZBaseAPI())
+      await expect(
+        reader.resolveTrackFile(url, undefined, limit),
+      ).rejects.toThrow('12 bytes is too many')
+      expect(cancel).toHaveBeenCalled()
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('stops reading once the body passes it, without a Content-Length', async () => {
+      const url = 'https://test.example/unsized.gfa'
+      const response = fakeStreamingResponse(CHUNKS)
+      response.headers.delete('content-length')
+      globalThis.fetch = vi.fn().mockResolvedValue(response)
+
+      const api = new GBZBaseAPI()
+      const updates: ProgressUpdate[] = []
+      api.setProgressListener(update => updates.push(update))
+      await expect(
+        trackFileReader(api).resolveTrackFile(url, undefined, limit),
+      ).rejects.toThrow('8 bytes is too many')
+      expect(updates.at(-1)).toMatchObject({ received: 8, done: true })
+    })
   })
 })

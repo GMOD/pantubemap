@@ -186,6 +186,27 @@ describe('GfaGraph', () => {
     await expect(GfaGraph.fromBlob(huge)).rejects.toThrow('gfa-to-tabix')
   })
 
+  it('refuses a gzip whose trailer says it inflates past the limit, before inflating it', async () => {
+    const gzip = gzipSync('S\t1\tA')
+    new DataView(gzip.buffer, gzip.byteOffset).setUint32(
+      gzip.byteLength - 4,
+      GFA_MAX_BYTES + 1,
+      true,
+    )
+    await expect(GfaGraph.fromBlob(new Blob([gzip]))).rejects.toThrow('400 MB')
+  })
+
+  it('sums every BGZF block to the size it inflates to, not just the last', async () => {
+    const block = new Uint8Array(28)
+    block.set([0x1f, 0x8b, 8, 4, 0, 0, 0, 0, 0, 0xff, 6, 0, 0x42, 0x43, 2, 0])
+    const view = new DataView(block.buffer)
+    view.setUint16(16, block.length - 1, true)
+    view.setUint32(24, 65536, true)
+    const blocks = Math.ceil((GFA_MAX_BYTES + 1) / 65536)
+    const file = new Blob(Array.from({ length: blocks }, () => block))
+    await expect(GfaGraph.fromBlob(file)).rejects.toThrow('gfa-to-tabix')
+  })
+
   it('cuts the bundled MICB-KIR3DL1 GFA the way its walk file cuts', async () => {
     const graph = await GfaGraph.fromBlob(
       new Blob([readFileSync('exampleData/micb-kir3dl1.gfa.gz')]),

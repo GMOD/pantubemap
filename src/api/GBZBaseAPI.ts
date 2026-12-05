@@ -37,7 +37,12 @@ import {
 } from './gam/gam.ts'
 import { pathQueryFor } from './gbz/pathQuery.ts'
 import { convertSchema, removeNodeSequencesInPlace } from './gbz/schema.ts'
-import { GfaGraph, GfaRegionTooLargeError } from './gfa/GfaGraph.ts'
+import {
+  GFA_MAX_BYTES,
+  GfaGraph,
+  GfaRegionTooLargeError,
+  gfaTooLarge,
+} from './gfa/GfaGraph.ts'
 import { UploadRegistry, isUploadId } from './local/fileRegistry.ts'
 import { WalkFiles } from './walks/WalkFiles.ts'
 
@@ -89,6 +94,11 @@ interface SubgraphNodes {
 
 interface ReadCounts {
   counts: Record<string, number>
+}
+
+interface DownloadLimit {
+  bytes: number
+  tooLarge: (bytes: number) => Error
 }
 
 interface NodeIdRange {
@@ -460,6 +470,7 @@ export class GBZBaseAPI implements APIInterface {
   private async resolveTrackFile(
     trackFile: string,
     cancelSignal?: AbortSignal,
+    limit?: DownloadLimit,
   ): Promise<Blob> {
     if (isUploadId(trackFile)) {
       return this.uploadedBlob(trackFile)
@@ -467,7 +478,7 @@ export class GBZBaseAPI implements APIInterface {
     const resolved = this.resolveUrl(trackFile)
     let cached = this.urlCache.get(resolved)
     if (!cached) {
-      cached = this.downloadBlob(trackFile, resolved)
+      cached = this.downloadBlob(trackFile, resolved, limit)
       cached.catch(() => {
         /* reported to whoever still waits */
       })
@@ -479,6 +490,7 @@ export class GBZBaseAPI implements APIInterface {
   private async downloadBlob(
     trackFile: string,
     resolved: string,
+    limit?: DownloadLimit,
   ): Promise<Blob> {
     try {
       const response = await fetch(resolved)
@@ -490,6 +502,10 @@ export class GBZBaseAPI implements APIInterface {
       }
       const contentLength = response.headers.get('content-length')
       const total = contentLength === null ? null : Number(contentLength)
+      if (limit && total !== null && total > limit.bytes) {
+        await response.body?.cancel()
+        throw limit.tooLarge(total)
+      }
       // Stream the body so we can publish progress. Fall through to the
       // plain .blob() path if the body isn't readable (older browsers /
       // jsdom test env / opaque responses).
@@ -512,6 +528,10 @@ export class GBZBaseAPI implements APIInterface {
             }
             chunks.push(value)
             received += value.length
+            if (limit && received > limit.bytes) {
+              await reader.cancel()
+              throw limit.tooLarge(received)
+            }
             const now = Date.now()
             if (now - reportedAt >= PROGRESS_INTERVAL_MS) {
               reportedAt = now
@@ -649,7 +669,10 @@ export class GBZBaseAPI implements APIInterface {
     const key = this.fileKey(trackFile)
     let opened = this.gfaGraphs.get(key)
     if (!opened) {
-      const opening = this.resolveTrackFile(trackFile).then(async blob => {
+      const opening = this.resolveTrackFile(trackFile, undefined, {
+        bytes: GFA_MAX_BYTES,
+        tooLarge: gfaTooLarge,
+      }).then(async blob => {
         try {
           return await GfaGraph.fromBlob(blob)
         } finally {
