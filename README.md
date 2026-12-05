@@ -19,13 +19,15 @@ description.
 
 ## Your own data
 
-Convert a GFA once, then open `graph.GRCh38.walks.gz` and its `.idx` in the app
-with **File → Open…**:
+Convert a GFA once:
 
 ```bash
 cargo install gfa-to-tabix
 gfa-to-tabix graph.gfa --walks --refs GRCh38 --sequences -o graph
 ```
+
+This writes `graph.GRCh38.walks.gz` and its index `graph.GRCh38.walks.gz.idx`.
+Open both in the app with **File → Open…**.
 
 Local files never leave your machine. [Loading your own data](docs/data.md)
 covers reads, the other graph formats and running your own server.
