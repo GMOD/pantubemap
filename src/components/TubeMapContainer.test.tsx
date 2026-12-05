@@ -657,6 +657,45 @@ describe('TubeMapContainer, with variants folded', () => {
     expect(mocks.drawnReads.at(-1)).toEqual([])
   })
 
+  it('counts the nodes drawn against the graph without length-only boxes, and says how many of those there are and that they are not to scale', () => {
+    const data = foldableData()
+    renderContainer({
+      data: foldTubeMapData(
+        {
+          ...data,
+          nodes: [
+            ...data.nodes,
+            { name: 'p', sequenceLength: 4000, lengthOnly: true },
+          ],
+          tracks: [
+            ...data.tracks,
+            {
+              id: 2,
+              name: 'hollow',
+              sequence: ['1', 'p', '2', '3'],
+              sourceTrackID: 0,
+            },
+          ],
+        },
+        1000,
+      ),
+    })
+
+    const notice = screen.getByTestId('foldNotice')
+    expect(notice).toHaveTextContent(
+      '3 nodes drawn for the 3 of the graph, and 1 length-only box, with',
+    )
+    expect(notice).toHaveTextContent('Length-only boxes are not to scale.')
+  })
+
+  it('says nothing of length-only boxes where the fold draws none', () => {
+    renderContainer({ data: foldTubeMapData(foldableData(), 1000) })
+
+    expect(screen.getByTestId('foldNotice')).not.toHaveTextContent(
+      'length-only',
+    )
+  })
+
   it('says nothing of reads where none were loaded', () => {
     renderContainer({
       data: foldTubeMapData({ ...foldableData(), reads: [] }, 1000),

@@ -224,8 +224,12 @@ abridges 291 walks:
 - The map draws such a walk with a grey box in its own track where each run was
   not read, labelled with the run's length where there is room, such as
   `105 kb · length only`. With variants folded the box stays the walk's own,
-  never merged with another walk's variant; a run shorter than the fold's
-  threshold folds into the reference, as any small variant does
+  never merged with another walk's variant, beside any sequence of the walk that
+  was read there, which folds as any variant does. Short runs between the same
+  two reference nodes join into one box where together they reach the fold's
+  threshold; shorter still, they fold into the reference, and the walk keeps a
+  track of its own. The fold notice counts these boxes apart from the nodes, and
+  says they are not to scale
 - Every gfa-tabix reader shows the same wording, from `abridgedText`
 - Clicking a block loads that walk in full and redraws; its tooltip says
   `Load HG00133#1 in full`. Double-clicking a walk to follow it does the same

@@ -210,8 +210,8 @@ function LargeRegionNotice({
 
 const NOTICE_SX = { margin: '0 20px 8px', padding: '0 12px', fontSize: 13 }
 
-function counted(count: number, noun: string) {
-  return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
+function counted(count: number, noun: string, plural = `${noun}s`) {
+  return `${count.toLocaleString()} ${count === 1 ? noun : plural}`
 }
 
 function FoldNotice({
@@ -224,17 +224,22 @@ function FoldNotice({
   compressed: boolean
 }) {
   const kept = fold.branches.filter(branch => branch.anchored).length
+  const lengthOnly = fold.nodes.filter(node => node.lengthOnly === true).length
   return (
     <Alert severity="info" sx={NOTICE_SX} data-testid="foldNotice">
       <strong>
         Variants under {bpLabel(fold.threshold)} are folded into the reference
       </strong>
-      : {counted(fold.nodes.length, 'node')} drawn for the{' '}
-      {fold.unfoldedNodes.toLocaleString()} of the graph, with{' '}
-      {counted(kept, 'kept variant')} labelled under the map.{' '}
+      : {counted(fold.nodes.length - lengthOnly, 'node')} drawn for the{' '}
+      {fold.unfoldedNodes.toLocaleString()} of the graph
+      {lengthOnly > 0
+        ? `, and ${counted(lengthOnly, 'length-only box', 'length-only boxes')}`
+        : ''}
+      , with {counted(kept, 'kept variant')} labelled under the map.{' '}
       {compressed
         ? 'Node widths are logarithmic, under Compressed view.'
         : 'Every node is as wide as it is long, at one scale that fits the map to the window.'}
+      {lengthOnly > 0 ? ' Length-only boxes are not to scale.' : ''}
       {hiddenReads > 0
         ? ` ${counted(hiddenReads, 'read')} ${hiddenReads === 1 ? 'is' : 'are'} hidden, since reads map to the nodes that were merged away.`
         : ''}
