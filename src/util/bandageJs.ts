@@ -5,7 +5,7 @@ import { pathQueryFor } from '../api/gbz/pathQuery.ts'
 import { isUploadId } from '../api/local/fileRegistry.ts'
 import {
   convertRegionToRangeRegion,
-  isLocalGraphFilename,
+  isGbzDbFilename,
   isValidURL,
   isWalksFilename,
   parseRegion,
@@ -40,7 +40,8 @@ export function bandageJsUrl(
 ) {
   const graph = viewTarget.tracks.find(track => track.trackType === 'graph')
   const db =
-    graph?.trackFile !== undefined && isLocalGraphFilename(graph.trackFile)
+    graph?.trackFile !== undefined &&
+    (isGbzDbFilename(graph.trackFile) || isWalksFilename(graph.trackFile))
       ? hostedUrl(graph.trackFile, baseURI)
       : undefined
   const region = rangeRegion(viewTarget.region)

@@ -132,7 +132,7 @@ function screenFiles(files: File[], isLocal: boolean) {
     skipped: [
       ...(wrongType.length > 0
         ? [
-            `Skipped ${names(wrongType)}: the browser reads only .gbz.db, gfa-to-tabix .walks.gz sets and .gam reads`,
+            `Skipped ${names(wrongType)}: the browser reads only .gfa, .gbz.db, gfa-to-tabix .walks.gz sets and .gam reads`,
           ]
         : []),
       ...(tooBig.length > 0
@@ -282,7 +282,7 @@ export const UploadPanel = ({
           </div>
           <div style={{ fontSize: 11, marginTop: 4, color: '#888' }}>
             {isLocal
-              ? 'Graph: .gbz.db (+ .haplotype-index.db), or .walks.gz + .idx   •   Reads: .sorted.gam + .sorted.gam.gai'
+              ? 'Graph: .gfa, .walks.gz + .idx, or .gbz.db (+ .haplotype-index.db)   •   Reads: .sorted.gam + .sorted.gam.gai'
               : `Graph: ${GRAPH_EXTS.join(' ')}   •   Reads: ${READ_EXTS.join(' ')}   •   Index: ${INDEX_EXTS.join(' ')} (ignored)`}
           </div>
         </div>

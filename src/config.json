@@ -186,6 +186,18 @@
       "dataType": "built-in"
     },
     {
+      "name": "HPRC MICB-KIR3DL1 (plain GFA)",
+      "tracks": [
+        {
+          "trackFile": "exampleData/micb-kir3dl1.gfa.gz",
+          "trackType": "graph"
+        }
+      ],
+      "region": "GRCh38#chr6:31500000-31501000",
+      "genes": "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz",
+      "dataType": "built-in"
+    },
+    {
       "name": "HPRC MICB-KIR3DL1 (gbz-base, named haplotypes)",
       "tracks": [
         {

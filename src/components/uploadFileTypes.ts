@@ -3,7 +3,7 @@ import type { FileType } from '../Types.ts'
 export const GRAPH_EXTS = ['.xg', '.vg', '.hg', '.pg', '.gbz', '.gbz.db', '.db']
 // A graph file only the in-browser reader opens, and a file that goes with a
 // graph there rather than being a track: a walk file's directory
-const LOCAL_GRAPH_EXTS = ['.walks.gz', '.walks.gz.idx']
+const LOCAL_GRAPH_EXTS = ['.gfa', '.gfa.gz', '.walks.gz', '.walks.gz.idx']
 // Upload only. A .gaf/.gaf.gz can be a read track when it is mounted in the
 // server's data directory already sorted and tabix-indexed, but the upload
 // route has no way to produce that index, so offering it here only produced a
@@ -16,6 +16,8 @@ export const HAPLOTYPE_EXTS = ['.gbwt']
 export const INDEX_EXTS = ['.gai', '.tbi']
 const LOCAL_COMPANION_EXTS = ['.haplotype-index.db', '.walks.gz.idx']
 export const LOCAL_EXTS = [
+  '.gfa',
+  '.gfa.gz',
   '.gbz.db',
   '.db',
   '.walks.gz',

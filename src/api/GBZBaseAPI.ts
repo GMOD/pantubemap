@@ -21,6 +21,7 @@ import { BlobFile, RemoteFile } from 'generic-filehandle2'
 
 import {
   isGbzDbFilename,
+  isGfaFilename,
   isWalksFilename,
   parseRegion,
   convertRegionToRangeRegion,
@@ -36,6 +37,7 @@ import {
 } from './gam/gam.ts'
 import { pathQueryFor } from './gbz/pathQuery.ts'
 import { convertSchema, removeNodeSequencesInPlace } from './gbz/schema.ts'
+import { GfaGraph, GfaRegionTooLargeError } from './gfa/GfaGraph.ts'
 import { UploadRegistry, isUploadId } from './local/fileRegistry.ts'
 import { WalkFiles } from './walks/WalkFiles.ts'
 
@@ -397,6 +399,7 @@ export class GBZBaseAPI implements APIInterface {
   private haplotypeIndexes = new Map<string, string>()
   // One open walk file set per graph file, keyed the same way.
   private walkGraphs = new Map<string, WalkFiles>()
+  private gfaGraphs = new Map<string, Promise<GfaGraph>>()
   // Base URL to resolve relative trackFile paths against. Required because
   // GBZBaseAPI typically runs in a Web Worker whose self.location points at
   // /static/js/Worker.ts, not the page; the host LocalAPI passes the page's
@@ -610,7 +613,7 @@ export class GBZBaseAPI implements APIInterface {
             : ` with companion haplotype index "${indexFile}"`
         throw new Error(
           `Could not open "${trackFile}"${withIndex} as a gbz-base database: ${errorMessage(e)}\n` +
-            'The in-browser backend reads .gbz.db and gfa-to-tabix .walks.gz files; .vg, .xg and .gbz are not supported.',
+            'The in-browser backend reads .gfa, .gbz.db and gfa-to-tabix .walks.gz files; .vg, .xg and .gbz are not supported.',
           { cause: e },
         )
       }
@@ -631,6 +634,69 @@ export class GBZBaseAPI implements APIInterface {
 
   private isWalks(graphFile: string): boolean {
     return isWalksFilename(this.fileName(graphFile))
+  }
+
+  private isGfa(graphFile: string): boolean {
+    return isGfaFilename(this.fileName(graphFile))
+  }
+
+  // A plain GFA is read whole and parsed once per file. The parsed graph
+  // holds the text, so a hosted file's downloaded bytes are let go once read
+  private async openGfa(
+    trackFile: string,
+    cancelSignal?: AbortSignal,
+  ): Promise<GfaGraph> {
+    const key = this.fileKey(trackFile)
+    let opened = this.gfaGraphs.get(key)
+    if (!opened) {
+      const opening = this.resolveTrackFile(trackFile).then(async blob => {
+        try {
+          return await GfaGraph.fromBlob(blob)
+        } finally {
+          this.urlCache.delete(this.resolveUrl(trackFile))
+        }
+      })
+      this.gfaGraphs.set(key, opening)
+      opening.catch(() => {
+        if (this.gfaGraphs.get(key) === opening) {
+          this.gfaGraphs.delete(key)
+        }
+      })
+      opened = opening
+    }
+    return await raceAbort(opened, cancelSignal)
+  }
+
+  private async gfaGraph(
+    graphFile: string,
+    { region, allHaplotypes, context }: ViewTarget,
+    cancelSignal?: AbortSignal,
+  ) {
+    const parsed = parseRegion(region)
+    if (parsed.contig === 'node') {
+      throw new Error(
+        'A plain GFA is read along a path, so it takes a region like GRCh38#chr20:1000-2000, not a node region',
+      )
+    }
+    const { contig, start, end } = convertRegionToRangeRegion(parsed)
+    const gfa = await this.openGfa(graphFile, cancelSignal)
+    try {
+      return gfa.subgraph(contig, start, end + 1, {
+        distinct: allHaplotypes !== true,
+        nodeLimit: this.subgraphNodeLimit,
+        context,
+      })
+    } catch (e) {
+      throw e instanceof GfaRegionTooLargeError
+        ? new Error(
+            `${region} takes in more than ${e.limit.toLocaleString()} graph nodes, the most the browser reads for one view. A region of about ${e.fitsBp.toLocaleString()} bp would fit.`,
+            { cause: e },
+          )
+        : new Error(
+            `Failed to read "${this.fileName(graphFile)}" at ${region}: ${errorMessage(e)}`,
+            { cause: e },
+          )
+    }
   }
 
   // A walk file and its directory beside it: for an upload, the directory
@@ -708,6 +774,25 @@ export class GBZBaseAPI implements APIInterface {
     const graphFile = graphTrack?.trackFile
     if (!graphFile) {
       throw new Error('No graph track selected')
+    }
+    if (this.isGfa(graphFile)) {
+      const { graph, referenceRevisits } = await this.gfaGraph(
+        graphFile,
+        viewTarget,
+        cancelSignal,
+      )
+      const { start, end } = convertRegionToRangeRegion(
+        parseRegion(viewTarget.region),
+      )
+      return {
+        ...(await this.withReads(
+          graph,
+          [start, end],
+          viewTarget,
+          cancelSignal,
+        )),
+        referenceRevisits,
+      }
     }
     if (this.isWalks(graphFile)) {
       const { graph, abridged, referenceRevisits } = await this.walkGraph(
@@ -981,6 +1066,11 @@ export class GBZBaseAPI implements APIInterface {
     if (this.isWalks(graphFile)) {
       return {
         pathInfo: await this.openWalks(graphFile).pathInfo(cancelSignal),
+      }
+    }
+    if (this.isGfa(graphFile)) {
+      return {
+        pathInfo: (await this.openGfa(graphFile, cancelSignal)).pathInfo(),
       }
     }
     // Files this backend can't read at all aren't an error — the picker asks

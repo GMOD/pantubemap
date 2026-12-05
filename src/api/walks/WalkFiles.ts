@@ -10,7 +10,7 @@ import type { AbridgedWalk, PathInfo } from '../../Types.ts'
 import type { VgJson, VgNode, VgPath } from '../../util/tubemap.ts'
 import type { GraphTables, WalkFilehandle } from '@gmod/gfa-tabix'
 
-interface VgEdge {
+export interface VgEdge {
   from: string
   to: string
   from_start: boolean

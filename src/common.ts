@@ -159,6 +159,11 @@ export function isWalksFilename(name: string): boolean {
   return /\.walks\.gz$/i.test(urlPath(name))
 }
 
+// A plain GFA, which the in-browser reader parses whole
+export function isGfaFilename(name: string): boolean {
+  return /\.gfa(\.gz)?$/i.test(urlPath(name))
+}
+
 // `name` with `suffix` added to its path, so a URL's query string such as a
 // cache-buster stays at the end instead of swallowing it.
 export function withPathSuffix(name: string, suffix: string): string {
@@ -173,7 +178,7 @@ export function withPathSuffix(name: string, suffix: string): string {
 
 // Whether the in-browser reader opens this graph file
 export function isLocalGraphFilename(name: string): boolean {
-  return isGbzDbFilename(name) || isWalksFilename(name)
+  return isGbzDbFilename(name) || isWalksFilename(name) || isGfaFilename(name)
 }
 
 // The path of an absolute URL, or `name` itself for anything else: a relative

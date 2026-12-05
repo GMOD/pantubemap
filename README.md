@@ -29,15 +29,14 @@ reads, the vgteam upload server and running your own server.
 
 ### GFA
 
-The app does not open a `.gfa` itself. Convert it once into GFA tabix walk
-files, below, which works up to a whole pangenome. A small graph can instead go
-to the [vgteam server](docs/data.md#option-1--vgteam-server) as an `.xg` built
-with `vg`, up to 5 MB.
+Open a `.gfa` or `.gfa.gz` in the app with **File → Open…**. The browser reads
+it whole, up to 400 MB, and reads a region along any of its P or W lines. A
+bigger graph, such as a whole-genome pangenome, goes through gfa-to-tabix first.
 
 ### GFA tabix walk files
 
-[gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) writes one walk file per
-reference sample, with an index beside it:
+For a graph of any size, [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix)
+writes one walk file per reference sample, with an index beside it:
 
 ```bash
 cargo install gfa-to-tabix

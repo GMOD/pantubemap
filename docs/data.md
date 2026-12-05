@@ -3,11 +3,11 @@
 There are three ways to get a graph into the tube map. Use **File → Open…** in
 the app for the first two.
 
-|                                                     | Where the work happens  | Size limit    | Setup needed                  |
-| --------------------------------------------------- | ----------------------- | ------------- | ----------------------------- |
-| [vgteam server](#option-1--vgteam-server)           | `api.tubemap.graphs.vg` | 5 MB per file | none                          |
-| [In-browser](#option-2--in-browser)                 | your browser            | none          | one-time walk-file conversion |
-| [Self-hosted server](#option-3--self-hosted-server) | your machine            | none          | Docker or a local checkout    |
+|                                                     | Where the work happens  | Size limit    | Setup needed               |
+| --------------------------------------------------- | ----------------------- | ------------- | -------------------------- |
+| [vgteam server](#option-1--vgteam-server)           | `api.tubemap.graphs.vg` | 5 MB per file | none                       |
+| [In-browser](#option-2--in-browser)                 | your browser            | none          | none up to 400 MB of GFA   |
+| [Self-hosted server](#option-3--self-hosted-server) | your machine            | none          | Docker or a local checkout |
 
 However a graph is loaded, the app draws the region's nodes and walks the same
 way:
@@ -67,24 +67,48 @@ Drop the graph and read files in the dialog and click **Upload & use**.
 
 ## Option 2 — In-browser
 
-Everything runs in your browser, so files never leave your machine and there is
-no size limit.
+Everything runs in your browser, so files never leave your machine.
 
-- The browser reads a graph from
-  [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) walk files
-- It fetches only the tiles a region needs; see
-  [Reading gfa-to-tabix walk files](#reading-gfa-to-tabix-walk-files)
+- A plain GFA up to 400 MB opens as it is; the browser reads it whole
+  ([Opening a plain GFA](#opening-a-plain-gfa))
+- A bigger graph goes through
+  [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) once, and the browser
+  then fetches only the tiles a region needs
+  ([Reading gfa-to-tabix walk files](#reading-gfa-to-tabix-walk-files))
 
 **Accepted formats**
 
 | Track | Formats                                                            |
 | ----- | ------------------------------------------------------------------ |
+| Graph | `.gfa` or `.gfa.gz`, up to 400 MB uncompressed                     |
 | Graph | `.walks.gz` with its `.idx`                                        |
 | Graph | legacy: `.gbz.db` or `.db`, with an optional `.haplotype-index.db` |
 | Reads | `.gam` (unsorted) or `.sorted.gam` + `.sorted.gam.gai` (indexed)   |
 
 The upload dialog pairs a graph with the companion files dropped in with it: a
 walk file with its `.idx`, and `graph.gbz.db` with `graph.haplotype-index.db`.
+
+### Opening a plain GFA
+
+The browser reads a `.gfa` or `.gfa.gz` whole and parses it once, so a region is
+cut from memory with no index. The GFA needs at least one P or W line to read a
+region along; an rGFA or an assembly graph with none opens in
+[BandageJS](https://gmod.org/BandageJS/) instead.
+
+- Any P or W line can be the reference: a region names it as
+  `GRCh38#0#chr6:31500000-31501000`, `GRCh38#chr6:…` or a bare path name. A W
+  line's start offset, or a P line named `chr6[31000000]`, places the path on
+  its contig
+- The cut is the reference's nodes under the window and, for every other path,
+  each stretch from where it enters them to where it last leaves them, so a
+  bubble or an insertion comes along. A stretch ends where the path touches the
+  reference outside the window
+- On the bundled MICB-KIR3DL1 slice it draws the same nodes and haplotypes as
+  the walk file of the same graph
+
+The whole graph sits in the tab's memory, so past 400 MB the app refuses the
+file and asks for a walk-file conversion. A plain GFA has no node regions
+(`node:42-55`) and no abridged walks.
 
 ### Reading gfa-to-tabix walk files
 
@@ -372,8 +396,8 @@ and CloudFront provide.
 ### Which bundled examples read in the browser
 
 The **Examples** menu groups its entries by backend. A `(gfa-to-tabix walks)` in
-the name marks a graph the browser reads itself, and `(gbz-base)` marks the
-legacy `.gbz.db` copy of the same graph.
+the name marks a graph the browser reads itself, `(plain GFA)` a GFA it parses
+whole, and `(gbz-base)` the legacy `.gbz.db` copy of the same graph.
 
 ![The Examples menu, grouped by backend](images/examples-menu-grouped.png)
 
@@ -393,6 +417,7 @@ The in-browser entries, from `DATA_SOURCES` in `src/config.json`:
 | backward (gfa-to-tabix walks)                           | bundled, `fwd` and `rev` paths        | `fwd` and `rev`                                                                |
 | HPRC chrM (gfa-to-tabix walks)                          | bundled, PanSN sample names           | real, from the walk file                                                       |
 | HPRC MICB-KIR3DL1 (gfa-to-tabix walks)                  | bundled, an HPRC slice of 46 samples  | real, from the walk file                                                       |
+| HPRC MICB-KIR3DL1 (plain GFA)                           | the same slice as an 81 kB `.gfa.gz`  | real, from its W lines                                                         |
 | HPRC v2.1 whole genome (gfa-to-tabix walks, URL-hosted) | hosted, 1.6 GB, read by range request | real, from the walk file                                                       |
 | snp1kg-BRCA1, cactus and backward (gbz-base)            | the same graphs as `.gbz.db`          | `_gbwt_ref` and `unknown#N`                                                    |
 | HPRC chrM and MICB-KIR3DL1 (gbz-base)                   | the same graphs as `.gbz.db`          | real, from a bundled [companion index](#pointing-a-track-at-a-companion-index) |

@@ -367,7 +367,7 @@ async function prepareViewTarget(
   const { isLocalCompatibleDataSource } = await import('../src/common.ts')
   if (!isLocalCompatibleDataSource(target)) {
     throw new Error(
-      `${describe} has no .gbz.db or .walks.gz graph; this renderer uses the in-browser backend, which cannot read .vg/.xg/.gbz`,
+      `${describe} has no .gfa, .gbz.db or .walks.gz graph; this renderer uses the in-browser backend, which cannot read .vg/.xg/.gbz`,
     )
   }
   const region = regionOverride ?? target.region

@@ -17,6 +17,8 @@ WASM build of `gbz-base query` through a WASI shim over a whole local file and
 returns `gam: []`, so it draws graphs but no reads. This fork's largest change
 replaces that fallback with:
 
+- **Plain GFA files** read whole and cut in memory, up to 400 MB, with any P or
+  W line as the reference.
 - **gfa-to-tabix walk files** read by range request through
   [`@gmod/gfa-tabix`](https://github.com/GMOD/gfa-tabix-js): one file per
   reference sample, every haplotype under its `sample#haplotype#contig` name
