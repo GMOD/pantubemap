@@ -33,8 +33,8 @@ C4A and C4B are two copies of a 32.7 kb tandem repeat, and haplotypes differ in
 how many copies they carry. The number of C4A and C4B copies is associated with
 schizophrenia risk ([Sekar et al. 2016](https://doi.org/10.1038/nature16549)).
 
-- HG01081#1, in green, takes a 32.7 kb detour through a third copy, the dashed
-  box of sequence GRCh38 does not have.
+- HG01081#1, in green, takes a 32.7 kb detour through a third copy, a node
+  GRCh38 does not have.
 - HG00146#2, in orange, skips 32.7 kb, so it has one copy.
 - HG00133#1, in blue, skips 6.4 kb in C4B: the short form of the gene, which
   lacks a retroviral insertion in one intron.
@@ -87,7 +87,7 @@ deleted or duplicated on many chromosomes
 - HG00099#1, in orange, skips the 12.2 kb that hold CYP2D6. Over all 464
   haplotypes, 21 delete the gene.
 - HG00320#2, in green, takes an insertion of about the same length left of the
-  gene, the dashed box. 59 haplotypes carry one.
+  gene. 59 haplotypes carry one.
 - CHM13, in blue, runs the window as GRCh38 does.
 
 [Folding small variants](views.md#folding-small-variants)
