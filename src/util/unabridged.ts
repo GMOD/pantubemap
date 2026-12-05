@@ -24,7 +24,7 @@ export function statedUnabridged(value: Unabridged | undefined) {
 }
 
 export function walksInFull(value: Unabridged | undefined) {
-  return Array.isArray(value) ? value : []
+  return typeof value === 'object' ? value : []
 }
 
 export function withWalkInFull(value: Unabridged | undefined, name: string) {
@@ -38,13 +38,17 @@ export function withWalkInFull(value: Unabridged | undefined, name: string) {
 
 export function withoutWalkInFull(value: Unabridged | undefined, name: string) {
   const names = walksInFull(value).filter(n => n !== name)
-  return Array.isArray(value) ? (names.length > 0 ? names : undefined) : value
+  return typeof value === 'object'
+    ? names.length > 0
+      ? names
+      : undefined
+    : value
 }
 
 export function narrowerUnabridged(value: Unabridged) {
   return value === true
     ? false
-    : Array.isArray(value) && value.length > 0
+    : typeof value === 'object' && value.length > 0
       ? value.slice(0, -1)
       : undefined
 }

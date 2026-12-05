@@ -329,7 +329,7 @@ async function cutThatFits<T extends object>(
           ? undefined
           : {
               walks:
-                Array.isArray(asked) && Array.isArray(unabridged)
+                typeof asked === 'object' && typeof unabridged === 'object'
                   ? asked.slice(unabridged.length)
                   : true,
               advice,
