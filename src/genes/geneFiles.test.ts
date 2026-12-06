@@ -314,8 +314,16 @@ test('genesFromText tells BED from GFF3 by its columns', () => {
   expect(genesFromText('')).toEqual([])
 })
 
+test('genesFromText reads a BED file under a line of column names', () => {
+  for (const header of ['chrom\tstart\tend\tname', '#chrom\tstart\tend']) {
+    expect(
+      genesFromText(`${header}\n${row('chr1', 0, 10, 'A')}\n`).map(g => g.name),
+    ).toEqual(['A'])
+  }
+})
+
 test('genesFromText reads the format it is given over the one it sniffs', () => {
-  const bed = `chrom\tstart\tend\tname\n${row('chr1', 0, 10, 'A')}\n`
-  expect(genesFromText(bed)).toEqual([])
-  expect(genesFromText(bed, 'bed').map(g => g.name)).toEqual(['A'])
+  const bed = `${row('chr1', 0, 10, 'A')}\n`
+  expect(genesFromText(bed).map(g => g.name)).toEqual(['A'])
+  expect(genesFromText(bed, 'gff3')).toEqual([])
 })

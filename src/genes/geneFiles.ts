@@ -258,16 +258,21 @@ export function genesFromBed(text: string): GeneModel[] {
 
 export type GeneFormat = 'gff3' | 'bed'
 
-// A BED file's second and third columns are numbers; a GFF3 file's second is
-// its source
+const isCount = (col: string | undefined) => /^\d+$/.test(col ?? '')
+
+const isBedRow = (cols: string[]) => isCount(cols[1]) && isCount(cols[2])
+
+const isGff3Row = (cols: string[]) =>
+  cols.length >= 9 && isCount(cols[3]) && isCount(cols[4])
+
+// The first line that is a row of either format decides, so a line of column
+// names over a BED file's rows does not
 function sniffedFormat(text: string): GeneFormat {
   const first = text
     .split(/\r?\n/, 1000)
-    .find(l => l.trim() !== '' && !BED_HEADER.test(l))
-  const cols = first?.split('\t') ?? []
-  return /^\d+$/.test(cols[1] ?? '') && /^\d+$/.test(cols[2] ?? '')
-    ? 'bed'
-    : 'gff3'
+    .map(line => line.split('\t'))
+    .find(cols => isBedRow(cols) || isGff3Row(cols))
+  return first !== undefined && isBedRow(first) ? 'bed' : 'gff3'
 }
 
 export function genesFromText(
