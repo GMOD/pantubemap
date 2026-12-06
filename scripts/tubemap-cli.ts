@@ -18,8 +18,9 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
+import { open } from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { hollowNoteText, missedErrorText } from '@gmod/gfa-tabix'
 import { JSDOM } from 'jsdom'
@@ -50,6 +51,7 @@ Either form also takes
              [--out file.svg] [--width N] [--height N]
              [--viewport] [--read-limit N] [--legend] [--context N]
              [--haplotypes a,b] [--unabridged auto|true|false|a,b]
+             [--genes <file.gff3 | file.gtf | file.bed>]
 
 --graph draws your own files. Each is a local path, relative to the working
 directory, or an http(s) URL read by range requests. --haplotype-index names
@@ -89,6 +91,13 @@ true reads every one; false none; and HG002,HG003#1 those first, then as many
 others as fit. A haplotype named, or any under true, that does not fit is an
 error. A link's unabridged= says the same, and the flag overrides it. A .gbz.db
 and a plain GFA ignore it.
+
+--genes draws the genes of a GFF3, GTF or BED file on the reference in a lane
+under the map, each with its name, its exons and an arrowhead for its strand,
+and a folded map's variant labels then name the genes each variant deletes,
+inverts or cuts. The file is a local path or an http(s) URL. A bgzipped file
+needs its .tbi or .csi index beside it and is read by range; any other file is
+read whole. A link's genes= says the same, and the flag overrides it.
 
 --legend draws the app's color key into the figure, above the map, so it can be
 read away from the app.
@@ -141,6 +150,8 @@ interface CliArgs {
   // Which abridged walks a walk file's cut reads in full, or undefined for
   // what the target says.
   unabridged: Unabridged | undefined
+  // A gene file drawn under the map, or undefined for what the target says.
+  genes: string | undefined
   // The spec --spec or --spec-file states, over whatever the target says
   spec: ViewSpec | undefined
 }
@@ -219,6 +230,7 @@ function parseCli(): CliArgs {
       context: { type: 'string' },
       haplotypes: { type: 'string' },
       unabridged: { type: 'string' },
+      genes: { type: 'string' },
       spec: { type: 'string' },
       'spec-file': { type: 'string' },
       help: { type: 'boolean', default: false },
@@ -259,6 +271,7 @@ function parseCli(): CliArgs {
       .map(name => name.trim())
       .filter(name => name !== ''),
     unabridged: readStatedUnabridged(values.unabridged),
+    genes: values.genes,
     spec: specArg(values.spec, values['spec-file']),
   }
 }
@@ -476,6 +489,65 @@ async function viewTargetForGraph(
   )
 }
 
+const isFile = (localPath: string) =>
+  statSync(localPath, { throwIfNoEntry: false })?.isFile() === true
+
+async function fileResponse(localPath: string, range: string | null) {
+  const span = /^bytes=(\d+)-(\d+)$/.exec(range ?? '')
+  const handle = await open(localPath)
+  try {
+    const { size } = await handle.stat()
+    const start = span ? Number(span[1]) : 0
+    const end = Math.min(span ? Number(span[2]) + 1 : size, size)
+    const bytes = new Uint8Array(Math.max(end - start, 0))
+    await handle.read(bytes, 0, bytes.length, start)
+    return span && start >= size
+      ? new Response(null, { status: 416 })
+      : new Response(bytes, {
+          status: span ? 206 : 200,
+          headers: { 'content-range': `bytes ${start}-${end - 1}/${size}` },
+        })
+  } finally {
+    await handle.close()
+  }
+}
+
+// The gene reader fetches its file by URL, and Node's fetch reads no file:
+// URL, so a gene file on disk is answered from the disk, by range where asked
+function fetchLocalFiles() {
+  const remote = globalThis.fetch
+  globalThis.fetch = (input, init) => {
+    const href = input instanceof Request ? input.url : String(input)
+    const localPath = href.startsWith('file:') ? fileURLToPath(href) : undefined
+    return localPath === undefined
+      ? remote(input, init)
+      : isFile(localPath)
+        ? fileResponse(localPath, new Headers(init?.headers).get('range'))
+        : Promise.resolve(new Response(null, { status: 404 }))
+  }
+}
+
+async function geneFileUrl(file: string) {
+  const { isValidURL } = await import('../src/common.ts')
+  const localPath = path.resolve(file)
+  if (isValidURL(file)) {
+    return file
+  } else if (!isFile(localPath)) {
+    throw new Error(`no such file: ${localPath}`)
+  } else if (
+    /\.b?gz$/i.test(localPath) &&
+    !isFile(`${localPath}.tbi`) &&
+    !isFile(`${localPath}.csi`)
+  ) {
+    throw new Error(
+      `--genes ${file} is bgzipped and has no .tbi or .csi index beside it; write one with tabix`,
+    )
+  } else {
+    fetchLocalFiles()
+    return pathToFileURL(localPath).href
+  }
+}
+
 // A pasted link is usually whole, but a bare query string is a reasonable
 // thing to hand a CLI, and the app's parser wants something absolute.
 function absoluteUrl(link: string): string {
@@ -516,8 +588,11 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
     kind === 'graph'
       ? await viewTargetForGraph(api, value, args)
       : await viewTargetForUrl(api, value, args.region)
+  const genes =
+    args.genes === undefined ? undefined : await geneFileUrl(args.genes)
   const viewTarget = {
     ...target,
+    ...(genes !== undefined && { genes }),
     ...(args.context !== undefined && { context: args.context }),
     ...(args.haplotypes !== undefined && { haplotypes: args.haplotypes }),
     ...(args.unabridged !== undefined && { unabridged: args.unabridged }),

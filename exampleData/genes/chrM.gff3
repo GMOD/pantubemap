@@ -1,0 +1,10 @@
+##gff-version 3
+chrM	RefSeq	gene	577	647	.	+	.	ID=gene-MT-TF;Name=MT-TF;gene_biotype=tRNA
+chrM	RefSeq	tRNA	577	647	.	+	.	ID=rna-MT-TF;Parent=gene-MT-TF
+chrM	RefSeq	exon	577	647	.	+	.	ID=exon-MT-TF;Parent=rna-MT-TF
+chrM	RefSeq	gene	648	1601	.	+	.	ID=gene-MT-RNR1;Name=MT-RNR1;gene_biotype=rRNA
+chrM	RefSeq	rRNA	648	1601	.	+	.	ID=rna-MT-RNR1;Parent=gene-MT-RNR1
+chrM	RefSeq	exon	648	1601	.	+	.	ID=exon-MT-RNR1;Parent=rna-MT-RNR1
+chrM	RefSeq	gene	1602	1670	.	+	.	ID=gene-MT-TV;Name=MT-TV;gene_biotype=tRNA
+chrM	RefSeq	tRNA	1602	1670	.	+	.	ID=rna-MT-TV;Parent=gene-MT-TV
+chrM	RefSeq	exon	1602	1670	.	+	.	ID=exon-MT-TV;Parent=rna-MT-TV

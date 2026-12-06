@@ -1,7 +1,15 @@
 // @vitest-environment node
 
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import {
+  copyFile,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -250,4 +258,139 @@ describe('tubemap-cli', () => {
     expect(indexed).toContain('HG00438')
     expect(unindexed).not.toContain('HG00438')
   }, 60_000)
+
+  describe('--genes', () => {
+    const CHRM = 'exampleData/hprc-chrM.GRCh38.walks.gz'
+    const REGION = 'GRCh38#chrM:560-1700'
+    const GFF3 = 'exampleData/genes/chrM.gff3'
+    const flags = ['--graph', CHRM, '--region', REGION, '--context', '0']
+    const link = `?region=${encodeURIComponent(REGION)}&context=0&tracks=graph:${CHRM}`
+    const geneNames = (svg: string) => [...new Set(svg.match(/MT-[A-Z0-9]+/g))]
+
+    const fails = (args: string[]) =>
+      run(
+        process.execPath,
+        [
+          '--experimental-strip-types',
+          path.join(REPO, 'scripts', 'tubemap-cli.ts'),
+          ...args,
+          '--out',
+          path.join(outDir, 'genes-refused.svg'),
+        ],
+        { cwd: REPO },
+      ).catch((error: unknown) => error)
+
+    it.concurrent('draws a GFF3 file relative to the working directory as a bgzipped BED read through its index, and not at all without the flag', async () => {
+      const [gff3, bed, bare] = await Promise.all([
+        render(
+          'genes-gff3',
+          [
+            '--graph',
+            path.join(REPO, CHRM),
+            '--region',
+            REGION,
+            '--context',
+            '0',
+            '--genes',
+            path.relative(outDir, path.join(REPO, GFF3)),
+          ],
+          outDir,
+        ),
+        render('genes-bed', [
+          ...flags,
+          '--genes',
+          'exampleData/genes/chrM.bed.gz',
+        ]),
+        render('genes-none', flags),
+      ])
+      expect(geneNames(gff3)).toEqual(['MT-TF', 'MT-RNR1', 'MT-TV'])
+      expect(gff3 === bed).toBe(true)
+      expect(geneNames(bare)).toEqual([])
+    }, 60_000)
+
+    it.concurrent("draws what a link's genes= draws, and over a link's genes=", async () => {
+      const gff3 = await readFile(path.join(REPO, GFF3), 'utf8')
+      const server = createServer((request, response) => {
+        response.end(
+          request.url === '/chrM.gff3' ? gff3 : gff3.replaceAll('MT-', 'XX-'),
+        )
+      })
+      await new Promise<void>(resolve => {
+        server.listen(0, '127.0.0.1', resolve)
+      })
+      const address = server.address()
+      const origin =
+        address !== null && typeof address === 'object'
+          ? `http://127.0.0.1:${address.port}`
+          : ''
+      try {
+        const [flag, linked, hosted, overridden] = await Promise.all([
+          render('genes-flag', [...flags, '--genes', GFF3]),
+          render('genes-link', ['--url', `${link}&genes=${origin}/chrM.gff3`]),
+          render('genes-url', [...flags, '--genes', `${origin}/chrM.gff3`]),
+          render('genes-over', [
+            '--url',
+            `${link}&genes=${origin}/other.gff3`,
+            '--genes',
+            GFF3,
+          ]),
+        ])
+        expect(geneNames(flag)).toEqual(['MT-TF', 'MT-RNR1', 'MT-TV'])
+        expect(linked === flag).toBe(true)
+        expect(hosted === flag).toBe(true)
+        expect(overridden === flag).toBe(true)
+      } finally {
+        server.close()
+      }
+    }, 60_000)
+
+    it.concurrent('warns and draws the map where the file names no contig of the reference', async () => {
+      const file = path.join(outDir, 'elsewhere.bed')
+      const out = path.join(outDir, 'genes-elsewhere.svg')
+      await writeFile(file, 'chr9\t576\t647\tMT-TF\t0\t+\n')
+      const { stderr } = await run(
+        process.execPath,
+        [
+          '--experimental-strip-types',
+          path.join(REPO, 'scripts', 'tubemap-cli.ts'),
+          ...flags,
+          '--genes',
+          file,
+          '--out',
+          out,
+        ],
+        { cwd: REPO },
+      )
+      expect(stderr).toContain(
+        'warning: genes are not drawn: elsewhere.bed names no chrM or M or MT',
+      )
+      expect(geneNames(await readFile(out, 'utf8'))).toEqual([])
+    }, 60_000)
+
+    it.concurrent('refuses a file that is not there, and a bgzipped one with no index beside it', async () => {
+      const unindexed = path.join(outDir, 'unindexed.bed.gz')
+      await copyFile(
+        path.join(REPO, 'exampleData/genes/chrM.bed.gz'),
+        unindexed,
+      )
+      const [missing, bare] = await Promise.all([
+        fails([...flags, '--genes', path.join(outDir, 'nope.gff3')]),
+        fails([...flags, '--genes', unindexed]),
+      ])
+      expect(missing).toMatchObject({ code: 1 })
+      expect(missing).toHaveProperty(
+        'stderr',
+        expect.stringContaining(
+          `no such file: ${path.join(outDir, 'nope.gff3')}`,
+        ),
+      )
+      expect(bare).toMatchObject({ code: 1 })
+      expect(bare).toHaveProperty(
+        'stderr',
+        expect.stringContaining(
+          'is bgzipped and has no .tbi or .csi index beside it',
+        ),
+      )
+    }, 60_000)
+  })
 })

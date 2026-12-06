@@ -38,6 +38,7 @@ const REFSEQ = `&genes=${encodeURIComponent(
   'https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz',
 )}`
 const GSTM = 'GRCh38%23chr1:109670000-109715000'
+const C4B = 'GRCh38%23chr6:32012000-32032000'
 const CHR1_DELETION = 'GRCh38%23chr1:72298000-72349000'
 const CHR16_INVERSION = 'GRCh38%23chr16:75204000-75225000'
 const CHRM = `?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0`
@@ -168,6 +169,16 @@ const allShots = [
   {
     out: 'genes-lane.png',
     query: GSTM_GENES,
+    until: geneLabelled,
+  },
+  {
+    out: 'genes-lane-without.png',
+    query: `${V21_WALKS}&region=${GSTM}${FOLDED}`,
+    until: foldLabelled,
+  },
+  {
+    out: 'genes-exons.png',
+    query: `${V21_WALKS}&region=${C4B}&haplotypes=${encodeURIComponent('HG00133#1')}${FOLDED}${REFSEQ}`,
     until: geneLabelled,
   },
   {

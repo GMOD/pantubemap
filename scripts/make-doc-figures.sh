@@ -1,8 +1,9 @@
 #!/bin/sh
 # Regenerate the tubemap-cli figures in docs/headless-rendering.md that have no
 # script of their own: the gallery, the chr20 microsatellite, the chr16
-# inversion folded and the banded layers. Run from the repo root; needs rsvg-convert,
-# ImageMagick and pngquant, and the network for the hosted HPRC v2.1 graphs.
+# inversion folded, the GSTM1 gene lane and the banded layers. Run from the repo
+# root; needs rsvg-convert, ImageMagick and pngquant, and the network for the
+# hosted HPRC v2.1 graphs.
 set -e
 
 out=docs/images
@@ -75,6 +76,16 @@ pnpm --silent tubemap-cli \
 rsvg-convert -w 2000 -b white "$work/folded.svg" \
   -o "$out/fold-chr16-folded.png"
 shrink "$out/fold-chr16-folded.png"
+
+# The GSTM1 deletion folded at 1 kb, over the gene lane --genes draws
+pnpm --silent tubemap-cli \
+  --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz \
+  --region 'GRCh38#chr1:109670000-109715000' \
+  --genes https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz \
+  --legend --width 1000 --spec '{"transform":[{"type":"fold","threshold":1000},{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}' \
+  --out "$work/genes.svg"
+rsvg-convert -w 2000 -b white "$work/genes.svg" -o "$out/cli-genes.png"
+shrink "$out/cli-genes.png"
 
 # headless-rendering.md's gallery, each figure drawn from a live-demo link
 demo=https://cmdcolin.github.io/pantubemap/demo/

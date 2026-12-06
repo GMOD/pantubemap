@@ -88,24 +88,59 @@ arrows, which the other genome-graph viewers draw as their `tubes.arrows`:
 
 ## Genes
 
-**File → Gene file…** takes a file of genes on the reference and draws them in a
-lane under the map. The HPRC data sources in the Examples menu load one already.
+A file of genes on the reference adds a lane of genes under the map. On a map
+with [small variants folded](#folding-small-variants), each variant's label also
+names the genes the variant deletes, inverts or cuts.
 
-At `GRCh38#chr1:109670000-109715000`, 392 haplotypes lack GSTM1:
+The window `GRCh38#chr1:109670000-109715000` of the hosted HPRC v2.1 graph,
+folded at 1 kb, without a gene file:
+
+![The chr1 window folded at 1 kb with no gene file: a deletion labelled 18.4 kb, 392 haplotypes, and an insertion cluster](images/genes-lane-without.png)
+
+The label gives the deletion's size and how many haplotypes have it. With
+GRCh38's RefSeq genes, the lane shows that the deletion starts inside GSTM2 and
+runs past GSTM1, and the label reads `cuts GSTM2 · deletes GSTM1`:
 
 ![The GSTM1 deletion folded at 1 kb over a gene lane of GSTM2, GSTM1 and GSTM5. The deletion's label reads cuts GSTM2 · deletes GSTM1](images/genes-lane.png)
 
+### Adding genes to a map
+
+- **The HPRC data sources** in the Examples menu load GRCh38's RefSeq genes
+  already, and so does each [gallery](gallery.md) link.
+- **File → Gene file…** takes the URL of a GFF3, GTF or BED file and draws its
+  genes on the map in view. **Remove** in the same dialog takes them off.
+- **In a link**, [`genes=`](urlparams.md#genes) holds the file's URL, and **Copy
+  link to data** writes it.
+- **From the command line**, `tubemap-cli --genes` takes a URL or a file on
+  disk; see [Headless rendering](headless-rendering.md#genes).
+- **On your own server**, a data source's
+  [`genes`](data.md#built-in-examples-entries) key in `config.json` or a
+  `manifest.json` loads the file with that source.
+
+![The Gene file dialog over the GSTM1 window, holding the RefSeq gene file's URL](images/genes-file-dialog.png)
+
+The gene file has to be on the same assembly as the graph's reference path,
+since the app places each gene by its coordinates on that path.
+
+### The gene lane
+
 - **Each gene** has its name, a box on each exon and an arrowhead at its end for
   its strand on the reference.
-- **A gene whose end the window cuts off**, as it does GSTM5's here, has an
+- **A gene whose end the window cuts off**, as it does GSTM5's above, has an
   arrow beside its name for the strand instead.
 - **A gene wider than the screen** has its name repeated along it.
 - **On an inversion**, the inverted haplotypes have the gene on the opposite
   strand.
 
+At `GRCh38#chr6:32012000-32032000`, a window narrow enough to show each exon as
+a separate box, HG00133#1 skips 6.4 kb between two groups of C4B's exons, and
+the label reads `in an intron of C4B`:
+
+![An exon-level view of C4B: the gene's exons as boxes along the lane, and a 6.4 kb deletion that falls in the gap between two groups of them, labelled in an intron of C4B](images/genes-exons.png)
+
 ### Genes in fold labels
 
-The label of a folded variant names the genes it touches. The deletion above
+The label of a folded variant names the genes it touches. The GSTM1 deletion
 starts 85 bp before GSTM2's end and runs past GSTM1, so its label reads
 `cuts GSTM2 · deletes GSTM1`.
 
@@ -115,22 +150,64 @@ starts 85 bp before GSTM2's end and runs past GSTM1, so its label reads
 | ends inside the gene | `cuts`    | `breaks`  | `cuts`      | `overlaps` |
 
 A variant that lies inside a gene reads `in an intron of` or `in an exon of`. A
-label names at most four genes for each verb, then counts the rest.
+label names at most four genes for each verb, then counts the rest. An unfolded
+map has no variant labels, so there the genes show in the lane alone.
 
 ### Gene files
 
-![The Gene file dialog over the GSTM1 window, holding the RefSeq gene file's URL](images/genes-file-dialog.png)
+A file whose first data line has numbers in its second and third columns is read
+as BED, and any other file as GFF3 or GTF.
 
-- **Formats:** GFF3, GTF or BED, on the reference assembly.
+| Format | A gene is                                                                               | Its name is the first of                                | Its exons are                                               |
+| ------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
+| GFF3   | a row with no `Parent` whose type ends in `gene`, `gene_segment`, `RNA` or `transcript` | `Name`, `gene_name`, `gene`, `gene_id`, `ID`            | the `exon` rows of every transcript under it, merged        |
+| GTF    | the rows that share a `gene_id`                                                         | `gene_name`, `gene`, `gene_id`                          | the `exon` rows of every transcript, merged                 |
+| BED    | the rows that share a name and strand and overlap, which are a gene's transcripts       | column 4, or the row's position, such as `chr1:101-200` | the blocks of a BED12 row, merged; a shorter row is one box |
+
+- **A gene with no exon rows** is drawn as one box over its whole length, or
+  over its `CDS` rows where it has transcripts.
+- **Top-level GFF3 rows that are not genes**, such as NCBI's regions, repeats
+  and alignments, are left out.
 - **Bgzipped files** are read by range through the `.tbi` or `.csi` index beside
-  them. Any other file is read whole, once.
+  them, so a whole-genome annotation loads only the rows over the window. Any
+  other file is read whole, once.
 - **Contig names** match with or without `chr`, so `chr1` and `1` both match a
   path named `GRCh38#0#chr1`.
-- **In a link**, [`genes=`](urlparams.md#genes) holds the file's URL.
-- **The examples' file** has GRCh38's NCBI RefSeq protein-coding genes and named
-  lncRNAs, one BED12 row per gene.
-  [`scripts/make-refseq-genes.sh`](../scripts/make-refseq-genes.sh) builds it,
-  leaving out `LOC` placeholders, small RNAs and pseudogenes.
+
+Two hosted files of GRCh38's NCBI RefSeq genes, each opening the GSTM1 window:
+
+- [BED12](https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec=%7B%22transform%22:%5B%7B%22type%22:%22fold%22,%22threshold%22:1000%7D,%7B%22type%22:%22merge%22%7D%5D,%22nodes%22:%7B%22encoding%22:%7B%22width%22:%7B%22scale%22:%7B%22type%22:%22identity%22%7D%7D%7D%7D%7D&region=GRCh38%23chr1:109670000-109715000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz):
+  `https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz`, the file
+  the examples load. It has the protein-coding genes and named lncRNAs, one row
+  per gene. [`scripts/make-refseq-genes.sh`](../scripts/make-refseq-genes.sh)
+  builds it, leaving out `LOC` placeholders, small RNAs and pseudogenes.
+- [GFF3](https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec=%7B%22transform%22:%5B%7B%22type%22:%22fold%22,%22threshold%22:1000%7D,%7B%22type%22:%22merge%22%7D%5D,%22nodes%22:%7B%22encoding%22:%7B%22width%22:%7B%22scale%22:%7B%22type%22:%22identity%22%7D%7D%7D%7D%7D&region=GRCh38%23chr1:109670000-109715000&genes=https%3A%2F%2Fjbrowse.org%2Fucsc%2Fhg38%2FncbiRefSeq.gff.gz):
+  `https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz`, UCSC's whole RefSeq track,
+  read through its `.csi` index. With this file the lane also has the `LOC`
+  placeholders, small RNAs and pseudogenes, so a busy window has more rows of
+  genes.
+
+To prepare your own GFF3 or GTF, sort it, compress it with `bgzip` and index it
+with `tabix`, then host the `.gz` and its index side by side:
+
+```bash
+(grep '^#' genes.gff3; grep -v '^#' genes.gff3 | sort -t"$(printf '\t')" -k1,1 -k4,4n) |
+  bgzip > genes.gff3.gz
+tabix -p gff genes.gff3.gz
+```
+
+### Gene limits
+
+- **Genes are placed on the reference path alone.** The app does not lift them
+  onto the other haplotypes, so an insertion's sequence has no genes under it.
+  To annotate haplotypes, project the annotation onto the graph with the
+  pipeline in
+  [Making your own annotation files](data.md#making-your-own-annotation-files).
+- **Haplotypes and nodes are not colored by gene.** The lane and the fold labels
+  are the two places genes appear.
+- **The app reads a gene file by URL.** It has no picker for a gene file on your
+  disk; `tubemap-cli --genes` reads one.
+- **Open in panbandage** opens the window without the gene file.
 
 ### When no genes show
 
@@ -138,6 +215,8 @@ label names at most four genes for each verb, then counts the rest.
   the lane once the genes are read.
 - **A gene file fails to load:** a notice says why and offers **Retry**. The app
   also reads the file again when you come back to the view.
+- **The file names no contig of the reference:** a notice names the file and the
+  contig names it looked for.
 - **The backend gives the reference no start coordinate:** the app draws no
   genes, and a notice says why. The app places genes by the reference path's
   coordinates, with each node's bases spread evenly over its width.

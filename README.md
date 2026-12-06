@@ -3,7 +3,8 @@
 A tube map of haplotype walks, based on
 [vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap). It reads
 large GFA files through the [GFA tabix](https://github.com/GMOD/gfa-to-tabix/)
-file format.
+file format. A gene file adds a lane of genes under the map, and each structural
+variant's label then names the genes it deletes, inverts or cuts.
 
 **[Live demo](https://cmdcolin.github.io/pantubemap/demo/)** ·
 [Website](https://cmdcolin.github.io/pantubemap/)
@@ -19,7 +20,33 @@ file format.
 </table>
 
 Click a screenshot to open its view in the live demo, or a title for its
-description.
+description. The lane under each map is GRCh38's NCBI RefSeq genes.
+
+## Genes
+
+A file of genes on the graph's reference adds two things to a map:
+
+- a lane under the map with each gene's name, a box on each exon and an
+  arrowhead for its strand
+- on a map with small variants folded, a second line in each variant's label
+  that names the genes the variant deletes, inverts or cuts, or whose intron or
+  exon it lies in
+
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:109670000-109715000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz"><img src="docs/images/genes-lane.png" alt="The GSTM1 deletion over a gene lane of GSTM2, GSTM1 and GSTM5. The deletion's label reads cuts GSTM2 · deletes GSTM1" width="100%"></a>
+
+At GSTM1, 392 of the 464 haplotypes in the hosted HPRC v2.1 pangenome skip 18.4
+kb, and the label under the deletion reads `cuts GSTM2 · deletes GSTM1`.
+
+- The HPRC entries in the Examples menu and the gallery links load GRCh38's
+  RefSeq genes already.
+- For your own annotation, **File → Gene file…** takes the URL of a GFF3, GTF or
+  BED file on the same assembly as the graph's reference, and a link holds it in
+  `genes=`.
+- `pnpm tubemap-cli --genes` draws the lane and the labels in a figure made from
+  the command line, from a URL or a file on disk.
+
+[Genes](docs/views.md#genes) covers the formats, where gene names come from, the
+words a label uses and what the app does not draw.
 
 ## Loading your own data
 
@@ -67,7 +94,7 @@ covers the details.
 - [Gallery](docs/gallery.md): the figures above, each described
 - [Loading your own data](docs/data.md): the three ways to load a graph
 - [Visualization features](docs/views.md): reading a tube map, facets, folding
-  and genes
+  and [genes](docs/views.md#genes)
 - [URL parameters](docs/urlparams.md): the view state a link holds
 - [Schema reference](docs/schema.md): every key of the view spec, a track and
   `config.json`

@@ -42,6 +42,7 @@ Each file is a local path, resolved against the working directory, or a URL.
 | `--region`          | the region to draw                                                                                                                                                    |
 | `--reads`           | a GAM read track, repeatable; a [`.gai` index](data.md#indexing-reads-for-region-queries) beside the GAM is picked up, so only the blocks the region touches are read |
 | `--haplotype-index` | a `.gbz.db`'s [companion index](data.md#pointing-a-track-at-a-companion-index), which holds the real names of its haplotypes; a walk file holds the names itself      |
+| `--genes`           | a GFF3, GTF or BED file of [genes](#genes) on the reference, drawn in a lane under the map                                                                            |
 
 The renderer reads only walk files, `.gbz.db` and GAM. Convert anything else
 first:
@@ -79,7 +80,7 @@ the mark, `length only: sequence not read`.
 `--url` takes a link from the app's **Copy link** button, or the address bar
 itself, and draws the region, tracks, colors and View menu settings in it as the
 app would have shown them ([the parameters a link can set](urlparams.md)).
-`--region` and the view options below override the link's settings.
+`--region`, `--genes` and the view options below override the link's settings.
 
 A link's graph has to be readable by the in-browser backend, which means a
 walk-file or `.gbz.db` graph; the CLI refuses a link to a `.vg`/`.xg`/`.gbz`
@@ -385,11 +386,51 @@ pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr2
 The CLI stages a local track file as an upload, so the bundled files render with
 no network.
 
+## Genes
+
+`--genes` takes a GFF3, GTF or BED file of genes on the graph's reference and
+draws them in a lane under the map, as the app's **File → Gene file…** and a
+link's `genes=` do. On a folded map, each variant's label also names the genes
+the variant deletes, inverts or cuts. [Genes](views.md#genes) describes the
+lane, the label's words and how each format is read.
+
+The GSTM1 deletion on the hosted HPRC v2.1 graph, variants under 1 kb folded,
+with GRCh38's RefSeq genes:
+
+```bash
+pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz \
+                 --region 'GRCh38#chr1:109670000-109715000' \
+                 --genes https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz \
+                 --spec '{"transform":[{"type":"fold","threshold":1000},{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}' \
+                 --legend --width 1000 --out gstm1.svg
+```
+
+![The GSTM1 deletion drawn headlessly over a gene lane of GSTM2, GSTM1 and GSTM5. The deletion's label reads cuts GSTM2 · deletes GSTM1](images/cli-genes.png)
+
+The lane has GSTM2, GSTM1 and the start of GSTM5, each with its exons, and the
+label of the deletion that 392 haplotypes have reads
+`cuts GSTM2 · deletes GSTM1`.
+
+- **A file on disk** is a path resolved against the working directory:
+  `--genes exampleData/genes/chrM.gff3` draws three mitochondrial genes over
+  `--graph exampleData/hprc-chrM.GRCh38.walks.gz --region 'GRCh38#chrM:560-1700'`
+  with no network.
+- **A bgzipped file**, local or hosted, needs its `.tbi` or `.csi` index beside
+  it, and the CLI reads only the rows over the region. Any other file is read
+  whole.
+- **With `--url`**, the flag replaces the link's `genes=`, and a link that has
+  `genes=` draws its genes without the flag.
+- **Where no genes can be drawn**, the CLI still writes the figure and prints
+  `warning: genes are not drawn:` with the reason, such as a file that names no
+  contig of the reference. A local file that is missing, or bgzipped with no
+  index, is an error, and no figure is written.
+
 ## Gallery
 
-The [gallery](gallery.md) shows these views in the app; here each is drawn
-headlessly from the same live-demo link with `--url` and `--legend`, so the
-figure is the map and its color key alone, ready to drop into a paper.
+The [gallery](gallery.md) shows these regions in the app with three or four
+named haplotypes and a gene lane. Here each is drawn headlessly from a live-demo
+link with `--url` and `--legend`, with every haplotype and no gene file, so the
+figure is the map and its color key alone.
 
 The RHD deletion on 86 HPRC v2.1 haplotypes, variants under 1 kb folded into the
 reference:

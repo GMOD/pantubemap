@@ -5,6 +5,11 @@ Click a figure to open its view in the
 a few haplotypes that show the variant, one tube each, which the link's
 `haplotypes=` names; [Facets](views.md#facets) shows reads by sample.
 
+Each link's `genes=` loads GRCh38's NCBI RefSeq protein-coding genes and named
+lncRNAs. They are drawn in the lane under each map, and the label under a
+variant names the genes it touches; [Genes](views.md#genes) says how to load
+your own.
+
 ## RHD deletion
 
 <a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:25260000-25345000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%231"><img src="images/gallery-rhd.png" alt="GRCh38, CHM13 and HG00099#1 at RHD: HG00099#1 skips the 70.3 kb that hold the gene"></a>
@@ -19,9 +24,10 @@ runs through the gene as GRCh38 does.
   each at one width.
 - Folding every variant under 1 kb into the reference leaves three nodes of the
   85 kb window's about 4,000.
-- The fold label says the deletion removes RHD and lies in an intron of RSRP1,
-  from the gene lane under the map, which draws GRCh38's NCBI RefSeq
-  protein-coding genes and named lncRNAs.
+- The RefSeq gene lane draws RSRP1 on the reverse strand across the whole
+  window, RHD with its exons inside the skipped node, and the start of TMEM50A
+  at the right edge.
+- The deletion's label reads `in an intron of RSRP1 · deletes RHD`.
 
 [Folding small variants](views.md#folding-small-variants)
 
@@ -40,6 +46,11 @@ schizophrenia risk ([Sekar et al. 2016](https://doi.org/10.1038/nature16549)).
   lacks a retroviral insertion in one intron.
 - Over all 464 haplotypes, 106 have an extra copy, 155 skip one and 225 have a
   short C4B.
+- The RefSeq gene lane draws C4A and C4B side by side, each with its exons,
+  between SKIC2, DXO and WHR1 on the left and CYP21A2 and TNXB on the right.
+- The labels read `in an intron of C4A` for the extra copy, `cuts C4A, C4B` for
+  the 32.7 kb deletion, which starts in one gene and ends in the other, and
+  `in an intron of C4B` for the 6.4 kb one.
 
 [Folding small variants](views.md#folding-small-variants)
 
@@ -57,6 +68,11 @@ red gene OPN1LW and three green ones, OPN1MW, OPN1MW2 and OPN1MW3.
 - HG03195#2, in green, takes a 75.7 kb insertion, two more repeats.
 - Over all 464 haplotypes, 166 lack OPN1MW3, 155 lack both OPN1MW2 and OPN1MW3,
   and 93 carry one or two more repeats.
+- The RefSeq gene lane draws the four opsin genes in a row, with TEX28 on the
+  reverse strand under OPN1MW3 and TKTL1 starting at the right edge.
+- The labels read `deletes OPN1MW3 · cuts TEX28` for CHM13's deletion,
+  `deletes OPN1MW2, OPN1MW3 · cuts TEX28` for HG00133#2's and
+  `in an intron of OPN1MW2` for the insertion.
 
 [Folding small variants](views.md#folding-small-variants)
 
@@ -71,8 +87,9 @@ is one of the 190 that do. CHM13, in blue, runs it forward as GRCh38 does.
 
 - The inverted tube passes under the block, turns, runs back through it with its
   arrows pointing against the reference, and turns again.
-- The gene lane draws FLNA and EMD under the block, and the fold label lists
-  both as inverted.
+- The RefSeq gene lane draws FLNA, on the reverse strand, and EMD under the
+  block, with TKTL1 to its left and RPL10, DNASE1L1 and TAFAZZIN to its right.
+- The inversion's label reads `inverts FLNA, EMD`.
 
 [Tutorial: inversions at FLNA / EMD](https://jbrowse.org/jb2/docs/tutorials/pangenome_hprc_haplotypes/#inversions)
 
@@ -89,5 +106,9 @@ deleted or duplicated on many chromosomes
 - HG00320#2, in green, takes an insertion of about the same length left of the
   gene. 59 haplotypes carry one.
 - CHM13, in blue, runs the window as GRCh38 does.
+- The RefSeq gene lane draws CYP2D6 on the reverse strand, and the end of TCF20
+  at the right edge.
+- The deletion's label reads `deletes CYP2D6`. The insertion's label has no
+  second line, since it lies between genes.
 
 [Folding small variants](views.md#folding-small-variants)
