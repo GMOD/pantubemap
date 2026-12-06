@@ -2,7 +2,7 @@ import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 
 import { downloadSvgById } from '../util/downloadSvg.ts'
-import { legendSections } from '../util/legend.ts'
+import { figureLegendSections } from '../util/legend.ts'
 import * as tubeMap from '../util/tubemap.ts'
 import { CopyLink } from './CopyLink.tsx'
 import { Icon } from './Icon.tsx'
@@ -85,10 +85,13 @@ function ViewActionButtons({
             'svg',
             'graph.svg',
             legendTracks &&
-              legendSections({
-                tracks: legendTracks,
-                ...tubeMap.getRenderedColoring(),
-              }),
+              figureLegendSections(
+                {
+                  tracks: legendTracks,
+                  ...tubeMap.getRenderedColoring(),
+                },
+                tubeMap.drawsLengthOnly(),
+              ),
           )
         }}
       >

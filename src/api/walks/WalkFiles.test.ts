@@ -1,7 +1,7 @@
 import '../../config-client.js'
 import { readFileSync } from 'node:fs'
 
-import { CUT_PRESETS, WalkFile } from '@gmod/gfa-tabix'
+import { CUT_PRESETS, WalkFile, missedText } from '@gmod/gfa-tabix'
 
 import { isLocalGraphFilename, isWalksFilename } from '../../common.ts'
 import { config } from '../../config-global.mjs'
@@ -350,14 +350,32 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
       'NCTC86#1#chr',
       'Sakai#1#chr',
     ])
-    expect(response.abridged).toStrictEqual([
-      { name: 'IAI39#1#chr', bp: 11 },
-      { name: 'Sakai#1#chr', bp: 6 },
+    const hollow = response.abridged?.hollow ?? []
+    expect(hollow).toStrictEqual([
+      {
+        name: 'IAI39#1#chr',
+        bp: 11,
+        haplotype: 'IAI39#1',
+        loadable: true,
+        reason: 'size',
+      },
+      {
+        name: 'Sakai#1#chr',
+        bp: 6,
+        haplotype: 'Sakai#1',
+        loadable: true,
+        reason: 'size',
+      },
     ])
+    expect(response.abridged).toMatchObject({
+      hollowHaplotypes: 2,
+      haplotypes: 4,
+      inFull: [],
+    })
     const lengthOnly = nodes.filter(n => n.lengthOnly === true)
     const stepsOn = (name: string) =>
       pathOf(response, name)?.mapping.map(m => m.position?.node_id) ?? []
-    for (const { name, bp } of response.abridged ?? []) {
+    for (const { name, bp } of hollow) {
       const own = lengthOnly.filter(n => stepsOn(name).includes(n.id))
       expect(own.reduce((sum, n) => sum + (n.sequenceLength ?? 0), 0)).toBe(bp)
       expect(own.every(n => n.sequence === undefined)).toBe(true)
@@ -385,11 +403,14 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
     ).toEqual([1])
   })
 
-  it('reads a walk the view names in full, as the unabridged file holds it', async () => {
+  it('reads a walk the view names in full, as the unabridged file holds it, and then the others that fit', async () => {
     const unabridged = await cut(full)
     for (const name of ['IAI39', 'IAI39#1', 'IAI39#1#chr']) {
       const named = await cut(abridged, { unabridged: [name] })
-      expect(named.abridged).toStrictEqual([{ name: 'Sakai#1#chr', bp: 6 }])
+      expect(named.abridged).toMatchObject({
+        hollow: [],
+        inFull: ['IAI39#1#chr', 'Sakai#1#chr'],
+      })
       expect(pathOf(named, 'IAI39#1#chr')!.mapping).toHaveLength(35)
       expect(pathOf(named, 'IAI39#1#chr')).toEqual(
         pathOf(unabridged, 'IAI39#1#chr'),
@@ -401,8 +422,8 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
     const unabridged = await cut(full)
     for (const stated of [{ unabridged: undefined }, { unabridged: 'auto' }]) {
       const response = await cut(abridged, stated)
-      expect(response.abridged).toEqual([])
-      expect(response.walksTooLarge).toBeUndefined()
+      expect(response.abridged?.hollow).toEqual([])
+      expect(response.abridged?.missed).toBeUndefined()
       expect(response.graph!.path).toEqual(unabridged.graph!.path)
     }
   })
@@ -427,23 +448,27 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
 
     it('reads none in full under auto, and says nothing of it', async () => {
       const response = await limitedCut()
-      expect(response.abridged).toHaveLength(2)
-      expect(response.walksTooLarge).toBeUndefined()
+      expect(response.abridged?.hollow).toHaveLength(2)
+      expect(response.abridged?.missed).toBeUndefined()
     })
 
-    it('keeps the drawing when every walk in full is asked for, and says none fits', async () => {
+    it('keeps the drawing when every walk in full is asked for, and says how many stay length only', async () => {
       const response = await limitedCut(true)
-      expect(response.abridged).toHaveLength(2)
-      expect(response.walksTooLarge?.walks).toBe(true)
-      expect(response.walksTooLarge?.advice).toMatch(
-        /^A region of about [\d,]+ bp would fit\.$/,
+      expect(response.abridged?.hollow).toHaveLength(2)
+      expect(response.abridged?.missed?.all).toBe(true)
+      expect(
+        response.abridged && missedText(response.abridged, 'pantubemap'),
+      ).toBe(
+        'Not every haplotype can be read in full here: 2 of 4 stay length only. No smaller region would fit.',
       )
     })
 
     it('names the walk asked for in full that does not fit', async () => {
       const response = await limitedCut(['IAI39#1#chr'])
-      expect(response.abridged).toHaveLength(2)
-      expect(response.walksTooLarge?.walks).toEqual(['IAI39#1#chr'])
+      expect(response.abridged?.hollow).toHaveLength(2)
+      expect(response.abridged?.missed?.names).toEqual([
+        { name: 'IAI39#1#chr', haplotypes: ['IAI39#1'], reason: 'size' },
+      ])
     })
   })
 
@@ -455,7 +480,7 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
   })
 
   it('abridges nothing in a file written without a budget', async () => {
-    expect((await cut(full)).abridged).toEqual([])
+    expect((await cut(full)).abridged?.hollow).toEqual([])
   })
 })
 

@@ -65,10 +65,14 @@ A walk file's cut keeps every haplotype. `--haplotypes CHM13#0,HG002#1` keeps
 those two beside the reference, one tube each, for a figure of a few named
 haplotypes; [`haplotypes`](urlparams.md#haplotypes) says how they are matched.
 
-A walk file's [abridged walks](data.md#abridged-walks) are read in full where
-the cut then fits. `--unabridged true`, `false` or `HG002,HG003#1` says
-otherwise, as [`unabridged`](urlparams.md#unabridged) does in a link; a walk
-asked for in full that does not fit is left out with a warning.
+Where a region is too large to read whole, a walk file's cut reads as many
+haplotypes in full as fit and draws the rest as
+[length only](data.md#length-only-haplotypes), with a note on stderr of how many
+and how to name them. `--unabridged HG002,HG003#1` reads those for certain and
+`--unabridged true` every one, as [`unabridged`](urlparams.md#unabridged) does
+in a link; one asked for that does not fit is an error, and no figure is
+written. `--unabridged false` reads none. With `--legend` the key has a row for
+the mark, `length only: sequence not read`.
 
 ## Rendering a link
 

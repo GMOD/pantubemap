@@ -55,9 +55,9 @@ export interface ViewTarget {
   // Keep every haplotype rather than one walk per distinct traversal, so each
   // walk keeps its own name. gbz-base honors it; the server ignores it.
   allHaplotypes?: boolean
-  // Which of a walk file's abridged walks its cut reads in full: every one
-  // where the cut then keeps to its budget (`auto`, and when absent), every
-  // one, none, or those a PanSN prefix or walk name lists. Only the in-browser
+  // Which of a walk file's abridged walks its cut reads in full: `auto`, and
+  // when absent, as many as there is room for; every one; none; or those a
+  // PanSN prefix or walk name lists and then as `auto`. Only the in-browser
   // backend reads a walk file.
   unabridged?: Unabridged
   // bp of reference a walk file's cut keeps past each end of the region, in
@@ -83,17 +83,12 @@ export interface ViewTarget {
   skipAutoLoad?: boolean
 }
 
-// A walk that gfa-to-tabix abridged in a costly chunk, such as a satellite
-// array: `bp` of its runs off the reference the cut did not load, until a view
-// reads it in full.
-export type { AbridgedWalk, Unabridged } from '@gmod/gfa-tabix'
-
-// The walks a view asked for in full that its cut could not hold, every one
-// when `walks` is true, and what would hold them
-export interface WalksTooLarge {
-  walks: true | string[]
-  advice: string
-}
+export type {
+  AbridgedCut,
+  HollowReason,
+  HollowWalk,
+  Unabridged,
+} from '@gmod/gfa-tabix'
 
 // Per-region data stored as parallel arrays keyed by a region index.
 // e.g. desc[4] is the description of the region whose chr/start/end are

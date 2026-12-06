@@ -9,7 +9,7 @@ import {
 } from './Types.ts'
 import { isRecord } from './util/isRecord.ts'
 import { colorDomain, trackColor } from './util/trackColor.ts'
-import { readUnabridged, statedUnabridged } from './util/unabridged.ts'
+import { readStatedUnabridged, statedUnabridged } from './util/unabridged.ts'
 import {
   readViewSpecText,
   statedViewSpec,
@@ -341,7 +341,7 @@ function parseViewFields(params: Map<string, string>) {
   const removeSequences = asBoolean(readScalar(params, 'removeSequences'))
   const context = asBp(readScalar(params, 'context'))
   const haplotypes = readList(params, 'haplotypes')?.filter(name => name !== '')
-  const unabridged = readUnabridged(readScalar(params, 'unabridged'))
+  const unabridged = readStatedUnabridged(readScalar(params, 'unabridged'))
   const genes = readScalar(params, 'genes')
   return {
     ...(region !== undefined && { region }),

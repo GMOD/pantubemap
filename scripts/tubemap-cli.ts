@@ -21,6 +21,7 @@ import {
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { hollowNoteText, missedErrorText } from '@gmod/gfa-tabix'
 import { JSDOM } from 'jsdom'
 import type { GBZBaseAPI } from '../src/api/GBZBaseAPI.ts'
 import type { FetchKey } from '../src/components/tubeMapData.ts'
@@ -30,7 +31,7 @@ import type {
   Unabridged,
   ViewTarget,
 } from '../src/Types.ts'
-import { readUnabridged } from '../src/util/unabridged.ts'
+import { readStatedUnabridged } from '../src/util/unabridged.ts'
 import {
   problemText,
   readViewSpecText,
@@ -81,11 +82,13 @@ named haplotypes in place of every one. Each is a PanSN prefix: HG002 keeps
 both of HG002's haplotypes, HG002#1 the first alone. A link's haplotypes= says
 the same, and the flag overrides it. A .gbz.db and a plain GFA ignore it.
 
---unabridged says which abridged walks of a gfa-to-tabix .walks.gz are read in
-full: auto, the default, reads every one where the cut then keeps to its
-budget and none where it does not; true reads every one; false none; and
-HG002,HG003#1 those walks alone. A link's unabridged= says the same, and the
-flag overrides it. A .gbz.db and a plain GFA ignore it.
+--unabridged says which haplotypes of a gfa-to-tabix .walks.gz are read in full
+where a region is too large to read whole, the rest being drawn as length only:
+auto, the default, reads as many as fit and notes how many are length only;
+true reads every one; false none; and HG002,HG003#1 those first, then as many
+others as fit. A haplotype named, or any under true, that does not fit is an
+error. A link's unabridged= says the same, and the flag overrides it. A .gbz.db
+and a plain GFA ignore it.
 
 --legend draws the app's color key into the figure, above the map, so it can be
 read away from the app.
@@ -255,7 +258,7 @@ function parseCli(): CliArgs {
       ?.split(',')
       .map(name => name.trim())
       .filter(name => name !== ''),
-    unabridged: readUnabridged(values.unabridged),
+    unabridged: readStatedUnabridged(values.unabridged),
     spec: specArg(values.spec, values['spec-file']),
   }
 }
@@ -550,7 +553,7 @@ async function main(): Promise<void> {
   const tubeMap = await import('../src/util/tubemap.ts')
   const { fetchTubeMapData, foldTubeMapData, referenceGenes } =
     await import('../src/components/tubeMapData.ts')
-  const { legendSections } = await import('../src/util/legend.ts')
+  const { figureLegendSections } = await import('../src/util/legend.ts')
   const { GBZBaseAPI } = await import('../src/api/GBZBaseAPI.ts')
   const { subsampleReads } = await import('../src/util/array.ts')
   const { exportSvg } = await import('../src/util/svgExport.ts')
@@ -568,11 +571,12 @@ async function main(): Promise<void> {
       : await referenceGenes(unfolded, viewTarget.genes)),
   }
   const { fold } = data
-  if (data.walksTooLarge !== undefined) {
-    const { walks, advice } = data.walksTooLarge
-    console.error(
-      `warning: ${walks === true ? 'every walk' : walks.join(', ')} in full does not fit, so the figure draws without. ${advice}`,
-    )
+  const { abridged } = data
+  if (abridged?.missed !== undefined) {
+    throw new Error(missedErrorText({ ...abridged, missed: abridged.missed }))
+  }
+  if (abridged !== undefined && abridged.hollowHaplotypes > 0) {
+    console.error(hollowNoteText(abridged))
   }
   if (data.genesRefused !== undefined) {
     console.error(`warning: genes are not drawn: ${data.genesRefused}`)
@@ -651,10 +655,13 @@ async function main(): Promise<void> {
   const { xml, nonFinite, cropped } = exportSvg(svg, {
     crop: !args.viewport,
     legend: args.legend
-      ? legendSections({
-          tracks: viewTarget.tracks,
-          ...tubeMap.getRenderedColoring(),
-        })
+      ? figureLegendSections(
+          {
+            tracks: viewTarget.tracks,
+            ...tubeMap.getRenderedColoring(),
+          },
+          tubeMap.drawsLengthOnly(),
+        )
       : undefined,
   })
   debugTiming('export', tExport)

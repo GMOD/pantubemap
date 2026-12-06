@@ -41,8 +41,8 @@ export type Palettes = ReadonlyMap<ColorKey, string>
 
 export type LegendRow =
   | { label: string; palette: string }
-  // A continuous scale, low to high
-  | { label: string; ramp: readonly string[] }
+  // A continuous scale, low to high, or one mark with a rim of its own
+  | { label: string; ramp: readonly string[]; rim?: string }
 
 // `noun` names the tracks the rows key, lowercase and plural: "reads".
 // `drawn` is what this scale colored, and trains the rows: a value nothing

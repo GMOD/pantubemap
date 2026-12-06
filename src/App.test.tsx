@@ -6,7 +6,7 @@ import { SWRConfig } from 'swr'
 
 import App from './App.tsx'
 
-import type { Unabridged } from './Types.ts'
+import type { AbridgedCut, Unabridged } from './Types.ts'
 import type { APIInterface } from './api/APIInterface.ts'
 
 // A backend that answers everything with empty results, so nothing but the
@@ -992,7 +992,25 @@ describe('abridged walks', () => {
     ],
   }
 
-  it('asks for a walk in full once its block is clicked, for every region until it is shown as lengths again', async () => {
+  const cut = (hollow: boolean): AbridgedCut => ({
+    hollow: hollow
+      ? [
+          {
+            name: 'HG00097#1#chr6',
+            bp: 460,
+            haplotype: 'HG00097#1',
+            loadable: true,
+            reason: 'size',
+          },
+        ]
+      : [],
+    hollowHaplotypes: hollow ? 1 : 0,
+    haplotypes: 4,
+    inFull: hollow ? [] : ['HG00097#1#chr6'],
+    unread: [],
+  })
+
+  it('asks for a haplotype in full once its chip is clicked, for every region until it is shown as length only again', async () => {
     const asked: (Unabridged | undefined)[] = []
     renderApp(
       fakeAPI({
@@ -1000,21 +1018,17 @@ describe('abridged walks', () => {
           asked.push(target.unabridged)
           return Promise.resolve({
             graph,
-            abridged: target.unabridged
-              ? []
-              : [{ name: 'HG00097#1#chr6', bp: 460 }],
+            abridged: cut(target.unabridged === undefined),
           })
         },
       }),
     )
 
     await userEvent.click(
-      await screen.findByRole('button', {
-        name: 'HG00097#1: 460 bp not read yet',
-      }),
+      await screen.findByRole('button', { name: /^Load HG00097#1 in full/ }),
     )
     await waitFor(() => {
-      expect(asked).toEqual([undefined, ['HG00097#1#chr6']])
+      expect(asked).toEqual([undefined, ['HG00097#1']])
     })
 
     await userEvent.clear(getRegionInput())
@@ -1023,10 +1037,12 @@ describe('abridged walks', () => {
     await waitFor(() => {
       expect(asked).toHaveLength(3)
     })
-    expect(asked[2]).toEqual(['HG00097#1#chr6'])
+    expect(asked[2]).toEqual(['HG00097#1'])
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Show HG00097#1 as lengths again' }),
+      screen.getByRole('button', {
+        name: 'Show HG00097#1 as length only again',
+      }),
     )
     await waitFor(() => {
       expect(asked).toHaveLength(4)
@@ -1034,24 +1050,18 @@ describe('abridged walks', () => {
     expect(asked[3]).toBeUndefined()
   })
 
-  it('writes the walks loaded in full to the address', async () => {
+  it('writes the haplotypes loaded in full to the address', async () => {
     renderApp(
       fakeAPI({
-        getChunkedData: () =>
-          Promise.resolve({
-            graph,
-            abridged: [{ name: 'HG00097#1#chr6', bp: 460 }],
-          }),
+        getChunkedData: () => Promise.resolve({ graph, abridged: cut(true) }),
       }),
     )
 
     await userEvent.click(
-      await screen.findByRole('button', {
-        name: 'HG00097#1: 460 bp not read yet',
-      }),
+      await screen.findByRole('button', { name: /^Load HG00097#1 in full/ }),
     )
     await waitFor(() => {
-      expect(window.location.search).toContain('unabridged=HG00097%231%23chr6')
+      expect(window.location.search).toContain('unabridged=HG00097%231')
     })
   })
 })

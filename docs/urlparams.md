@@ -226,19 +226,22 @@ reference, comma-separated: `haplotypes=CHM13%230,HG002%231`.
 
 ### `unabridged`
 
-`unabridged` says which [abridged walks](data.md#abridged-walks) of a walk
-file's cut are read in full.
+`unabridged` says which haplotypes of a walk file are read in full where a
+region is too large to read whole, the rest being
+[length only](data.md#length-only-haplotypes).
 
-- `unabridged=auto`, and a link without the parameter, reads every one where the
-  cut then keeps to its budget, and none where it does not.
+- `unabridged=auto`, and a link without the parameter, reads as many in full as
+  fit, the smallest first. It never fails a view and raises no notice.
 - `unabridged=true` reads every one, and `unabridged=false` none.
-- `unabridged=HG002,HG003%231` reads the walks it names and no others,
-  comma-separated. A name is a sample (`HG002`), a haplotype (`HG002%231`) or a
-  full walk name (`HG002%231%23chr6`).
-- A walk a link names that does not fit is left as it was, and a notice over the
-  map says what would fit. `auto` never fails a view.
-- Loading a walk in full in the app writes its name here, and Copy link carries
-  it.
+- `unabridged=HG002,HG003%231` reads the ones it names for certain, in that
+  order, and then as many others as fit. A name is a sample (`HG002`), a
+  haplotype (`HG002%231`) or a full walk name (`HG002%231%23chr6`),
+  comma-separated.
+- A haplotype a link names, or any under `true`, that is too large to read stays
+  length only, and the bar over the map says so and what size of region would
+  read it.
+- **Load HG002#1 in full** in the app writes the haplotype here, and Copy link
+  carries it. Following a haplotype by a double-click writes nothing.
 - A `.gbz.db`, a plain GFA and the server backend ignore `unabridged`.
 
 ### `genes`

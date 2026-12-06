@@ -14,7 +14,7 @@ import TubeMapContainer from './TubeMapContainer.tsx'
 import { foldTubeMapData, type TubeMapData } from './tubeMapData.ts'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 
-import type { Unabridged, ViewTarget } from '../Types.ts'
+import type { AbridgedCut, Unabridged, ViewTarget } from '../Types.ts'
 import type { InputTrack } from '../util/tubemap.ts'
 
 interface ReadMenu {
@@ -36,13 +36,20 @@ interface CapturedMenus {
   follow?: (name: string) => void
 }
 
+interface CapturedHollow {
+  hover?: (name: string, bp: number) => string | undefined
+  select?: (name: string, bp: number) => void
+}
+
 // The tube map hands the container its context menus through module-level
 // callbacks, so the mock keeps the last ones registered and the tests fire
 // them like the SVG would.
 const mocks = vi.hoisted(() => {
   const menus: CapturedMenus = {}
+  const hollow: CapturedHollow = {}
   return {
     menus,
+    hollow,
     coloring: { trackColors: [], drawn: [] },
     drawnReads: [] as (InputTrack[] | null | undefined)[],
     drawnViews: [] as unknown[],
@@ -76,6 +83,13 @@ vi.mock('../util/tubemap.ts', () => ({
   setTrackFollowCallback: (cb: (name: string) => void) => {
     mocks.menus.follow = cb
   },
+  setHollowCallbacks: (
+    hover: CapturedHollow['hover'],
+    select: CapturedHollow['select'],
+  ) => {
+    mocks.hollow.hover = hover
+    mocks.hollow.select = select
+  },
   getReadNamesThroughNodes: () => ['read1', 'read2'],
   subscribeRenderedColoring: () => () => {},
   getRenderedColoringSnapshot: () => mocks.coloring,
@@ -104,7 +118,6 @@ function makeData(readCount: number, tracks: InputTrack[] = []): TubeMapData {
     reads: Array.from({ length: readCount }, (_, i) => makeRead(i)),
     region: undefined,
     coloredNodes: undefined,
-    abridged: [],
   }
 }
 
@@ -133,6 +146,7 @@ interface RenderOptions {
   legendVisible?: boolean
   largeRegion?: { spanBp: number; onLoadAnyway: () => void }
   onUnabridgedChange?: (unabridged: Unabridged | undefined) => void
+  onFollow?: (haplotype: string) => void
 }
 
 function renderContainer(options: RenderOptions = {}) {
@@ -155,6 +169,7 @@ function renderContainer(options: RenderOptions = {}) {
     onLegendClose: () => {},
     onCoarsen: options.onCoarsen ?? (() => {}),
     onUnabridgedChange: options.onUnabridgedChange ?? (() => {}),
+    onFollow: options.onFollow ?? (() => {}),
   }
   const result = render(<TubeMapContainer {...props} />)
   return {
@@ -488,118 +503,255 @@ describe('TubeMapContainer', () => {
     expect(document.getElementById('loader')).not.toBeNull()
   })
 
-  describe('abridged walks', () => {
-    const abridged = [{ name: 'HG00097#1#chr6', bp: 2_093_000 }]
+  describe('hollow walks', () => {
+    const cut = (
+      hollow: [name: string, bp: number, loadable?: boolean][],
+      more: Partial<AbridgedCut> = {},
+    ): AbridgedCut => ({
+      hollow: hollow.map(([name, bp, loadable = true]) => ({
+        name,
+        bp,
+        haplotype: name.split('#', 2).join('#'),
+        loadable,
+        reason: 'size',
+      })),
+      hollowHaplotypes: hollow.length,
+      haplotypes: 4,
+      inFull: [],
+      unread: [],
+      ...more,
+    })
+    const abridged = cut([['HG00097#1#chr6', 2_093_000]])
     const data = { ...makeData(0, [makeWalk(1, 3)]), abridged }
-    const loading = (unabridged: Unabridged) => ({
+    const reading = (unabridged: Unabridged) => ({
       ...VIEW_TARGET,
       unabridged,
     })
 
-    it('labels each one as a block that loads it in full', async () => {
+    it('keys the mark and counts the haplotypes that have one', () => {
+      renderContainer({ data })
+
+      expect(
+        screen.getByText('length only: sequence not read yet'),
+      ).toBeInTheDocument()
+      expect(screen.getByTestId('hollowCount')).toHaveTextContent(
+        '1 of 4 haplotypes',
+      )
+    })
+
+    it('keys the mark as too large where no hollow haplotype can be read here', () => {
+      renderContainer({
+        data: {
+          ...data,
+          abridged: cut([['HG00097#1#chr6', 2_093_000, false]]),
+        },
+      })
+
+      expect(
+        screen.getByText('length only: too large to read here'),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: 'HG00097#1 is too large to read here',
+        }),
+      ).toBeDisabled()
+    })
+
+    it('adds the haplotype to the list of those read in full when its chip is clicked', async () => {
       const onUnabridgedChange = vi.fn()
       renderContainer({
         data,
-        viewTarget: loading(['NA1#2#chr6']),
+        viewTarget: reading(['NA1#2']),
         onUnabridgedChange,
       })
 
-      const block = screen.getByRole('button', {
-        name: 'HG00097#1: 2093 kb not read yet',
+      const chip = screen.getByRole('button', {
+        name: 'Load HG00097#1 in full 2.1 Mb not read yet',
       })
-      expect(block).toHaveAttribute('title', 'Load HG00097#1 in full')
-      await userEvent.click(block)
-      expect(onUnabridgedChange).toHaveBeenCalledWith([
-        'NA1#2#chr6',
-        'HG00097#1#chr6',
-      ])
+      await userEvent.click(chip)
+      expect(onUnabridgedChange).toHaveBeenCalledWith(['NA1#2', 'HG00097#1'])
+      expect(screen.getByText('Loading HG00097#1…')).toBeInTheDocument()
     })
 
-    it('loads one in full when the user follows it, and leaves the rest', () => {
+    it('says a load landed, and how many haplotypes it pushed out', async () => {
+      const before = cut([['HG00097#1#chr6', 2_093_000]], {
+        inFull: ['NA1#2#chr6'],
+      })
+      const { rerenderWith } = renderContainer({
+        data: { ...data, abridged: before },
+      })
+
+      await userEvent.click(
+        screen.getByRole('button', { name: /^Load HG00097#1 in full/ }),
+      )
+      rerenderWith({
+        data: {
+          ...data,
+          abridged: cut([['NA1#2#chr6', 900]], { inFull: ['HG00097#1#chr6'] }),
+        },
+        viewTarget: reading(['HG00097#1']),
+      })
+      expect(
+        screen.getByText(
+          'Loaded HG00097#1 in full. To make room, 1 other haplotype is length only now',
+        ),
+      ).toBeInTheDocument()
+    })
+
+    it('reads a followed haplotype in full for this view, and writes nothing', () => {
       const onUnabridgedChange = vi.fn()
-      renderContainer({ data, onUnabridgedChange })
+      const onFollow = vi.fn()
+      renderContainer({ data, onUnabridgedChange, onFollow })
 
       act(() => {
         mocks.menus.follow!('hap1')
       })
-      expect(onUnabridgedChange).not.toHaveBeenCalled()
+      expect(onFollow).not.toHaveBeenCalled()
       act(() => {
         mocks.menus.follow!('HG00097#1#chr6')
       })
-      expect(onUnabridgedChange).toHaveBeenCalledWith(['HG00097#1#chr6'])
+      expect(onFollow).toHaveBeenCalledWith('HG00097#1')
+      expect(onUnabridgedChange).not.toHaveBeenCalled()
     })
 
-    it('lists the walks loaded in full, each of which can go back to lengths', async () => {
+    it('says what a hollow box is on hover, and opens its details on a click', async () => {
       const onUnabridgedChange = vi.fn()
-      renderContainer({
-        data: makeData(0),
-        viewTarget: loading(['A#1#c', 'B#2#c']),
-        onUnabridgedChange,
-      })
+      renderContainer({ data, onUnabridgedChange })
 
-      expect(screen.queryByText(/Length only/)).not.toBeInTheDocument()
-      await userEvent.click(
-        screen.getByRole('button', { name: 'Show A#1 as lengths again' }),
+      expect(mocks.hollow.hover!('HG00097#1#chr6:100-2093100', 2_093_000)).toBe(
+        'HG00097#1: 2.1 Mb here, not read yet\nClick for details and Load HG00097#1 in full',
       )
-      expect(onUnabridgedChange).toHaveBeenCalledWith(['B#2#c'])
+      act(() => {
+        mocks.hollow.select!('HG00097#1#chr6:100-2093100', 2_093_000)
+      })
+      const details = screen.getByTestId('hollowDetails')
+      expect(
+        within(details).getByText('HG00097#1: 2.1 Mb not read yet'),
+      ).toBeInTheDocument()
+      expect(
+        within(details).getByText(
+          'Only the length of this stretch was read, to keep the region quick to open.',
+        ),
+      ).toBeInTheDocument()
+      expect(
+        within(details).getByText('HG00097#1#chr6:101-2,093,100'),
+      ).toBeInTheDocument()
+      expect(details.textContent).not.toMatch(/Length|Merged nodes/)
+      await userEvent.click(
+        within(details).getByRole('button', { name: 'Load HG00097#1 in full' }),
+      )
+      expect(onUnabridgedChange).toHaveBeenCalledWith(['HG00097#1'])
     })
 
-    it('goes back to loading what fits once the last walk is shown as lengths again', async () => {
+    it('lists the haplotypes always read in full, each of which can go back', async () => {
       const onUnabridgedChange = vi.fn()
       renderContainer({
-        data: makeData(0),
-        viewTarget: loading(['A#1#c']),
+        data: { ...makeData(0), abridged: cut([]) },
+        viewTarget: reading(['A#1', 'B#2']),
+        onUnabridgedChange,
+      })
+
+      expect(screen.getByText('Always read in full:')).toBeInTheDocument()
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Show A#1 as length only again' }),
+      )
+      expect(onUnabridgedChange).toHaveBeenCalledWith(['B#2'])
+    })
+
+    it('goes back to auto once the last haplotype goes back', async () => {
+      const onUnabridgedChange = vi.fn()
+      renderContainer({
+        data: { ...makeData(0), abridged: cut([]) },
+        viewTarget: reading(['A#1']),
         onUnabridgedChange,
       })
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Show A#1 as lengths again' }),
+        screen.getByRole('button', { name: 'Show A#1 as length only again' }),
       )
       expect(onUnabridgedChange).toHaveBeenCalledWith(undefined)
     })
 
     it('shows no bar for a cut that read every walk', () => {
-      renderContainer({ data: makeData(0) })
+      renderContainer({ data: { ...makeData(0), abridged: cut([]) } })
 
-      expect(screen.queryByText(/Length only/)).not.toBeInTheDocument()
-      expect(screen.queryByText(/Loaded in full/)).not.toBeInTheDocument()
+      expect(screen.queryByTestId('abridgedWalks')).not.toBeInTheDocument()
+      expect(screen.queryByText(/length only/i)).not.toBeInTheDocument()
     })
 
     it('never says abridged', () => {
-      renderContainer({ data, viewTarget: loading(['A#1#c']) })
+      renderContainer({ data, viewTarget: reading(['A#1']) })
 
-      expect(
-        screen.getByText('Length only: sequence not read yet'),
-      ).toBeInTheDocument()
       expect(document.body.textContent).not.toMatch(/abridge/i)
     })
 
-    it('says which walk asked for in full did not fit, and what would', () => {
+    it('says which haplotype asked for in full is too large here, and the region that would read it', () => {
       renderContainer({
         data: {
           ...data,
-          walksTooLarge: {
-            walks: ['HG00097#1#chr6'],
-            advice: 'A region of about 12,000 bp would fit.',
-          },
+          abridged: cut([['HG00097#1#chr6', 2_093_000, false]], {
+            missed: {
+              names: [
+                {
+                  name: 'HG00097#1',
+                  haplotypes: ['HG00097#1'],
+                  reason: 'size',
+                },
+              ],
+              all: false,
+              fitsBp: 12_345,
+              zoomHelps: true,
+            },
+          }),
         },
-        viewTarget: loading(['A#1#c', 'HG00097#1#chr6']),
+        viewTarget: reading(['A#1', 'HG00097#1']),
       })
 
       expect(screen.getByRole('status')).toHaveTextContent(
-        'HG00097#1 in full does not fit in this view, so it is still length only. A region of about 12,000 bp would fit.',
+        'HG00097#1 is too large to read in full here, so it stays length only. Open a region of about 12 kb or smaller to read it.',
       )
-      expect(
-        screen.getByText('HG00097#1 (does not fit here)'),
-      ).toBeInTheDocument()
+      expect(screen.getByText('HG00097#1 (too large here)')).toBeInTheDocument()
     })
 
-    it('shows the first few of many, and the rest on request', async () => {
-      const many = Array.from({ length: 300 }, (_, i) => ({
-        name: `S${i}#1#chr6`,
-        bp: 100,
-      }))
-      renderContainer({ data: { ...makeData(0), abridged: many } })
+    it('says how many haplotypes stay length only when every one was asked for', () => {
+      renderContainer({
+        data: {
+          ...data,
+          abridged: cut(
+            [
+              ['A#1#c', 9000, false],
+              ['B#2#c', 9000, false],
+            ],
+            {
+              missed: {
+                names: [
+                  { name: 'A#1', haplotypes: ['A#1'], reason: 'size' },
+                  { name: 'B#2', haplotypes: ['B#2'], reason: 'size' },
+                ],
+                all: true,
+                fitsBp: 500,
+                zoomHelps: false,
+              },
+            },
+          ),
+        },
+        viewTarget: reading(true),
+      })
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Not every haplotype can be read in full here: 2 of 4 stay length only. No smaller region would fit.',
+      )
+    })
+
+    it('shows the first few of many, the rest on request, and loads them all', async () => {
+      const onUnabridgedChange = vi.fn()
+      const many = cut(
+        Array.from({ length: 300 }, (_, i) => [`S${i}#1#chr6`, 100]),
+      )
+      renderContainer({
+        data: { ...makeData(0), abridged: many },
+        onUnabridgedChange,
+      })
 
       expect(
         screen.getAllByRole('button', { name: /not read yet/ }),
@@ -608,19 +760,10 @@ describe('TubeMapContainer', () => {
       expect(
         screen.getAllByRole('button', { name: /not read yet/ }),
       ).toHaveLength(300)
-    })
-
-    it("says a short stretch in bp, in gfa-tabix's words", () => {
-      renderContainer({
-        data: {
-          ...makeData(0),
-          abridged: [{ name: 'IAI39#1#chr', bp: 460 }],
-        },
-      })
-
-      expect(
-        screen.getByText('IAI39#1: 460 bp not read yet'),
-      ).toBeInTheDocument()
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Load all 300 in full' }),
+      )
+      expect(onUnabridgedChange).toHaveBeenCalledWith(true)
     })
   })
 })

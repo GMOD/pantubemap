@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  figureLegendSections,
   type LegendColoring,
   legendSections,
   type LegendRow,
@@ -293,5 +294,27 @@ describe('legendSections', () => {
       read: BY_STRAND,
     })
     expect(sections.map(s => s.label)).toEqual(['x.gbz.db', 'mine.gam'])
+  })
+})
+
+describe('figureLegendSections', () => {
+  const input = {
+    tracks: GRAPH_AND_READS,
+    trackColors: [GREYS, READS],
+    drawn: [reference, ...bothStrands],
+    read: BY_STRAND,
+  }
+
+  it('keys a box of sequence not read under the graph, in words without yet', () => {
+    expect(
+      figureLegendSections(input, true).map(s => s.rows.map(row => row.label)),
+    ).toEqual([
+      ['Reference path 17', 'length only: sequence not read'],
+      ['Forward reads', 'Reverse reads'],
+    ])
+  })
+
+  it('is the legend alone where no such box is drawn', () => {
+    expect(figureLegendSections(input, false)).toEqual(legendSections(input))
   })
 })

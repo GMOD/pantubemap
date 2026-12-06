@@ -28,7 +28,6 @@ import {
   withPathSuffix,
 } from '../common.ts'
 import { errorMessage, isAbortError, toError } from '../util/error.ts'
-import { narrowerUnabridged } from '../util/unabridged.ts'
 import { applyProgress } from './downloadProgress.ts'
 import {
   alignmentVisitsAny,
@@ -54,9 +53,7 @@ import type {
   PathInfo,
   RegionInfo,
   Track,
-  Unabridged,
   ViewTarget,
-  WalksTooLarge,
 } from '../Types.ts'
 import type { Region } from '../common.ts'
 import type { InputRegion, VgNode, VgRead } from '../util/tubemap.ts'
@@ -309,46 +306,6 @@ function walkLimitMessage(region: string, e: RegionTooLargeError): string {
   return e.zoomHelps
     ? `${region} takes in more of the graph than the browser reads for one view. A region of about ${e.fitsBp.toLocaleString()} bp would fit.`
     : `${region}: ${e.message}`
-}
-
-// The cut with as much of what the view asked for in full as fits. A cut too
-// large with every walk in full is cut again with none, and one too large with
-// a list of walks without the last of them, the one asked for last, so a walk
-// that does not fit leaves the walks before it drawn.
-async function cutThatFits<T extends object>(
-  cut: (unabridged: Unabridged) => Promise<T>,
-  asked: Unabridged,
-) {
-  let unabridged = asked
-  let advice: string | undefined
-  for (;;) {
-    try {
-      const fitted = await cut(unabridged)
-      const walksTooLarge: WalksTooLarge | undefined =
-        advice === undefined
-          ? undefined
-          : {
-              walks:
-                typeof asked === 'object' && typeof unabridged === 'object'
-                  ? asked.slice(unabridged.length)
-                  : true,
-              advice,
-            }
-      return { ...fitted, walksTooLarge }
-    } catch (e) {
-      const narrower =
-        e instanceof RegionTooLargeError
-          ? narrowerUnabridged(unabridged)
-          : undefined
-      if (narrower === undefined || !(e instanceof RegionTooLargeError)) {
-        throw e
-      }
-      advice ??= e.zoomHelps
-        ? `A region of about ${e.fitsBp.toLocaleString()} bp would fit.`
-        : e.message
-      unabridged = narrower
-    }
-  }
 }
 
 // The server's node regions, cut the way `vg chunk` cuts them:
@@ -811,18 +768,14 @@ export class GBZBaseAPI implements APIInterface {
     const walks = this.openWalks(graphFile)
     try {
       const anchor = await walks.anchorFor(contig, cancelSignal)
-      return await cutThatFits(
-        asked =>
-          walks.subgraph(anchor, start, end + 1, {
-            distinct: allHaplotypes !== true,
-            nodeLimit: this.subgraphNodeLimit,
-            context,
-            unabridged: asked,
-            haplotypes,
-            signal: cancelSignal,
-          }),
+      return await walks.subgraph(anchor, start, end + 1, {
+        distinct: allHaplotypes !== true,
+        nodeLimit: this.subgraphNodeLimit,
+        context,
         unabridged,
-      )
+        haplotypes,
+        signal: cancelSignal,
+      })
     } catch (e) {
       throw isAbortError(e)
         ? e
@@ -872,8 +825,11 @@ export class GBZBaseAPI implements APIInterface {
       }
     }
     if (this.isWalks(graphFile)) {
-      const { graph, abridged, walksTooLarge, referenceRevisits } =
-        await this.walkGraph(graphFile, viewTarget, cancelSignal)
+      const { graph, abridged, referenceRevisits } = await this.walkGraph(
+        graphFile,
+        viewTarget,
+        cancelSignal,
+      )
       const { start, end } = convertRegionToRangeRegion(
         parseRegion(viewTarget.region),
       )
@@ -885,7 +841,6 @@ export class GBZBaseAPI implements APIInterface {
           cancelSignal,
         )),
         abridged,
-        ...(walksTooLarge !== undefined && { walksTooLarge }),
         referenceRevisits,
       }
     }

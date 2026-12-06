@@ -1,7 +1,15 @@
+import {
+  displacedSince,
+  hollowHoverActionText,
+  hollowHoverText,
+  loadedInFullText,
+  loadingText,
+} from '@gmod/gfa-tabix'
 import { bpLabel } from '@jbrowse/graph-fold'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Snackbar from '@mui/material/Snackbar'
 import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
@@ -15,6 +23,7 @@ import {
 import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 import { mergeUnique, subsampleReads } from '../util/array.ts'
 import { errorMessage } from '../util/error.ts'
+import { hollowBox } from '../util/hollowBoxes.ts'
 import * as tubeMap from '../util/tubemap.ts'
 import { walksInFull, withWalkInFull } from '../util/unabridged.ts'
 import {
@@ -29,6 +38,7 @@ import {
 } from '../util/viewSpec.ts'
 import AbridgedWalksPanel from './AbridgedWalksPanel.tsx'
 import DownloadProgressPanel from './DownloadProgressPanel.tsx'
+import { HollowDetailsDialog } from './HollowDetailsDialog.tsx'
 import Legend from './Legend.tsx'
 import NodeContextMenu from './NodeContextMenu.tsx'
 import PendingPanel from './PendingPanel.tsx'
@@ -39,6 +49,7 @@ import TubeMap from './TubeMap.tsx'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 
 import type {
+  AbridgedCut,
   ColorPaletteName,
   TrackColor,
   Palette,
@@ -47,6 +58,7 @@ import type {
   ViewTarget,
 } from '../Types.ts'
 import type { FoldView } from '../util/foldVariants.ts'
+import type { HollowBox } from '../util/hollowBoxes.ts'
 import type { InfoContent, InputTrack } from '../util/tubemap.ts'
 import type { TubeMapData } from './tubeMapData.ts'
 
@@ -415,6 +427,8 @@ interface TubeMapContainerProps {
   // Which abridged walks the view reads in full, as it would be with one
   // more or one fewer
   onUnabridgedChange: (unabridged: Unabridged | undefined) => void
+  // A haplotype the user follows, read in full for this view alone
+  onFollow: (haplotype: string) => void
 }
 
 function TubeMapContainer({
@@ -436,8 +450,17 @@ function TubeMapContainer({
   onLegendClose,
   onCoarsen,
   onUnabridgedChange,
+  onFollow,
 }: TubeMapContainerProps) {
   const [infoDialogContent, setInfoDialogContent] = useState<InfoContent>()
+  const [hollowSelected, setHollowSelected] = useState<HollowBox>()
+  // A haplotype asked for in full by a click, from the cut drawn before it
+  // until the cut that reads it lands
+  const [load, setLoad] = useState<{
+    label: string
+    previous: AbridgedCut | undefined
+    displaced?: number
+  }>()
   const [readContextMenu, setReadContextMenu] =
     useState<ReadContextMenuState | null>(null)
   const [nodeContextMenu, setNodeContextMenu] =
@@ -462,8 +485,7 @@ function TubeMapContainer({
     reads,
     region,
     coloredNodes,
-    abridged = [],
-    walksTooLarge,
+    abridged,
     fold,
     foldRefused,
     hiddenReads = 0,
@@ -495,13 +517,70 @@ function TubeMapContainer({
     setReadContextMenu(null)
     setNodeContextMenu(null)
     setDrawLargeGraph(false)
+    setHollowSelected(undefined)
+    setLoad(undefined)
   }
 
-  // A walk the user follows is worth its detail records
-  const followWalk = useEffectEvent((name: string) => {
-    if (abridged.some(walk => walk.name === name)) {
-      onUnabridgedChange(withWalkInFull(viewTarget.unabridged, name))
+  if (load !== undefined && load.displaced === undefined) {
+    if (error !== undefined) {
+      setLoad(undefined)
+    } else if (!isValidating && abridged !== load.previous) {
+      setLoad(
+        abridged === undefined ||
+          abridged.hollow.some(walk => walk.haplotype === load.label)
+          ? undefined
+          : {
+              ...load,
+              displaced:
+                load.previous === undefined
+                  ? 0
+                  : displacedSince(load.previous, abridged).filter(
+                      haplotype => haplotype !== load.label,
+                    ).length,
+            },
+      )
     }
+  }
+
+  const readsInFull = (label: string) =>
+    viewTarget.unabridged === true ||
+    walksInFull(viewTarget.unabridged).includes(label)
+
+  const loadHaplotype = (label: string) => {
+    setHollowSelected(undefined)
+    if (!readsInFull(label)) {
+      setLoad({ label, previous: abridged })
+      onUnabridgedChange(withWalkInFull(viewTarget.unabridged, label))
+    }
+  }
+
+  // A walk the user follows is worth reading in full, for this view
+  const followWalk = useEffectEvent((name: string) => {
+    const haplotype = name.split('#', 2).join('#')
+    if (
+      abridged?.hollow.some(
+        walk => walk.haplotype === haplotype && walk.loadable,
+      ) === true
+    ) {
+      setLoad({ label: haplotype, previous: abridged })
+      onFollow(haplotype)
+    }
+  })
+
+  const hollowHover = useEffectEvent((name: string, bp: number) => {
+    const box = hollowBox(name, bp, abridged, fold?.members)
+    return box === undefined
+      ? undefined
+      : [
+          hollowHoverText(box.label, box.bp, box.loadable, box.reason),
+          ...(box.loadable
+            ? [hollowHoverActionText(box.label, 'panbandage')]
+            : []),
+        ].join('\n')
+  })
+
+  const hollowSelect = useEffectEvent((name: string, bp: number) => {
+    setHollowSelected(hollowBox(name, bp, abridged, fold?.members))
   })
 
   useEffect(() => {
@@ -517,6 +596,12 @@ function TubeMapContainer({
     tubeMap.setTrackFollowCallback(name => {
       followWalk(name)
     })
+    tubeMap.setHollowCallbacks(
+      (name, bp) => hollowHover(name, bp),
+      (name, bp) => {
+        hollowSelect(name, bp)
+      },
+    )
   }, [])
 
   // Whether anything is selected to look at. Freshly uploaded files and a
@@ -763,6 +848,31 @@ function TubeMapContainer({
           setInfoDialogContent(undefined)
         }}
       />
+      <HollowDetailsDialog
+        box={hollowSelected}
+        abridged={abridged}
+        close={() => {
+          setHollowSelected(undefined)
+        }}
+        onLoad={loadHaplotype}
+      />
+      <Snackbar
+        open={load !== undefined}
+        message={
+          load === undefined
+            ? undefined
+            : load.displaced === undefined
+              ? loadingText(load.label)
+              : loadedInFullText(load.label, load.displaced)
+        }
+        autoHideDuration={load?.displaced === undefined ? null : 6000}
+        onClose={(_event, reason) => {
+          if (reason !== 'clickaway' && load?.displaced !== undefined) {
+            setLoad(undefined)
+          }
+        }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+      />
       {pendingNodeSet.length > 0 ? (
         <PendingPanel
           variant="node"
@@ -830,13 +940,17 @@ function TubeMapContainer({
           }}
         />
       ) : null}
-      {abridged.length > 0 ||
-      walksInFull(viewTarget.unabridged).length > 0 ||
-      walksTooLarge !== undefined ? (
+      {abridged !== undefined &&
+      (abridged.hollowHaplotypes > 0 ||
+        abridged.missed !== undefined ||
+        walksInFull(viewTarget.unabridged).length > 0) ? (
         <AbridgedWalksPanel
           abridged={abridged}
           unabridged={viewTarget.unabridged}
-          walksTooLarge={walksTooLarge}
+          onLoad={loadHaplotype}
+          onLoadAll={() => {
+            onUnabridgedChange(true)
+          }}
           onUnabridgedChange={onUnabridgedChange}
         />
       ) : null}

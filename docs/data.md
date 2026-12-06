@@ -108,7 +108,7 @@ region along; an rGFA or an assembly graph with none opens in
 
 The whole graph sits in the tab's memory, so past 400 MB the app refuses the
 file and asks for a walk-file conversion. A plain GFA has no node regions
-(`node:42-55`) and no abridged walks.
+(`node:42-55`) and no length-only haplotypes.
 
 ### Reading gfa-to-tabix walk files
 
@@ -161,8 +161,8 @@ either side, and each haplotype from its first step there to its last.
 - The app draws two W lines of one contig as one walk when no sequence is
   missing between them
 - A haplotype's sequence past either end of the reference path is not drawn
-- A walk file can hold a haplotype as [abridged](#abridged-walks), which a view
-  reads in full where that fits
+- Where a region is too large to read whole, some haplotypes are drawn as
+  [length only](#length-only-haplotypes)
 
 A view can keep another context than the preset's 1,000 bp:
 
@@ -199,59 +199,74 @@ HPRC release 2.1 has a hosted walk file, which the **HPRC v2.1 whole genome
 }
 ```
 
-#### Abridged walks
+#### Length-only haplotypes
 
-gfa-to-tabix gives each tile a cost budget. In a tile over it, usually a
-satellite array, the writer moves the costliest walks' steps to detail records
-that a window doesn't read.
+Where haplotypes carry long extra sequence, such as a repeat array, a region can
+be too large to read whole. The viewer reads as many haplotypes in full as it
+can and draws the rest of that sequence as hollow marks that show only its
+length. **Load HG00133#2 in full** reads one.
+
+Most windows read every haplotype in full and say nothing of it. At HPRC v2.1's
+LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, 91 of the 463 haplotypes are
+length only:
+
+![The KIV-2 window folded at 1 kb under a bar that keys the hollow mark, counts 91 of 463 haplotypes and lists eight of them as Load buttons beside a +83 more… button](images/abridged-walks.png)
+
+- The bar over the tube map keys the mark, **length only: sequence not read
+  yet**, and counts the haplotypes that have one, `91 of 463 haplotypes`
+- The map draws such a haplotype with a pale grey box with a solid grey rim in
+  its own track, wherever a stretch off the reference was not read. The box is
+  labelled with the stretch's length where there is room, such as
+  `105 kb · length only`, and is not drawn to scale
+- Pointing at a box says whose it is and how long, such as
+  `HG00133#2: 22 kb here, not read yet`. Clicking it gives the same with where
+  the stretch lies on the haplotype's own contig, and **Load HG00133#2 in full**
+- The bar lists each such haplotype under **Length only** as a button,
+  `Load HG00133#1 in full`, with the length not read under it. **Load all 91 in
+  full** asks for every one
+- A load reads every walk of that haplotype in the region and redraws. The old
+  drawing stays under `Loading HG00133#2…` until the new one lands, and then the
+  app says `Loaded HG00133#2 in full`, and how many other haplotypes became
+  length only to make room, where any did
+- A haplotype loaded so is read in full in every region of that file, before any
+  other, and is listed under **Always read in full:**. Its × shows it as length
+  only again. Copy link carries the list
+- A haplotype asked for that is too large to read here stays length only, with
+  the rest of the drawing as it was. The bar says so, with the size of region
+  that would read it, such as
+  `Open a region of about 12 kb or smaller to read it.`, or
+  `No smaller region would fit.`
+- Where a load cannot work, the box, its details and its button say
+  `too large to read in this region` in place of `not read yet`, or that the
+  sequence could not be read where the read itself failed
+- Double-clicking a haplotype to follow it reads it in full for that view alone,
+  without adding it to the list
+- With variants folded the box stays the haplotype's own, never merged with
+  another haplotype's variant, beside any sequence of the haplotype that was
+  read there, which folds as any variant does. Short stretches between the same
+  two reference nodes join into one box where together they reach the fold's
+  threshold; shorter still, they fold into the reference, and the haplotype
+  keeps a track of its own. The fold notice counts these boxes apart from the
+  nodes
+- The node limit and the draw limit apply to what was read, so a window that
+  reads many haplotypes in full can ask before it draws unfolded
+
+[`unabridged`](urlparams.md#unabridged) states which haplotypes are read in full
+in a link, a `DATA_SOURCES` entry in `config.json` or `--unabridged` on
+`pnpm tubemap-cli`:
+
+- `"auto"`, the default, reads as many haplotypes in full as fit, the smallest
+  first
+- `true` reads every one, and says which stay length only where they do not all
+  fit; `false` reads none
+- a list such as `["HG002", "HG003#1"]` reads those for certain, in the list's
+  order, and then as many others as fit. Each name is a sample, a haplotype or a
+  full walk name
+- **Load HG00133#2 in full** adds the haplotype to the list, starting one where
+  the view had `"auto"` or `false`; removing the last one goes back to `"auto"`
 
 [walks-format.md](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/walks-format.md#abridged-tiles)
-describes the records.
-
-A view reads every abridged walk in full where its cut then keeps to gfa-tabix's
-budget, so most windows draw every walk whole and say nothing of it. Where the
-walks in full do not fit, the view reads none of them in full, and holds only
-the length of each one's runs off the reference.
-
-At HPRC v2.1's LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, the window
-abridges 291 walks:
-
-![The KIV-2 window folded at 1 kb under a bar that lists eight walks as blocks and a +283 more… button](images/abridged-walks.png)
-
-- A bar over the tube map, **Length only: sequence not read yet**, lists each
-  such walk as a block, such as `HG00133#1: 106 kb not read yet`: the bp of the
-  walk's runs off the reference that the window did not read
-- The map draws such a walk with a grey box in its own track where each run was
-  not read, labelled with the run's length where there is room, such as
-  `105 kb · length only`. With variants folded the box stays the walk's own,
-  never merged with another walk's variant, beside any sequence of the walk that
-  was read there, which folds as any variant does. Short runs between the same
-  two reference nodes join into one box where together they reach the fold's
-  threshold; shorter still, they fold into the reference, and the walk keeps a
-  track of its own. The fold notice counts these boxes apart from the nodes, and
-  says they are not to scale
-- Every gfa-tabix reader shows the same wording, from `abridgedText`
-- Clicking a block loads that walk in full and redraws; its tooltip says
-  `Load HG00133#1 in full`. Double-clicking a walk to follow it does the same
-- A walk loaded in full stays so for every region of that file, and is listed
-  under **Loaded in full**. Its × shows it as lengths again
-- A walk that does not fit in full stays as it was, with the drawing kept, and
-  the bar says so and the width of region that would fit
-- The node limit and the draw limit apply to the cut with the walk in full
-
-Loaded in full there, HG00133#1 runs 150 kb through the array, and HG00133#2
-runs 166 kb.
-
-[`unabridged`](urlparams.md#unabridged) states the same in a link, a
-`DATA_SOURCES` entry in `config.json` or `--unabridged` on `pnpm tubemap-cli`:
-
-- `"auto"`, the default, reads every abridged walk in full where that fits
-- `true` reads every one, and `false` none
-- a list such as `["HG002", "HG003#1"]` reads those walks alone, each a sample,
-  a haplotype or a full walk name
-- loading a walk in the app adds its name to the list, starting a list where the
-  view had `"auto"` or `false`; showing the last one as lengths again goes back
-  to `"auto"`
+describes how a walk file stores such sequence.
 
 ### Converting a graph to `.gbz.db`
 

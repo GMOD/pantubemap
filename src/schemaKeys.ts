@@ -234,7 +234,7 @@ export const VIEW_TARGET_KEYS: Record<keyof ViewTarget, KeyDoc> = {
       '`"auto"`, `true`, `false`, or a list of `sample`, `sample#haplotype` or `sample#haplotype#contig`',
     unset: '`"auto"`',
     description:
-      "Which of a walk file's [abridged walks](data.md#abridged-walks) the cut reads in full: every one where it then fits, every one, none, or those listed",
+      'Which haplotypes of a walk file the cut reads in full where a region is too large to read whole, the rest being [length only](data.md#length-only-haplotypes): as many as fit, every one, none, or those listed and then as many others as fit',
   },
   simplify: {
     takes: '`true`, `false`',
@@ -325,7 +325,7 @@ export const VIEW_PARAMS: Record<ViewParamKey, ParamDoc> = {
   },
   unabridged: {
     description:
-      "Which of a walk file's abridged walks the cut reads in full: `auto`, `true`, `false`, or walks, comma-separated",
+      'Which haplotypes of a walk file the cut reads in full: `auto`, `true`, `false`, or names, comma-separated',
     section: 'unabridged',
   },
   genes: { description: 'A gene file drawn under the map', section: 'genes' },

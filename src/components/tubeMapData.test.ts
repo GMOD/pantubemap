@@ -104,7 +104,6 @@ function foldable(): TubeMapData {
     ],
     region: undefined,
     coloredNodes: undefined,
-    abridged: [],
   }
 }
 

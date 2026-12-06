@@ -1,12 +1,11 @@
 import type {
-  AbridgedWalk,
+  AbridgedCut,
   FileType,
   FilenamesResponse,
   PathInfo,
   RegionInfo,
   Track,
   ViewTarget,
-  WalksTooLarge,
 } from '../Types.ts'
 import type { InputRegion, VgJson, VgRead } from '../util/tubemap.ts'
 
@@ -17,8 +16,8 @@ export interface ChunkedDataResponse {
   nameMap?: Record<string, string>
   region?: InputRegion
   coloredNodes?: string[]
-  abridged?: AbridgedWalk[]
-  walksTooLarge?: WalksTooLarge
+  // What a walk file's cut left hollow
+  abridged?: AbridgedCut
   // How many nodes the reference passes more than once in the whole graph
   referenceRevisits?: number
 }

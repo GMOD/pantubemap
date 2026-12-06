@@ -6,12 +6,7 @@ import { contigOf, readGenes, type ReferenceGenes } from '../genes/readGenes.ts'
 import { errorMessage, isAbortError } from '../util/error.ts'
 import * as tubeMap from '../util/tubemap.ts'
 
-import type {
-  AbridgedWalk,
-  Tracks,
-  ViewTarget,
-  WalksTooLarge,
-} from '../Types.ts'
+import type { AbridgedCut, Tracks, ViewTarget } from '../Types.ts'
 import type { APIInterface, ChunkedDataResponse } from '../api/APIInterface.ts'
 import type { FoldView } from '../util/foldVariants.ts'
 import type {
@@ -63,8 +58,8 @@ export interface TubeMapData {
   reads: InputTrack[]
   region: InputRegion | undefined
   coloredNodes: string[] | undefined
-  abridged: AbridgedWalk[]
-  walksTooLarge?: WalksTooLarge
+  // What a walk file's cut left hollow
+  abridged?: AbridgedCut
   // How many nodes the reference passes more than once in the whole graph,
   // where the backend knows
   referenceRevisits?: number
@@ -182,10 +177,7 @@ export function parseChunkedData(
     reads: readsPerTrack.flat(),
     region: json.region,
     coloredNodes: json.coloredNodes,
-    abridged: json.abridged ?? [],
-    ...(json.walksTooLarge === undefined
-      ? {}
-      : { walksTooLarge: json.walksTooLarge }),
+    ...(json.abridged === undefined ? {} : { abridged: json.abridged }),
     ...(json.referenceRevisits === undefined
       ? {}
       : { referenceRevisits: json.referenceRevisits }),
@@ -402,7 +394,6 @@ export async function fetchTubeMapData(
       reads: result.reads,
       region: undefined,
       coloredNodes: undefined,
-      abridged: [],
     }
   })
 }

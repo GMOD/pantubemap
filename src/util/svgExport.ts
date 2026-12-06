@@ -114,6 +114,9 @@ function undoViewportState(svg: Element, saved: SavedAttribute[]): void {
   )) {
     borrowAttribute(saved, layer, 'style', null)
   }
+  for (const label of svg.querySelectorAll('.hollow-label')) {
+    borrowAttribute(saved, label, 'display', null)
+  }
 }
 
 function viewBox({ x, y, width, height }: Box): string {

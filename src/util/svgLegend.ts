@@ -91,7 +91,7 @@ function swatch(
       width: SWATCH_WIDTH,
       height: SWATCH_HEIGHT,
       fill: 'none',
-      stroke: '#cccccc',
+      stroke: ('rim' in row ? row.rim : undefined) ?? '#cccccc',
       'stroke-width': 1,
     }),
   )

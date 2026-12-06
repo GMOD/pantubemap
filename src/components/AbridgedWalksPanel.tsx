@@ -1,13 +1,23 @@
-import { abridgedText, loadInFullText } from '@gmod/gfa-tabix'
+import {
+  ALWAYS_IN_FULL_TEXT,
+  LENGTH_ONLY_HEADER_TEXT,
+  askedForText,
+  hollowCountText,
+  hollowHaplotypes,
+  hollowKeyText,
+  loadAllInFullText,
+  loadInFullText,
+  missedText,
+  notReadYetText,
+  removeAskedText,
+} from '@gmod/gfa-tabix'
 import { useState } from 'react'
 
-import {
-  walksInFull,
-  withWalkInFull,
-  withoutWalkInFull,
-} from '../util/unabridged.ts'
+import { cannotLoad, missedReason } from '../util/hollowBoxes.ts'
+import { HOLLOW_FILL, HOLLOW_RIM } from '../util/hollowMark.ts'
+import { walksInFull, withoutWalkInFull } from '../util/unabridged.ts'
 
-import type { AbridgedWalk, Unabridged, WalksTooLarge } from '../Types.ts'
+import type { AbridgedCut, HollowReason, Unabridged } from '../Types.ts'
 import type { CSSProperties } from 'react'
 
 const PANEL_STYLE: CSSProperties = {
@@ -16,7 +26,7 @@ const PANEL_STYLE: CSSProperties = {
   borderRadius: '4px',
   margin: '8px 0',
   fontSize: '14px',
-  background: '#f1f3f5',
+  background: '#f8f9fa',
 }
 
 const ROW_STYLE: CSSProperties = {
@@ -26,14 +36,24 @@ const ROW_STYLE: CSSProperties = {
   gap: '6px',
 }
 
-const BLOCK_STYLE: CSSProperties = {
-  background: 'white',
-  border: '1px dashed #868e96',
-  borderRadius: '4px',
+const MARK_STYLE: CSSProperties = {
+  background: HOLLOW_FILL,
+  border: `2px solid ${HOLLOW_RIM}`,
+  borderRadius: '3px',
+}
+
+const CHIP_STYLE: CSSProperties = {
+  ...MARK_STYLE,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
   padding: '2px 8px',
   fontSize: '13px',
+  color: '#212529',
   cursor: 'pointer',
 }
+
+const SUB_STYLE: CSSProperties = { fontSize: '11px', color: '#555' }
 
 const REMOVE_STYLE: CSSProperties = {
   background: 'transparent',
@@ -45,95 +65,154 @@ const REMOVE_STYLE: CSSProperties = {
   color: '#666',
 }
 
-// A satellite array can leave hundreds of walks unread in one window
+// A satellite array can leave hundreds of haplotypes unread in one window
 const SHOWN_AT_FIRST = 8
 
-// `sample#haplotype`, which says which walk it is within one contig's window
-const shortName = (name: string) => name.split('#').slice(0, 2).join('#')
+function KeyRow({ abridged }: { abridged: AbridgedCut }) {
+  const loadable = abridged.hollow.some(walk => walk.loadable)
+  const reason: HollowReason = abridged.hollow.every(
+    walk => walk.reason === 'unread',
+  )
+    ? 'unread'
+    : 'size'
+  return (
+    <div style={{ ...ROW_STYLE, flexWrap: 'nowrap', marginBottom: 6 }}>
+      <span
+        aria-hidden
+        style={{ ...MARK_STYLE, width: 28, height: 14, flex: 'none' }}
+      />
+      <span>
+        {hollowKeyText('app', loadable, reason)}
+        <br />
+        <span style={SUB_STYLE} data-testid="hollowCount">
+          {hollowCountText(abridged)}
+        </span>
+      </span>
+    </div>
+  )
+}
 
-const NOT_READ_LABEL = 'Length only: sequence not read yet'
-
-export const showAsLengthsText = (label: string) =>
-  `Show ${label} as lengths again`
-
-function tooLargeText({ walks, advice }: WalksTooLarge) {
-  const subject =
-    walks === true
-      ? 'Every walk in full does not fit in this view, so none is'
-      : walks.length === 1
-        ? `${shortName(walks[0]!)} in full does not fit in this view, so it is`
-        : `${walks.map(shortName).join(', ')} in full do not fit in this view, so they are`
-  return `${subject} still length only. ${advice}`
+function HaplotypeChip({
+  abridged,
+  haplotype,
+  bp,
+  loadable,
+  reason,
+  onLoad,
+}: {
+  abridged: AbridgedCut
+  haplotype: string
+  bp: number
+  loadable: boolean
+  reason: HollowReason
+  onLoad: (label: string) => void
+}) {
+  const { action, detail } = loadable
+    ? { action: loadInFullText(haplotype), detail: notReadYetText(bp) }
+    : cannotLoad(abridged, haplotype, reason)
+  return (
+    <button
+      type="button"
+      disabled={!loadable}
+      style={
+        loadable
+          ? CHIP_STYLE
+          : { ...CHIP_STYLE, cursor: 'default', opacity: 0.8 }
+      }
+      onClick={() => {
+        onLoad(haplotype)
+      }}
+    >
+      {action}
+      <span style={SUB_STYLE}>{detail}</span>
+    </button>
+  )
 }
 
 interface AbridgedWalksPanelProps {
-  abridged: AbridgedWalk[]
+  abridged: AbridgedCut
   unabridged: Unabridged | undefined
-  walksTooLarge: WalksTooLarge | undefined
+  onLoad: (label: string) => void
+  onLoadAll: () => void
   onUnabridgedChange: (unabridged: Unabridged | undefined) => void
 }
 
-// The walks this window holds only the length of, each a block that loads it
-// in full, and the walks the view asked for in full, each of which can go back
+// The bar over the map: the key for boxes of sequence not read and how many
+// haplotypes have one, any haplotype asked for in full that stays length
+// only, a chip per haplotype that loads it, and the haplotypes always read in
+// full, each of which can go back
 function AbridgedWalksPanel({
   abridged,
   unabridged,
-  walksTooLarge,
+  onLoad,
+  onLoadAll,
   onUnabridgedChange,
 }: AbridgedWalksPanelProps) {
   const [showAll, setShowAll] = useState(false)
-  const shown = showAll ? abridged : abridged.slice(0, SHOWN_AT_FIRST)
+  const held = hollowHaplotypes(abridged)
+  const shown = showAll ? held : held.slice(0, SHOWN_AT_FIRST)
   const asked = walksInFull(unabridged)
-  const tooLarge = walksTooLarge?.walks === true ? asked : walksTooLarge?.walks
+  const notice = missedText(abridged, 'pantubemap')
   return (
-    <div style={PANEL_STYLE}>
-      {walksTooLarge === undefined ? null : (
+    <div style={PANEL_STYLE} data-testid="abridgedWalks">
+      {abridged.hollowHaplotypes > 0 ? <KeyRow abridged={abridged} /> : null}
+      {notice === undefined ? null : (
         <div role="status" style={{ marginBottom: 6 }}>
-          {tooLargeText(walksTooLarge)}
+          {notice}
         </div>
       )}
-      {abridged.length > 0 ? (
+      {held.length > 0 ? (
         <div style={ROW_STYLE}>
-          <span title="The file keeps these walks' longest stretches apart, and this view has not read them.">
-            {NOT_READ_LABEL}
-          </span>
+          <span>{LENGTH_ONLY_HEADER_TEXT}</span>
           {shown.map(walk => (
-            <button
-              key={walk.name}
-              type="button"
-              style={BLOCK_STYLE}
-              title={loadInFullText(shortName(walk.name))}
-              onClick={() => {
-                onUnabridgedChange(withWalkInFull(unabridged, walk.name))
-              }}
-            >
-              {abridgedText(walk, shortName(walk.name))}
-            </button>
+            <HaplotypeChip
+              key={walk.haplotype}
+              abridged={abridged}
+              onLoad={onLoad}
+              {...walk}
+            />
           ))}
-          {shown.length < abridged.length ? (
+          {shown.length < held.length ? (
             <button
               type="button"
               onClick={() => {
                 setShowAll(true)
               }}
             >
-              +{abridged.length - shown.length} more…
+              +{held.length - shown.length} more…
+            </button>
+          ) : null}
+          {held.length > 1 &&
+          unabridged !== true &&
+          held.some(({ loadable }) => loadable) ? (
+            <button type="button" onClick={onLoadAll}>
+              {loadAllInFullText(held.length)}
             </button>
           ) : null}
         </div>
       ) : null}
       {asked.length > 0 ? (
-        <div style={{ ...ROW_STYLE, marginTop: abridged.length > 0 ? 6 : 0 }}>
-          <span>Loaded in full:</span>
+        <div style={{ ...ROW_STYLE, marginTop: held.length > 0 ? 6 : 0 }}>
+          <span>{ALWAYS_IN_FULL_TEXT}</span>
           {asked.map(name => (
-            <span key={name} style={{ ...BLOCK_STYLE, cursor: 'default' }}>
-              {shortName(name)}
-              {tooLarge?.includes(name) ? ' (does not fit here)' : null}
+            <span
+              key={name}
+              style={{
+                ...ROW_STYLE,
+                gap: 0,
+                border: '1px solid #adb5bd',
+                borderRadius: '4px',
+                background: 'white',
+                padding: '2px 0 2px 8px',
+                fontSize: '13px',
+              }}
+            >
+              {askedForText(name, missedReason(abridged, name))}
               <button
                 type="button"
                 style={REMOVE_STYLE}
-                aria-label={showAsLengthsText(shortName(name))}
-                title={showAsLengthsText(shortName(name))}
+                aria-label={removeAskedText(name)}
+                title={removeAskedText(name)}
                 onClick={() => {
                   onUnabridgedChange(withoutWalkInFull(unabridged, name))
                 }}

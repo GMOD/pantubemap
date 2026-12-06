@@ -21,7 +21,6 @@ const placed = (start: number, name = 'ref'): TubeMapData => ({
   reads: [],
   region: undefined,
   coloredNodes: undefined,
-  abridged: [],
 })
 
 const wrapper = ({ children }: { children: ReactNode }) => (

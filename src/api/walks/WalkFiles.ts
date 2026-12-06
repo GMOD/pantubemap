@@ -1,12 +1,12 @@
 import {
   CUT_PRESETS,
   WalkFile,
-  abridgedWalks,
   panSNContig,
   panSNSample,
+  unreadErrorText,
 } from '@gmod/gfa-tabix'
 
-import type { AbridgedWalk, PathInfo, Unabridged } from '../../Types.ts'
+import type { AbridgedCut, PathInfo, Unabridged } from '../../Types.ts'
 import type { VgJson, VgNode, VgPath } from '../../util/tubemap.ts'
 import type { GraphTables, WalkFilehandle } from '@gmod/gfa-tabix'
 
@@ -70,10 +70,11 @@ export class WalkFiles {
    * keeps and each walk through them, in the vg JSON the tube map draws.
    * `distinct` merges walks that take the same steps into one path whose
    * `freq` counts them. A run off the reference the cut did not load is one
-   * node of its walk alone, flagged `lengthOnly`, and the walk comes back in
-   * `abridged` with the bp gfa-tabix says it did not load. `unabridged` says which such
-   * walks the cut reads in full, gfa-tabix's `auto` when it is left out: every
-   * one where the cut then keeps to its budget, and none where it does not.
+   * node of its walk alone, flagged `lengthOnly`, and `abridged` is
+   * gfa-tabix's account of what the cut left hollow, each unread walk's error
+   * as its message so it crosses a worker or the network. `unabridged` says
+   * which such walks the cut reads in full, gfa-tabix's `auto` when it is left
+   * out.
    * `context` is the bp of reference kept past each end, the preset's where
    * it is left out. `haplotypes` keeps only the walks those PanSN prefixes
    * name, `HG002` or `HG002#1`, beside the reference's, which is always kept.
@@ -95,10 +96,10 @@ export class WalkFiles {
     },
   ): Promise<{
     graph: VgJson & { edge: VgEdge[] }
-    abridged: AbridgedWalk[]
+    abridged: AbridgedCut
     referenceRevisits: number
   }> {
-    const { tables, sequences } = await this.reader.getGraphForRange(
+    const { tables, sequences, abridged } = await this.reader.getGraphForRange(
       anchor,
       start,
       end,
@@ -113,7 +114,17 @@ export class WalkFiles {
         unabridged: opts.unabridged ?? 'auto',
       },
     )
-    return vgJson(tables, sequences, opts.distinct)
+    return {
+      ...vgJson(tables, sequences, opts.distinct),
+      abridged: {
+        ...abridged,
+        unread: abridged.unread.map(({ name, error }) => ({
+          name,
+          error: unreadErrorText(error),
+        })),
+      },
+      referenceRevisits: tables.revisited,
+    }
   }
 }
 
@@ -224,11 +235,7 @@ function vgJson(
   tables: GraphTables,
   sequences: Map<number, string> | undefined,
   distinct: boolean,
-): {
-  graph: VgJson & { edge: VgEdge[] }
-  abridged: AbridgedWalk[]
-  referenceRevisits: number
-} {
+): { graph: VgJson & { edge: VgEdge[] } } {
   const { nodes } = tables
   const node: VgNode[] = nodes.names.flatMap((name, i) =>
     i < nodes.lengths.length
@@ -283,9 +290,5 @@ function vgJson(
   for (const group of groups.values()) {
     path.push(group)
   }
-  return {
-    graph: { node, edge: [...edges.values()], path },
-    abridged: abridgedWalks(tables),
-    referenceRevisits: tables.revisited,
-  }
+  return { graph: { node, edge: [...edges.values()], path } }
 }

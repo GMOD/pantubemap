@@ -1,22 +1,11 @@
+import { readUnabridged } from '@gmod/gfa-tabix'
+
 import type { Unabridged } from '../Types.ts'
 
-export function readUnabridged(text: string | undefined) {
-  const names =
-    text
-      ?.split(',')
-      .map(name => name.trim())
-      .filter(name => name !== '') ?? []
-  const stated: Unabridged | undefined =
-    names.length === 0
-      ? undefined
-      : text === 'auto'
-        ? 'auto'
-        : text === 'true'
-          ? true
-          : text === 'false'
-            ? false
-            : names
-  return stated
+export function readStatedUnabridged(text: string | undefined) {
+  return text === undefined || text.trim() === ''
+    ? undefined
+    : readUnabridged(text)
 }
 
 export function statedUnabridged(value: Unabridged | undefined) {
@@ -45,10 +34,11 @@ export function withoutWalkInFull(value: Unabridged | undefined, name: string) {
     : value
 }
 
-export function narrowerUnabridged(value: Unabridged) {
-  return value === true
-    ? false
-    : typeof value === 'object' && value.length > 0
-      ? value.slice(0, -1)
-      : undefined
+export function withWalksFollowed(
+  value: Unabridged | undefined,
+  followed: readonly string[],
+) {
+  return value === false
+    ? value
+    : followed.reduce<Unabridged | undefined>(withWalkInFull, value)
 }

@@ -40,6 +40,7 @@ import { urlParamsToViewSpec, urlParamsToViewTarget } from './urlViewTarget.ts'
 import { EMPTY_VIEW_TARGET, useViewHistory } from './useViewHistory.ts'
 import { exampleTrackColors, fetchTargetFor } from './util/drawView.ts'
 import { isAbortError } from './util/error.ts'
+import { withWalksFollowed } from './util/unabridged.ts'
 import {
   foldThreshold,
   readViewSpec,
@@ -192,11 +193,35 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   // The tube map data lives here rather than in TubeMapContainer so the Go
   // button can show that a load is in flight, and so `keepPreviousData` can
   // leave the previous region on screen while the next one arrives.
+  // Haplotypes the user followed in this view, read in full at cut time and
+  // never written to the view, so a link or the history holds only the
+  // haplotypes asked for by Load
+  const followKey = `${graphFileOf(viewTarget)}|${viewTarget.region}`
+  const [followed, setFollowed] = useState<{
+    key: string
+    haplotypes: string[]
+  }>()
+  const followedHere = followed?.key === followKey ? followed.haplotypes : []
   const fetchKey: FetchKey | null =
     dataOrigin === dataOriginTypes.API
       ? viewTarget.tracks.length === 0 || holdingWideRegion
         ? null
-        : ['tubeMap.api', apiInterface.mode, fetchTargetFor(viewTarget, spec)]
+        : [
+            'tubeMap.api',
+            apiInterface.mode,
+            fetchTargetFor(
+              followedHere.length === 0
+                ? viewTarget
+                : {
+                    ...viewTarget,
+                    unabridged: withWalksFollowed(
+                      viewTarget.unabridged,
+                      followedHere,
+                    ),
+                  },
+              spec,
+            ),
+          ]
       : ['tubeMap.example', dataOrigin]
 
   const {
@@ -425,6 +450,12 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
           }}
           onUnabridgedChange={unabridged => {
             setViewTarget(normalizeViewTarget({ ...viewTarget, unabridged }))
+          }}
+          onFollow={haplotype => {
+            setFollowed({
+              key: followKey,
+              haplotypes: [...followedHere, haplotype],
+            })
           }}
         />
       </div>

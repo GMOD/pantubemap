@@ -1,4 +1,5 @@
 import '../config-client.js'
+import { bpReadout, hollowMarkText } from '@gmod/gfa-tabix'
 import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
 import {
   clampedXCoordinateOfBaseWithinNode,
@@ -43,6 +44,7 @@ import {
   plural,
   type FoldView,
 } from './foldVariants.ts'
+import { CLUSTER_FILL, HOLLOW_FILL, HOLLOW_RIM } from './hollowMark.ts'
 import { packRows } from './rows.ts'
 import { capitalize } from './scales.ts'
 import { FONT } from './svgLegend.ts'
@@ -173,6 +175,8 @@ interface TubeMapConfig {
   readContextMenuCallback: (menu: ReadContextMenuState | null) => void
   nodeContextMenuCallback: (menu: NodeContextMenuState | null) => void
   trackFollowCallback: (name: string) => void
+  hollowHoverCallback: (name: string, bp: number) => string | undefined
+  hollowSelectCallback: (name: string, bp: number) => void
   focusReadNames: string[] | null
   readGroups: ReadGroup[]
   otherReadsColor: string
@@ -248,6 +252,10 @@ const config: TubeMapConfig = {
   readContextMenuCallback: function () {},
   nodeContextMenuCallback: function () {},
   trackFollowCallback: function () {},
+  hollowHoverCallback: function () {
+    return undefined
+  },
+  hollowSelectCallback: function () {},
   coloredNodes: [],
   focusReadNames: null,
   // Array of { color, reads: Set<string> }. Reads matching a group's set are
@@ -474,6 +482,16 @@ export function setTrackFollowCallback(
   config.trackFollowCallback = newCallback
 }
 
+// Set what a hover over a box of sequence not read says, and what a click on
+// one does in place of the node's details
+export function setHollowCallbacks(
+  hover: (name: string, bp: number) => string | undefined,
+  select: (name: string, bp: number) => void,
+): void {
+  config.hollowHoverCallback = hover
+  config.hollowSelectCallback = select
+}
+
 // Collect the names of all reads (from the unfiltered input) that traverse a
 // set of nodes. mode === "all" requires the read to visit every node in the
 // set (intersection); mode === "any" requires at least one (union).
@@ -553,6 +571,10 @@ function currentColoring(): Coloring {
 // What the current drawing is colored with. A legend has to describe the
 // picture rather than whatever props the component asking happens to hold, and
 // this config is what the picture was drawn from.
+export function drawsLengthOnly() {
+  return hollowBp.size > 0
+}
+
 export function getRenderedColoring(): RenderedColoring {
   const trackColors: TrackColor[] = []
   for (const [id, color] of Object.entries(config.trackColors)) {
@@ -873,19 +895,14 @@ function nodeWidth(): NodeWidth {
 }
 
 const LAYOUT_CHAR_WIDTH = 8.401
-const HOLLOW_FILL = '#f0f0f0'
-const HOLLOW_RIM = '#8a8a8a'
 const HOLLOW_INK = '#555555'
 const HOLLOW_FONT_SIZE = 12
+const HOLLOW_LABEL_MIN_PX = 9
 
 const HOLLOW_LABELLED_FROM_BP = 1000
 
-function fullHollowLabel(bp: number) {
-  return `${bpLabel(bp)} · length only`
-}
-
 function hollowLabel(bp: number, roomPx: number) {
-  return [fullHollowLabel(bp), bpLabel(bp)].find(
+  return [hollowMarkText(bp), bpReadout(bp)].find(
     label => label.length * HOLLOW_FONT_SIZE * 0.6 <= roomPx,
   )
 }
@@ -895,7 +912,7 @@ function hollowPixelWidth(bp: number) {
     LAYOUT_CHAR_WIDTH *
     Math.max(
       Math.log2(Math.max(bp, 2)),
-      bp >= HOLLOW_LABELLED_FROM_BP ? fullHollowLabel(bp).length : 0,
+      bp >= HOLLOW_LABELLED_FROM_BP ? hollowMarkText(bp).length : 0,
     )
   )
 }
@@ -1169,8 +1186,12 @@ function attachZoom(
       detailLayers: drawing.selectAll<SVGGElement, unknown>(
         'g.mismatches-layer, g.sequence-labels-layer',
       ),
+      hollowLabels: drawing.selectAll<SVGTextElement, unknown>(
+        'text.hollow-label',
+      ),
     }
   }
+  let hollowLabelsHidden: boolean | undefined
   let zoomDependents: ReturnType<typeof selectZoomDependents> | undefined
   function flushTransform(): void {
     rafHandle = null
@@ -1201,6 +1222,14 @@ function attachZoom(
         zoomDependents.detailLayers.style('display', display)
         debugLog(
           `detail layers ${shouldHide ? 'hidden' : 'shown'} (zoom k=${pendingK.toFixed(2)}, threshold=${MISMATCH_HIDE_BELOW_K})`,
+        )
+      }
+      const hollowHidden = HOLLOW_FONT_SIZE * pendingK < HOLLOW_LABEL_MIN_PX
+      if (hollowHidden !== hollowLabelsHidden) {
+        hollowLabelsHidden = hollowHidden
+        zoomDependents.hollowLabels.attr(
+          'display',
+          hollowHidden ? 'none' : null,
         )
       }
       pendingTransform = null
@@ -1470,10 +1499,18 @@ function drawNodes(dNodes: Node[], groupNode: SvgGroupSelection): void {
     .attr('data-node', d => d.name)
     .attr('d', nodeOutlinePath)
     .style('fill', d =>
-      hollowBp.has(d.name) ? HOLLOW_FILL : colorNodes(d.name).fill,
+      hollowBp.has(d.name)
+        ? HOLLOW_FILL
+        : foldedNode(d.name)?.cluster === undefined
+          ? colorNodes(d.name).fill
+          : CLUSTER_FILL,
     )
     .style('fill-opacity', d =>
-      hollowBp.has(d.name) ? '0.85' : colorNodes(d.name).fillOpacity,
+      hollowBp.has(d.name)
+        ? '0.85'
+        : foldedNode(d.name)?.cluster === undefined
+          ? colorNodes(d.name).fillOpacity
+          : '0.6',
     )
     .style('stroke', d =>
       hollowBp.has(d.name) ? HOLLOW_RIM : colorNodes(d.name).outline,
@@ -1565,6 +1602,15 @@ function panelOf(node: Node): FacetPanel | undefined {
 }
 
 function nodeSingleClick(_path: SVGElement, _event: MouseEvent, node: Node) {
+  const bp = hollowBp.get(node.name)
+  if (bp === undefined) {
+    showNodeInfo(node)
+  } else {
+    config.hollowSelectCallback(node.name, bp)
+  }
+}
+
+function showNodeInfo(node: Node) {
   const layout = panelOf(node)?.layout
   const currentNode = layout?.nodes[layout.nodeMap.get(node.name)!]
   if (layout === undefined || currentNode === undefined) {
@@ -1572,10 +1618,7 @@ function nodeSingleClick(_path: SVGElement, _event: MouseEvent, node: Node) {
     return
   }
   const nodeAttributes: InfoAttribute[] = [
-    [
-      'Length',
-      `${hollowBp.get(currentNode.name) ?? currentNode.sequenceLength} bases`,
-    ],
+    ['Length', `${currentNode.sequenceLength} bases`],
     ['Haplotypes', currentNode.degree],
     ...foldedNodeAttributes(currentNode.name),
   ]
@@ -2880,6 +2923,7 @@ function ensureHoverTooltip(): HTMLDivElement {
     'box-shadow:0 2px 8px rgba(0,0,0,0.25)',
     'max-width:320px',
     'overflow-wrap:anywhere',
+    'white-space:pre-line',
     'display:none',
   ].join(';')
   document.body.appendChild(el)
@@ -2964,9 +3008,18 @@ function trackMouseMove(event: MouseEvent) {
   if (hoverTooltip?.style.display === 'block') positionHoverTooltip(event)
 }
 
-// Highlight node on mouseover
-function nodeMouseOver(path: SVGElement) {
+// Highlight node on mouseover, and say what a box of sequence not read is
+function nodeMouseOver(path: SVGElement, event: MouseEvent, node: Node) {
   d3.select(path).style('stroke-width', '4px')
+  const bp = hollowBp.get(node.name)
+  const text =
+    bp === undefined ? undefined : config.hollowHoverCallback(node.name, bp)
+  if (text !== undefined) {
+    const el = ensureHoverTooltip()
+    el.textContent = text
+    el.style.display = 'block'
+    positionHoverTooltip(event)
+  }
 }
 
 // Restore original track appearance on mouseout and hide tooltip.
@@ -2978,6 +3031,7 @@ function trackMouseOut() {
 // Restore original node appearance on mouseout
 function nodeMouseOut(path: SVGElement) {
   d3.select(path).style('stroke-width', '2px')
+  if (hoverTooltip) hoverTooltip.style.display = 'none'
 }
 
 // Moves the clicked track first, so the layout straightens against it. Reads

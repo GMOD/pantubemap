@@ -7,12 +7,15 @@
 // colored the tracks the last draw placed from that file. A file that placed
 // nothing gets no rows rather than a key to colors nothing in view has.
 
+import { hollowKeyText } from '@gmod/gfa-tabix'
+
 import {
   type Coloring,
   type DrawnTrack,
   encodingFor,
   type Mark,
 } from './encoding.ts'
+import { HOLLOW_FILL, HOLLOW_RIM } from './hollowMark.ts'
 import { palettesOf } from './trackColor.ts'
 
 import type { FileType, TrackColor, Tracks } from '../Types.ts'
@@ -114,4 +117,27 @@ export function legendSections(input: LegendInput): LegendSection[] {
       input,
     ),
   }))
+}
+
+// A figure's key, which says what a box of sequence not read is in words that
+// hold once printed
+export function figureLegendSections(input: LegendInput, lengthOnly: boolean) {
+  const sections = legendSections(input)
+  return lengthOnly
+    ? sections.map(section =>
+        section.kind === 'graph'
+          ? {
+              ...section,
+              rows: [
+                ...section.rows,
+                {
+                  label: hollowKeyText('print', false, 'size'),
+                  ramp: [HOLLOW_FILL],
+                  rim: HOLLOW_RIM,
+                },
+              ],
+            }
+          : section,
+      )
+    : sections
 }

@@ -501,20 +501,43 @@ describe("tubemap.create — a walk's stretch of known length and unread sequenc
     })
   }
 
-  it('says its true length when clicked', () => {
+  it('hands a click to the hollow callback with its true length, in place of the node details', () => {
     setView(withNodeWidth(view, 'identity'), true)
     const onInfo = vi.fn<(info: InfoContent) => void>()
+    const onSelect = vi.fn<(name: string, bp: number) => void>()
     tubeMap.setInfoCallback(onInfo)
+    tubeMap.setHollowCallbacks(() => undefined, onSelect)
     const svg = render(nodes, tracks)
 
     outline(svg, 'long')?.dispatchEvent(
       new MouseEvent('click', { bubbles: true, cancelable: true }),
     )
 
-    expect(onInfo.mock.calls[0]?.[0].attributes[0]).toEqual([
-      'Length',
-      '106000 bases',
-    ])
+    expect(onSelect).toHaveBeenCalledWith('long', 106_000)
+    expect(onInfo).not.toHaveBeenCalled()
+  })
+
+  it('shows what the hollow callback says on hover, and hides it on leaving', () => {
+    setView(withNodeWidth(view, 'identity'), true)
+    tubeMap.setHollowCallbacks(
+      (name, bp) => `${name}: ${bp}`,
+      () => {},
+    )
+    const svg = render(nodes, tracks)
+    const shown = () =>
+      [...document.body.querySelectorAll<HTMLDivElement>('body > div')].filter(
+        el => el.style.display === 'block',
+      )
+
+    outline(svg, 'long')?.dispatchEvent(
+      new MouseEvent('mouseover', { bubbles: true }),
+    )
+    expect(shown().map(el => el.textContent)).toEqual(['long: 106000'])
+
+    outline(svg, 'long')?.dispatchEvent(
+      new MouseEvent('mouseout', { bubbles: true }),
+    )
+    expect(shown()).toEqual([])
   })
 })
 
@@ -1719,7 +1742,6 @@ describe('tubemap.create — folded variants', () => {
         ],
         region: undefined,
         coloredNodes: undefined,
-        abridged: [],
       },
       1000,
     )
@@ -1767,6 +1789,15 @@ describe('tubemap.create — folded variants', () => {
     ].filter(node => node.style.strokeDasharray !== '')
 
     expect(dashed.map(node => node.dataset.node)).toEqual(['ins:c:2000'])
+  })
+
+  it('fills the box of a cluster amber, apart from the pale grey of sequence not read', () => {
+    const svg = renderFolded()
+
+    expect(
+      svg.querySelector<SVGElement>('g.node path[data-node="ins:c:2000"]')
+        ?.style.fill,
+    ).toBe('rgb(251, 227, 176)')
   })
 
   it('keeps the labels inside the area the zoom can reach', () => {
@@ -2052,7 +2083,6 @@ describe('tubemap.create — folded variants', () => {
         reads: [],
         region: undefined,
         coloredNodes: undefined,
-        abridged: [],
       },
       1000,
     )
