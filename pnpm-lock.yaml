@@ -51,8 +51,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       generic-filehandle2:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.7.1
+        version: 2.7.1
       markdown-to-jsx:
         specifier: ^9.11.0
         version: 9.11.0(react@19.3.1)
@@ -2339,8 +2339,8 @@ packages:
   function-bind@1.1.2:
     resolution: {integrity: sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==}
 
-  generic-filehandle2@2.5.1:
-    resolution: {integrity: sha512-+0F0k0xH4erZEB3xOVBdrlJi0hyURYb/CygF8QyqAjLsitmoZYl86pMfTZ91/w2Z1CPK610mBy93bxyiby1CHA==}
+  generic-filehandle2@2.7.1:
+    resolution: {integrity: sha512-hz3T5fzPiZy3geYrGVqeEo17USv+dGmz8uore4PvsLnm/xDZos/RTYZqy1URirdyn0feto8HrV1xt/7ODrmmhQ==}
 
   gensync@1.0.0-beta.2:
     resolution: {integrity: sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==}
@@ -4236,18 +4236,18 @@ snapshots:
 
   '@gmod/bgzf-filehandle@6.8.5':
     dependencies:
-      generic-filehandle2: 2.5.1
+      generic-filehandle2: 2.7.1
       pako-esm2: 2.0.2
 
   '@gmod/gbz-base@7.4.1':
     dependencies:
-      generic-filehandle2: 2.5.1
+      generic-filehandle2: 2.7.1
 
   '@gmod/gfa-tabix@13.1.0':
     dependencies:
       '@gmod/bgzf-filehandle': 6.8.5
       '@gmod/shared-read-cache': 2.1.0
-      generic-filehandle2: 2.5.1
+      generic-filehandle2: 2.7.1
 
   '@gmod/shared-read-cache@2.1.0': {}
 
@@ -4256,7 +4256,7 @@ snapshots:
       '@gmod/bgzf-filehandle': 6.8.5
       '@gmod/shared-read-cache': 2.1.0
       '@jbrowse/quick-lru': 8.0.0
-      generic-filehandle2: 2.5.1
+      generic-filehandle2: 2.7.1
 
   '@img/colour@1.1.0':
     optional: true
@@ -5912,7 +5912,7 @@ snapshots:
 
   function-bind@1.1.2: {}
 
-  generic-filehandle2@2.5.1: {}
+  generic-filehandle2@2.7.1: {}
 
   gensync@1.0.0-beta.2: {}
 
