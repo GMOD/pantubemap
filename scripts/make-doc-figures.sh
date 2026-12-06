@@ -82,6 +82,7 @@ pnpm --silent tubemap-cli \
   --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz \
   --region 'GRCh38#chr1:109670000-109715000' \
   --genes https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz \
+  --colors greys/plainColors \
   --legend --width 1000 --spec '{"transform":[{"type":"fold","threshold":1000},{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}' \
   --out "$work/genes.svg"
 rsvg-convert -w 2000 -b white "$work/genes.svg" -o "$out/cli-genes.png"

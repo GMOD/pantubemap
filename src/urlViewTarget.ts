@@ -127,9 +127,11 @@ function listParam(key: ViewParamKey, values: readonly string[]) {
 function unabridgedParams(value: Unabridged | undefined) {
   return value === undefined
     ? []
-    : Array.isArray(value)
-      ? [listParam('unabridged', value)]
-      : [scalarParam('unabridged', String(value))]
+    : typeof value === 'string'
+      ? [scalarParam('unabridged', value)]
+      : 'only' in value
+        ? [listParam('unabridged', value.only).replace('=', '=only:')]
+        : [listParam('unabridged', value)]
 }
 
 // Values stay raw so a list can be split on its separators before its elements
@@ -283,7 +285,7 @@ function parseShortTrack(entry: string): Track | undefined {
 // `colors=greys/ygreys,,reds/blues` -- one entry per track, positionally,
 // empty where a track takes its type's default: the palettes of its
 // encoding's range, `/` between them, one for a haplotype file.
-function applyShortColors(
+export function applyShortColors(
   tracks: Tracks,
   colors: string[] | undefined,
 ): Tracks {

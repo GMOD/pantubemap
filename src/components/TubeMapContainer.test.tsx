@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { dataOriginTypes } from '../enums.ts'
+import { abridgedCut, abridgedWalk } from '../testUtils.ts'
 import { subsampleReads } from '../util/array.ts'
 import {
   STARTING_VIEW_SPEC,
@@ -14,7 +15,12 @@ import TubeMapContainer from './TubeMapContainer.tsx'
 import { foldTubeMapData, type TubeMapData } from './tubeMapData.ts'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 
-import type { AbridgedCut, Unabridged, ViewTarget } from '../Types.ts'
+import type {
+  AbridgedCut,
+  HollowStatus,
+  Unabridged,
+  ViewTarget,
+} from '../Types.ts'
 import type { InputTrack } from '../util/tubemap.ts'
 
 interface ReadMenu {
@@ -147,6 +153,8 @@ interface RenderOptions {
   largeRegion?: { spanBp: number; onLoadAnyway: () => void }
   onUnabridgedChange?: (unabridged: Unabridged | undefined) => void
   onFollow?: (haplotype: string) => void
+  drawLargeGraph?: boolean
+  onDrawAnyway?: () => void
 }
 
 function renderContainer(options: RenderOptions = {}) {
@@ -170,6 +178,8 @@ function renderContainer(options: RenderOptions = {}) {
     onCoarsen: options.onCoarsen ?? (() => {}),
     onUnabridgedChange: options.onUnabridgedChange ?? (() => {}),
     onFollow: options.onFollow ?? (() => {}),
+    drawLargeGraph: options.drawLargeGraph ?? false,
+    onDrawAnyway: options.onDrawAnyway ?? (() => {}),
   }
   const result = render(<TubeMapContainer {...props} />)
   return {
@@ -277,7 +287,11 @@ describe('TubeMapContainer', () => {
   // a slow one — so it is counted and refused before anything is drawn.
   it('refuses to draw a graph past the render cap, until told to', async () => {
     const walks = Array.from({ length: 40 }, (_, i) => makeWalk(i, 1000))
-    renderContainer({ data: makeData(0, walks) })
+    const onDrawAnyway = vi.fn()
+    const { rerenderWith } = renderContainer({
+      data: makeData(0, walks),
+      onDrawAnyway,
+    })
 
     expect(screen.queryByTestId('tubeMap')).not.toBeInTheDocument()
     expect(
@@ -285,6 +299,8 @@ describe('TubeMapContainer', () => {
     ).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Draw anyway' }))
+    expect(onDrawAnyway).toHaveBeenCalledOnce()
+    rerenderWith({ data: makeData(0, walks), drawLargeGraph: true })
 
     expect(screen.getByTestId('tubeMap')).toBeInTheDocument()
   })
@@ -311,23 +327,6 @@ describe('TubeMapContainer', () => {
 
     expect(screen.getByTestId('tubeMap')).toBeInTheDocument()
     expect(screen.queryByText(/node visits/)).not.toBeInTheDocument()
-  })
-
-  it('asks again for the next region, not just once per session', async () => {
-    const walks = Array.from({ length: 40 }, (_, i) => makeWalk(i, 1000))
-    const { rerenderWith } = renderContainer({ data: makeData(0, walks) })
-    await userEvent.click(screen.getByRole('button', { name: 'Draw anyway' }))
-    expect(screen.getByTestId('tubeMap')).toBeInTheDocument()
-
-    rerenderWith({
-      viewTarget: { ...VIEW_TARGET, region: 'x:1-100000' },
-      data: makeData(0, walks),
-    })
-
-    expect(screen.queryByTestId('tubeMap')).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Draw anyway' }),
-    ).toBeInTheDocument()
   })
 
   it('offers to band the haplotypes of a graph past the cap, and draws it banded', async () => {
@@ -505,22 +504,17 @@ describe('TubeMapContainer', () => {
 
   describe('hollow walks', () => {
     const cut = (
-      hollow: [name: string, bp: number, loadable?: boolean][],
+      hollow: [name: string, bp: number, status?: HollowStatus][],
       more: Partial<AbridgedCut> = {},
-    ): AbridgedCut => ({
-      hollow: hollow.map(([name, bp, loadable = true]) => ({
-        name,
-        bp,
-        haplotype: name.split('#', 2).join('#'),
-        loadable,
-        reason: 'size',
-      })),
-      hollowHaplotypes: hollow.length,
-      haplotypes: 4,
-      inFull: [],
-      unread: [],
-      ...more,
-    })
+      full: string[] = [],
+    ) =>
+      abridgedCut(
+        [
+          ...hollow.map(([name, bp, status]) => abridgedWalk(name, bp, status)),
+          ...full.map(name => abridgedWalk(name, 0)),
+        ],
+        more,
+      )
     const abridged = cut([['HG00097#1#chr6', 2_093_000]])
     const data = { ...makeData(0, [makeWalk(1, 3)]), abridged }
     const reading = (unabridged: Unabridged) => ({
@@ -543,7 +537,7 @@ describe('TubeMapContainer', () => {
       renderContainer({
         data: {
           ...data,
-          abridged: cut([['HG00097#1#chr6', 2_093_000, false]]),
+          abridged: cut([['HG00097#1#chr6', 2_093_000, 'tooLarge']]),
         },
       })
 
@@ -574,9 +568,7 @@ describe('TubeMapContainer', () => {
     })
 
     it('says a load landed, and how many haplotypes it pushed out', async () => {
-      const before = cut([['HG00097#1#chr6', 2_093_000]], {
-        inFull: ['NA1#2#chr6'],
-      })
+      const before = cut([['HG00097#1#chr6', 2_093_000]], {}, ['NA1#2#chr6'])
       const { rerenderWith } = renderContainer({
         data: { ...data, abridged: before },
       })
@@ -587,7 +579,7 @@ describe('TubeMapContainer', () => {
       rerenderWith({
         data: {
           ...data,
-          abridged: cut([['NA1#2#chr6', 900]], { inFull: ['HG00097#1#chr6'] }),
+          abridged: cut([['NA1#2#chr6', 900]], {}, ['HG00097#1#chr6']),
         },
         viewTarget: reading(['HG00097#1']),
       })
@@ -676,7 +668,7 @@ describe('TubeMapContainer', () => {
       const onUnabridgedChange = vi.fn()
       renderContainer({
         data: { ...makeData(0), abridged: cut([]) },
-        viewTarget: reading(true),
+        viewTarget: reading('all'),
         onUnabridgedChange,
       })
 
@@ -684,7 +676,7 @@ describe('TubeMapContainer', () => {
       expect(screen.getByText('every haplotype')).toBeInTheDocument()
       await userEvent.click(
         screen.getByRole('button', {
-          name: 'Show every haplotype as length only again',
+          name: 'Read as many haplotypes in full as fit',
         }),
       )
       expect(onUnabridgedChange).toHaveBeenCalledWith(undefined)
@@ -704,23 +696,19 @@ describe('TubeMapContainer', () => {
     })
 
     it('says which haplotype asked for in full is too large here, and the region that would read it', () => {
+      const advice = { fitsBp: 12_345, zoomHelps: true }
       renderContainer({
         data: {
           ...data,
-          abridged: cut([['HG00097#1#chr6', 2_093_000, false]], {
-            missed: {
-              names: [
-                {
-                  name: 'HG00097#1',
-                  haplotypes: ['HG00097#1'],
-                  reason: 'size',
-                },
-              ],
-              all: false,
-              fitsBp: 12_345,
-              zoomHelps: true,
-            },
-          }),
+          abridged: abridgedCut(
+            [
+              abridgedWalk('HG00097#1#chr6', 2_093_000, 'tooLarge', {
+                requestedAs: 'HG00097#1',
+                advice,
+              }),
+            ],
+            { requested: ['A#1', 'HG00097#1'], advice },
+          ),
         },
         viewTarget: reading(['A#1', 'HG00097#1']),
       })
@@ -731,29 +719,138 @@ describe('TubeMapContainer', () => {
       expect(screen.getByText('HG00097#1 (too large here)')).toBeInTheDocument()
     })
 
-    it('says how many haplotypes stay length only when every one was asked for', () => {
+    it('says under a haplotype too large to read here how small a region would read it, asked for or not, in the bar and in its details', () => {
       renderContainer({
         data: {
           ...data,
-          abridged: cut(
-            [
-              ['A#1#c', 9000, false],
-              ['B#2#c', 9000, false],
-            ],
-            {
-              missed: {
-                names: [
-                  { name: 'A#1', haplotypes: ['A#1'], reason: 'size' },
-                  { name: 'B#2', haplotypes: ['B#2'], reason: 'size' },
-                ],
-                all: true,
-                fitsBp: 500,
-                zoomHelps: false,
-              },
-            },
+          abridged: abridgedCut([
+            abridgedWalk('HG00097#1#chr6', 2_093_000, 'tooLarge', {
+              advice: { fitsBp: 12_345, zoomHelps: true },
+            }),
+          ]),
+        },
+      })
+      const advice = 'Open a region of about 12 kb or smaller to read it.'
+
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: `HG00097#1 is too large to read here ${advice}`,
+        }),
+      ).toBeDisabled()
+      expect(mocks.hollow.hover!('HG00097#1#chr6:100-2093100', 2_093_000)).toBe(
+        'HG00097#1: 2.1 Mb here, too large to read in this region',
+      )
+      act(() => {
+        mocks.hollow.select!('HG00097#1#chr6:100-2093100', 2_093_000)
+      })
+      const details = screen.getByTestId('hollowDetails')
+      expect(
+        within(details).getByText(
+          'HG00097#1: 2.1 Mb too large to read in this region',
+        ),
+      ).toBeInTheDocument()
+      expect(within(details).getByTestId('hollowAdvice')).toHaveTextContent(
+        advice,
+      )
+    })
+
+    it('says why a haplotype whose sequence could not be read stays length only', () => {
+      renderContainer({
+        data: {
+          ...data,
+          abridged: abridgedCut([
+            abridgedWalk('HG00097#1#chr6', 2_093_000, 'failed', {
+              error: 'HTTP 503',
+            }),
+          ]),
+        },
+      })
+
+      expect(
+        screen.getByText('length only: sequence could not be read'),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: "HG00097#1's sequence could not be read HTTP 503",
+        }),
+      ).toBeDisabled()
+    })
+
+    it('says which name asked for in full no haplotype here has, and how to name one', async () => {
+      const onUnabridgedChange = vi.fn()
+      renderContainer({
+        data: {
+          ...makeData(0),
+          abridged: cut([], { requested: ['HG0O2'], unmatched: ['HG0O2'] }, [
+            'HG00097#1#chr6',
+          ]),
+        },
+        viewTarget: reading(['HG0O2']),
+        onUnabridgedChange,
+      })
+
+      expect(screen.getByTestId('unmatched')).toHaveTextContent(
+        'No haplotype here matches HG0O2. Name a sample, such as HG00097, a haplotype, such as HG00097#1, or a sequence, such as HG00097#1#chr6.',
+      )
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Show HG0O2 as length only again' }),
+      )
+      expect(onUnabridgedChange).toHaveBeenCalledWith(undefined)
+    })
+
+    it('offers to draw anyway where a haplotype is too large for what the map draws without asking', async () => {
+      const onDrawAnyway = vi.fn()
+      const tooLarge = cut([['HG00097#1#chr6', 2_093_000, 'tooLarge']])
+      const { rerenderWith } = renderContainer({
+        data: { ...data, abridged: tooLarge, unabridgedStepBudget: 7500 },
+        onDrawAnyway,
+      })
+
+      expect(screen.getByTestId('pastDrawLimit')).toHaveTextContent(
+        'Reading more in full would pass the 30,000 node visits this draws without asking.',
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Draw anyway' }))
+      expect(onDrawAnyway).toHaveBeenCalledOnce()
+
+      rerenderWith({
+        data: { ...data, abridged: tooLarge, unabridgedStepBudget: 500_000 },
+      })
+      expect(screen.queryByTestId('pastDrawLimit')).not.toBeInTheDocument()
+      rerenderWith({ data: { ...data, unabridgedStepBudget: 7500 } })
+      expect(screen.queryByTestId('pastDrawLimit')).not.toBeInTheDocument()
+    })
+
+    it('reads a haplotype loaded where the view reads none with no other', async () => {
+      const onUnabridgedChange = vi.fn()
+      renderContainer({
+        data,
+        viewTarget: reading('none'),
+        onUnabridgedChange,
+      })
+
+      await userEvent.click(
+        screen.getByRole('button', { name: /^Load HG00097#1 in full/ }),
+      )
+      expect(onUnabridgedChange).toHaveBeenCalledWith({ only: ['HG00097#1'] })
+    })
+
+    it('says how many haplotypes stay length only when every one was asked for', () => {
+      const advice = { fitsBp: 500, zoomHelps: false }
+      renderContainer({
+        data: {
+          ...data,
+          abridged: abridgedCut(
+            ['A#1', 'B#2'].map(haplotype =>
+              abridgedWalk(`${haplotype}#c`, 9000, 'tooLarge', {
+                requestedAs: haplotype,
+                advice,
+              }),
+            ),
+            { requested: 'all', advice },
           ),
         },
-        viewTarget: reading(true),
+        viewTarget: reading('all'),
       })
 
       expect(screen.getByRole('status')).toHaveTextContent(
@@ -781,7 +878,7 @@ describe('TubeMapContainer', () => {
       await userEvent.click(
         screen.getByRole('button', { name: 'Load all 300 in full' }),
       )
-      expect(onUnabridgedChange).toHaveBeenCalledWith(true)
+      expect(onUnabridgedChange).toHaveBeenCalledWith('all')
     })
   })
 })

@@ -6,8 +6,8 @@ import { config } from '../config-global.mjs'
 import {
   COARSENED_GRAPH_RENDER_LIMIT,
   GRAPH_RENDER_LIMIT,
-  graphNodeVisits,
-} from './TubeMapContainer.tsx'
+} from '../util/drawView.ts'
+import { graphNodeVisits } from './TubeMapContainer.tsx'
 import {
   fetchGenes,
   foldTubeMapData,

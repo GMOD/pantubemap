@@ -196,32 +196,27 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   // Haplotypes the user followed in this view, read in full at cut time and
   // never written to the view, so a link or the history holds only the
   // haplotypes asked for by Load
-  const followKey = `${graphFileOf(viewTarget)}|${viewTarget.region}`
+  const cutKey = `${dataOrigin}|${graphFileOf(viewTarget)}|${viewTarget.region}`
   const [followed, setFollowed] = useState<{
     key: string
     haplotypes: string[]
   }>()
-  const followedHere = followed?.key === followKey ? followed.haplotypes : []
+  const followedHere = followed?.key === cutKey ? followed.haplotypes : []
+  // The view the user said to draw past the draw limit
+  const [drawnAnyway, setDrawnAnyway] = useState<string>()
+  const fetchTarget = fetchTargetFor(
+    {
+      ...viewTarget,
+      unabridged: withWalksFollowed(viewTarget.unabridged, followedHere),
+    },
+    spec,
+    drawnAnyway === cutKey,
+  )
   const fetchKey: FetchKey | null =
     dataOrigin === dataOriginTypes.API
       ? viewTarget.tracks.length === 0 || holdingWideRegion
         ? null
-        : [
-            'tubeMap.api',
-            apiInterface.mode,
-            fetchTargetFor(
-              followedHere.length === 0
-                ? viewTarget
-                : {
-                    ...viewTarget,
-                    unabridged: withWalksFollowed(
-                      viewTarget.unabridged,
-                      followedHere,
-                    ),
-                  },
-              spec,
-            ),
-          ]
+        : ['tubeMap.api', apiInterface.mode, fetchTarget]
       : ['tubeMap.example', dataOrigin]
 
   const {
@@ -453,9 +448,18 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
           }}
           onFollow={haplotype => {
             setFollowed({
-              key: followKey,
+              key: cutKey,
               haplotypes: [...followedHere, haplotype],
             })
+          }}
+          drawLargeGraph={
+            drawnAnyway === cutKey &&
+            (dataOrigin !== dataOriginTypes.API ||
+              fetched?.unabridgedStepBudget ===
+                fetchTarget.unabridgedStepBudget)
+          }
+          onDrawAnyway={() => {
+            setDrawnAnyway(cutKey)
           }}
         />
       </div>

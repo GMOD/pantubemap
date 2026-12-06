@@ -3,9 +3,12 @@
 // the server's ESM runtime. Config is set up by config-client.js (browser) or
 // config-server.mjs (Node) before this module loads.
 import { config } from './config-global.mjs'
+import { isWalksFilename, urlPath } from './fileNames.ts'
 import { paletteType, trackColor } from './util/trackColor.ts'
 
 import type { BaseTrack, FileType, Track, ViewTarget } from './Types.ts'
+
+export { isWalksFilename, urlPath }
 
 export interface RangeRegion {
   contig: string
@@ -153,12 +156,6 @@ export function isHaplotypeIndexFilename(name: string): boolean {
   return /\.haplotype-index\.db$/i.test(urlPath(name))
 }
 
-// `gfa-to-tabix --walks` writes `<prefix>.<sample>.walks.gz` and its
-// directory `.idx`, one walk file per reference sample.
-export function isWalksFilename(name: string): boolean {
-  return /\.walks\.gz$/i.test(urlPath(name))
-}
-
 // A plain GFA, which the in-browser reader parses whole
 export function isGfaFilename(name: string): boolean {
   return /\.gfa(\.gz)?$/i.test(urlPath(name))
@@ -179,16 +176,6 @@ export function withPathSuffix(name: string, suffix: string): string {
 // Whether the in-browser reader opens this graph file
 export function isLocalGraphFilename(name: string): boolean {
   return isGbzDbFilename(name) || isWalksFilename(name) || isGfaFilename(name)
-}
-
-// The path of an absolute URL, or `name` itself for anything else: a relative
-// path, or an uploaded file's name, which may contain `#` or `?`.
-export function urlPath(name: string): string {
-  try {
-    return new URL(name).pathname
-  } catch {
-    return name
-  }
 }
 
 // Used to autoload a compatible source in local mode and to hide dropdown

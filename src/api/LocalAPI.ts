@@ -3,7 +3,7 @@ import * as Comlink from 'comlink'
 import { applyProgress } from './downloadProgress.ts'
 import { makeWorker } from './local/WorkerFactory.js'
 
-import type { FileType, ViewTarget } from '../Types.ts'
+import type { FetchTarget, FileType } from '../Types.ts'
 import type { APIInterface } from './APIInterface.ts'
 import type { ProgressUpdate } from './downloadProgress.ts'
 import type { WorkerAPIShape } from './local/WorkerImplementation.ts'
@@ -125,7 +125,7 @@ export class LocalAPI implements APIInterface {
     }
   }
 
-  getChunkedData(viewTarget: ViewTarget, cancelSignal?: AbortSignal) {
+  getChunkedData(viewTarget: FetchTarget, cancelSignal?: AbortSignal) {
     return this.withCancel(cancelSignal, cancelID =>
       this.workerAPI.getChunkedData(viewTarget, cancelID),
     )

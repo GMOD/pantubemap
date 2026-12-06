@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { GENERIC_SAMPLE } from '@gmod/gbz-base'
 
 import { config } from '../config-global.mjs'
+import { pathsOf } from '../testUtils.ts'
 import { GBZBaseAPI, displayName, isUserFacingPath } from './GBZBaseAPI.ts'
 import { pathQueryFor } from './gbz/pathQuery.ts'
 
@@ -228,7 +229,7 @@ describe('when a file is uploaded', () => {
         ).toBe(true)
       }
       expect(view.region).toEqual([null, null])
-      expect(view.graph?.path.length).toBeGreaterThan(0)
+      expect(pathsOf(view.graph).length).toBeGreaterThan(0)
     })
 
     it('reads node:first-last as the range with context around it', async () => {
@@ -330,10 +331,10 @@ describe('an HPRC slice with a companion haplotype index', () => {
       ],
       region: 'GRCh38#chr6:31500000-31501000',
     }
-    const pathsOf = async (target: ViewTarget) =>
-      ((await api.getChunkedData(target)).graph as ConvertedGraph).path
-    const distinct = await pathsOf(viewTarget)
-    const all = await pathsOf({ ...viewTarget, allHaplotypes: true })
+    const pathsFor = async (target: ViewTarget) =>
+      pathsOf((await api.getChunkedData(target)).graph)
+    const distinct = await pathsFor(viewTarget)
+    const all = await pathsFor({ ...viewTarget, allHaplotypes: true })
     expect(all.length).toBe(
       distinct.reduce((sum, path) => sum + (path.freq ?? 1), 0),
     )
@@ -390,7 +391,7 @@ describe('a graph with a companion haplotype index', () => {
       tracks: [{ trackFile: graph, trackType: 'graph' }],
       region: 'GRCh38#chrM:1-200',
     })
-    const names = (view.graph?.path ?? []).map(p => p.name!)
+    const names = pathsOf(view.graph).map(p => p.name!)
 
     expect(names.some(n => n.startsWith('unknown#'))).toBe(true)
   })
@@ -405,7 +406,7 @@ describe('a graph with a companion haplotype index', () => {
       ],
       region: 'GRCh38#chrM:1-200',
     })
-    const names = (view.graph?.path ?? []).map(p => p.name!)
+    const names = pathsOf(view.graph).map(p => p.name!)
 
     expect(names[0]).toBe('GRCh38#0#chrM')
     expect(names.some(n => n.startsWith('unknown#'))).toBe(false)
@@ -420,7 +421,7 @@ describe('a graph with a companion haplotype index', () => {
       ],
       region: 'node:77761620+3',
     })
-    const names = (view.graph?.path ?? []).map(p => p.name!)
+    const names = pathsOf(view.graph).map(p => p.name!)
 
     expect(names.length).toBeGreaterThan(0)
     expect(names.some(n => n.startsWith('unknown#'))).toBe(false)
@@ -560,7 +561,7 @@ describe.skipIf(!RUN_NETWORK)('URL-hosted HPRC v2.1', () => {
       { ...hprc, region: 'GRCh38#chr20:48000600-48001000' },
       new AbortController().signal,
     )
-    const paths = view.graph?.path ?? []
+    const paths = pathsOf(view.graph)
     const names = paths
       .map(p => p.name)
       .filter((n): n is string => n !== undefined)

@@ -13,10 +13,21 @@ import type {
   PathInfo,
   RegionInfo,
   Track,
-  ViewTarget,
+  FetchTarget,
 } from '../../Types.ts'
 import type { ChunkedDataResponse } from '../APIInterface.ts'
 import type { ProgressListener } from '../downloadProgress.ts'
+
+// The arrays of a walk file's packed walks, handed to the page without a copy
+function packedBuffers({ graph }: ChunkedDataResponse) {
+  return graph !== undefined && 'walks' in graph
+    ? [
+        graph.walks.offsets.buffer,
+        graph.walks.steps.buffer,
+        graph.walks.reversed.buffer,
+      ]
+    : []
+}
 
 class WorkerAPI {
   #api = new GBZBaseAPI()
@@ -77,12 +88,13 @@ class WorkerAPI {
   }
 
   async getChunkedData(
-    viewTarget: ViewTarget,
+    viewTarget: FetchTarget,
     cancelID: number | undefined,
   ): Promise<ChunkedDataResponse> {
-    return await this.#withCancel(cancelID, signal =>
+    const response = await this.#withCancel(cancelID, signal =>
       this.#api.getChunkedData(viewTarget, signal),
     )
+    return Comlink.transfer(response, packedBuffers(response))
   }
 
   async getFilenames(cancelID: number | undefined): Promise<FilenamesResponse> {

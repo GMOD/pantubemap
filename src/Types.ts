@@ -56,9 +56,9 @@ export interface ViewTarget {
   // walk keeps its own name. gbz-base honors it; the server ignores it.
   allHaplotypes?: boolean
   // Which of a walk file's abridged walks its cut reads in full: `auto`, and
-  // when absent, as many as there is room for; every one; none; or those a
-  // PanSN prefix or walk name lists and then as `auto`. Only the in-browser
-  // backend reads a walk file.
+  // when absent, as many as there is room for; `all`; `none`; those a PanSN
+  // prefix or walk name lists and then as `auto`; or `{ only }`, those listed
+  // and no others. Only the in-browser backend reads a walk file.
   unabridged?: Unabridged
   // bp of reference a walk file's cut keeps past each end of the region, in
   // place of gfa-tabix's 1000. Only the in-browser backend reads a walk file.
@@ -83,10 +83,17 @@ export interface ViewTarget {
   skipAutoLoad?: boolean
 }
 
+// A view as a backend is asked for it. `unabridgedStepBudget` is the most
+// steps the walks read in full may add to a walk file's cut, as the file
+// states them, set from what the view can draw.
+export interface FetchTarget extends ViewTarget {
+  unabridgedStepBudget?: number
+}
+
 export type {
   AbridgedCut,
-  HollowReason,
-  HollowWalk,
+  AbridgedWalk,
+  HollowStatus,
   Unabridged,
 } from '@gmod/gfa-tabix'
 

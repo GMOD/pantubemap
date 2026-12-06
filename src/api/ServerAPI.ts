@@ -7,7 +7,7 @@ import type {
   PathInfo,
   RegionInfo,
   Track,
-  ViewTarget,
+  FetchTarget,
 } from '../Types.ts'
 import type { APIInterface, ChunkedDataResponse } from './APIInterface.ts'
 
@@ -58,7 +58,7 @@ export class ServerAPI implements APIInterface {
   }
 
   async getChunkedData(
-    viewTarget: ViewTarget,
+    viewTarget: FetchTarget,
     cancelSignal?: AbortSignal,
   ): Promise<ChunkedDataResponse> {
     return await this.postJSON<ChunkedDataResponse>(

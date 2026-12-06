@@ -235,7 +235,7 @@ Each entry of `DATA_SOURCES` is a view, as a link states one:
 | `genes` | a path or URL | none | A GFF3, GTF or BED file of genes drawn under the map; see [Genes](views.md#genes) |
 | `context` | bp, a whole number from 0 | `1000` | The reference a walk file's cut keeps past each end of the region |
 | `haplotypes` | a list of `sample` or `sample#haplotype` | every haplotype | The haplotypes a walk file's cut keeps beside the reference, which it always keeps |
-| `unabridged` | `"auto"`, `true`, `false`, or a list of `sample`, `sample#haplotype` or `sample#haplotype#contig` | `"auto"` | Which haplotypes of a walk file the cut reads in full where a region is too large to read whole, the rest being [length only](data.md#length-only-haplotypes): as many as fit, every one, none, or those listed and then as many others as fit |
+| `unabridged` | `"auto"`, `"all"`, `"none"`, a list of `sample`, `sample#haplotype` or `sample#haplotype#contig`, or `{"only": [...]}` with such a list | `"auto"` | Which haplotypes of a walk file the cut reads in full where a region is too large to read whole, the rest being [length only](data.md#length-only-haplotypes): as many as fit, every one, none, those listed and then as many others as fit, or those listed and no others |
 | `simplify` | `true`, `false` | `false` | Remove small snarls with `vg simplify`; the server alone reads it |
 | `removeSequences` | `true`, `false` | `false` | Strip node sequences server-side, which locks the compressed view |
 | `dataType` | `built-in`, `mounted files`, `examples` | `built-in` | How the view was built, which sets the mode of the form above the map; picking an entry from the menu sets `built-in` |
@@ -270,7 +270,7 @@ Auto-generated from the link parameters' description table in [`src/schemaKeys.t
 | [`removeSequences`](urlparams.md#removesequences) | `true` strips node sequences server-side |
 | [`context`](urlparams.md#context) | The bp a walk file's cut keeps past each end of the region |
 | [`haplotypes`](urlparams.md#haplotypes) | The haplotypes a walk file's cut keeps beside the reference, `sample#haplotype` each, comma-separated |
-| [`unabridged`](urlparams.md#unabridged) | Which haplotypes of a walk file the cut reads in full: `auto`, `true`, `false`, or names, comma-separated |
+| [`unabridged`](urlparams.md#unabridged) | Which haplotypes of a walk file the cut reads in full: `auto`, `all`, `none`, names, comma-separated, or `only:` and names for those and no others |
 | [`genes`](urlparams.md#genes) | A gene file drawn under the map |
 | `skipAutoLoad` | Not read from a link; the app strips it from the address with the rest of the view |
 | [`spec`](urlparams.md#spec-the-view-spec) | The [view spec](#view-spec) as JSON |

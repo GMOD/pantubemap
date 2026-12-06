@@ -26,7 +26,7 @@ export type ConvertedGraph = VgJson & {
  * then size nodes correctly without shipping the full bp content over the
  * Comlink boundary.
  */
-export function removeNodeSequencesInPlace(graph: ConvertedGraph): void {
+export function removeNodeSequencesInPlace(graph: Pick<VgJson, 'node'>): void {
   for (const node of graph.node) {
     node.sequenceLength ??= node.sequence?.length ?? 0
     delete node.sequence

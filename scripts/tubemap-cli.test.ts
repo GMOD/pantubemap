@@ -259,6 +259,116 @@ describe('tubemap-cli', () => {
     expect(unindexed).not.toContain('HG00438')
   }, 60_000)
 
+  describe('--unabridged', () => {
+    const ABRIDGED = [
+      '--graph',
+      'exampleData/ecoli_pggb_abridged.K12.walks.gz',
+      '--region',
+      'K12#1#chr:1004500-1004961',
+    ]
+    const attempt = (name: string, args: string[]) =>
+      run(
+        process.execPath,
+        [
+          '--experimental-strip-types',
+          path.join(REPO, 'scripts', 'tubemap-cli.ts'),
+          ...ABRIDGED,
+          ...args,
+          '--out',
+          path.join(outDir, `${name}.svg`),
+        ],
+        { cwd: REPO },
+      ).catch((error: unknown) => error)
+
+    it.concurrent('notes the haplotypes drawn as length only where it reads none, and draws those it names alone in full', async () => {
+      const [none, only] = await Promise.all([
+        attempt('unabridged-none', ['--unabridged', 'none']),
+        attempt('unabridged-only', ['--unabridged', 'only:IAI39']),
+      ])
+      expect(none).toHaveProperty(
+        'stderr',
+        expect.stringContaining(
+          'note: 2 of 4 haplotypes are drawn as length only (IAI39#1 and 1 other). --unabridged IAI39#1 reads the ones you name.',
+        ),
+      )
+      expect(only).toHaveProperty(
+        'stderr',
+        expect.stringContaining(
+          'note: 1 of 4 haplotypes is drawn as length only (Sakai#1). --unabridged Sakai#1 reads the ones you name.',
+        ),
+      )
+    }, 60_000)
+
+    it.concurrent('refuses a name that no haplotype in the region has, and draws nothing', async () => {
+      const failure = await attempt('unabridged-unmatched', [
+        '--unabridged',
+        'IAI93',
+      ])
+      expect(failure).toMatchObject({ code: 1 })
+      expect(failure).toHaveProperty(
+        'stderr',
+        expect.stringContaining(
+          'No haplotype over K12#1#chr:1004500-1004961 matches "IAI93" in unabridged: name each by sample (',
+        ),
+      )
+      await expect(
+        readFile(path.join(outDir, 'unabridged-unmatched.svg'), 'utf8'),
+      ).rejects.toThrow('ENOENT')
+    }, 60_000)
+  })
+
+  describe('--colors', () => {
+    const flags = [
+      '--graph',
+      'exampleData/hprc-chrM.GRCh38.walks.gz',
+      '--region',
+      'GRCh38#chrM:560-700',
+      '--context',
+      '0',
+    ]
+    const link = `?region=${encodeURIComponent('GRCh38#chrM:560-700')}&context=0&tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz`
+
+    it.concurrent("draws in the palettes a link's colors= names, and over a link's colors=", async () => {
+      const [flag, linked, overridden, bare] = await Promise.all([
+        render('colors-flag', [...flags, '--colors', 'greys/plainColors']),
+        render('colors-link', ['--url', `${link}&colors=greys/plainColors`]),
+        render('colors-over', [
+          '--url',
+          `${link}&colors=reds/blues`,
+          '--colors',
+          'greys/plainColors',
+        ]),
+        render('colors-none', flags),
+      ])
+      expect(flag === linked).toBe(true)
+      expect(overridden === linked).toBe(true)
+      expect(flag === bare).toBe(false)
+    }, 60_000)
+
+    it.concurrent('refuses palettes it does not know', async () => {
+      const failure = await run(
+        process.execPath,
+        [
+          '--experimental-strip-types',
+          path.join(REPO, 'scripts', 'tubemap-cli.ts'),
+          ...flags,
+          '--colors',
+          'grays/plainColors',
+          '--out',
+          path.join(outDir, 'colors-refused.svg'),
+        ],
+        { cwd: REPO },
+      ).catch((error: unknown) => error)
+      expect(failure).toMatchObject({ code: 1 })
+      expect(failure).toHaveProperty(
+        'stderr',
+        expect.stringContaining(
+          '--colors grays/plainColors does not name the palettes of a file drawn',
+        ),
+      )
+    }, 60_000)
+  })
+
   describe('--genes', () => {
     const CHRM = 'exampleData/hprc-chrM.GRCh38.walks.gz'
     const REGION = 'GRCh38#chrM:560-1700'

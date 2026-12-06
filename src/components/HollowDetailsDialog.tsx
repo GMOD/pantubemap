@@ -2,42 +2,37 @@ import {
   HOLLOW_DETAILS_BODY_TEXT,
   hollowDetailsTitleText,
   loadInFullText,
-} from '@gmod/gfa-tabix'
+} from '@gmod/gfa-tabix/text'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 
-import { cannotLoad } from '../util/hollowBoxes.ts'
+import { cannotLoad } from '../util/abridgedCut.ts'
 import { PopupDialog } from './PopupDialog.tsx'
 
-import type { AbridgedCut } from '../Types.ts'
-import type { HollowBox } from '../util/hollowBoxes.ts'
+import type { HollowBox } from '../util/abridgedCut.ts'
 
 interface HollowDetailsDialogProps {
   box: HollowBox | undefined
-  abridged: AbridgedCut | undefined
   close: () => void
   onLoad: (label: string) => void
 }
 
 function Action({
   box,
-  abridged,
   onLoad,
 }: {
   box: HollowBox
-  abridged: AbridgedCut
   onLoad: (label: string) => void
 }) {
-  const { label, loadable, reason } = box
-  const cannot = loadable ? undefined : cannotLoad(abridged, label, reason)
+  const cannot = box.status === 'loadable' ? undefined : cannotLoad(box)
   return cannot === undefined ? (
     <Button
       variant="contained"
       onClick={() => {
-        onLoad(label)
+        onLoad(box.label)
       }}
     >
-      {loadInFullText(label)}
+      {loadInFullText(box.label)}
     </Button>
   ) : (
     <>
@@ -45,7 +40,12 @@ function Action({
         {cannot.action}
       </Button>
       {cannot.detail === '' ? null : (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ mt: 0.5 }}
+          data-testid="hollowAdvice"
+        >
           {cannot.detail}
         </Typography>
       )}
@@ -57,7 +57,6 @@ function Action({
 // haplotype's own contig, and Load, or why Load cannot work here
 export const HollowDetailsDialog = ({
   box,
-  abridged,
   close,
   onLoad,
 }: HollowDetailsDialogProps) => (
@@ -67,12 +66,12 @@ export const HollowDetailsDialog = ({
     title={
       box === undefined
         ? undefined
-        : hollowDetailsTitleText(box.label, box.bp, box.loadable, box.reason)
+        : hollowDetailsTitleText(box.label, box.bp, box.status)
     }
     width="480px"
     testID="hollowDetails"
   >
-    {box === undefined || abridged === undefined ? null : (
+    {box === undefined ? null : (
       <>
         <Typography variant="body2">{HOLLOW_DETAILS_BODY_TEXT}</Typography>
         <Typography
@@ -83,7 +82,7 @@ export const HollowDetailsDialog = ({
           {box.contig}:{(box.start + 1).toLocaleString()}-
           {box.end.toLocaleString()}
         </Typography>
-        <Action box={box} abridged={abridged} onLoad={onLoad} />
+        <Action box={box} onLoad={onLoad} />
       </>
     )}
   </PopupDialog>

@@ -1,6 +1,7 @@
 import '../../config-client.js'
 import { readFileSync } from 'node:fs'
 
+import { pathsOf } from '../../testUtils.ts'
 import { GBZBaseAPI } from '../GBZBaseAPI.ts'
 
 const NAME = 'micb-kir3dl1.gfa.gz'
@@ -22,7 +23,7 @@ describe('a plain GFA in the browser', () => {
       tracks: [{ trackFile: id, trackType: 'graph' }],
       region: 'GRCh38#chr6:31500000-31501000',
     })
-    expect(result.graph?.path[0]?.name).toBe('GRCh38#0#chr6')
+    expect(pathsOf(result.graph)[0]?.name).toBe('GRCh38#0#chr6')
     expect(result.graph?.node.length).toBeGreaterThan(0)
   })
 

@@ -61,7 +61,7 @@ interface ExtractedVgNode {
 }
 
 export function vgExtractNodes(
-  vg: VgJson,
+  vg: Pick<VgJson, 'node'>,
   nameMap: Record<string, string> = {},
 ) {
   return vg.node.map((node): ExtractedVgNode => {
@@ -85,41 +85,101 @@ interface ExtractedVgTrack {
   indexOfFirstBase?: number
 }
 
-export function vgExtractTracks(
-  vg: VgJson,
-  pathSourceTrackId: number,
-  haplotypeSourceTrackID: number,
-) {
-  return vg.path.map((path, index) => {
+// A walk file's walks as flat arrays, which cross from the worker to the page
+// by transfer: walk `p` takes `offsets[p]` to `offsets[p + 1]` of `steps`, each
+// an index into the graph's nodes
+export interface PackedWalks {
+  names: string[]
+  starts: number[]
+  freqs?: number[]
+  offsets: Int32Array
+  steps: Int32Array
+  reversed: Uint8Array
+}
+
+export interface PackedGraph {
+  node: VgNode[]
+  walks: PackedWalks
+}
+
+interface WalkSequence {
+  sequence: string[]
+  isCompletelyReverse: boolean
+  name?: string
+  freq?: number
+  indexOfFirstBase?: number | string
+}
+
+// A completely reverse path is laid out forward, back to front
+function pathSequences(vg: VgJson): WalkSequence[] {
+  return vg.path.map(path => {
     const steps = path.mapping.map(({ position }) => ({
       node: `${position!.node_id}`,
       reversed: position!.is_reverse === true,
     }))
     const isCompletelyReverse = steps.every(step => step.reversed)
-    // A completely reverse path is laid out forward, back to front
-    const sequence = isCompletelyReverse
-      ? steps.map(step => forward(step.node)).toReversed()
-      : steps.map(step => (step.reversed ? reverse(step.node) : step.node))
+    return {
+      sequence: isCompletelyReverse
+        ? steps.map(step => forward(step.node)).toReversed()
+        : steps.map(step => (step.reversed ? reverse(step.node) : step.node)),
+      isCompletelyReverse,
+      name: path.name,
+      freq: path.freq,
+      indexOfFirstBase: path.indexOfFirstBase,
+    }
+  })
+}
+
+function packedSequences({ node, walks }: PackedGraph): WalkSequence[] {
+  const names = node.map(({ id }) => `${id}`)
+  const reversedNames = names.map(reverse)
+  return walks.names.map((name, p) => {
+    const from = walks.offsets[p] ?? 0
+    const to = walks.offsets[p + 1] ?? from
+    const flags = walks.reversed.subarray(from, to)
+    const steps = Array.from(walks.steps.subarray(from, to))
+    const isCompletelyReverse = flags.every(flag => flag === 1)
+    return {
+      sequence: isCompletelyReverse
+        ? steps.map(i => names[i] ?? '').toReversed()
+        : steps.map(
+            (i, s) => (flags[s] === 1 ? reversedNames[i] : names[i]) ?? '',
+          ),
+      isCompletelyReverse,
+      name,
+      freq: walks.freqs?.[p],
+      indexOfFirstBase: walks.starts[p],
+    }
+  })
+}
+
+export function vgExtractTracks(
+  vg: VgJson | PackedGraph,
+  pathSourceTrackId: number,
+  haplotypeSourceTrackID: number,
+) {
+  const walks = 'walks' in vg ? packedSequences(vg) : pathSequences(vg)
+  return walks.map((walk, index) => {
     const track: ExtractedVgTrack = {
       id: index,
-      sequence,
-      isCompletelyReverse,
+      sequence: walk.sequence,
+      isCompletelyReverse: walk.isCompletelyReverse,
       // Haplotypes have names starting with "thread_"
-      sourceTrackID: path.name?.startsWith('thread_')
+      sourceTrackID: walk.name?.startsWith('thread_')
         ? haplotypeSourceTrackID
         : pathSourceTrackId,
     }
     // vg gives even non-haplotype paths a freq, which keeps them a normal
     // width; without one the layout uses the default width. See
     // <https://github.com/vgteam/vg/blob/6b34cd50e851eb9a91be3a605e040c9be1d4b78e/src/haplotype_extracter.cpp#L52-L55>.
-    if (path.freq !== undefined) {
-      track.freq = path.freq
+    if (walk.freq !== undefined) {
+      track.freq = walk.freq
     }
-    if (path.name !== undefined) {
-      track.name = path.name
+    if (walk.name !== undefined) {
+      track.name = walk.name
     }
-    if (path.indexOfFirstBase !== undefined) {
-      track.indexOfFirstBase = Number(path.indexOfFirstBase)
+    if (walk.indexOfFirstBase !== undefined) {
+      track.indexOfFirstBase = Number(walk.indexOfFirstBase)
     }
     return track
   })

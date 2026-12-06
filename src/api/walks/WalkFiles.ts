@@ -3,11 +3,12 @@ import {
   WalkFile,
   panSNContig,
   panSNSample,
-  unreadErrorText,
 } from '@gmod/gfa-tabix'
 
+import { withErrorText } from '../../util/abridgedCut.ts'
+
 import type { AbridgedCut, PathInfo, Unabridged } from '../../Types.ts'
-import type { VgJson, VgNode, VgPath } from '../../util/tubemap.ts'
+import type { PackedGraph, PackedWalks, VgNode } from '../../util/tubemap.ts'
 import type { GraphTables, WalkFilehandle } from '@gmod/gfa-tabix'
 
 export interface VgEdge {
@@ -19,7 +20,7 @@ export interface VgEdge {
 
 // A gfa-to-tabix walk file: @gmod/gfa-tabix reads and cuts it, and
 // this class names its sequences the way the region box does and turns a cut
-// into the vg JSON the tube map draws.
+// into the nodes and walks the tube map draws.
 export class WalkFiles {
   private reader: WalkFile
 
@@ -67,20 +68,21 @@ export class WalkFiles {
   /**
    * The graph under `start`-`end` of reference sequence `anchor`, cut by
    * gfa-tabix's browser preset as every reader cuts it: the nodes the cut
-   * keeps and each walk through them, in the vg JSON the tube map draws.
-   * `distinct` merges walks that take the same steps into one path whose
-   * `freq` counts them. A run off the reference the cut did not load is one
+   * keeps and each walk through them, packed for the tube map.
+   * `distinct` merges walks that take the same steps into one whose `freq`
+   * counts them. A run off the reference the cut did not load is one
    * node of its walk alone, flagged `lengthOnly`, and `abridged` is
-   * gfa-tabix's account of what the cut left hollow, each unread walk's error
-   * as its message so it crosses a worker or the network. `unabridged` says
+   * gfa-tabix's account of each abridged walk, a failed read's error as its
+   * message so it crosses a worker or the network. `unabridged` says
    * which such walks the cut reads in full, gfa-tabix's `auto` when it is left
-   * out.
+   * out, and `unabridgedStepBudget` the most steps they may add.
    * `context` is the bp of reference kept past each end, the preset's where
    * it is left out. `haplotypes` keeps only the walks those PanSN prefixes
    * name, `HG002` or `HG002#1`, beside the reference's, which is always kept.
    * A cut past `nodeLimit` nodes or gfa-tabix's budgets throws its
    * RegionTooLargeError, and one whose departure read is past its budget a
-   * DepartureReadError.
+   * DepartureReadError; the walks read in full keep the nodes and length-only
+   * boxes together to `nodeLimit` too, and are fewer where they would not.
    */
   async subgraph(
     anchor: string,
@@ -91,11 +93,12 @@ export class WalkFiles {
       nodeLimit: number
       context?: number
       unabridged?: Unabridged
+      unabridgedStepBudget?: number
       haplotypes?: string[]
       signal?: AbortSignal
     },
   ): Promise<{
-    graph: VgJson & { edge: VgEdge[] }
+    graph: PackedGraph
     abridged: AbridgedCut
     referenceRevisits: number
   }> {
@@ -107,32 +110,37 @@ export class WalkFiles {
         ...CUT_PRESETS.browser,
         ...(opts.context !== undefined && { context: opts.context }),
         ...(opts.haplotypes !== undefined && { haplotypes: opts.haplotypes }),
+        ...(opts.unabridgedStepBudget !== undefined && {
+          unabridgedStepBudget: opts.unabridgedStepBudget,
+        }),
         signal: opts.signal,
         links: 'none',
         sequences: true,
         nodeLimit: opts.nodeLimit,
+        unabridgedNodeLimit: opts.nodeLimit,
         unabridged: opts.unabridged ?? 'auto',
       },
     )
     return {
-      ...vgJson(tables, sequences, opts.distinct),
-      abridged: {
-        ...abridged,
-        unread: abridged.unread.map(({ name, error }) => ({
-          name,
-          error: unreadErrorText(error),
-        })),
+      graph: {
+        node: drawnNodes(tables, sequences),
+        walks: packedWalks(drawnWalks(tables), opts.distinct),
       },
+      abridged: withErrorText(abridged),
       referenceRevisits: tables.revisited,
     }
   }
 }
 
+interface Run {
+  steps: Int32Array
+  reversed: Uint8Array
+}
+
 interface DrawnWalk {
   name: string
   start: number
-  steps: number[]
-  reversed: boolean[]
+  runs: Run[]
 }
 
 function walkKey(name: string, bp: number) {
@@ -145,6 +153,18 @@ function isPlaceholder({ placeholders }: GraphTables['nodes'], i: number) {
   return placeholders?.[i] === 1
 }
 
+function runOf(
+  table: Pick<GraphTables['walks'], 'offsets' | 'steps' | 'reversed'>,
+  row: number,
+): Run {
+  const from = table.offsets[row] ?? 0
+  const to = table.offsets[row + 1] ?? from
+  return {
+    steps: table.steps.subarray(from, to),
+    reversed: table.reversed.subarray(from, to),
+  }
+}
+
 // Each walk the tube map draws, from the walks the cut keeps. A walk leaving
 // the drawn stretch into sequence of its own goes on through it, and one
 // coming back from it starts there, where the cut holds all of that
@@ -153,73 +173,51 @@ function isPlaceholder({ placeholders }: GraphTables['nodes'], i: number) {
 // the departure's own nodes, which the cut keeps, would not be drawn.
 function drawnWalks(tables: GraphTables): DrawnWalk[] {
   const { nodes, walks, departures } = tables
-  const ownSteps = (k: number) => {
-    const from = departures.offsets[k]!
-    const to = departures.offsets[k + 1]!
-    return {
-      steps: [...departures.steps.subarray(from, to)],
-      reversed: [...departures.reversed.subarray(from, to)].map(r => r === 1),
-    }
-  }
+  const hapStart = (k: number) => departures.hapStarts[k] ?? Number.NaN
+  const ownEnd = (k: number) =>
+    hapStart(k) + (departures.ownBp[k] ?? Number.NaN)
   const leaving = new Map<string, number>()
   const rejoining = new Map<string, number>()
-  for (let k = 0; k < departures.names.length; k++) {
-    const { steps } = ownSteps(k)
-    const ownBp = departures.ownBp[k]!
+  departures.names.forEach((name, k) => {
+    const { steps } = runOf(departures, k)
     const heldBp = steps.reduce(
       (bp, i) => bp + (nodes.lengths[i] ?? Number.NaN),
       0,
     )
-    if (heldBp === ownBp && !steps.some(i => isPlaceholder(nodes, i))) {
-      const name = departures.names[k]!
-      const hapStart = departures.hapStarts[k]!
-      leaving.set(walkKey(name, hapStart), k)
-      rejoining.set(walkKey(name, hapStart + ownBp), k)
+    if (
+      heldBp === departures.ownBp[k] &&
+      !steps.some(i => isPlaceholder(nodes, i))
+    ) {
+      leaving.set(walkKey(name, hapStart(k)), k)
+      rejoining.set(walkKey(name, ownEnd(k)), k)
     }
-  }
-  const startingAt = new Map<string, number>()
-  for (let p = 0; p < walks.names.length; p++) {
-    startingAt.set(walkKey(walks.names[p]!, walks.starts[p]!), p)
-  }
-  const stepsOf = (p: number) => {
-    const from = walks.offsets[p]!
-    const to = walks.offsets[p + 1]!
-    return {
-      steps: [...walks.steps.subarray(from, to)],
-      reversed: [...walks.reversed.subarray(from, to)].map(r => r === 1),
-    }
-  }
+  })
+  const startingAt = new Map(
+    walks.names.map((name, p) => [walkKey(name, walks.starts[p] ?? 0), p]),
+  )
   const joined = new Set<number>()
   const drawn: DrawnWalk[] = []
-  for (let p = 0; p < walks.names.length; p++) {
+  walks.names.forEach((name, p) => {
     if (!joined.has(p)) {
-      const name = walks.names[p]!
-      const walk: DrawnWalk = { name, start: walks.starts[p]!, ...stepsOf(p) }
-      const before = rejoining.get(walkKey(name, walk.start))
-      if (before !== undefined) {
-        const own = ownSteps(before)
-        walk.steps = own.steps.concat(walk.steps)
-        walk.reversed = own.reversed.concat(walk.reversed)
-        walk.start = departures.hapStarts[before]!
-      }
+      const start = walks.starts[p] ?? 0
+      const before = rejoining.get(walkKey(name, start))
+      const walk: DrawnWalk =
+        before === undefined
+          ? { name, start, runs: [runOf(walks, p)] }
+          : {
+              name,
+              start: hapStart(before),
+              runs: [runOf(departures, before), runOf(walks, p)],
+            }
       let last: number | undefined = p
       while (last !== undefined) {
-        const after = leaving.get(walkKey(name, walks.ends[last]!))
+        const after = leaving.get(walkKey(name, walks.ends[last] ?? Number.NaN))
         last = undefined
         if (after !== undefined) {
-          const own = ownSteps(after)
-          walk.steps = walk.steps.concat(own.steps)
-          walk.reversed = walk.reversed.concat(own.reversed)
-          const next = startingAt.get(
-            walkKey(
-              name,
-              departures.hapStarts[after]! + departures.ownBp[after]!,
-            ),
-          )
+          walk.runs.push(runOf(departures, after))
+          const next = startingAt.get(walkKey(name, ownEnd(after)))
           if (next !== undefined) {
-            const rest = stepsOf(next)
-            walk.steps = walk.steps.concat(rest.steps)
-            walk.reversed = walk.reversed.concat(rest.reversed)
+            walk.runs.push(runOf(walks, next))
             joined.add(next)
             last = next
           }
@@ -227,68 +225,99 @@ function drawnWalks(tables: GraphTables): DrawnWalk[] {
       }
       drawn.push(walk)
     }
-  }
+  })
   return drawn
 }
 
-function vgJson(
-  tables: GraphTables,
+function drawnNodes(
+  { nodes }: GraphTables,
   sequences: Map<number, string> | undefined,
-  distinct: boolean,
-): { graph: VgJson & { edge: VgEdge[] } } {
-  const { nodes } = tables
-  const node: VgNode[] = nodes.names.flatMap((name, i) =>
-    i < nodes.lengths.length
-      ? [
-          isPlaceholder(nodes, i)
-            ? { id: name, sequenceLength: nodes.lengths[i]!, lengthOnly: true }
-            : {
-                id: name,
-                sequence: sequences?.get(Number(name)),
-                sequenceLength: nodes.lengths[i]!,
-              },
-        ]
-      : [],
-  )
+): VgNode[] {
+  return Array.from(nodes.lengths, (sequenceLength, i) => {
+    const id = nodes.names[i] ?? ''
+    return isPlaceholder(nodes, i)
+      ? { id, sequenceLength, lengthOnly: true }
+      : { id, sequence: sequences?.get(Number(id)), sequenceLength }
+  })
+}
 
-  const edges = new Map<string, VgEdge>()
-  const path: VgPath[] = []
-  const groups = new Map<string, VgPath & { freq: number }>()
-  for (const { name, start, steps, reversed } of drawnWalks(tables)) {
-    const mapping = steps.map((i, s) => {
-      const length = nodes.lengths[i] ?? 0
-      if (s > 0) {
-        const edge = {
-          from: nodes.names[steps[s - 1]!]!,
-          to: nodes.names[i]!,
-          from_start: reversed[s - 1]!,
-          to_end: reversed[s]!,
-        }
-        edges.set(
-          `${edge.from}${edge.from_start}${edge.to}${edge.to_end}`,
-          edge,
-        )
-      }
-      return {
-        position: { node_id: nodes.names[i]!, is_reverse: reversed[s]! },
-        edit: [{ from_length: length, to_length: length }],
-      }
-    })
-    const walk: VgPath = { name, indexOfFirstBase: start, mapping }
-    if (distinct) {
-      const key = steps.map((i, s) => `${i}${reversed[s] ? '-' : '+'}`).join()
-      const group = groups.get(key)
-      if (group) {
-        group.freq++
-      } else {
-        groups.set(key, { ...walk, freq: 1 })
-      }
+interface StepsOfWalk extends Run {
+  name: string
+  start: number
+  freq: number
+}
+
+function stepsOf({ name, start, runs }: DrawnWalk): StepsOfWalk {
+  const length = runs.reduce((sum, run) => sum + run.steps.length, 0)
+  const steps = new Int32Array(length)
+  const reversed = new Uint8Array(length)
+  let at = 0
+  for (const run of runs) {
+    steps.set(run.steps, at)
+    reversed.set(run.reversed, at)
+    at += run.steps.length
+  }
+  return { name, start, freq: 1, steps, reversed }
+}
+
+function hashOf({ steps, reversed }: Run) {
+  let hash = 2166136261
+  for (let s = 0; s < steps.length; s++) {
+    hash = Math.imul(
+      hash ^ ((steps[s] ?? 0) * 2 + (reversed[s] ?? 0)),
+      16777619,
+    )
+  }
+  return hash
+}
+
+function sameSteps(a: Run, b: Run) {
+  return (
+    a.steps.length === b.steps.length &&
+    a.steps.every(
+      (step, s) => step === b.steps[s] && a.reversed[s] === b.reversed[s],
+    )
+  )
+}
+
+// One walk for each run of steps, in the order first met, its `freq` the
+// walks that take them
+function distinctWalks(walks: StepsOfWalk[]) {
+  const byHash = new Map<number, StepsOfWalk[]>()
+  const distinct: StepsOfWalk[] = []
+  for (const walk of walks) {
+    const hash = hashOf(walk)
+    const sharing = byHash.get(hash) ?? []
+    const first = sharing.find(held => sameSteps(held, walk))
+    if (first === undefined) {
+      byHash.set(hash, [...sharing, walk])
+      distinct.push(walk)
     } else {
-      path.push(walk)
+      first.freq++
     }
   }
-  for (const group of groups.values()) {
-    path.push(group)
+  return distinct
+}
+
+function packedWalks(drawn: DrawnWalk[], distinct: boolean): PackedWalks {
+  const each = drawn.map(stepsOf)
+  const walks = distinct ? distinctWalks(each) : each
+  const offsets = new Int32Array(walks.length + 1)
+  walks.forEach((walk, p) => {
+    offsets[p + 1] = (offsets[p] ?? 0) + walk.steps.length
+  })
+  const steps = new Int32Array(offsets.at(-1) ?? 0)
+  const reversed = new Uint8Array(steps.length)
+  walks.forEach((walk, p) => {
+    steps.set(walk.steps, offsets[p])
+    reversed.set(walk.reversed, offsets[p])
+  })
+  return {
+    names: walks.map(walk => walk.name),
+    starts: walks.map(walk => walk.start),
+    ...(distinct && { freqs: walks.map(walk => walk.freq) }),
+    offsets,
+    steps,
+    reversed,
   }
-  return { graph: { node, edge: [...edges.values()], path } }
 }

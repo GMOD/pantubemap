@@ -84,4 +84,48 @@ describe('fetchTargetFor', () => {
       tracks: [track],
     })
   })
+
+  describe('of a walk file', () => {
+    const walks: ViewTarget = {
+      ...target,
+      tracks: [{ trackFile: 'x.GRCh38.walks.gz', trackType: 'graph' }],
+    }
+    const folded = { transform: [{ type: 'fold' as const, threshold: 1000 }] }
+    const banded = { tubes: { stat: 'band' as const } }
+    const budget = (...args: Parameters<typeof fetchTargetFor>) =>
+      fetchTargetFor(...args).unabridgedStepBudget
+
+    it('reads in full a quarter of the draw limit in stated steps for an unfolded map', () => {
+      expect(budget(walks, {})).toBe(7500)
+      expect(budget(walks, banded)).toBe(250_000)
+    })
+
+    it('reads in full what one try of the cut holds for a folded map, and for one drawn past the draw limit', () => {
+      expect(budget(walks, folded)).toBe(500_000)
+      expect(budget(walks, {}, true)).toBe(500_000)
+    })
+
+    it('knows an uploaded walk file by the name it was picked under', () => {
+      const uploaded: ViewTarget = {
+        ...target,
+        tracks: [
+          {
+            trackFile: '0',
+            trackType: 'graph',
+            trackDisplayName: 'x.GRCh38.walks.gz',
+          },
+        ],
+      }
+      expect(budget(uploaded, {})).toBe(7500)
+    })
+
+    it('bounds no other graph, whose fetch a change of the fold then leaves alone', () => {
+      const gbz: ViewTarget = {
+        ...target,
+        tracks: [{ trackFile: 'a.gbz.db', trackType: 'graph' }],
+      }
+      expect(fetchTargetFor(gbz, folded)).toEqual(fetchTargetFor(gbz, {}))
+      expect(budget(gbz, {})).toBeUndefined()
+    })
+  })
 })

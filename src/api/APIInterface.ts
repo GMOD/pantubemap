@@ -5,18 +5,24 @@ import type {
   PathInfo,
   RegionInfo,
   Track,
-  ViewTarget,
+  FetchTarget,
 } from '../Types.ts'
-import type { InputRegion, VgJson, VgRead } from '../util/tubemap.ts'
+import type {
+  InputRegion,
+  PackedGraph,
+  VgJson,
+  VgRead,
+} from '../util/tubemap.ts'
 
 // Shape returned by getChunkedData. Tube map rendering consumes these.
 export interface ChunkedDataResponse {
-  graph?: VgJson
+  // A walk file's graph comes packed, any other as vg JSON
+  graph?: VgJson | PackedGraph
   gam?: VgRead[][]
   nameMap?: Record<string, string>
   region?: InputRegion
   coloredNodes?: string[]
-  // What a walk file's cut left hollow
+  // What a walk file's cut did with each abridged walk
   abridged?: AbridgedCut
   // How many nodes the reference passes more than once in the whole graph
   referenceRevisits?: number
@@ -30,7 +36,7 @@ export interface APIInterface {
   readonly mode: APIMode
 
   getChunkedData(
-    viewTarget: ViewTarget,
+    viewTarget: FetchTarget,
     cancelSignal?: AbortSignal,
   ): Promise<ChunkedDataResponse>
 

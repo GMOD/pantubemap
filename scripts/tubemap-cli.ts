@@ -22,7 +22,7 @@ import { open } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { hollowNoteText, missedErrorText } from '@gmod/gfa-tabix'
+import { hollowNoteText } from '@gmod/gfa-tabix/text'
 import { JSDOM } from 'jsdom'
 import type { GBZBaseAPI } from '../src/api/GBZBaseAPI.ts'
 import type { FetchKey } from '../src/components/tubeMapData.ts'
@@ -50,8 +50,9 @@ Either form also takes
              [--spec <json> | --spec-file <file.json>]
              [--out file.svg] [--width N] [--height N]
              [--viewport] [--read-limit N] [--legend] [--context N]
-             [--haplotypes a,b] [--unabridged auto|true|false|a,b]
+             [--haplotypes a,b] [--unabridged auto|all|none|a,b|only:a,b]
              [--genes <file.gff3 | file.gtf | file.bed>]
+             [--colors greys/plainColors,reds/blues]
 
 --graph draws your own files. Each is a local path, relative to the working
 directory, or an http(s) URL read by range requests. --haplotype-index names
@@ -65,7 +66,8 @@ what it carries.
 --spec states the view spec as JSON, the object a link carries in spec= and the
 app's View menu writes there (docs/schema.md lists its keys); --spec-file reads
 it from a file. Every key is optional and one left out takes the grammar's
-default, so {} draws the graph with no steps at all. Without either, a --url
+default, so {} draws the graph as the file holds it, with no transform. Without
+either, a --url
 draws the spec its link states, and otherwise the app's starting view,
 {"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}.
 A key or value the spec does not have is refused, each named by its path, and
@@ -87,10 +89,11 @@ the same, and the flag overrides it. A .gbz.db and a plain GFA ignore it.
 --unabridged says which haplotypes of a gfa-to-tabix .walks.gz are read in full
 where a region is too large to read whole, the rest being drawn as length only:
 auto, the default, reads as many as fit and notes how many are length only;
-true reads every one; false none; and HG002,HG003#1 those first, then as many
-others as fit. A haplotype named, or any under true, that does not fit is an
-error. A link's unabridged= says the same, and the flag overrides it. A .gbz.db
-and a plain GFA ignore it.
+all reads every one; none reads none; HG002,HG003#1 reads those first, then as
+many others as fit; and only:HG002,HG003#1 reads those and no others. A
+haplotype named, or any under all, that does not fit is an error, and so is a
+name that matches no haplotype over the region. A link's unabridged= says the
+same, and the flag overrides it. A .gbz.db and a plain GFA ignore it.
 
 --genes draws the genes of a GFF3, GTF or BED file on the reference in a lane
 under the map, each with its name, its exons and an arrowhead for its strand,
@@ -98,6 +101,13 @@ and a folded map's variant labels then name the genes each variant deletes,
 inverts or cuts. The file is a local path or an http(s) URL. A bgzipped file
 needs its .tbi or .csi index beside it and is read by range; any other file is
 read whole. A link's genes= says the same, and the flag overrides it.
+
+--colors names each file's palettes as a link's colors= does, one entry for
+each file in the order given, the graph first and then each --reads file, with
+an empty entry for a file that keeps its default. A graph takes two palettes
+with / between them, the reference's and the other haplotypes', and a read file
+two, forward and reverse: --colors greys/plainColors draws the reference grey
+and each haplotype in a color of its own. The flag overrides a link's colors=.
 
 --legend draws the app's color key into the figure, above the map, so it can be
 read away from the app.
@@ -152,6 +162,9 @@ interface CliArgs {
   unabridged: Unabridged | undefined
   // A gene file drawn under the map, or undefined for what the target says.
   genes: string | undefined
+  // Each file's palettes as a link's colors= states them, or undefined for
+  // what the target says.
+  colors: string[] | undefined
   // The spec --spec or --spec-file states, over whatever the target says
   spec: ViewSpec | undefined
 }
@@ -231,6 +244,7 @@ function parseCli(): CliArgs {
       haplotypes: { type: 'string' },
       unabridged: { type: 'string' },
       genes: { type: 'string' },
+      colors: { type: 'string' },
       spec: { type: 'string' },
       'spec-file': { type: 'string' },
       help: { type: 'boolean', default: false },
@@ -272,6 +286,7 @@ function parseCli(): CliArgs {
       .filter(name => name !== ''),
     unabridged: readStatedUnabridged(values.unabridged),
     genes: values.genes,
+    colors: values.colors?.split(','),
     spec: specArg(values.spec, values['spec-file']),
   }
 }
@@ -581,6 +596,7 @@ interface Render {
 async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
   const { trackColorOf } = await import('../src/common.ts')
   const { fetchTargetFor } = await import('../src/util/drawView.ts')
+  const { applyShortColors } = await import('../src/urlViewTarget.ts')
   const spec = await renderSpec(args)
 
   const { kind, value } = args.target
@@ -590,8 +606,18 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
       : await viewTargetForUrl(api, value, args.region)
   const genes =
     args.genes === undefined ? undefined : await geneFileUrl(args.genes)
+  const tracks = applyShortColors(target.tracks, args.colors)
+  const unread = (args.colors ?? []).find(
+    (entry, index) => entry !== '' && tracks[index] === target.tracks[index],
+  )
+  if (unread !== undefined) {
+    throw new Error(
+      `--colors ${unread} does not name the palettes of a file drawn; a graph or a read file takes two, as greys/plainColors, and docs/urlparams.md lists the palettes`,
+    )
+  }
   const viewTarget = {
     ...target,
+    tracks,
     ...(genes !== undefined && { genes }),
     ...(args.context !== undefined && { context: args.context }),
     ...(args.haplotypes !== undefined && { haplotypes: args.haplotypes }),
@@ -601,7 +627,7 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
     `querying ${viewTarget.name ?? 'the link'} @ ${viewTarget.region} ...`,
   )
   return {
-    key: ['tubeMap.api', api.mode, fetchTargetFor(viewTarget, spec)],
+    key: ['tubeMap.api', api.mode, fetchTargetFor(viewTarget, spec, true)],
     viewTarget,
     spec,
     // Derived exactly as App does, so a link that pins its palettes renders
@@ -629,6 +655,8 @@ async function main(): Promise<void> {
   const { fetchTubeMapData, foldTubeMapData, referenceGenes } =
     await import('../src/components/tubeMapData.ts')
   const { figureLegendSections } = await import('../src/util/legend.ts')
+  const { figureRefusal, hasHollow } =
+    await import('../src/util/abridgedCut.ts')
   const { GBZBaseAPI } = await import('../src/api/GBZBaseAPI.ts')
   const { subsampleReads } = await import('../src/util/array.ts')
   const { exportSvg } = await import('../src/util/svgExport.ts')
@@ -647,10 +675,14 @@ async function main(): Promise<void> {
   }
   const { fold } = data
   const { abridged } = data
-  if (abridged?.missed !== undefined) {
-    throw new Error(missedErrorText({ ...abridged, missed: abridged.missed }))
+  const refusal =
+    abridged === undefined
+      ? undefined
+      : figureRefusal(abridged, viewTarget.region)
+  if (refusal !== undefined) {
+    throw new Error(refusal)
   }
-  if (abridged !== undefined && abridged.hollowHaplotypes > 0) {
+  if (abridged !== undefined && hasHollow(abridged)) {
     console.error(hollowNoteText(abridged))
   }
   if (data.genesRefused !== undefined) {

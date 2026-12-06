@@ -1,10 +1,9 @@
 import {
-  displacedSince,
   hollowHoverActionText,
   hollowHoverText,
   loadedInFullText,
   loadingText,
-} from '@gmod/gfa-tabix'
+} from '@gmod/gfa-tabix/text'
 import { bpLabel } from '@jbrowse/graph-fold'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -21,9 +20,20 @@ import {
 } from 'react'
 
 import { dataOriginTypes, type DataOrigin } from '../enums.ts'
+import {
+  displacedBy,
+  hasHollow,
+  hollowBox,
+  isHollow,
+  isLoadable,
+} from '../util/abridgedCut.ts'
 import { mergeUnique, subsampleReads } from '../util/array.ts'
+import {
+  COARSENED_GRAPH_RENDER_LIMIT,
+  FILL_STEPS,
+  graphRenderLimit,
+} from '../util/drawView.ts'
 import { errorMessage } from '../util/error.ts'
-import { hollowBox } from '../util/hollowBoxes.ts'
 import * as tubeMap from '../util/tubemap.ts'
 import { walksInFull, withWalkInFull } from '../util/unabridged.ts'
 import {
@@ -31,7 +41,6 @@ import {
   nodeWidthScale,
   problemText,
   readStat,
-  tubeStat,
   withReadColor,
   type ViewSpec,
   type ViewSpecProblem,
@@ -57,8 +66,8 @@ import type {
   Unabridged,
   ViewTarget,
 } from '../Types.ts'
+import type { HollowBox } from '../util/abridgedCut.ts'
 import type { FoldView } from '../util/foldVariants.ts'
-import type { HollowBox } from '../util/hollowBoxes.ts'
 import type { InfoContent, InputTrack } from '../util/tubemap.ts'
 import type { TubeMapData } from './tubeMapData.ts'
 
@@ -100,33 +109,8 @@ const READ_LIMIT_CHOICES: (number | null)[] = [...READ_LIMIT_PRESETS, null]
 // click.
 export const LARGE_REGION_BP = 200_000
 
-// Cap on the graph itself. Drawing cost tracks how many nodes the haplotype
-// walks visit between them, because the renderer emits a ribbon segment per
-// visit — nodes alone say little, since one node visited by 464 haplotypes
-// costs 464 segments.
-//
-// Measured in Chrome on the HPRC v2.1 graph, which draws every haplotype: the
-// chr20 microsatellite in docs/headless-rendering.md is 14,518 visits; a 10 kb MHC window is
-// 73,282, draws in a second and then takes 400 ms per zoom step; a 50 kb one is
-// 495,391 and takes 10 s to draw. So the cap sits above the first and below the
-// second. Cost is superlinear in the window — the same locus at 2 kb is only
-// 2,146 visits — which is why this counts what arrived rather than predicting
-// from the region.
-export const GRAPH_RENDER_LIMIT = 30_000
-
-// The coarsened view draws a haplotype-only graph as one band per edge, not a
-// ribbon per visit. Coarsened, a 50 kb MHC window draws in 1.3 s and zooms at
-// 85 ms a step; a 150 kb one (1,975,561 visits) takes 4 s and 300 ms or more.
-export const COARSENED_GRAPH_RENDER_LIMIT = 1_000_000
-
 export function graphNodeVisits(tracks: InputTrack[]): number {
   return tracks.reduce((sum, track) => sum + track.sequence.length, 0)
-}
-
-export function graphRenderLimit(spec: ViewSpec) {
-  return tubeStat(spec) === 'band'
-    ? COARSENED_GRAPH_RENDER_LIMIT
-    : GRAPH_RENDER_LIMIT
 }
 
 function LargeGraphNotice({
@@ -235,7 +219,7 @@ function FoldNotice({
   hiddenReads: number
   compressed: boolean
 }) {
-  const kept = fold.branches.filter(branch => branch.anchored).length
+  const kept = fold.branches.length
   const lengthOnly = fold.nodes.filter(node => node.lengthOnly === true).length
   return (
     <Alert severity="info" sx={NOTICE_SX} data-testid="foldNotice">
@@ -429,6 +413,10 @@ interface TubeMapContainerProps {
   onUnabridgedChange: (unabridged: Unabridged | undefined) => void
   // A haplotype the user follows, read in full for this view alone
   onFollow: (haplotype: string) => void
+  // Set once the user said to draw a graph past the draw limit, and what is
+  // on screen was read for that
+  drawLargeGraph: boolean
+  onDrawAnyway: () => void
 }
 
 function TubeMapContainer({
@@ -451,6 +439,8 @@ function TubeMapContainer({
   onCoarsen,
   onUnabridgedChange,
   onFollow,
+  drawLargeGraph,
+  onDrawAnyway,
 }: TubeMapContainerProps) {
   const [infoDialogContent, setInfoDialogContent] = useState<InfoContent>()
   const [hollowSelected, setHollowSelected] = useState<HollowBox>()
@@ -477,8 +467,6 @@ function TubeMapContainer({
     tubeMap.subscribeRenderedColoring,
     tubeMap.getRenderedColoringSnapshot,
   )
-  // Set by "Draw anyway" on the size notice, for this view only.
-  const [drawLargeGraph, setDrawLargeGraph] = useState(false)
   const {
     nodes,
     tracks,
@@ -486,6 +474,7 @@ function TubeMapContainer({
     region,
     coloredNodes,
     abridged,
+    unabridgedStepBudget,
     fold,
     foldRefused,
     hiddenReads = 0,
@@ -516,7 +505,6 @@ function TubeMapContainer({
     setGroupCounter(0)
     setReadContextMenu(null)
     setNodeContextMenu(null)
-    setDrawLargeGraph(false)
     setHollowSelected(undefined)
     setLoad(undefined)
   }
@@ -526,24 +514,21 @@ function TubeMapContainer({
       setLoad(undefined)
     } else if (!isValidating && abridged !== load.previous) {
       setLoad(
-        abridged === undefined ||
-          abridged.hollow.some(walk => walk.haplotype === load.label)
+        abridged === undefined || isHollow(abridged, load.label)
           ? undefined
           : {
               ...load,
               displaced:
                 load.previous === undefined
                   ? 0
-                  : displacedSince(load.previous, abridged).filter(
-                      haplotype => haplotype !== load.label,
-                    ).length,
+                  : displacedBy(load.previous, abridged, load.label),
             },
       )
     }
   }
 
   const readsInFull = (label: string) =>
-    viewTarget.unabridged === true ||
+    viewTarget.unabridged === 'all' ||
     walksInFull(viewTarget.unabridged).includes(label)
 
   const loadHaplotype = (label: string) => {
@@ -557,11 +542,7 @@ function TubeMapContainer({
   // A walk the user follows is worth reading in full, for this view
   const followWalk = useEffectEvent((name: string) => {
     const haplotype = name.split('#', 2).join('#')
-    if (
-      abridged?.hollow.some(
-        walk => walk.haplotype === haplotype && walk.loadable,
-      ) === true
-    ) {
+    if (abridged !== undefined && isLoadable(abridged, haplotype)) {
       setLoad({ label: haplotype, previous: abridged })
       onFollow(haplotype)
     }
@@ -572,8 +553,8 @@ function TubeMapContainer({
     return box === undefined
       ? undefined
       : [
-          hollowHoverText(box.label, box.bp, box.loadable, box.reason),
-          ...(box.loadable
+          hollowHoverText(box.label, box.bp, box.status),
+          ...(box.status === 'loadable'
             ? [hollowHoverActionText(box.label, 'panbandage')]
             : []),
         ].join('\n')
@@ -850,7 +831,6 @@ function TubeMapContainer({
       />
       <HollowDetailsDialog
         box={hollowSelected}
-        abridged={abridged}
         close={() => {
           setHollowSelected(undefined)
         }}
@@ -941,18 +921,23 @@ function TubeMapContainer({
         />
       ) : null}
       {abridged !== undefined &&
-      (abridged.hollowHaplotypes > 0 ||
-        abridged.missed !== undefined ||
-        viewTarget.unabridged === true ||
+      (hasHollow(abridged) ||
+        viewTarget.unabridged === 'all' ||
         walksInFull(viewTarget.unabridged).length > 0) ? (
         <AbridgedWalksPanel
           abridged={abridged}
           unabridged={viewTarget.unabridged}
           onLoad={loadHaplotype}
           onLoadAll={() => {
-            onUnabridgedChange(true)
+            onUnabridgedChange('all')
           }}
           onUnabridgedChange={onUnabridgedChange}
+          drawLimit={
+            unabridgedStepBudget !== undefined &&
+            unabridgedStepBudget < FILL_STEPS
+              ? { visits: renderLimit, onDrawAnyway }
+              : undefined
+          }
         />
       ) : null}
       {focusReadNames ? (
@@ -1043,9 +1028,7 @@ function TubeMapContainer({
               walks={tracks.length}
               limit={renderLimit}
               onCoarsen={coarseningWouldDraw ? onCoarsen : undefined}
-              onDrawAnyway={() => {
-                setDrawLargeGraph(true)
-              }}
+              onDrawAnyway={onDrawAnyway}
             />
           ) : null}
           {nodes !== undefined && tracks !== undefined && !graphTooLarge ? (

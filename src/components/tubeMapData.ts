@@ -6,7 +6,7 @@ import { contigOf, readGenes, type ReferenceGenes } from '../genes/readGenes.ts'
 import { errorMessage, isAbortError } from '../util/error.ts'
 import * as tubeMap from '../util/tubemap.ts'
 
-import type { AbridgedCut, Tracks, ViewTarget } from '../Types.ts'
+import type { AbridgedCut, FetchTarget, Tracks } from '../Types.ts'
 import type { APIInterface, ChunkedDataResponse } from '../api/APIInterface.ts'
 import type { FoldView } from '../util/foldVariants.ts'
 import type {
@@ -58,8 +58,10 @@ export interface TubeMapData {
   reads: InputTrack[]
   region: InputRegion | undefined
   coloredNodes: string[] | undefined
-  // What a walk file's cut left hollow
+  // What a walk file's cut did with each abridged walk
   abridged?: AbridgedCut
+  // The most steps that cut was let add by reading walks in full
+  unabridgedStepBudget?: number
   // How many nodes the reference passes more than once in the whole graph,
   // where the backend knows
   referenceRevisits?: number
@@ -322,7 +324,7 @@ export async function referenceGenes(
 // SWR key shape: a tuple discriminated by its first element. The API mode is
 // part of the key so switching backends can't serve another backend's data.
 export type FetchKey =
-  | readonly ['tubeMap.api', APIInterface['mode'], ViewTarget]
+  | readonly ['tubeMap.api', APIInterface['mode'], FetchTarget]
   | readonly ['tubeMap.example', DataOrigin]
 
 // The gene file and the reference stretch on screen, so a new graph over the
@@ -381,10 +383,15 @@ export async function fetchTubeMapData(
   return graphFetch(async signal => {
     if (key[0] === 'tubeMap.api') {
       const target = key[2]
-      return parseChunkedData(
-        await api.getChunkedData(target, signal),
-        target.tracks,
-      )
+      return {
+        ...parseChunkedData(
+          await api.getChunkedData(target, signal),
+          target.tracks,
+        ),
+        ...(target.unabridgedStepBudget !== undefined && {
+          unabridgedStepBudget: target.unabridgedStepBudget,
+        }),
+      }
     }
     const demo = await import('../util/demo-data.js')
     const result = computeExampleData(key[1], demo)

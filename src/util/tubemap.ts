@@ -1,5 +1,5 @@
 import '../config-client.js'
-import { bpReadout, hollowMarkText } from '@gmod/gfa-tabix'
+import { bpReadout, hollowMarkText } from '@gmod/gfa-tabix/text'
 import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
 import {
   clampedXCoordinateOfBaseWithinNode,
@@ -122,6 +122,8 @@ export {
   vgExtractTracks,
 } from './vgExtract.ts'
 export type {
+  PackedGraph,
+  PackedWalks,
   VgEdit,
   VgJson,
   VgMapping,

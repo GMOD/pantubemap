@@ -22,7 +22,7 @@ import {
   type ViewSpec,
 } from './util/viewSpec.ts'
 
-import type { Track, ViewTarget } from './Types.ts'
+import type { Track, Unabridged, ViewTarget } from './Types.ts'
 
 const roundTrip = (target: ViewTarget) =>
   urlParamsToViewTarget(`http://localhost/?${viewTargetToUrlParams(target)}`)
@@ -110,7 +110,13 @@ describe('urlViewTarget round trip', () => {
       tracks: [{ trackType: 'graph', trackFile: 'x.walks.gz' }],
       name: undefined,
     }
-    for (const unabridged of [true, false, ['HG002', 'HG003#1#chr6']]) {
+    const stated: Unabridged[] = [
+      'all',
+      'none',
+      ['HG002', 'HG003#1#chr6'],
+      { only: ['HG002', 'HG003#1'] },
+    ]
+    for (const unabridged of stated) {
       expect(roundTrip({ ...target, unabridged })).toEqual({
         ...target,
         unabridged,
@@ -119,6 +125,12 @@ describe('urlViewTarget round trip', () => {
     expect(
       viewTargetToUrlParams({ ...target, unabridged: ['HG002', 'HG003#1'] }),
     ).toContain('unabridged=HG002,HG003%231')
+    expect(
+      viewTargetToUrlParams({
+        ...target,
+        unabridged: { only: ['HG002', 'HG003#1'] },
+      }),
+    ).toContain('unabridged=only:HG002,HG003%231')
     expect(viewTargetToUrlParams(target)).not.toContain('unabridged')
     expect(
       viewTargetToUrlParams({ ...target, unabridged: 'auto' }),

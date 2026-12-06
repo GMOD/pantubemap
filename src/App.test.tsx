@@ -5,8 +5,9 @@ import userEvent from '@testing-library/user-event'
 import { SWRConfig } from 'swr'
 
 import App from './App.tsx'
+import { abridgedCut, abridgedWalk } from './testUtils.ts'
 
-import type { AbridgedCut, Unabridged } from './Types.ts'
+import type { Unabridged } from './Types.ts'
 import type { APIInterface } from './api/APIInterface.ts'
 
 // A backend that answers everything with empty results, so nothing but the
@@ -992,23 +993,8 @@ describe('abridged walks', () => {
     ],
   }
 
-  const cut = (hollow: boolean): AbridgedCut => ({
-    hollow: hollow
-      ? [
-          {
-            name: 'HG00097#1#chr6',
-            bp: 460,
-            haplotype: 'HG00097#1',
-            loadable: true,
-            reason: 'size',
-          },
-        ]
-      : [],
-    hollowHaplotypes: hollow ? 1 : 0,
-    haplotypes: 4,
-    inFull: hollow ? [] : ['HG00097#1#chr6'],
-    unread: [],
-  })
+  const cut = (hollow: boolean) =>
+    abridgedCut([abridgedWalk('HG00097#1#chr6', hollow ? 460 : 0)])
 
   it('asks for a haplotype in full once its chip is clicked, for every region until it is shown as length only again', async () => {
     const asked: (Unabridged | undefined)[] = []
@@ -1062,6 +1048,59 @@ describe('abridged walks', () => {
     )
     await waitFor(() => {
       expect(window.location.search).toContain('unabridged=HG00097%231')
+    })
+  })
+})
+
+describe('a walk file past the draw limit', () => {
+  beforeEach(() => {
+    window.history.replaceState(
+      null,
+      '',
+      '/?tracks=graph:x.walks.gz&region=x:1-100',
+    )
+  })
+  afterEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  const step = {
+    position: { node_id: 1 },
+    edit: [{ from_length: 4, to_length: 4 }],
+  }
+  const graphOf = (steps: number) => ({
+    node: [{ id: 1, sequence: 'ACGT', sequenceLength: 4 }],
+    path: [{ name: 'ref', mapping: Array.from({ length: steps }, () => step) }],
+  })
+
+  it('reads in full only what the map can draw, and more once told to draw anyway, for that region alone', async () => {
+    const budgets: (number | undefined)[] = []
+    renderApp(
+      fakeAPI({
+        getChunkedData: target => {
+          budgets.push(target.unabridgedStepBudget)
+          return Promise.resolve({
+            graph: graphOf(target.unabridgedStepBudget === 7500 ? 30_001 : 2),
+          })
+        },
+      }),
+    )
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Draw anyway' }),
+    )
+    await waitFor(() => {
+      expect(budgets).toEqual([7500, 500_000])
+    })
+    await waitFor(() => {
+      expect(document.querySelector('#tubeMapSVG svg')).not.toBeNull()
+    })
+
+    await userEvent.clear(getRegionInput())
+    await userEvent.type(getRegionInput(), 'x:1-200')
+    await userEvent.click(screen.getByRole('button', { name: 'Go' }))
+    await waitFor(() => {
+      expect(budgets).toEqual([7500, 500_000, 7500])
     })
   })
 })

@@ -1,23 +1,31 @@
 import {
+  ALL_ASKED_TEXT,
   ALWAYS_IN_FULL_TEXT,
   LENGTH_ONLY_HEADER_TEXT,
+  REMOVE_ALL_ASKED_TEXT,
   askedForText,
   hollowCountText,
-  hollowHaplotypes,
   hollowKeyText,
   loadAllInFullText,
   loadInFullText,
   missedText,
   notReadYetText,
   removeAskedText,
-} from '@gmod/gfa-tabix'
+  unmatchedText,
+} from '@gmod/gfa-tabix/text'
 import { useState } from 'react'
 
-import { cannotLoad, missedReason } from '../util/hollowBoxes.ts'
+import {
+  askedStatus,
+  cannotLoad,
+  hollowHaplotypes,
+  keyStatus,
+} from '../util/abridgedCut.ts'
 import { HOLLOW_FILL, HOLLOW_RIM } from '../util/hollowMark.ts'
 import { walksInFull, withoutWalkInFull } from '../util/unabridged.ts'
 
-import type { AbridgedCut, HollowReason, Unabridged } from '../Types.ts'
+import type { AbridgedCut, Unabridged } from '../Types.ts'
+import type { Hollow } from '../util/abridgedCut.ts'
 import type { CSSProperties } from 'react'
 
 const PANEL_STYLE: CSSProperties = {
@@ -69,12 +77,6 @@ const REMOVE_STYLE: CSSProperties = {
 const SHOWN_AT_FIRST = 8
 
 function KeyRow({ abridged }: { abridged: AbridgedCut }) {
-  const loadable = abridged.hollow.some(walk => walk.loadable)
-  const reason: HollowReason = abridged.hollow.every(
-    walk => walk.reason === 'unread',
-  )
-    ? 'unread'
-    : 'size'
   return (
     <div style={{ ...ROW_STYLE, flexWrap: 'nowrap', marginBottom: 6 }}>
       <span
@@ -82,7 +84,7 @@ function KeyRow({ abridged }: { abridged: AbridgedCut }) {
         style={{ ...MARK_STYLE, width: 28, height: 14, flex: 'none' }}
       />
       <span>
-        {hollowKeyText('app', loadable, reason)}
+        {hollowKeyText('app', keyStatus(abridged))}
         <br />
         <span style={SUB_STYLE} data-testid="hollowCount">
           {hollowCountText(abridged)}
@@ -93,23 +95,19 @@ function KeyRow({ abridged }: { abridged: AbridgedCut }) {
 }
 
 function HaplotypeChip({
-  abridged,
-  haplotype,
-  bp,
-  loadable,
-  reason,
+  hollow,
   onLoad,
 }: {
-  abridged: AbridgedCut
-  haplotype: string
-  bp: number
-  loadable: boolean
-  reason: HollowReason
+  hollow: Hollow
   onLoad: (label: string) => void
 }) {
+  const loadable = hollow.status === 'loadable'
   const { action, detail } = loadable
-    ? { action: loadInFullText(haplotype), detail: notReadYetText(bp) }
-    : cannotLoad(abridged, haplotype, reason)
+    ? {
+        action: loadInFullText(hollow.label),
+        detail: notReadYetText(hollow.bp),
+      }
+    : cannotLoad(hollow)
   return (
     <button
       type="button"
@@ -120,7 +118,7 @@ function HaplotypeChip({
           : { ...CHIP_STYLE, cursor: 'default', opacity: 0.8 }
       }
       onClick={() => {
-        onLoad(haplotype)
+        onLoad(hollow.label)
       }}
     >
       {action}
@@ -128,8 +126,6 @@ function HaplotypeChip({
     </button>
   )
 }
-
-const EVERY_HAPLOTYPE = 'every haplotype'
 
 function AskedChip({
   label,
@@ -172,6 +168,8 @@ interface AbridgedWalksPanelProps {
   onLoad: (label: string) => void
   onLoadAll: () => void
   onUnabridgedChange: (unabridged: Unabridged | undefined) => void
+  // Set where the cut read in full only what the map draws without asking
+  drawLimit?: { visits: number; onDrawAnyway: () => void }
 }
 
 // The bar over the map: the key for boxes of sequence not read and how many
@@ -184,15 +182,17 @@ function AbridgedWalksPanel({
   onLoad,
   onLoadAll,
   onUnabridgedChange,
+  drawLimit,
 }: AbridgedWalksPanelProps) {
   const [showAll, setShowAll] = useState(false)
   const held = hollowHaplotypes(abridged)
   const shown = showAll ? held : held.slice(0, SHOWN_AT_FIRST)
   const asked = walksInFull(unabridged)
   const notice = missedText(abridged, 'pantubemap')
+  const unmatched = unmatchedText(abridged, 'app')
   return (
     <div style={PANEL_STYLE} data-testid="abridgedWalks">
-      {abridged.hollowHaplotypes > 0 ? <KeyRow abridged={abridged} /> : null}
+      {held.length > 0 ? <KeyRow abridged={abridged} /> : null}
       {notice === undefined ? null : (
         <div role="status" style={{ marginBottom: 6 }}>
           {notice}
@@ -201,13 +201,8 @@ function AbridgedWalksPanel({
       {held.length > 0 ? (
         <div style={ROW_STYLE}>
           <span>{LENGTH_ONLY_HEADER_TEXT}</span>
-          {shown.map(walk => (
-            <HaplotypeChip
-              key={walk.haplotype}
-              abridged={abridged}
-              onLoad={onLoad}
-              {...walk}
-            />
+          {shown.map(hollow => (
+            <HaplotypeChip key={hollow.label} hollow={hollow} onLoad={onLoad} />
           ))}
           {shown.length < held.length ? (
             <button
@@ -220,21 +215,34 @@ function AbridgedWalksPanel({
             </button>
           ) : null}
           {held.length > 1 &&
-          unabridged !== true &&
-          held.some(({ loadable }) => loadable) ? (
+          unabridged !== 'all' &&
+          held.some(({ status }) => status === 'loadable') ? (
             <button type="button" onClick={onLoadAll}>
               {loadAllInFullText(held.length)}
             </button>
           ) : null}
         </div>
       ) : null}
-      {asked.length > 0 || unabridged === true ? (
+      {drawLimit !== undefined &&
+      held.some(({ status }) => status === 'tooLarge') ? (
+        <div style={{ ...ROW_STYLE, marginTop: 6 }} data-testid="pastDrawLimit">
+          <span>
+            Reading more in full would pass the{' '}
+            {drawLimit.visits.toLocaleString()} node visits this draws without
+            asking.
+          </span>
+          <button type="button" onClick={drawLimit.onDrawAnyway}>
+            Draw anyway
+          </button>
+        </div>
+      ) : null}
+      {asked.length > 0 || unabridged === 'all' ? (
         <div style={{ ...ROW_STYLE, marginTop: held.length > 0 ? 6 : 0 }}>
           <span>{ALWAYS_IN_FULL_TEXT}</span>
-          {unabridged === true ? (
+          {unabridged === 'all' ? (
             <AskedChip
-              label={EVERY_HAPLOTYPE}
-              remove={removeAskedText(EVERY_HAPLOTYPE)}
+              label={ALL_ASKED_TEXT}
+              remove={REMOVE_ALL_ASKED_TEXT}
               onRemove={() => {
                 onUnabridgedChange(undefined)
               }}
@@ -243,7 +251,7 @@ function AbridgedWalksPanel({
           {asked.map(name => (
             <AskedChip
               key={name}
-              label={askedForText(name, missedReason(abridged, name))}
+              label={askedForText(name, askedStatus(abridged, name))}
               remove={removeAskedText(name)}
               onRemove={() => {
                 onUnabridgedChange(withoutWalkInFull(unabridged, name))
@@ -252,6 +260,11 @@ function AbridgedWalksPanel({
           ))}
         </div>
       ) : null}
+      {unmatched === undefined ? null : (
+        <div style={{ marginTop: 6 }} data-testid="unmatched">
+          {unmatched}
+        </div>
+      )}
     </div>
   )
 }

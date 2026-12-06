@@ -7,7 +7,7 @@
 // colored the tracks the last draw placed from that file. A file that placed
 // nothing gets no rows rather than a key to colors nothing in view has.
 
-import { hollowKeyText } from '@gmod/gfa-tabix'
+import { hollowKeyText } from '@gmod/gfa-tabix/text'
 
 import {
   type Coloring,
@@ -131,7 +131,7 @@ export function figureLegendSections(input: LegendInput, lengthOnly: boolean) {
               rows: [
                 ...section.rows,
                 {
-                  label: hollowKeyText('print', false, 'size'),
+                  label: hollowKeyText('print', 'tooLarge'),
                   ramp: [HOLLOW_FILL],
                   rim: HOLLOW_RIM,
                 },

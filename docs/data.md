@@ -183,10 +183,12 @@ A view can keep another context than the preset's 1,000 bp:
   stops where it leaves, where a wider context would have drawn it through
 - The `.gbz.db` reader ignores the setting
 
-A window over gfa-tabix's budgets of 4,000,000 steps or 8 MB of walk rows, or
-over the node limit, is refused, with the width that would fit where one does. A
-window whose departure records come to more than 2 MB, usually at a collapsed
-repeat, is refused at any width.
+A window is refused where its haplotypes visit more than 4,000,000 nodes between
+them, where their walk rows come to more than 8 MB, or where it holds more than
+50,000 nodes. The notice gives the size of region that would fit, such as
+`Open a region of about 12 kb or smaller to see the graph.`, or says
+`No smaller region would fit.` A window whose departure records come to more
+than 2 MB, usually at a collapsed repeat, is refused at any width.
 
 HPRC release 2.1 has a hosted walk file, which the **HPRC v2.1 whole genome
 (gfa-to-tabix walks, URL-hosted)** example reads. It was written without
@@ -207,13 +209,13 @@ can and draws the rest of that sequence as hollow marks that show only its
 length. **Load HG00133#2 in full** reads one.
 
 Most windows read every haplotype in full and say nothing of it. At HPRC v2.1's
-LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, 91 of the 463 haplotypes are
-length only:
+LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, 115 of the 463 haplotypes
+are length only:
 
-![The KIV-2 window folded at 1 kb under a bar that keys the hollow mark, counts 91 of 463 haplotypes and lists eight of them as Load buttons beside a +83 more… button](images/abridged-walks.png)
+![The KIV-2 window folded at 1 kb under a bar that keys the hollow mark, counts 115 of 463 haplotypes and lists eight of them as Load buttons beside a +107 more… button](images/abridged-walks.png)
 
 - The bar over the tube map keys the mark, **length only: sequence not read
-  yet**, and counts the haplotypes that have one, `91 of 463 haplotypes`
+  yet**, and counts the haplotypes that have one, `115 of 463 haplotypes`
 - The map draws such a haplotype with a pale grey box with a solid grey rim in
   its own track, wherever a stretch off the reference was not read. The box is
   labelled with the stretch's length where there is room, such as
@@ -222,7 +224,7 @@ length only:
   `HG00133#2: 22 kb here, not read yet`. Clicking it gives the same with where
   the stretch lies on the haplotype's own contig, and **Load HG00133#2 in full**
 - The bar lists each such haplotype under **Length only** as a button,
-  `Load HG00133#1 in full`, with the length not read under it. **Load all 91 in
+  `Load HG00133#1 in full`, with the length not read under it. **Load all 115 in
   full** asks for every one, and is then listed under **Always read in full:**
   as `every haplotype`, whose × goes back to reading as many as fit
 - A load reads every walk of that haplotype in the region and redraws. The old
@@ -238,8 +240,14 @@ length only:
   `Open a region of about 12 kb or smaller to read it.`, or
   `No smaller region would fit.`
 - Where a load cannot work, the box, its details and its button say
-  `too large to read in this region` in place of `not read yet`, or that the
-  sequence could not be read where the read itself failed
+  `too large to read in this region` in place of `not read yet`, with the size
+  of region that would read that haplotype under the button, whether or not it
+  was asked for. Where the read itself failed they say that the sequence could
+  not be read, with the read's error
+- A name asked for that no haplotype in the region has, such as a misspelt
+  sample in a link, stays listed under **Always read in full:**, over a line
+  that says so and how to name one, such as
+  `No haplotype here matches HG0O2. Name a sample, such as HG002, a haplotype, such as HG002#1, or a sequence, such as HG002#1#CM086322.1.`
 - Double-clicking a haplotype to follow it reads it in full for that view alone,
   without adding it to the list
 - With variants folded the box stays the haplotype's own, never merged with
@@ -249,8 +257,17 @@ length only:
   threshold; shorter still, they fold into the reference, and the haplotype
   keeps a track of its own. The fold notice counts these boxes apart from the
   nodes
-- The node limit and the draw limit apply to what was read, so a window that
-  reads many haplotypes in full can ask before it draws unfolded
+- A map with variants folded reads haplotypes in full up to what the reader
+  takes in one try, which at KIV-2 is 176 of the 291 that have such sequence
+- An unfolded map reads in full only what it can then draw without asking, under
+  [the 30,000 node visits](#how-wide-a-region-will-draw) it draws so. A
+  haplotype that would pass that stays length only, and the bar says
+  `Reading more in full would pass the 30,000 node visits this draws without asking.`
+  beside **Draw anyway**, which reads the region again with as much in full as a
+  folded map reads and draws it whatever its size. **Draw anyway** on the notice
+  of a region that is already past 30,000 node visits does the same, and reading
+  more can bring such a region under it, since haplotypes that then take the
+  same path are drawn as one
 
 [`unabridged`](urlparams.md#unabridged) states which haplotypes are read in full
 in a link, a `DATA_SOURCES` entry in `config.json` or `--unabridged` on
@@ -258,13 +275,17 @@ in a link, a `DATA_SOURCES` entry in `config.json` or `--unabridged` on
 
 - `"auto"`, the default, reads as many haplotypes in full as fit, the smallest
   first
-- `true` reads every one, and says which stay length only where they do not all
-  fit; `false` reads none
+- `"all"` reads every one, and says which stay length only where they do not all
+  fit; `"none"` reads none
 - a list such as `["HG002", "HG003#1"]` reads those for certain, in the list's
   order, and then as many others as fit. Each name is a sample, a haplotype or a
   full walk name
+- `{"only": ["HG002", "HG003#1"]}` reads those and no others, which a link and
+  `--unabridged` write `only:HG002,HG003#1`
 - **Load HG00133#2 in full** adds the haplotype to the list, starting one where
-  the view had `"auto"` or `false`; removing the last one goes back to `"auto"`
+  the view had `"auto"`; removing the last one goes back to `"auto"`. In a view
+  that reads `"none"` the load reads that haplotype and no others, and removing
+  the last one goes back to `"none"`
 
 [walks-format.md](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/walks-format.md#abridged-tiles)
 describes how a walk file stores such sequence.

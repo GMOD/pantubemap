@@ -265,9 +265,18 @@ decoding stay off the main thread. `GBZBaseAPI` (`src/api/GBZBaseAPI.ts`) does
 the fetching and decoding:
 
 - **Graphs** come from `@gmod/gfa-tabix`, which cuts a region out of a
-  gfa-to-tabix walk file; `src/api/walks/WalkFiles.ts` turns the cut into
-  vg-style JSON. A graph track ending `.walks.gz` takes that path (`isWalks`),
-  and every example and test that only needs a graph uses it.
+  gfa-to-tabix walk file. A graph track ending `.walks.gz` takes that path
+  (`isWalks`), and every example and test that only needs a graph uses it.
+  - `src/api/walks/WalkFiles.ts` packs the cut's walks into three typed arrays
+    (`PackedWalks` in `src/util/vgExtract.ts`), which the worker transfers to
+    the page. A vg-style JSON mapping for each node visit took 8 to 10 s to
+    cross at a region of 3.9 million visits; the arrays take 30 ms.
+  - `src/api/walks/coalescedReads.ts` makes one range request of the reads a cut
+    asks for together that lie within 64 KiB of each other: 33 requests in place
+    of 205 for the same region.
+  - `fetchTargetFor` in `src/util/drawView.ts` sets how much the cut may read in
+    full from what the view can draw, and `src/util/abridgedCut.ts` holds every
+    read of what the cut says it did.
 - **Legacy graphs** come from `@gmod/gbz-base`, which reads `.gbz.db` SQLite
   b-trees directly. Node regions and the paths panel's read counts exist only on
   this path. An uploaded file is read from its `Blob`; a URL is read by HTTP

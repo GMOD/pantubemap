@@ -232,16 +232,20 @@ region is too large to read whole, the rest being
 
 - `unabridged=auto`, and a link without the parameter, reads as many in full as
   fit, the smallest first. It never fails a view and raises no notice.
-- `unabridged=true` reads every one, and `unabridged=false` none.
+- `unabridged=all` reads every one, and `unabridged=none` none.
 - `unabridged=HG002,HG003%231` reads the ones it names for certain, in that
   order, and then as many others as fit. A name is a sample (`HG002`), a
   haplotype (`HG002%231`) or a full walk name (`HG002%231%23chr6`),
   comma-separated.
-- A haplotype a link names, or any under `true`, that is too large to read stays
+- `unabridged=only:HG002,HG003%231` reads the ones it names and no others.
+- A haplotype a link names, or any under `all`, that is too large to read stays
   length only, and the bar over the map says so and what size of region would
   read it.
+- A name that no haplotype in the region has, such as a misspelt sample, stays
+  in the bar's list, over a line that says no haplotype here matches it.
 - **Load HG002#1 in full** in the app writes the haplotype here, and Copy link
-  carries it. Following a haplotype by a double-click writes nothing.
+  carries it. In a view that reads `none`, a load writes `only:` and the
+  haplotype. Following a haplotype by a double-click writes nothing.
 - A `.gbz.db`, a plain GFA and the server backend ignore `unabridged`.
 
 ### `genes`

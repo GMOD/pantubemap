@@ -1,10 +1,17 @@
 import '../../config-client.js'
 import { readFileSync } from 'node:fs'
 
-import { CUT_PRESETS, WalkFile, missedText } from '@gmod/gfa-tabix'
+import {
+  CUT_PRESETS,
+  WalkFile,
+  hollowWalks,
+  missedWalks,
+} from '@gmod/gfa-tabix'
+import { missedText } from '@gmod/gfa-tabix/text'
 
 import { isLocalGraphFilename, isWalksFilename } from '../../common.ts'
 import { config } from '../../config-global.mjs'
+import { pathsOf } from '../../testUtils.ts'
 import { GBZBaseAPI } from '../GBZBaseAPI.ts'
 
 import type { Unabridged, ViewTarget } from '../../Types.ts'
@@ -80,11 +87,11 @@ describe('a gfa-to-tabix walk file set', () => {
       view(id, 'GRCh38#chrM:1000-1300'),
     )
     expect(region).toEqual([1000, 1300])
-    const [reference, ...others] = graph!.path
+    const [reference, ...others] = pathsOf(graph)
     expect(reference!.name).toBe('GRCh38#0#chrM')
     expect(Number(reference!.indexOfFirstBase)).toBeLessThanOrEqual(900)
     expect(others.map(p => p.name)).toContain('HG00621#2#MT')
-    expect(total(graph!.path)).toBe(44)
+    expect(total(pathsOf(graph))).toBe(44)
     expect(
       graph!.node.every(n => n.sequence?.length === n.sequenceLength),
     ).toBe(true)
@@ -126,18 +133,18 @@ describe('a gfa-to-tabix walk file set', () => {
         haplotypes: ['HG00621#2', 'CHM13'],
       }),
     )
-    expect(new Set(graph!.path.map(p => p.name))).toEqual(
+    expect(new Set(pathsOf(graph).map(p => p.name))).toEqual(
       new Set(['GRCh38#0#chrM', 'CHM13#0#chrM', 'HG00621#2#MT']),
     )
-    expect(graph!.path[0]!.name).toBe('GRCh38#0#chrM')
+    expect(pathsOf(graph)[0]!.name).toBe('GRCh38#0#chrM')
   })
 
   it('lists each haplotype on its own when asked for all of them', async () => {
     const { graph } = await api.getChunkedData(
       view(id, 'GRCh38#chrM:1000-1300', { allHaplotypes: true }),
     )
-    expect(graph!.path).toHaveLength(44)
-    expect(new Set(graph!.path.map(p => p.name)).size).toBe(44)
+    expect(pathsOf(graph)).toHaveLength(44)
+    expect(new Set(pathsOf(graph).map(p => p.name)).size).toBe(44)
   })
 
   it('names the same haplotypes as the .gbz.db with its companion index', async () => {
@@ -156,7 +163,9 @@ describe('a gfa-to-tabix walk file set', () => {
       view(id, region, { allHaplotypes: true }),
     )
     const names = (g: typeof fromDb) =>
-      g.graph!.path.map(p => p.name ?? '').toSorted()
+      pathsOf(g.graph)
+        .map(p => p.name ?? '')
+        .toSorted()
     expect(names(fromWalks)).toEqual(names(fromDb))
     const walkNodes = new Set(fromWalks.graph!.node.map(n => String(n.id)))
     expect(fromDb.graph!.node.every(n => walkNodes.has(String(n.id)))).toBe(
@@ -171,7 +180,7 @@ describe('a gfa-to-tabix walk file set', () => {
       'GRCh38#0#chrM:0-100',
     ]) {
       const { graph } = await api.getChunkedData(view(id, region))
-      expect(graph!.path[0]!.name).toBe('GRCh38#0#chrM')
+      expect(pathsOf(graph)[0]!.name).toBe('GRCh38#0#chrM')
     }
   })
 
@@ -247,7 +256,7 @@ describe('the bundled walk-file examples', () => {
     expect(
       graph!.node.every(n => n.sequence?.length === n.sequenceLength),
     ).toBe(true)
-    expect(total(graph!.path)).toBeGreaterThan(0)
+    expect(total(pathsOf(graph))).toBeGreaterThan(0)
   })
 
   it('draws BRCA1 in fewer nodes at 100 bp of context than at the default, which is 1000', async () => {
@@ -267,8 +276,11 @@ describe('the bundled walk-file examples', () => {
   it('names the same MICB haplotypes as the .gbz.db the GFA was written from', async () => {
     const region = 'GRCh38#chr6:31500000-31501000'
     const names = async (api: GBZBaseAPI, tracks: ViewTarget['tracks']) =>
-      (await api.getChunkedData({ tracks, region, allHaplotypes: true }))
-        .graph!.path.map(p => p.name ?? '')
+      pathsOf(
+        (await api.getChunkedData({ tracks, region, allHaplotypes: true }))
+          .graph,
+      )
+        .map(p => p.name ?? '')
         .toSorted()
     const walks = new GBZBaseAPI()
     const walkId = await upload(walks, 'micb-kir3dl1.GRCh38.walks.gz')
@@ -313,7 +325,7 @@ describe('a walk file whose reference sample, HG002, has two haplotypes', () => 
   it('cuts the haplotype a full name picks', async () => {
     for (const name of ['HG002#1#chr1', 'HG002#2#chr1']) {
       const { graph } = await api.getChunkedData(view(file, `${name}:0-39`))
-      expect(graph!.path[0]!.name).toBe(name)
+      expect(pathsOf(graph)[0]!.name).toBe(name)
     }
   })
 })
@@ -333,16 +345,24 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
 
   const cut = (file: string, extra = {}) =>
     api.getChunkedData(
-      view(file, region, { allHaplotypes: true, unabridged: false, ...extra }),
+      view(file, region, { allHaplotypes: true, unabridged: 'none', ...extra }),
     )
 
-  const pathOf = (response: Awaited<ReturnType<typeof cut>>, name: string) =>
-    response.graph!.path.find(p => p.name === name)
+  type Response = Awaited<ReturnType<typeof cut>>
+
+  const pathOf = (response: Response, name: string) =>
+    pathsOf(response.graph).find(p => p.name === name)
+
+  const hollow = (response: Response) =>
+    response.abridged === undefined ? [] : hollowWalks(response.abridged)
+
+  const missed = (response: Response) =>
+    response.abridged === undefined ? [] : missedWalks(response.abridged)
 
   it('keeps each abridged walk as a path, with one length-only node for each run off the reference not loaded', async () => {
     const response = await cut(abridged)
     const nodes = response.graph?.node ?? []
-    const paths = response.graph?.path ?? []
+    const paths = pathsOf(response.graph)
     expect(paths.map(p => p.name)).toEqual([
       'K12#1#chr',
       'CFT073#1#chr',
@@ -350,32 +370,30 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
       'NCTC86#1#chr',
       'Sakai#1#chr',
     ])
-    const hollow = response.abridged?.hollow ?? []
-    expect(hollow).toStrictEqual([
+    const held = response.abridged?.walks ?? []
+    expect(held).toStrictEqual([
       {
         name: 'IAI39#1#chr',
         bp: 11,
         haplotype: 'IAI39#1',
-        loadable: true,
-        reason: 'size',
+        status: 'loadable',
       },
       {
         name: 'Sakai#1#chr',
         bp: 6,
         haplotype: 'Sakai#1',
-        loadable: true,
-        reason: 'size',
+        status: 'loadable',
       },
     ])
     expect(response.abridged).toMatchObject({
-      hollowHaplotypes: 2,
       haplotypes: 4,
-      inFull: [],
+      requested: [],
+      unmatched: [],
     })
     const lengthOnly = nodes.filter(n => n.lengthOnly === true)
     const stepsOn = (name: string) =>
       pathOf(response, name)?.mapping.map(m => m.position?.node_id) ?? []
-    for (const { name, bp } of hollow) {
+    for (const { name, bp } of held) {
       const own = lengthOnly.filter(n => stepsOn(name).includes(n.id))
       expect(own.reduce((sum, n) => sum + (n.sequenceLength ?? 0), 0)).toBe(bp)
       expect(own.every(n => n.sequence === undefined)).toBe(true)
@@ -394,9 +412,9 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
 
   it('merges no abridged walks into one distinct path', async () => {
     const { graph } = await api.getChunkedData(
-      view(abridged, region, { unabridged: false }),
+      view(abridged, region, { unabridged: 'none' }),
     )
-    const paths = graph?.path ?? []
+    const paths = pathsOf(graph)
     expect(total(paths)).toBe(5)
     expect(
       paths.filter(p => p.name?.startsWith('IAI39')).map(p => p.freq),
@@ -407,10 +425,10 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
     const unabridged = await cut(full)
     for (const name of ['IAI39', 'IAI39#1', 'IAI39#1#chr']) {
       const named = await cut(abridged, { unabridged: [name] })
-      expect(named.abridged).toMatchObject({
-        hollow: [],
-        inFull: ['IAI39#1#chr', 'Sakai#1#chr'],
-      })
+      expect(named.abridged?.walks).toMatchObject([
+        { name: 'IAI39#1#chr', status: 'full', requestedAs: name },
+        { name: 'Sakai#1#chr', status: 'full' },
+      ])
       expect(pathOf(named, 'IAI39#1#chr')!.mapping).toHaveLength(35)
       expect(pathOf(named, 'IAI39#1#chr')).toEqual(
         pathOf(unabridged, 'IAI39#1#chr'),
@@ -422,40 +440,30 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
     const unabridged = await cut(full)
     for (const stated of [{ unabridged: undefined }, { unabridged: 'auto' }]) {
       const response = await cut(abridged, stated)
-      expect(response.abridged?.hollow).toEqual([])
-      expect(response.abridged?.missed).toBeUndefined()
-      expect(response.graph!.path).toEqual(unabridged.graph!.path)
+      expect(hollow(response)).toEqual([])
+      expect(missed(response)).toEqual([])
+      expect(pathsOf(response.graph)).toEqual(pathsOf(unabridged.graph))
     }
   })
 
-  describe('under a node limit that the cut keeps to only with no walk in full', () => {
-    let limited: GBZBaseAPI
-    let file: string
-
-    beforeAll(async () => {
-      const { graph } = await cut(abridged)
-      limited = new GBZBaseAPI(
-        graph?.node.filter(n => n.lengthOnly !== true).length,
-      )
-      file = await upload(limited, 'ecoli_pggb_abridged.K12.walks.gz', 'ab')
-      await upload(limited, 'ecoli_pggb_abridged.K12.walks.gz.idx', 'ab')
-    })
-
+  describe('where the view can draw no step more than the cut with no walk in full', () => {
     const limitedCut = (unabridged?: Unabridged) =>
-      limited.getChunkedData(
-        view(file, region, { allHaplotypes: true, unabridged }),
-      )
+      api.getChunkedData({
+        ...view(abridged, region, { allHaplotypes: true, unabridged }),
+        unabridgedStepBudget: 0,
+      })
 
     it('reads none in full under auto, and says nothing of it', async () => {
       const response = await limitedCut()
-      expect(response.abridged?.hollow).toHaveLength(2)
-      expect(response.abridged?.missed).toBeUndefined()
+      expect(hollow(response)).toHaveLength(2)
+      expect(missed(response)).toEqual([])
     })
 
     it('keeps the drawing when every walk in full is asked for, and says how many stay length only', async () => {
-      const response = await limitedCut(true)
-      expect(response.abridged?.hollow).toHaveLength(2)
-      expect(response.abridged?.missed?.all).toBe(true)
+      const response = await limitedCut('all')
+      expect(hollow(response)).toHaveLength(2)
+      expect(response.abridged?.requested).toBe('all')
+      expect(missed(response)).toHaveLength(2)
       expect(
         response.abridged && missedText(response.abridged, 'pantubemap'),
       ).toBe(
@@ -465,9 +473,9 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
 
     it('names the walk asked for in full that does not fit', async () => {
       const response = await limitedCut(['IAI39#1#chr'])
-      expect(response.abridged?.hollow).toHaveLength(2)
-      expect(response.abridged?.missed?.names).toEqual([
-        { name: 'IAI39#1#chr', haplotypes: ['IAI39#1'], reason: 'size' },
+      expect(hollow(response)).toHaveLength(2)
+      expect(missed(response)).toMatchObject([
+        { name: 'IAI39#1#chr', status: 'tooLarge', requestedAs: 'IAI39#1#chr' },
       ])
     })
   })
@@ -480,7 +488,7 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
   })
 
   it('abridges nothing in a file written without a budget', async () => {
-    expect((await cut(full)).abridged?.hollow).toEqual([])
+    expect((await cut(full)).abridged?.walks).toEqual([])
   })
 })
 
@@ -512,7 +520,7 @@ describe('a walk file whose haplotypes depart from the reference at the edge of 
     const { graph } = await api.getChunkedData(
       view(file, region, { allHaplotypes: true }),
     )
-    return graph!.path
+    return pathsOf(graph)
       .filter(p => p.name === name)
       .map(p => ({
         start: p.indexOfFirstBase,
@@ -556,7 +564,7 @@ describe('a walk file whose haplotypes depart from the reference at the edge of 
     await upload(limited, 'departures.R.walks.gz.idx', 'limited')
     const refusal = limited.getChunkedData(view(id, 'R#0#chr:0-150'))
     await expect(refusal).rejects.toThrow(
-      /^R#0#chr:0-150 takes in more of the graph than the browser reads for one view\. A region of about [\d,]+ bp would fit\.$/,
+      /^R#0#chr:0-150 takes in more of the graph than the browser reads for one view\. Open a region of about [\d.]+ (bp|kb) or smaller to see the graph\.$/,
     )
   })
 })
@@ -576,13 +584,13 @@ describe('a walk file that abridges the sequence of its own a walk leaves the dr
     const { graph } = await api.getChunkedData(
       view(file, 'R#0#chr:0-99', { allHaplotypes: true, ...extra }),
     )
-    return graph!.path
+    return pathsOf(graph)
       .find(p => p.name === 'H#1#h')!
       .mapping.map(m => m.position?.node_id)
   }
 
   it('stops the walk where it leaves, as the cut did not load that sequence', async () => {
-    expect(await nodesOf({ unabridged: false })).toEqual(['1', '2'])
+    expect(await nodesOf({ unabridged: 'none' })).toEqual(['1', '2'])
   })
 
   it('runs the walk on through it once the view reads the walk in full', async () => {

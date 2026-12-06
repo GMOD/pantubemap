@@ -43,6 +43,7 @@ Each file is a local path, resolved against the working directory, or a URL.
 | `--reads`           | a GAM read track, repeatable; a [`.gai` index](data.md#indexing-reads-for-region-queries) beside the GAM is picked up, so only the blocks the region touches are read |
 | `--haplotype-index` | a `.gbz.db`'s [companion index](data.md#pointing-a-track-at-a-companion-index), which holds the real names of its haplotypes; a walk file holds the names itself      |
 | `--genes`           | a GFF3, GTF or BED file of [genes](#genes) on the reference, drawn in a lane under the map                                                                            |
+| `--colors`          | each file's [palettes](urlparams.md#colors), as a link's `colors=` lists them: the graph's first, then each `--reads` file's                                          |
 
 The renderer reads only walk files, `.gbz.db` and GAM. Convert anything else
 first:
@@ -69,18 +70,33 @@ haplotypes; [`haplotypes`](urlparams.md#haplotypes) says how they are matched.
 Where a region is too large to read whole, a walk file's cut reads as many
 haplotypes in full as fit and draws the rest as
 [length only](data.md#length-only-haplotypes), with a note on stderr of how many
-and how to name them. `--unabridged HG002,HG003#1` reads those for certain and
-`--unabridged true` every one, as [`unabridged`](urlparams.md#unabridged) does
-in a link; one asked for that does not fit is an error, and no figure is
-written. `--unabridged false` reads none. With `--legend` the key has a row for
-the mark, `length only: sequence not read`.
+and how to name them. `--unabridged` takes what
+[`unabridged`](urlparams.md#unabridged) takes in a link:
+
+- `--unabridged HG002,HG003#1` reads those for certain, and then as many others
+  as fit.
+- `--unabridged only:HG002,HG003#1` reads those and no others.
+- `--unabridged all` reads every one, and `--unabridged none` reads none.
+- A haplotype asked for that does not fit is an error, and so is a name that no
+  haplotype in the region has, such as a misspelt sample. The CLI exits with
+  status 1 and writes no figure.
+
+With `--legend` the key has a row for the mark,
+`length only: sequence not read`.
+
+A graph's haplotypes are drawn in greys unless the graph's palettes are named.
+`--colors greys/plainColors` draws the reference grey and each haplotype in a
+color of its own, as [`colors=greys/plainColors`](urlparams.md#colors) does in a
+link. The flag lists one entry for each file, the graph's first and then each
+`--reads` file's, with an empty entry for a file that keeps its default.
 
 ## Rendering a link
 
 `--url` takes a link from the app's **Copy link** button, or the address bar
 itself, and draws the region, tracks, colors and View menu settings in it as the
 app would have shown them ([the parameters a link can set](urlparams.md)).
-`--region`, `--genes` and the view options below override the link's settings.
+`--region`, `--genes`, `--colors` and the view options below override the link's
+settings.
 
 A link's graph has to be readable by the in-browser backend, which means a
 walk-file or `.gbz.db` graph; the CLI refuses a link to a `.vg`/`.xg`/`.gbz`
@@ -109,7 +125,7 @@ the app's View and Reads menus write. The
 - `--spec-file` reads the same object from a file.
 - Every key is optional, and one left out takes the grammar's default, so
   `--spec '{"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}'`
-  draws the graph with no steps at all.
+  draws the graph as the file holds it, with no transform.
 - Without either flag, a `--url` draws the spec its link states, and otherwise
   the app's starting view,
   `{"transform":[{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}`.
@@ -401,6 +417,7 @@ with GRCh38's RefSeq genes:
 pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz \
                  --region 'GRCh38#chr1:109670000-109715000' \
                  --genes https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz \
+                 --colors greys/plainColors \
                  --spec '{"transform":[{"type":"fold","threshold":1000},{"type":"merge"}],"nodes":{"encoding":{"width":{"scale":{"type":"identity"}}}}}' \
                  --legend --width 1000 --out gstm1.svg
 ```

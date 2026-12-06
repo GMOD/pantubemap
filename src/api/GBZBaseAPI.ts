@@ -17,6 +17,7 @@ import {
   SubgraphLimitError,
 } from '@gmod/gbz-base'
 import { DepartureReadError, RegionTooLargeError } from '@gmod/gfa-tabix'
+import { regionTooLargeText } from '@gmod/gfa-tabix/text'
 import { BlobFile, RemoteFile } from 'generic-filehandle2'
 
 import {
@@ -45,6 +46,7 @@ import {
 } from './gfa/GfaGraph.ts'
 import { UploadRegistry, isUploadId } from './local/fileRegistry.ts'
 import { WalkFiles } from './walks/WalkFiles.ts'
+import { coalescedReads } from './walks/coalescedReads.ts'
 
 import type {
   AvailableTrack,
@@ -54,9 +56,15 @@ import type {
   RegionInfo,
   Track,
   ViewTarget,
+  FetchTarget,
 } from '../Types.ts'
 import type { Region } from '../common.ts'
-import type { InputRegion, VgNode, VgRead } from '../util/tubemap.ts'
+import type {
+  InputRegion,
+  PackedGraph,
+  VgNode,
+  VgRead,
+} from '../util/tubemap.ts'
 import type { APIInterface, ChunkedDataResponse } from './APIInterface.ts'
 import type { ProgressListener } from './downloadProgress.ts'
 import type { ConvertedGraph } from './gbz/schema.ts'
@@ -299,13 +307,10 @@ function subgraphLimitMessage(region: string, e: SubgraphLimitError): string {
   return `${region} takes in more than ${e.limit.toLocaleString()} graph nodes, the most the browser reads for one view.${fits}`
 }
 
-// gfa-tabix's notice for a walk-file cut past the node limit or one of its
-// budgets, worded as the gbz-base notice is: gfa-tabix's own words offer
-// fewer haplotypes, which the tube map has no way to choose
+// A walk-file cut past the node limit or one of gfa-tabix's budgets, with
+// gfa-tabix's advice as the tube map words it
 function walkLimitMessage(region: string, e: RegionTooLargeError): string {
-  return e.zoomHelps
-    ? `${region} takes in more of the graph than the browser reads for one view. A region of about ${e.fitsBp.toLocaleString()} bp would fit.`
-    : `${region}: ${e.message}`
+  return `${region} takes in more of the graph than the browser reads for one view. ${regionTooLargeText(e, 'pantubemap')}`
 }
 
 // The server's node regions, cut the way `vg chunk` cuts them:
@@ -737,7 +742,7 @@ export class GBZBaseAPI implements APIInterface {
         )
       }
       opened = new WalkFiles({
-        data: this.byteSource(trackFile),
+        data: coalescedReads(this.byteSource(trackFile)),
         directory: blob
           ? new BlobFile(blob)
           : new RemoteFile(withPathSuffix(this.resolveUrl(trackFile), '.idx')),
@@ -753,9 +758,10 @@ export class GBZBaseAPI implements APIInterface {
       region,
       allHaplotypes,
       unabridged = 'auto',
+      unabridgedStepBudget,
       context,
       haplotypes,
-    }: ViewTarget,
+    }: FetchTarget,
     cancelSignal?: AbortSignal,
   ) {
     const parsed = parseRegion(region)
@@ -773,6 +779,7 @@ export class GBZBaseAPI implements APIInterface {
         nodeLimit: this.subgraphNodeLimit,
         context,
         unabridged,
+        unabridgedStepBudget,
         haplotypes,
         signal: cancelSignal,
       })
@@ -780,7 +787,7 @@ export class GBZBaseAPI implements APIInterface {
       throw isAbortError(e)
         ? e
         : e instanceof RegionTooLargeError
-          ? new Error(walkLimitMessage(region, e), { cause: e })
+          ? new Error(walkLimitMessage(region, e))
           : e instanceof DepartureReadError
             ? new Error(`${region}: ${e.message}`, { cause: e })
             : new Error(
@@ -795,7 +802,7 @@ export class GBZBaseAPI implements APIInterface {
   /////////
 
   async getChunkedData(
-    viewTarget: ViewTarget,
+    viewTarget: FetchTarget,
     cancelSignal?: AbortSignal,
   ): Promise<ChunkedDataResponse> {
     this.debugLog('Got view target:', viewTarget)
@@ -919,7 +926,7 @@ export class GBZBaseAPI implements APIInterface {
   }
 
   private async withReads(
-    graph: ConvertedGraph,
+    graph: ConvertedGraph | PackedGraph,
     region: InputRegion,
     viewTarget: ViewTarget,
     cancelSignal?: AbortSignal,
