@@ -93,16 +93,16 @@ describe('fetchTargetFor', () => {
     const folded = { transform: [{ type: 'fold' as const, threshold: 1000 }] }
     const banded = { tubes: { stat: 'band' as const } }
     const budget = (...args: Parameters<typeof fetchTargetFor>) =>
-      fetchTargetFor(...args).unabridgedStepBudget
+      fetchTargetFor(...args).visitLimit
 
-    it('reads in full a quarter of the draw limit in stated steps for an unfolded map', () => {
-      expect(budget(walks, {})).toBe(7500)
-      expect(budget(walks, banded)).toBe(250_000)
+    it('states the draw limit of an unfolded map', () => {
+      expect(budget(walks, {})).toBe(30_000)
+      expect(budget(walks, banded)).toBe(1_000_000)
     })
 
-    it('reads in full what one try of the cut holds for a folded map, and for one drawn past the draw limit', () => {
-      expect(budget(walks, folded)).toBe(500_000)
-      expect(budget(walks, {}, true)).toBe(500_000)
+    it('states none for a folded map, or for one drawn past the draw limit', () => {
+      expect(budget(walks, folded)).toBeUndefined()
+      expect(budget(walks, {}, true)).toBeUndefined()
     })
 
     it('knows an uploaded walk file by the name it was picked under', () => {
@@ -116,7 +116,7 @@ describe('fetchTargetFor', () => {
           },
         ],
       }
-      expect(budget(uploaded, {})).toBe(7500)
+      expect(budget(uploaded, {})).toBe(30_000)
     })
 
     it('bounds no other graph, whose fetch a change of the fold then leaves alone', () => {

@@ -1073,14 +1073,14 @@ describe('a walk file past the draw limit', () => {
     path: [{ name: 'ref', mapping: Array.from({ length: steps }, () => step) }],
   })
 
-  it('reads in full only what the map can draw, and more once told to draw anyway, for that region alone', async () => {
+  it('tells the backend what the map draws without asking, and nothing of it once told to draw anyway, for that region alone', async () => {
     const budgets: (number | undefined)[] = []
     renderApp(
       fakeAPI({
         getChunkedData: target => {
-          budgets.push(target.unabridgedStepBudget)
+          budgets.push(target.visitLimit)
           return Promise.resolve({
-            graph: graphOf(target.unabridgedStepBudget === 7500 ? 30_001 : 2),
+            graph: graphOf(target.visitLimit === 30_000 ? 30_001 : 2),
           })
         },
       }),
@@ -1090,7 +1090,7 @@ describe('a walk file past the draw limit', () => {
       await screen.findByRole('button', { name: 'Draw anyway' }),
     )
     await waitFor(() => {
-      expect(budgets).toEqual([7500, 500_000])
+      expect(budgets).toEqual([30_000, undefined])
     })
     await waitFor(() => {
       expect(document.querySelector('#tubeMapSVG svg')).not.toBeNull()
@@ -1100,7 +1100,7 @@ describe('a walk file past the draw limit', () => {
     await userEvent.type(getRegionInput(), 'x:1-200')
     await userEvent.click(screen.getByRole('button', { name: 'Go' }))
     await waitFor(() => {
-      expect(budgets).toEqual([7500, 500_000, 7500])
+      expect(budgets).toEqual([30_000, undefined, 30_000])
     })
   })
 })

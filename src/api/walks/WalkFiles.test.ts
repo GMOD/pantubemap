@@ -63,6 +63,28 @@ function view(trackFile: string, region: string, extra = {}): ViewTarget {
   }
 }
 
+const spyOnCut = () => vi.spyOn(WalkFile.prototype, 'getGraphForRange')
+
+// The cuts made from here on, each with the fill budget `budgetOf` gives it
+function cutWithFillBudget(
+  budgetOf: (stated: number | undefined) => number | undefined,
+) {
+  // eslint-disable-next-line @typescript-eslint/unbound-method
+  const read = WalkFile.prototype.getGraphForRange
+  return spyOnCut().mockImplementation(function (
+    this: WalkFile,
+    refName,
+    start,
+    end,
+    options,
+  ) {
+    return read.call(this, refName, start, end, {
+      ...options,
+      unabridgedStepBudget: budgetOf(options?.unabridgedStepBudget),
+    })
+  })
+}
+
 const total = (paths: { freq?: number }[]) =>
   paths.reduce((sum, p) => sum + (p.freq ?? 1), 0)
 
@@ -446,12 +468,18 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
     }
   })
 
-  describe('where the view can draw no step more than the cut with no walk in full', () => {
+  describe('where the cut may add no step by reading a walk in full', () => {
+    beforeEach(() => {
+      cutWithFillBudget(() => 0)
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
     const limitedCut = (unabridged?: Unabridged) =>
-      api.getChunkedData({
-        ...view(abridged, region, { allHaplotypes: true, unabridged }),
-        unabridgedStepBudget: 0,
-      })
+      api.getChunkedData(
+        view(abridged, region, { allHaplotypes: true, unabridged }),
+      )
 
     it('reads none in full under auto, and says nothing of it', async () => {
       const response = await limitedCut()
@@ -477,6 +505,53 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
       expect(missed(response)).toMatchObject([
         { name: 'IAI39#1#chr', status: 'tooLarge', requestedAs: 'IAI39#1#chr' },
       ])
+    })
+  })
+
+  describe('for a map that draws only so many node visits without asking', () => {
+    const visits = (response: Response) =>
+      pathsOf(response.graph).reduce((sum, p) => sum + p.mapping.length, 0)
+    const limited = (visitLimit: number) =>
+      api.getChunkedData({
+        ...view(abridged, region, { allHaplotypes: true }),
+        visitLimit,
+      })
+    const budgets = (cuts: ReturnType<typeof spyOnCut>) =>
+      cuts.mock.calls.map(([, , , options]) => options?.unabridgedStepBudget)
+
+    it('reads as many walks in full as fit, in one cut, where the map then draws them', async () => {
+      const inFull = visits(await cut(abridged, { unabridged: 'auto' }))
+      const cuts = spyOnCut()
+      const response = await limited(inFull)
+      expect(budgets(cuts)).toEqual([undefined])
+      expect(hollow(response)).toEqual([])
+      expect(response.drawLimited).toBeUndefined()
+      cuts.mockRestore()
+    })
+
+    it('cuts again with fewer in full where that would be past it, and keeps the first cut where fewer is past it too', async () => {
+      const inFull = visits(await cut(abridged, { unabridged: 'auto' }))
+      const cuts = spyOnCut()
+      const response = await limited(inFull - 1)
+      expect(budgets(cuts)).toEqual([undefined, Math.floor((inFull - 1) / 4)])
+      expect(hollow(response)).toEqual([])
+      expect(response.drawLimited).toBeUndefined()
+      cuts.mockRestore()
+    })
+
+    it('draws the cut with fewer in full where that keeps to it, and says it did', async () => {
+      const inFull = visits(await cut(abridged, { unabridged: 'auto' }))
+      const cuts = cutWithFillBudget(stated =>
+        stated === undefined ? undefined : 0,
+      )
+      const none = visits(await cut(abridged))
+      cuts.mockClear()
+      const response = await limited(inFull - 1)
+      expect(none).toBeLessThan(inFull)
+      expect(cuts).toHaveBeenCalledTimes(2)
+      expect(hollow(response)).toHaveLength(2)
+      expect(response.drawLimited).toBe(true)
+      cuts.mockRestore()
     })
   })
 

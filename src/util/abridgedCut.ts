@@ -51,6 +51,10 @@ export function hollowHaplotypes(abridged: AbridgedCut): Hollow[] {
   }))
 }
 
+export function readsAnyInFull(abridged: AbridgedCut) {
+  return abridged.walks.some(walk => walk.status === 'full')
+}
+
 export function hasHollow(abridged: AbridgedCut) {
   return hollowWalks(abridged).length > 0
 }

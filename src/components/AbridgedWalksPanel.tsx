@@ -168,7 +168,8 @@ interface AbridgedWalksPanelProps {
   onLoad: (label: string) => void
   onLoadAll: () => void
   onUnabridgedChange: (unabridged: Unabridged | undefined) => void
-  // Set where the cut read in full only what the map draws without asking
+  // Set where the cut read fewer haplotypes in full than fit, to keep to what
+  // the map draws without asking
   drawLimit?: { visits: number; onDrawAnyway: () => void }
 }
 

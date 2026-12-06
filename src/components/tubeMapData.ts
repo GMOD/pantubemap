@@ -60,8 +60,10 @@ export interface TubeMapData {
   coloredNodes: string[] | undefined
   // What a walk file's cut did with each abridged walk
   abridged?: AbridgedCut
-  // The most steps that cut was let add by reading walks in full
-  unabridgedStepBudget?: number
+  // The most node visits that cut was to keep to, and whether it read fewer
+  // walks in full than fit to do so
+  visitLimit?: number
+  drawLimited?: boolean
   // How many nodes the reference passes more than once in the whole graph,
   // where the backend knows
   referenceRevisits?: number
@@ -180,6 +182,7 @@ export function parseChunkedData(
     region: json.region,
     coloredNodes: json.coloredNodes,
     ...(json.abridged === undefined ? {} : { abridged: json.abridged }),
+    ...(json.drawLimited === true && { drawLimited: true }),
     ...(json.referenceRevisits === undefined
       ? {}
       : { referenceRevisits: json.referenceRevisits }),
@@ -388,8 +391,8 @@ export async function fetchTubeMapData(
           await api.getChunkedData(target, signal),
           target.tracks,
         ),
-        ...(target.unabridgedStepBudget !== undefined && {
-          unabridgedStepBudget: target.unabridgedStepBudget,
+        ...(target.visitLimit !== undefined && {
+          visitLimit: target.visitLimit,
         }),
       }
     }

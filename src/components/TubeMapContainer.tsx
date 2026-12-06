@@ -30,7 +30,6 @@ import {
 import { mergeUnique, subsampleReads } from '../util/array.ts'
 import {
   COARSENED_GRAPH_RENDER_LIMIT,
-  FILL_STEPS,
   graphRenderLimit,
 } from '../util/drawView.ts'
 import { errorMessage } from '../util/error.ts'
@@ -474,7 +473,7 @@ function TubeMapContainer({
     region,
     coloredNodes,
     abridged,
-    unabridgedStepBudget,
+    drawLimited,
     fold,
     foldRefused,
     hiddenReads = 0,
@@ -933,8 +932,7 @@ function TubeMapContainer({
           }}
           onUnabridgedChange={onUnabridgedChange}
           drawLimit={
-            unabridgedStepBudget !== undefined &&
-            unabridgedStepBudget < FILL_STEPS
+            drawLimited === true
               ? { visits: renderLimit, onDrawAnyway }
               : undefined
           }

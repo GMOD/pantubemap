@@ -83,11 +83,11 @@ export interface ViewTarget {
   skipAutoLoad?: boolean
 }
 
-// A view as a backend is asked for it. `unabridgedStepBudget` is the most
-// steps the walks read in full may add to a walk file's cut, as the file
-// states them, set from what the view can draw.
+// A view as a backend is asked for it. `visitLimit` is the most node visits
+// the view draws without asking, which a walk file's cut keeps to by reading
+// fewer walks in full where reading as many as fit would pass it.
 export interface FetchTarget extends ViewTarget {
-  unabridgedStepBudget?: number
+  visitLimit?: number
 }
 
 export type {

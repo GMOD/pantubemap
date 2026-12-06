@@ -455,8 +455,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
           drawLargeGraph={
             drawnAnyway === cutKey &&
             (dataOrigin !== dataOriginTypes.API ||
-              fetched?.unabridgedStepBudget ===
-                fetchTarget.unabridgedStepBudget)
+              fetched?.visitLimit === fetchTarget.visitLimit)
           }
           onDrawAnyway={() => {
             setDrawnAnyway(cutKey)

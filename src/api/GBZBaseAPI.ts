@@ -28,6 +28,7 @@ import {
   convertRegionToRangeRegion,
   withPathSuffix,
 } from '../common.ts'
+import { readsAnyInFull } from '../util/abridgedCut.ts'
 import { errorMessage, isAbortError, toError } from '../util/error.ts'
 import { applyProgress } from './downloadProgress.ts'
 import {
@@ -312,6 +313,14 @@ function subgraphLimitMessage(region: string, e: SubgraphLimitError): string {
 function walkLimitMessage(region: string, e: RegionTooLargeError): string {
   return `${region} takes in more of the graph than the browser reads for one view. ${regionTooLargeText(e, 'pantubemap')}`
 }
+
+// How many kept steps to allow for each step a walk file states of a walk
+// read in full, where a cut is made again to keep an unfolded map to its draw
+// limit. The file's count is of the whole stored piece, and the ratio differs
+// by region: at KIV-2 of HPRC v2.1 a walk read in full kept 2.7 to 2.9 steps
+// for each stated one, and at HLA class II about 0.01. A quarter of the limit
+// holds at the first, which is the case the second cut is for.
+const VISITS_PER_STATED_STEP = 4
 
 // The server's node regions, cut the way `vg chunk` cuts them:
 // `node:first-last` is the nodes with ids in that range and everything within
@@ -758,7 +767,7 @@ export class GBZBaseAPI implements APIInterface {
       region,
       allHaplotypes,
       unabridged = 'auto',
-      unabridgedStepBudget,
+      visitLimit,
       context,
       haplotypes,
     }: FetchTarget,
@@ -774,15 +783,33 @@ export class GBZBaseAPI implements APIInterface {
     const walks = this.openWalks(graphFile)
     try {
       const anchor = await walks.anchorFor(contig, cancelSignal)
-      return await walks.subgraph(anchor, start, end + 1, {
-        distinct: allHaplotypes !== true,
-        nodeLimit: this.subgraphNodeLimit,
-        context,
-        unabridged,
-        unabridgedStepBudget,
-        haplotypes,
-        signal: cancelSignal,
-      })
+      const cut = (unabridgedStepBudget?: number) =>
+        walks.subgraph(anchor, start, end + 1, {
+          distinct: allHaplotypes !== true,
+          nodeLimit: this.subgraphNodeLimit,
+          context,
+          unabridged,
+          unabridgedStepBudget,
+          haplotypes,
+          signal: cancelSignal,
+        })
+      const visits = ({ graph }: Awaited<ReturnType<typeof cut>>) =>
+        graph.walks.steps.length
+      // As many walks in full as fit is what most regions draw. Only where
+      // that is past what the map draws without asking, and fewer in full
+      // would not be, is the cut made again with fewer.
+      const asManyAsFit = await cut()
+      const fewer =
+        visitLimit !== undefined &&
+        visits(asManyAsFit) > visitLimit &&
+        readsAnyInFull(asManyAsFit.abridged)
+          ? await cut(Math.floor(visitLimit / VISITS_PER_STATED_STEP))
+          : undefined
+      return fewer !== undefined &&
+        visitLimit !== undefined &&
+        visits(fewer) <= visitLimit
+        ? { ...fewer, drawLimited: true }
+        : { ...asManyAsFit, drawLimited: false }
     } catch (e) {
       throw isAbortError(e)
         ? e
@@ -832,11 +859,8 @@ export class GBZBaseAPI implements APIInterface {
       }
     }
     if (this.isWalks(graphFile)) {
-      const { graph, abridged, referenceRevisits } = await this.walkGraph(
-        graphFile,
-        viewTarget,
-        cancelSignal,
-      )
+      const { graph, abridged, referenceRevisits, drawLimited } =
+        await this.walkGraph(graphFile, viewTarget, cancelSignal)
       const { start, end } = convertRegionToRangeRegion(
         parseRegion(viewTarget.region),
       )
@@ -849,6 +873,7 @@ export class GBZBaseAPI implements APIInterface {
         )),
         abridged,
         referenceRevisits,
+        ...(drawLimited && { drawLimited }),
       }
     }
     this.noteHaplotypeIndex(graphFile, graphTrack.haplotypeIndexFile)

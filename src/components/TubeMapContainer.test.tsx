@@ -799,11 +799,11 @@ describe('TubeMapContainer', () => {
       expect(onUnabridgedChange).toHaveBeenCalledWith(undefined)
     })
 
-    it('offers to draw anyway where a haplotype is too large for what the map draws without asking', async () => {
+    it('offers to draw anyway where fewer haplotypes were read in full than fit, to keep to what the map draws without asking', async () => {
       const onDrawAnyway = vi.fn()
       const tooLarge = cut([['HG00097#1#chr6', 2_093_000, 'tooLarge']])
       const { rerenderWith } = renderContainer({
-        data: { ...data, abridged: tooLarge, unabridgedStepBudget: 7500 },
+        data: { ...data, abridged: tooLarge, drawLimited: true },
         onDrawAnyway,
       })
 
@@ -814,10 +814,10 @@ describe('TubeMapContainer', () => {
       expect(onDrawAnyway).toHaveBeenCalledOnce()
 
       rerenderWith({
-        data: { ...data, abridged: tooLarge, unabridgedStepBudget: 500_000 },
+        data: { ...data, abridged: tooLarge },
       })
       expect(screen.queryByTestId('pastDrawLimit')).not.toBeInTheDocument()
-      rerenderWith({ data: { ...data, unabridgedStepBudget: 7500 } })
+      rerenderWith({ data: { ...data, drawLimited: true } })
       expect(screen.queryByTestId('pastDrawLimit')).not.toBeInTheDocument()
     })
 

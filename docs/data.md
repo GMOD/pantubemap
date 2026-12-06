@@ -209,13 +209,13 @@ can and draws the rest of that sequence as hollow marks that show only its
 length. **Load HG00133#2 in full** reads one.
 
 Most windows read every haplotype in full and say nothing of it. At HPRC v2.1's
-LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, 115 of the 463 haplotypes
-are length only:
+LPA KIV-2 array, `GRCh38#chr6:160614798-160647758`, 91 of the 463 haplotypes are
+length only:
 
-![The KIV-2 window folded at 1 kb under a bar that keys the hollow mark, counts 115 of 463 haplotypes and lists eight of them as Load buttons beside a +107 more… button](images/abridged-walks.png)
+![The KIV-2 window folded at 1 kb under a bar that keys the hollow mark, counts 91 of 463 haplotypes and lists eight of them as Load buttons beside a +83 more… button](images/abridged-walks.png)
 
 - The bar over the tube map keys the mark, **length only: sequence not read
-  yet**, and counts the haplotypes that have one, `115 of 463 haplotypes`
+  yet**, and counts the haplotypes that have one, `91 of 463 haplotypes`
 - The map draws such a haplotype with a pale grey box with a solid grey rim in
   its own track, wherever a stretch off the reference was not read. The box is
   labelled with the stretch's length where there is room, such as
@@ -224,7 +224,7 @@ are length only:
   `HG00133#2: 22 kb here, not read yet`. Clicking it gives the same with where
   the stretch lies on the haplotype's own contig, and **Load HG00133#2 in full**
 - The bar lists each such haplotype under **Length only** as a button,
-  `Load HG00133#1 in full`, with the length not read under it. **Load all 115 in
+  `Load HG00133#1 in full`, with the length not read under it. **Load all 91 in
   full** asks for every one, and is then listed under **Always read in full:**
   as `every haplotype`, whose × goes back to reading as many as fit
 - A load reads every walk of that haplotype in the region and redraws. The old
@@ -257,17 +257,16 @@ are length only:
   threshold; shorter still, they fold into the reference, and the haplotype
   keeps a track of its own. The fold notice counts these boxes apart from the
   nodes
-- A map with variants folded reads haplotypes in full up to what the reader
-  takes in one try, which at KIV-2 is 176 of the 291 that have such sequence
-- An unfolded map reads in full only what it can then draw without asking, under
-  [the 30,000 node visits](#how-wide-a-region-will-draw) it draws so. A
-  haplotype that would pass that stays length only, and the bar says
+- An unfolded map draws only so much without asking,
+  [30,000 node visits](#how-wide-a-region-will-draw). Where reading as many
+  haplotypes in full as fit would pass that, and reading fewer would not, the
+  map reads fewer and draws. A haplotype loaded then takes the place of another,
+  and the bar says
   `Reading more in full would pass the 30,000 node visits this draws without asking.`
-  beside **Draw anyway**, which reads the region again with as much in full as a
-  folded map reads and draws it whatever its size. **Draw anyway** on the notice
-  of a region that is already past 30,000 node visits does the same, and reading
-  more can bring such a region under it, since haplotypes that then take the
-  same path are drawn as one
+  beside **Draw anyway**, which reads as many as fit and draws the region
+  whatever its size
+- A region past 30,000 node visits either way is read with as many in full as
+  fit, and asks before it draws
 
 [`unabridged`](urlparams.md#unabridged) states which haplotypes are read in full
 in a link, a `DATA_SOURCES` entry in `config.json` or `--unabridged` on

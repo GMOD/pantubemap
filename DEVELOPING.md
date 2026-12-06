@@ -274,9 +274,11 @@ the fetching and decoding:
   - `src/api/walks/coalescedReads.ts` makes one range request of the reads a cut
     asks for together that lie within 64 KiB of each other: 33 requests in place
     of 205 for the same region.
-  - `fetchTargetFor` in `src/util/drawView.ts` sets how much the cut may read in
-    full from what the view can draw, and `src/util/abridgedCut.ts` holds every
-    read of what the cut says it did.
+  - `fetchTargetFor` in `src/util/drawView.ts` states an unfolded map's draw
+    limit, and `walkGraph` in `src/api/GBZBaseAPI.ts` cuts again with fewer
+    walks in full only where the first cut is past it. A folded map's cut has no
+    bound of the app's. `src/util/abridgedCut.ts` holds every read of what the
+    cut says it did.
 - **Legacy graphs** come from `@gmod/gbz-base`, which reads `.gbz.db` SQLite
   b-trees directly. Node regions and the paths panel's read counts exist only on
   this path. An uploaded file is read from its `Blob`; a URL is read by HTTP

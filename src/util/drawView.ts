@@ -55,30 +55,6 @@ export function graphRenderLimit(spec: ViewSpec) {
     : GRAPH_RENDER_LIMIT
 }
 
-// The most steps a walk file's cut may add by reading haplotypes in full, as
-// the file states them, for a map that folds its variants or is drawn past the
-// draw limit. gfa-tabix keeps up to 4,000,000 steps, and a cut that reads more
-// than that holds is made again with fewer. At KIV-2,
-// chr6:160,614,798-160,647,758 of HPRC v2.1 with 463 haplotypes, the cut keeps
-// 2.2 million steps with none read in full and 2.7 to 2.9 more for each stated
-// one. 550,000 stated steps are read in one try, 2.2 s in node, and 600,000
-// take a second, 5.1 s.
-export const FILL_STEPS = 500_000
-
-// An unfolded map draws a ribbon segment for each kept step, and a haplotype
-// read in full kept 2.7 to 2.9 steps for each stated one at KIV-2. A quarter
-// of the draw limit in stated steps keeps what is read in full to about three
-// quarters of it, and leaves the rest for what is drawn with none read in
-// full: three haplotypes over KIV-2 are 7,408 visits with none in full and
-// 31,315 with all three.
-const DRAW_LIMIT_PER_STATED_STEP = 4
-
-export function fillSteps(spec: ViewSpec, drawAnyway: boolean) {
-  return drawAnyway || foldThreshold(spec) > 0
-    ? FILL_STEPS
-    : Math.min(FILL_STEPS, graphRenderLimit(spec) / DRAW_LIMIT_PER_STATED_STEP)
-}
-
 function readsWalkFile({ tracks }: ViewTarget) {
   const graph = tracks.find(track => track.trackType === 'graph')
   return [graph?.trackFile, graph?.trackDisplayName].some(
@@ -89,8 +65,9 @@ function readsWalkFile({ tracks }: ViewTarget) {
 // What to fetch for a view. Colors are drawn, not fetched, and genes are read
 // by the page after the graph, so a view that differs only in them shares its
 // data. A haplotype facet needs every haplotype under its own name, where the
-// default collapses identical walks into one. A walk file's cut reads in full
-// only what the view can then draw, or what `drawAnyway` allows.
+// default collapses identical walks into one. An unfolded map of a walk file
+// states its draw limit, for the cut to read in full only what the map then
+// draws, unless it is to be drawn anyway.
 export function fetchTargetFor(
   viewTarget: ViewTarget,
   spec: ViewSpec,
@@ -102,9 +79,9 @@ export function fetchTargetFor(
     tracks: viewTarget.tracks.map(
       ({ encoding: _drawnOnly, ...track }) => track,
     ),
-    ...(readsWalkFile(viewTarget) && {
-      unabridgedStepBudget: fillSteps(spec, drawAnyway),
-    }),
+    ...(readsWalkFile(viewTarget) &&
+      !drawAnyway &&
+      foldThreshold(spec) === 0 && { visitLimit: graphRenderLimit(spec) }),
   }
   return spec.facet?.field === 'sample'
     ? { ...target, allHaplotypes: true }

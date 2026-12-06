@@ -24,6 +24,9 @@ export interface ChunkedDataResponse {
   coloredNodes?: string[]
   // What a walk file's cut did with each abridged walk
   abridged?: AbridgedCut
+  // Set where that cut read fewer walks in full than fit, to keep an unfolded
+  // map to what it draws without asking
+  drawLimited?: boolean
   // How many nodes the reference passes more than once in the whole graph
   referenceRevisits?: number
 }

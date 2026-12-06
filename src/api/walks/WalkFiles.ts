@@ -81,8 +81,7 @@ export class WalkFiles {
    * name, `HG002` or `HG002#1`, beside the reference's, which is always kept.
    * A cut past `nodeLimit` nodes or gfa-tabix's budgets throws its
    * RegionTooLargeError, and one whose departure read is past its budget a
-   * DepartureReadError; the walks read in full keep the nodes and length-only
-   * boxes together to `nodeLimit` too, and are fewer where they would not.
+   * DepartureReadError.
    */
   async subgraph(
     anchor: string,
@@ -117,7 +116,6 @@ export class WalkFiles {
         links: 'none',
         sequences: true,
         nodeLimit: opts.nodeLimit,
-        unabridgedNodeLimit: opts.nodeLimit,
         unabridged: opts.unabridged ?? 'auto',
       },
     )
