@@ -250,8 +250,10 @@ length only:
 - A haplotype left length only to make room for the ones read in full, as under
   `every haplotype` or a list that names more than fit, says
   `not read, to make room for the others` in place of `too large`. It keeps its
-  **Load** button, since naming it reads it first: under `every haplotype` the
-  load replaces that entry with the haplotype. One the view already names says
+  **Load** button, since naming it first reads it: under `every haplotype` the
+  load replaces that entry with the haplotype, and in a list it goes before the
+  names already there, one of which may then be left length only in its place.
+  One the view already names says
   `HG00133#1 was not read here, to make room for the others` over
   `Read fewer haplotypes in full to read it.`
 - A name asked for that no haplotype in the region has, such as a misspelt

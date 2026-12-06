@@ -967,6 +967,30 @@ describe('TubeMapContainer', () => {
         expect(onUnabridgedChange).toHaveBeenCalledWith(['HG00097#1'])
       })
 
+      it('is read before the haplotypes the view names, which left it no room', async () => {
+        const onUnabridgedChange = vi.fn()
+        renderContainer({
+          data: {
+            ...data,
+            abridged: abridgedCut(
+              [abridgedWalk('HG00097#1#chr6', 2_093_000, 'crowded')],
+              { requested: ['A#1', 'B#2'] },
+            ),
+          },
+          viewTarget: reading(['A#1', 'B#2']),
+          onUnabridgedChange,
+        })
+
+        await userEvent.click(
+          screen.getByRole('button', { name: /^Load HG00097#1 in full/ }),
+        )
+        expect(onUnabridgedChange).toHaveBeenCalledWith([
+          'HG00097#1',
+          'A#1',
+          'B#2',
+        ])
+      })
+
       it('says in the bar how much of it was not read, under its Load', () => {
         renderContainer({
           data: { ...data, abridged: crowded('all') },

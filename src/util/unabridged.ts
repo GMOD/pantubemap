@@ -68,6 +68,18 @@ export function withWalkInFull(value: Unabridged | undefined, name: string) {
     : withNames(value === 'all' ? undefined : value, [...asked, name])
 }
 
+// A cut takes the names it is given in their order, so a haplotype the
+// others left no room for is read by naming it before them
+export function withWalkInFullFirst(
+  value: Unabridged | undefined,
+  name: string,
+) {
+  const asked = walksInFull(value)
+  return asked.includes(name)
+    ? value
+    : withNames(value === 'all' ? undefined : value, [name, ...asked])
+}
+
 export function withoutWalkInFull(value: Unabridged | undefined, name: string) {
   return typeof value === 'string' || value === undefined
     ? value

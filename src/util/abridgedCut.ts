@@ -104,6 +104,12 @@ export function loads({ status, named }: Pick<Hollow, 'status' | 'named'>) {
   return (status === 'loadable' || status === 'crowded') && !named
 }
 
+export function isCrowded(abridged: AbridgedCut, haplotype: string) {
+  return hollowHaplotypes(abridged).some(
+    hollow => hollow.label === haplotype && hollow.status === 'crowded',
+  )
+}
+
 export function isLoadable(abridged: AbridgedCut, haplotype: string) {
   return hollowHaplotypes(abridged).some(
     hollow => hollow.label === haplotype && loads(hollow),

@@ -2,6 +2,7 @@ import {
   readStatedUnabridged,
   unabridgedText,
   withWalkInFull,
+  withWalkInFullFirst,
   withWalksFollowed,
   withoutWalkInFull,
 } from './unabridged.ts'
@@ -40,6 +41,19 @@ describe('a haplotype loaded in full', () => {
     expect(withWalkInFull({ only: ['A#1'] }, 'B#2')).toEqual({
       only: ['A#1', 'B#2'],
     })
+  })
+
+  it('goes before the names asked for where they left it no room', () => {
+    expect(withWalkInFullFirst(['A#1', 'B#2'], 'C#1')).toEqual([
+      'C#1',
+      'A#1',
+      'B#2',
+    ])
+    expect(withWalkInFullFirst('all', 'C#1')).toEqual(['C#1'])
+    expect(withWalkInFullFirst({ only: ['A#1'] }, 'C#1')).toEqual({
+      only: ['C#1', 'A#1'],
+    })
+    expect(withWalkInFullFirst(['A#1'], 'A#1')).toEqual(['A#1'])
   })
 
   it('is read first, and then as many others as fit, where the view asked for every one', () => {

@@ -24,6 +24,7 @@ import {
   displacedBy,
   hasHollow,
   hollowBox,
+  isCrowded,
   isHollow,
   isLoadable,
   loads,
@@ -35,7 +36,11 @@ import {
 } from '../util/drawView.ts'
 import { errorMessage } from '../util/error.ts'
 import * as tubeMap from '../util/tubemap.ts'
-import { walksInFull, withWalkInFull } from '../util/unabridged.ts'
+import {
+  walksInFull,
+  withWalkInFull,
+  withWalkInFullFirst,
+} from '../util/unabridged.ts'
 import {
   drawnViewSpec,
   nodeWidthScale,
@@ -534,7 +539,11 @@ function TubeMapContainer({
     setHollowSelected(undefined)
     if (!readsInFull(label)) {
       setLoad({ label, previous: abridged })
-      onUnabridgedChange(withWalkInFull(viewTarget.unabridged, label))
+      onUnabridgedChange(
+        abridged !== undefined && isCrowded(abridged, label)
+          ? withWalkInFullFirst(viewTarget.unabridged, label)
+          : withWalkInFull(viewTarget.unabridged, label),
+      )
     }
   }
 
