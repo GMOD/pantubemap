@@ -203,11 +203,14 @@ tabix -p gff genes.gff3.gz
   To annotate haplotypes, project the annotation onto the graph with the
   pipeline in
   [Making your own annotation files](data.md#making-your-own-annotation-files).
-  JBrowse's
+  Gene tracks for each haplotype can also be made by lifting the reference's
+  genes onto each assembly with [Liftoff](https://github.com/agshumate/Liftoff),
+  as JBrowse's
   [C. elegans pangenome tutorial](https://jbrowse.org/jb2/docs/tutorials/pangenome_celegans/#lane-genes)
-  lifts the reference's genes onto each of 39 strains with
-  [Liftoff](https://github.com/agshumate/Liftoff) and draws them in the strains'
-  synteny lanes.
+  does for 39 strains, coloring each lifted gene by its identity to the
+  reference gene. A lifted gene is the reference's model placed on the strain,
+  not an annotation of the strain. pantubemap itself still draws the reference's
+  genes only.
 - **Haplotypes and nodes are not colored by gene.** The lane and the fold labels
   are the two places genes appear.
 - **The app reads a gene file by URL.** It has no picker for a gene file on your
