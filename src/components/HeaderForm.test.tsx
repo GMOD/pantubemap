@@ -587,6 +587,44 @@ it('counts reads per path with an API whose method reads its own fields', async 
   ).toBeVisible()
 })
 
+describe("a walk file's paths", () => {
+  const asked: (string | undefined)[] = []
+  const api = () =>
+    fakeAPI({
+      getPathInfo: (_graph, _signal, _index, lengths) => {
+        asked.push(lengths)
+        return Promise.resolve({
+          pathInfo: [
+            {
+              name: 'x',
+              length: lengths === 'none' ? null : 1000,
+              cyclic: false,
+            },
+          ],
+        })
+      },
+    })
+
+  it('are listed without lengths until the panel is opened, and with them then', async () => {
+    renderForm({
+      viewTarget: {
+        region: 'x:100-200',
+        tracks: [{ trackType: 'graph', trackFile: 'x.GRCh38.walks.gz' }],
+      },
+      api: api(),
+    })
+
+    const panel = await screen.findByRole('button', {
+      name: 'Paths in this graph (1)',
+    })
+    expect(asked).toEqual(['none'])
+    await userEvent.click(panel)
+    expect(await screen.findByText('1,000 bp')).toBeVisible()
+    expect(asked).toEqual(['none', 'all'])
+    expect(screen.getByRole('button', { name: 'Load' })).toBeVisible()
+  })
+})
+
 describe('the paths panel', () => {
   const api = () =>
     fakeAPI({

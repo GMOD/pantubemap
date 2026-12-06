@@ -682,6 +682,41 @@ describe('TubeMapContainer', () => {
       expect(onUnabridgedChange).toHaveBeenCalledWith(undefined)
     })
 
+    it('counts and lists only the haplotypes whose length-only stretch the map draws', () => {
+      renderContainer({
+        data: {
+          ...data,
+          abridged: abridgedCut([
+            abridgedWalk('HG00097#1#chr6', 2_093_000),
+            abridgedWalk('NA1#2#chr6', 20, 'loadable', { fragmentBp: 0 }),
+          ]),
+        },
+      })
+
+      expect(screen.getByTestId('hollowCount')).toHaveTextContent(
+        '1 of 4 haplotypes',
+      )
+      expect(
+        screen.getByRole('button', { name: /^Load HG00097#1 in full/ }),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: /NA1#2/ }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('shows no bar where the only length-only stretch is one the map does not draw', () => {
+      renderContainer({
+        data: {
+          ...makeData(0),
+          abridged: abridgedCut([
+            abridgedWalk('NA1#2#chr6', 20, 'loadable', { fragmentBp: 0 }),
+          ]),
+        },
+      })
+
+      expect(screen.queryByTestId('abridgedWalks')).not.toBeInTheDocument()
+    })
+
     it('shows no bar for a cut that read every walk', () => {
       renderContainer({ data: { ...makeData(0), abridged: cut([]) } })
 

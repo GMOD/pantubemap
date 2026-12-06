@@ -225,6 +225,16 @@ describe('a gfa-to-tabix walk file set', () => {
     ])
   })
 
+  it('lists the reference sequence with no length, and reads none, where the panel does not ask for lengths', async () => {
+    const lengths = vi.spyOn(WalkFile.prototype, 'getSequenceLength')
+    const { pathInfo } = await api.getPathInfo(id, undefined, undefined, 'none')
+    expect(pathInfo).toEqual([
+      { name: 'GRCh38#0#chrM', length: null, cyclic: false },
+    ])
+    expect(lengths).not.toHaveBeenCalled()
+    lengths.mockRestore()
+  })
+
   it('draws reads aligned to the graph the walks came from', async () => {
     const reads = await upload(api, 'hprc-chrM-3samples.sorted.gam')
     await upload(api, 'hprc-chrM-3samples.sorted.gam.gai')
@@ -397,12 +407,14 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
       {
         name: 'IAI39#1#chr',
         bp: 11,
+        fragmentBp: 11,
         haplotype: 'IAI39#1',
         status: 'loadable',
       },
       {
         name: 'Sakai#1#chr',
         bp: 6,
+        fragmentBp: 6,
         haplotype: 'Sakai#1',
         status: 'loadable',
       },

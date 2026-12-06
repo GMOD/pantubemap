@@ -31,6 +31,8 @@ interface PathsPanelProps {
   // into regions that produce 100k+ SVG elements.
   readCounts?: Record<string, number>
   loadingMessage?: string
+  // Set while the lengths of paths listed without one are being read
+  lengthsLoading?: boolean
   onLoadPath: (region: string) => void
   onCopyToRegion: (region: string) => void
   isOpen: boolean
@@ -47,6 +49,7 @@ function PathsPanel({
   pathInfo,
   readCounts,
   loadingMessage,
+  lengthsLoading = false,
   onLoadPath,
   onCopyToRegion,
   isOpen,
@@ -175,7 +178,13 @@ function PathsPanel({
                       )}
                     </TableCell>
                     <TableCell>
-                      {length !== null ? `${length.toLocaleString()} bp` : '—'}
+                      {length !== null ? (
+                        `${length.toLocaleString()} bp`
+                      ) : lengthsLoading ? (
+                        <Skeleton width={80} data-testid="pathLengthLoading" />
+                      ) : (
+                        '—'
+                      )}
                       {large && (
                         <Chip
                           label="large"

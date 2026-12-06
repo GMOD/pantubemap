@@ -18,6 +18,7 @@ import {
 } from '../common.ts'
 import { config } from '../config-global.mjs'
 import { syntheticExampleOrigin, type DataOrigin } from '../enums.ts'
+import { isWalksTrack } from '../fileNames.ts'
 import { errorMessage, toError } from '../util/error.ts'
 import { truncateMiddle } from '../util/text.ts'
 import * as tubeMap from '../util/tubemap.ts'
@@ -55,6 +56,7 @@ import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts'
 import type {
   FilenamesResponse,
   PathInfo,
+  PathLengths,
   RegionInfo,
   Tracks,
   ViewTarget,
@@ -258,10 +260,10 @@ function HeaderForm({
   // The companion haplotype index goes with it: without it the paths panel
   // answers every length by walking the graph.
   const haplotypeIndexFile = graphTrack?.haplotypeIndexFile ?? ''
-  const {
-    data: pathInfoData,
-    error: pathInfoError,
-  }: SWRResponse<{ pathInfo: PathInfo[] }, unknown> = useSWR(
+  // A walk file's lengths cost a read for each path, which on a hosted file
+  // crowds out the region's own, so they are read once the panel is opened
+  const lazyLengths = isWalksTrack(graphTrack)
+  const pathInfoKey = (lengths: PathLengths) =>
     graphFile === undefined
       ? null
       : ([
@@ -269,15 +271,43 @@ function HeaderForm({
           apiMode,
           graphFile,
           haplotypeIndexFile,
-        ] as const),
-    ([, , graph, index]: readonly [string, string, string, string]) =>
-      APIInterface.getPathInfo(
-        graph,
-        undefined,
-        index === '' ? undefined : index,
-      ),
+          lengths,
+        ] as const)
+  const fetchPathInfo = ([, , graph, index, lengths]: readonly [
+    string,
+    string,
+    string,
+    string,
+    PathLengths,
+  ]) =>
+    APIInterface.getPathInfo(
+      graph,
+      undefined,
+      index === '' ? undefined : index,
+      lengths,
+    )
+  const {
+    data: pathInfoData,
+    error: pathNamesError,
+  }: SWRResponse<{ pathInfo: PathInfo[] }, unknown> = useSWR(
+    pathInfoKey(lazyLengths ? 'none' : 'all'),
+    fetchPathInfo,
   )
-  const pathInfo: PathInfo[] = pathInfoData?.pathInfo ?? []
+  const {
+    data: pathLengthsData,
+    error: pathLengthsError,
+  }: SWRResponse<{ pathInfo: PathInfo[] }, unknown> = useSWR(
+    lazyLengths && pathsPanelOpen ? pathInfoKey('all') : null,
+    fetchPathInfo,
+  )
+  const pathInfoError: unknown = pathNamesError ?? pathLengthsError
+  const pathInfo: PathInfo[] =
+    pathLengthsData?.pathInfo ?? pathInfoData?.pathInfo ?? []
+  const pathLengthsLoading =
+    lazyLengths &&
+    pathsPanelOpen &&
+    pathLengthsData === undefined &&
+    pathLengthsError === undefined
 
   // Optional read-coverage stats: scan the first read track once and bucket
   // reads to paths so the PathsPanel can label heavy paths up front. Only
@@ -894,6 +924,7 @@ function HeaderForm({
             <PathsPanel
               pathInfo={pathInfo}
               loadingMessage={pathsLoadingMessage}
+              lengthsLoading={pathLengthsLoading}
               readCounts={readCounts}
               isOpen={pathsPanelOpen}
               onToggle={() => {

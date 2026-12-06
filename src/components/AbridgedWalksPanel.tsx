@@ -4,7 +4,6 @@ import {
   LENGTH_ONLY_HEADER_TEXT,
   REMOVE_ALL_ASKED_TEXT,
   askedForText,
-  hollowCountText,
   hollowKeyText,
   loadAllInFullText,
   loadInFullText,
@@ -18,6 +17,7 @@ import { useState } from 'react'
 import {
   askedStatus,
   cannotLoad,
+  drawnCountText,
   hollowHaplotypes,
   keyStatus,
 } from '../util/abridgedCut.ts'
@@ -87,7 +87,7 @@ function KeyRow({ abridged }: { abridged: AbridgedCut }) {
         {hollowKeyText('app', keyStatus(abridged))}
         <br />
         <span style={SUB_STYLE} data-testid="hollowCount">
-          {hollowCountText(abridged)}
+          {drawnCountText(abridged)}
         </span>
       </span>
     </div>

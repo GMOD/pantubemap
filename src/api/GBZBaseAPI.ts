@@ -54,6 +54,7 @@ import type {
   FileType,
   FilenamesResponse,
   PathInfo,
+  PathLengths,
   RegionInfo,
   Track,
   ViewTarget,
@@ -1126,10 +1127,14 @@ export class GBZBaseAPI implements APIInterface {
     graphFile: string,
     cancelSignal?: AbortSignal,
     haplotypeIndexFile?: string,
+    lengths: PathLengths = 'all',
   ): Promise<{ pathInfo: PathInfo[] }> {
     if (this.isWalks(graphFile)) {
       return {
-        pathInfo: await this.openWalks(graphFile).pathInfo(cancelSignal),
+        pathInfo: await this.openWalks(graphFile).pathInfo(
+          lengths,
+          cancelSignal,
+        ),
       }
     }
     if (this.isGfa(graphFile)) {

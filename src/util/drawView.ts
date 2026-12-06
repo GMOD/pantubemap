@@ -4,7 +4,7 @@
 // module-level defaults happening to match the app's.
 
 import { dataOriginTypes, type DataOrigin } from '../enums.ts'
-import { isWalksFilename } from '../fileNames.ts'
+import { isWalksTrack } from '../fileNames.ts'
 import { trackColor } from './trackColor.ts'
 import * as tubeMap from './tubemap.ts'
 import { foldThreshold, tubeStat } from './viewSpec.ts'
@@ -55,13 +55,6 @@ export function graphRenderLimit(spec: ViewSpec) {
     : GRAPH_RENDER_LIMIT
 }
 
-function readsWalkFile({ tracks }: ViewTarget) {
-  const graph = tracks.find(track => track.trackType === 'graph')
-  return [graph?.trackFile, graph?.trackDisplayName].some(
-    name => name !== undefined && isWalksFilename(name),
-  )
-}
-
 // What to fetch for a view. Colors are drawn, not fetched, and genes are read
 // by the page after the graph, so a view that differs only in them shares its
 // data. A haplotype facet needs every haplotype under its own name, where the
@@ -79,7 +72,9 @@ export function fetchTargetFor(
     tracks: viewTarget.tracks.map(
       ({ encoding: _drawnOnly, ...track }) => track,
     ),
-    ...(readsWalkFile(viewTarget) &&
+    ...(isWalksTrack(
+      viewTarget.tracks.find(track => track.trackType === 'graph'),
+    ) &&
       !drawAnyway &&
       foldThreshold(spec) === 0 && { visitLimit: graphRenderLimit(spec) }),
   }

@@ -11,6 +11,7 @@ import type {
   FileType,
   FilenamesResponse,
   PathInfo,
+  PathLengths,
   RegionInfo,
   Track,
   FetchTarget,
@@ -127,9 +128,10 @@ class WorkerAPI {
     graphFile: string,
     cancelID: number | undefined,
     haplotypeIndexFile?: string,
+    lengths?: PathLengths,
   ): Promise<{ pathInfo: PathInfo[] }> {
     return await this.#withCancel(cancelID, signal =>
-      this.#api.getPathInfo(graphFile, signal, haplotypeIndexFile),
+      this.#api.getPathInfo(graphFile, signal, haplotypeIndexFile, lengths),
     )
   }
 

@@ -3,6 +3,7 @@ import type {
   FileType,
   FilenamesResponse,
   PathInfo,
+  PathLengths,
   RegionInfo,
   Track,
   FetchTarget,
@@ -69,11 +70,14 @@ export interface APIInterface {
   // `haplotypeIndexFile` is the graph track's companion index, when it has
   // one. Only the in-browser gbz-base backend reads it, and only to answer
   // path lengths from the index's table rather than by walking the graph; a
-  // server ignores it, as its own graph already carries the paths.
+  // server ignores it, as its own graph already carries the paths. With
+  // `lengths` 'none' a walk file's paths come with no length, which saves a
+  // read for each; every other graph answers with its lengths regardless.
   getPathInfo(
     graphFile: string,
     cancelSignal?: AbortSignal,
     haplotypeIndexFile?: string,
+    lengths?: PathLengths,
   ): Promise<{ pathInfo: PathInfo[] }>
 
   // Count reads from `readFile` that visit any node belonging to each path

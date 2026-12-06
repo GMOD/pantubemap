@@ -22,7 +22,6 @@ import { open } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { hollowNoteText } from '@gmod/gfa-tabix/text'
 import { JSDOM } from 'jsdom'
 import type { GBZBaseAPI } from '../src/api/GBZBaseAPI.ts'
 import type { FetchKey } from '../src/components/tubeMapData.ts'
@@ -655,7 +654,7 @@ async function main(): Promise<void> {
   const { fetchTubeMapData, foldTubeMapData, referenceGenes } =
     await import('../src/components/tubeMapData.ts')
   const { figureLegendSections } = await import('../src/util/legend.ts')
-  const { figureRefusal, hasHollow } =
+  const { drawnNoteText, figureRefusal, hasHollow } =
     await import('../src/util/abridgedCut.ts')
   const { GBZBaseAPI } = await import('../src/api/GBZBaseAPI.ts')
   const { subsampleReads } = await import('../src/util/array.ts')
@@ -683,7 +682,7 @@ async function main(): Promise<void> {
     throw new Error(refusal)
   }
   if (abridged !== undefined && hasHollow(abridged)) {
-    console.error(hollowNoteText(abridged))
+    console.error(drawnNoteText(abridged))
   }
   if (data.genesRefused !== undefined) {
     console.error(`warning: genes are not drawn: ${data.genesRefused}`)

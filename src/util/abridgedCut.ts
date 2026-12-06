@@ -6,6 +6,8 @@ import {
   missedWalks,
 } from '@gmod/gfa-tabix'
 import {
+  hollowCountText,
+  hollowNoteText,
   missedErrorText,
   sequenceUnreadText,
   tooLargeAdviceText,
@@ -44,11 +46,35 @@ export function withErrorText(abridged: AbridgedCut): AbridgedCut {
   }
 }
 
+// A tube map draws a walk along its fragments, so a walk that is length only
+// on a departure alone has no box in the map, and is left out of what the
+// map's key, count and list say is length only
+function asDrawn(abridged: AbridgedCut): AbridgedCut {
+  return {
+    ...abridged,
+    walks: abridged.walks.filter(
+      walk => walk.status === 'full' || walk.fragmentBp > 0,
+    ),
+  }
+}
+
+function drawnHollow(abridged: AbridgedCut) {
+  return hollowWalks(asDrawn(abridged))
+}
+
 export function hollowHaplotypes(abridged: AbridgedCut): Hollow[] {
-  return hollowByHaplotype(abridged).map(({ haplotype, ...held }) => ({
+  return hollowByHaplotype(asDrawn(abridged)).map(({ haplotype, ...held }) => ({
     label: haplotype,
     ...held,
   }))
+}
+
+export function drawnCountText(abridged: AbridgedCut) {
+  return hollowCountText(asDrawn(abridged))
+}
+
+export function drawnNoteText(abridged: AbridgedCut) {
+  return hollowNoteText(asDrawn(abridged))
 }
 
 export function readsAnyInFull(abridged: AbridgedCut) {
@@ -56,15 +82,15 @@ export function readsAnyInFull(abridged: AbridgedCut) {
 }
 
 export function hasHollow(abridged: AbridgedCut) {
-  return hollowWalks(abridged).length > 0
+  return drawnHollow(abridged).length > 0
 }
 
 export function isHollow(abridged: AbridgedCut, haplotype: string) {
-  return hollowWalks(abridged).some(walk => walk.haplotype === haplotype)
+  return drawnHollow(abridged).some(walk => walk.haplotype === haplotype)
 }
 
 export function isLoadable(abridged: AbridgedCut, haplotype: string) {
-  return hollowWalks(abridged).some(
+  return drawnHollow(abridged).some(
     walk => walk.haplotype === haplotype && walk.status === 'loadable',
   )
 }
@@ -72,7 +98,7 @@ export function isLoadable(abridged: AbridgedCut, haplotype: string) {
 // The key says a load can work where any can, and that the sequence could not
 // be read only where that is so of every hollow walk
 export function keyStatus(abridged: AbridgedCut): HollowStatus {
-  const statuses = hollowWalks(abridged).map(walk => walk.status)
+  const statuses = drawnHollow(abridged).map(walk => walk.status)
   return statuses.includes('loadable')
     ? 'loadable'
     : statuses.every(status => status === 'failed')

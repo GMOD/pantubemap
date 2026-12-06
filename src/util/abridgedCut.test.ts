@@ -2,9 +2,14 @@ import { abridgedCut, abridgedWalk } from '../testUtils.ts'
 import {
   askedStatus,
   cannotLoad,
+  drawnCountText,
+  drawnNoteText,
   figureRefusal,
+  hasHollow,
   hollowBox,
   hollowHaplotypes,
+  isHollow,
+  isLoadable,
   keyStatus,
   withErrorText,
 } from './abridgedCut.ts'
@@ -77,6 +82,39 @@ describe('what a cut says of its abridged walks', () => {
       end: 600,
     })
     expect(hollowBox('B#1#c:1-2', 1, cut)).toBeUndefined()
+  })
+})
+
+describe('a walk that is length only on a departure alone', () => {
+  const onFragments = abridgedWalk('S#1#c', 70_000)
+  const onDeparture = abridgedWalk('V#1#c', 20, 'loadable', { fragmentBp: 0 })
+  const cut = abridgedCut([onFragments, onDeparture])
+
+  it('is not counted, keyed, listed or offered, since the map draws no box for it', () => {
+    expect(drawnCountText(cut)).toBe('1 of 4 haplotypes')
+    expect(hollowHaplotypes(cut).map(hollow => hollow.label)).toEqual(['S#1'])
+    expect(isHollow(cut, 'V#1')).toBe(false)
+    expect(isLoadable(cut, 'V#1')).toBe(false)
+    expect(drawnNoteText(cut)).toBe(
+      'note: 1 of 4 haplotypes is drawn as length only (S#1). --unabridged S#1 reads the ones you name.',
+    )
+  })
+
+  it('leaves a cut with no other length-only walk with nothing to say', () => {
+    const alone = abridgedCut([onDeparture])
+    expect(hasHollow(alone)).toBe(false)
+    expect(hollowHaplotypes(alone)).toEqual([])
+  })
+
+  it('counts a haplotype by its walks that the map draws', () => {
+    const both = abridgedCut([
+      abridgedWalk('S#1#c', 70_000),
+      abridgedWalk('S#1#d', 20, 'tooLarge', { fragmentBp: 0 }),
+    ])
+    expect(hollowHaplotypes(both)).toMatchObject([
+      { label: 'S#1', bp: 70_000, status: 'loadable' },
+    ])
+    expect(keyStatus(both)).toBe('loadable')
   })
 })
 

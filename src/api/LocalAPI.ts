@@ -3,7 +3,7 @@ import * as Comlink from 'comlink'
 import { applyProgress } from './downloadProgress.ts'
 import { makeWorker } from './local/WorkerFactory.js'
 
-import type { FetchTarget, FileType } from '../Types.ts'
+import type { FetchTarget, FileType, PathLengths } from '../Types.ts'
 import type { APIInterface } from './APIInterface.ts'
 import type { ProgressUpdate } from './downloadProgress.ts'
 import type { WorkerAPIShape } from './local/WorkerImplementation.ts'
@@ -171,9 +171,15 @@ export class LocalAPI implements APIInterface {
     graphFile: string,
     cancelSignal?: AbortSignal,
     haplotypeIndexFile?: string,
+    lengths?: PathLengths,
   ) {
     return this.withCancel(cancelSignal, cancelID =>
-      this.workerAPI.getPathInfo(graphFile, cancelID, haplotypeIndexFile),
+      this.workerAPI.getPathInfo(
+        graphFile,
+        cancelID,
+        haplotypeIndexFile,
+        lengths,
+      ),
     )
   }
 

@@ -7,7 +7,12 @@ import {
 
 import { withErrorText } from '../../util/abridgedCut.ts'
 
-import type { AbridgedCut, PathInfo, Unabridged } from '../../Types.ts'
+import type {
+  AbridgedCut,
+  PathInfo,
+  PathLengths,
+  Unabridged,
+} from '../../Types.ts'
 import type { PackedGraph, PackedWalks, VgNode } from '../../util/tubemap.ts'
 import type { GraphTables, WalkFilehandle } from '@gmod/gfa-tabix'
 
@@ -53,13 +58,21 @@ export class WalkFiles {
     return anchor
   }
 
-  // One entry per reference sequence, with where its last node ends
-  async pathInfo(signal?: AbortSignal): Promise<PathInfo[]> {
+  // One entry per reference sequence, with where its last node ends where
+  // `lengths` asks: the file records no length, so each is a read of that
+  // sequence's table
+  async pathInfo(
+    lengths: PathLengths,
+    signal?: AbortSignal,
+  ): Promise<PathInfo[]> {
     const names = await this.reader.getReferenceSequences({ signal })
     return await Promise.all(
       names.map(async name => ({
         name,
-        length: await this.reader.getSequenceLength(name, { signal }),
+        length:
+          lengths === 'all'
+            ? await this.reader.getSequenceLength(name, { signal })
+            : null,
         cyclic: false,
       })),
     )

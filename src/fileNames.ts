@@ -13,3 +13,12 @@ export function urlPath(name: string): string {
 export function isWalksFilename(name: string): boolean {
   return /\.walks\.gz$/i.test(urlPath(name))
 }
+
+// An uploaded file's track names an id, and the file under its display name
+export function isWalksTrack(
+  track: { trackFile?: string; trackDisplayName?: string } | null | undefined,
+) {
+  return [track?.trackFile, track?.trackDisplayName].some(
+    name => name !== undefined && isWalksFilename(name),
+  )
+}

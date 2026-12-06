@@ -154,6 +154,11 @@ export interface TrackEncoding {
   color: TrackColor
 }
 
+// Whether a graph's paths are asked for with their lengths. A walk file
+// records no length, so each one costs a read of that sequence's table, and
+// its paths are listed without until the lengths are looked at.
+export type PathLengths = 'all' | 'none'
+
 // A path entry returned by the API for a graph track.
 export interface PathInfo {
   name: string

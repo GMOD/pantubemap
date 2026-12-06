@@ -84,6 +84,7 @@ export function abridgedWalk(
     name,
     haplotype: name.split('#', 2).join('#'),
     bp,
+    fragmentBp: bp,
     status,
     ...more,
   }
