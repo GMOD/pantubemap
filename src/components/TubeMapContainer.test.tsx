@@ -627,7 +627,7 @@ describe('TubeMapContainer', () => {
       ).toBeInTheDocument()
       expect(
         within(details).getByText(
-          'Only the length of this stretch was read, to keep the region quick to open.',
+          'Only the length of this stretch has been read so far.',
         ),
       ).toBeInTheDocument()
       expect(
@@ -796,7 +796,7 @@ describe('TubeMapContainer', () => {
       expect(within(details).getByTestId('hollowStretch')).toHaveTextContent(
         'HG00097#1#chr6:101-2,093,100',
       )
-      expect(details.textContent).not.toMatch(/quick to open/)
+      expect(details.textContent).not.toMatch(/read so far/)
     })
 
     it('says why a haplotype whose sequence could not be read stays length only', () => {
@@ -837,7 +837,7 @@ describe('TubeMapContainer', () => {
       expect(within(details).getByTestId('hollowStretch')).toHaveTextContent(
         'HG00097#1#chr6:101-2,093,100',
       )
-      expect(details.textContent).not.toMatch(/quick to open/)
+      expect(details.textContent).not.toMatch(/read so far/)
     })
 
     it('says Loading and the haplotype over the old drawing until the new one lands', async () => {
@@ -955,7 +955,7 @@ describe('TubeMapContainer', () => {
         ).toBeInTheDocument()
         expect(
           within(details).getByText(
-            'Only the length of this stretch was read, to make room for the haplotypes read in full. Read alone, this haplotype would likely fit here.',
+            'Only the length of this stretch was read, to make room for the haplotypes read in full. Read alone, this haplotype may fit here.',
           ),
         ).toBeInTheDocument()
         expect(document.body.textContent).not.toMatch(/too large/)
