@@ -916,6 +916,95 @@ describe('TubeMapContainer', () => {
       expect(screen.queryByTestId('pastDrawLimit')).not.toBeInTheDocument()
     })
 
+    describe('a haplotype left length only to make room for the others', () => {
+      const crowded = (requested: 'all' | string[]) =>
+        abridgedCut(
+          [
+            abridgedWalk('HG00097#1#chr6', 2_093_000, 'crowded', {
+              requestedAs: 'HG00097#1',
+            }),
+          ],
+          { requested },
+        )
+      const box = ['HG00097#1#chr6:100-2093100', 2_093_000] as const
+
+      it('is keyed, pointed at and titled as not read to make room, and loads by its button where every haplotype was asked for', async () => {
+        const onUnabridgedChange = vi.fn()
+        renderContainer({
+          data: { ...data, abridged: crowded('all') },
+          viewTarget: reading('all'),
+          onUnabridgedChange,
+        })
+
+        expect(
+          screen.getByText(
+            'length only: not read, to make room for the others',
+          ),
+        ).toBeInTheDocument()
+        expect(mocks.hollow.hover!(...box)).toBe(
+          'HG00097#1: 2.1 Mb here, not read, to make room for the others\nClick for details and Load HG00097#1 in full',
+        )
+        act(() => {
+          mocks.hollow.select!(...box)
+        })
+        const details = screen.getByTestId('hollowDetails')
+        expect(
+          within(details).getByText(
+            'HG00097#1: 2.1 Mb not read, to make room for the others',
+          ),
+        ).toBeInTheDocument()
+        expect(
+          within(details).getByText(
+            'Only the length of this stretch was read, to make room for the haplotypes read in full. Read alone, this haplotype would likely fit here.',
+          ),
+        ).toBeInTheDocument()
+        expect(document.body.textContent).not.toMatch(/too large/)
+        await userEvent.click(
+          within(details).getByRole('button', {
+            name: 'Load HG00097#1 in full',
+          }),
+        )
+        expect(onUnabridgedChange).toHaveBeenCalledWith(['HG00097#1'])
+      })
+
+      it('says in the bar how much of it was not read, under its Load', () => {
+        renderContainer({
+          data: { ...data, abridged: crowded('all') },
+          viewTarget: reading('all'),
+        })
+
+        expect(
+          screen.getByRole('button', {
+            name: 'Load HG00097#1 in full 2.1 Mb not read across the region, to make room for the others',
+          }),
+        ).toBeEnabled()
+      })
+
+      it('says the others took its room, with no Load, where the view already names it', () => {
+        renderContainer({
+          data: { ...data, abridged: crowded(['A#1', 'HG00097#1']) },
+          viewTarget: reading(['A#1', 'HG00097#1']),
+        })
+
+        expect(
+          screen.getByRole('button', {
+            name: 'HG00097#1 was not read here, to make room for the others Read fewer haplotypes in full to read it.',
+          }),
+        ).toBeDisabled()
+        expect(
+          screen.getByText('HG00097#1 (no room beside the others)'),
+        ).toBeInTheDocument()
+        act(() => {
+          mocks.hollow.select!(...box)
+        })
+        expect(
+          within(screen.getByTestId('hollowDetails')).getByTestId(
+            'hollowAdvice',
+          ),
+        ).toHaveTextContent('Read fewer haplotypes in full to read it.')
+      })
+    })
+
     it('reads a haplotype loaded where the view reads none with no other', async () => {
       const onUnabridgedChange = vi.fn()
       renderContainer({

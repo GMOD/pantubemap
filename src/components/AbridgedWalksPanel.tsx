@@ -9,8 +9,8 @@ import {
   loadInFullText,
   loadingText,
   missedText,
-  notReadYetText,
   removeAskedText,
+  unmatchedText,
 } from '@gmod/gfa-tabix/text'
 import Tooltip from '@mui/material/Tooltip'
 import { useState } from 'react'
@@ -21,7 +21,8 @@ import {
   drawnCountText,
   hollowHaplotypes,
   keyStatus,
-  unmatchedNoticeText,
+  loads,
+  totalText,
 } from '../util/abridgedCut.ts'
 import { HOLLOW_FILL, HOLLOW_RIM } from '../util/hollowMark.ts'
 import { walksInFull, withoutWalkInFull } from '../util/unabridged.ts'
@@ -105,12 +106,11 @@ function HaplotypeChip({
   loading: boolean
   onLoad: (label: string) => void
 }) {
-  const loadable = hollow.status === 'loadable' && !loading
-  const acrossRegion = `${notReadYetText(hollow.bp)} across the region`
+  const loadable = loads(hollow) && !loading
   const { action, detail } = loading
-    ? { action: loadingText(hollow.label), detail: acrossRegion }
+    ? { action: loadingText(hollow.label), detail: totalText(hollow) }
     : loadable
-      ? { action: loadInFullText(hollow.label), detail: acrossRegion }
+      ? { action: loadInFullText(hollow.label), detail: totalText(hollow) }
       : cannotLoad(hollow)
   return (
     <button
@@ -198,7 +198,7 @@ function AbridgedWalksPanel({
   const shown = showAll ? held : held.slice(0, SHOWN_AT_FIRST)
   const asked = walksInFull(unabridged)
   const notice = missedText(abridged, 'pantubemap')
-  const unmatched = unmatchedNoticeText(abridged)
+  const unmatched = unmatchedText(abridged, 'app')
   return (
     <div style={PANEL_STYLE} data-testid="abridgedWalks">
       {held.length > 0 ? <KeyRow abridged={abridged} /> : null}
@@ -228,17 +228,14 @@ function AbridgedWalksPanel({
               +{held.length - shown.length} more…
             </button>
           ) : null}
-          {held.length > 1 &&
-          unabridged !== 'all' &&
-          held.some(({ status }) => status === 'loadable') ? (
+          {held.length > 1 && unabridged !== 'all' && held.some(loads) ? (
             <button type="button" onClick={onLoadAll}>
               {loadAllInFullText(held.length)}
             </button>
           ) : null}
         </div>
       ) : null}
-      {drawLimit !== undefined &&
-      held.some(({ status }) => status === 'tooLarge') ? (
+      {drawLimit !== undefined && held.some(hollow => !loads(hollow)) ? (
         <div style={{ ...ROW_STYLE, marginTop: 6 }} data-testid="pastDrawLimit">
           <span>
             Reading more in full would pass the{' '}

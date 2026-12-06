@@ -11,7 +11,8 @@ import {
   isHollow,
   isLoadable,
   keyStatus,
-  unmatchedNoticeText,
+  loads,
+  totalText,
   withErrorText,
 } from './abridgedCut.ts'
 
@@ -119,21 +120,35 @@ describe('a walk that is length only on a departure alone', () => {
   })
 })
 
-describe('a name asked for that no haplotype here has', () => {
-  it('is answered with the same example whichever walks the cut lists first', () => {
-    const asked = { requested: ['HG0O2'], unmatched: ['HG0O2'] }
-    const before = abridgedCut(
-      [abridgedWalk('B#1#c', 10), abridgedWalk('A#2#c', 0)],
-      asked,
+describe('a haplotype left length only to make room for the others', () => {
+  const crowded = abridgedWalk('A#1#c', 10, 'crowded', { requestedAs: 'A#1' })
+
+  it('is offered a Load where every haplotype was asked for, since naming it reads it', () => {
+    const all = abridgedCut([crowded], { requested: 'all' })
+    const [hollow] = hollowHaplotypes(all)
+    expect(hollow && loads(hollow)).toBe(true)
+    expect(hollow && totalText(hollow)).toBe(
+      '10 bp not read across the region, to make room for the others',
     )
-    const after = abridgedCut(
-      [abridgedWalk('A#2#c', 0), abridgedWalk('B#1#c', 0)],
-      asked,
-    )
-    expect(unmatchedNoticeText(before)).toBe(
-      'No haplotype here matches HG0O2. Name a sample, such as A, a haplotype, such as A#2, or a sequence, such as A#2#c.',
-    )
-    expect(unmatchedNoticeText(after)).toBe(unmatchedNoticeText(before))
+    expect(isLoadable(all, 'A#1')).toBe(true)
+    expect(keyStatus(all)).toBe('crowded')
+  })
+
+  it('says the others took its room where the view already names it', () => {
+    const named = abridgedCut([crowded], { requested: ['A#1'] })
+    const [hollow] = hollowHaplotypes(named)
+    expect(hollow && loads(hollow)).toBe(false)
+    expect(hollow && cannotLoad(hollow)).toEqual({
+      action: 'A#1 was not read here, to make room for the others',
+      detail: 'Read fewer haplotypes in full to read it.',
+    })
+    expect(askedStatus(named, 'A#1')).toBe('crowded')
+  })
+
+  it('keys the mark as too large only where no haplotype is crowded or loadable', () => {
+    const tooLarge = abridgedWalk('B#1#c', 10, 'tooLarge')
+    expect(keyStatus(abridgedCut([crowded, tooLarge]))).toBe('crowded')
+    expect(keyStatus(abridgedCut([tooLarge]))).toBe('tooLarge')
   })
 })
 

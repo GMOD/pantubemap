@@ -1,12 +1,12 @@
 import {
-  HOLLOW_DETAILS_BODY_TEXT,
+  hollowDetailsBodyText,
   hollowDetailsTitleText,
   loadInFullText,
 } from '@gmod/gfa-tabix/text'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 
-import { cannotLoad } from '../util/abridgedCut.ts'
+import { cannotLoad, loads } from '../util/abridgedCut.ts'
 import { PopupDialog } from './PopupDialog.tsx'
 
 import type { HollowBox } from '../util/abridgedCut.ts'
@@ -24,7 +24,7 @@ function Action({
   box: HollowBox
   onLoad: (label: string) => void
 }) {
-  const cannot = box.status === 'loadable' ? undefined : cannotLoad(box)
+  const cannot = loads(box) ? undefined : cannotLoad(box)
   return cannot === undefined ? (
     <Button
       variant="contained"
@@ -54,8 +54,7 @@ function Action({
 }
 
 // A box of sequence not read, once clicked: what it is, where it lies on its
-// haplotype's own contig, and Load, or why Load cannot work here. Only a
-// stretch the cut chose not to read was left out to keep the region quick.
+// haplotype's own contig, and Load, or why Load cannot work here
 export const HollowDetailsDialog = ({
   box,
   close,
@@ -74,9 +73,9 @@ export const HollowDetailsDialog = ({
   >
     {box === undefined ? null : (
       <>
-        {box.status === 'loadable' ? (
-          <Typography variant="body2">{HOLLOW_DETAILS_BODY_TEXT}</Typography>
-        ) : null}
+        <Typography variant="body2">
+          {hollowDetailsBodyText(box.status)}
+        </Typography>
         <Typography
           variant="body2"
           color="text.secondary"

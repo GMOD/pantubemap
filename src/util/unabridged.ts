@@ -63,11 +63,9 @@ function withNames(
 
 export function withWalkInFull(value: Unabridged | undefined, name: string) {
   const asked = walksInFull(value)
-  return value === 'all'
+  return asked.includes(name)
     ? value
-    : asked.includes(name)
-      ? value
-      : withNames(value, [...asked, name])
+    : withNames(value === 'all' ? undefined : value, [...asked, name])
 }
 
 export function withoutWalkInFull(value: Unabridged | undefined, name: string) {
@@ -85,5 +83,7 @@ export function withWalksFollowed(
   value: Unabridged | undefined,
   followed: readonly string[],
 ) {
-  return followed.reduce<Unabridged | undefined>(withWalkInFull, value)
+  return value === 'all'
+    ? value
+    : followed.reduce<Unabridged | undefined>(withWalkInFull, value)
 }

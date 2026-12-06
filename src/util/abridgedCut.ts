@@ -6,8 +6,11 @@ import {
   missedWalks,
 } from '@gmod/gfa-tabix'
 import {
+  CROWDED_ADVICE_TEXT,
+  crowdedHereText,
   hollowCountText,
   hollowNoteText,
+  hollowTotalText,
   missedErrorText,
   sequenceUnreadText,
   tooLargeAdviceText,
@@ -20,11 +23,14 @@ import type { AbridgedCut, AbridgedWalk, HollowStatus } from '../Types.ts'
 
 type HollowWalk = AbridgedWalk & { status: HollowStatus }
 
-// What Load does for a haplotype or a box of it, or why it cannot
+// A haplotype with a length-only stretch, or a box of it. `named` is set
+// where the view already asks for it by name, so naming it again reads no
+// more.
 export interface Hollow {
   label: string
   bp: number
   status: HollowStatus
+  named: boolean
   walks: HollowWalk[]
 }
 
@@ -65,6 +71,9 @@ function drawnHollow(abridged: AbridgedCut) {
 export function hollowHaplotypes(abridged: AbridgedCut): Hollow[] {
   return hollowByHaplotype(asDrawn(abridged)).map(({ haplotype, ...held }) => ({
     label: haplotype,
+    named:
+      abridged.requested !== 'all' &&
+      held.walks.some(walk => walk.requestedAs !== undefined),
     ...held,
   }))
 }
@@ -89,21 +98,30 @@ export function isHollow(abridged: AbridgedCut, haplotype: string) {
   return drawnHollow(abridged).some(walk => walk.haplotype === haplotype)
 }
 
+// Naming a haplotype reads it where it was left out to keep the region quick,
+// or to make room for the others, and the view does not name it yet
+export function loads({ status, named }: Pick<Hollow, 'status' | 'named'>) {
+  return (status === 'loadable' || status === 'crowded') && !named
+}
+
 export function isLoadable(abridged: AbridgedCut, haplotype: string) {
-  return drawnHollow(abridged).some(
-    walk => walk.haplotype === haplotype && walk.status === 'loadable',
+  return hollowHaplotypes(abridged).some(
+    hollow => hollow.label === haplotype && loads(hollow),
   )
 }
 
-// The key says a load can work where any can, and that the sequence could not
-// be read only where that is so of every hollow walk
+// The key says a load can work where any can, then that there was no room,
+// and that the sequence could not be read only where that is so of every
+// hollow walk
 export function keyStatus(abridged: AbridgedCut): HollowStatus {
   const statuses = drawnHollow(abridged).map(walk => walk.status)
   return statuses.includes('loadable')
     ? 'loadable'
-    : statuses.every(status => status === 'failed')
-      ? 'failed'
-      : 'tooLarge'
+    : statuses.includes('crowded')
+      ? 'crowded'
+      : statuses.every(status => status === 'failed')
+        ? 'failed'
+        : 'tooLarge'
 }
 
 // Why a name asked for in full stays length only, if it does
@@ -113,7 +131,11 @@ export function askedStatus(abridged: AbridgedCut, name: string) {
     ? undefined
     : missed.every(walk => walk.status === 'failed')
       ? 'failed'
-      : 'tooLarge'
+      : missed.every(
+            walk => walk.status === 'crowded' || walk.status === 'failed',
+          )
+        ? 'crowded'
+        : 'tooLarge'
 }
 
 export function displacedBy(
@@ -126,25 +148,11 @@ export function displacedBy(
   ).length
 }
 
-// gfa-tabix takes its example of a name from the first walk listed, and lists
-// the walks left length only first, so the example would change with each
-// haplotype loaded. By name, one view keeps one example.
-function walksByName(abridged: AbridgedCut): AbridgedCut {
-  return {
-    ...abridged,
-    walks: abridged.walks.toSorted((a, b) => a.name.localeCompare(b.name)),
-  }
-}
-
-export function unmatchedNoticeText(abridged: AbridgedCut) {
-  return unmatchedText(walksByName(abridged), 'app')
-}
-
 // What a figure cannot be drawn with: a name asked for that no haplotype over
 // `region` has, or a haplotype asked for that stayed length only
 export function figureRefusal(abridged: AbridgedCut, region: string) {
   const refusal = [
-    unmatchedText(walksByName(abridged), 'print', region),
+    unmatchedText(abridged, 'print', region),
     missedWalks(abridged).length > 0 ? missedErrorText(abridged) : undefined,
   ]
     .filter(sentence => sentence !== undefined)
@@ -195,8 +203,15 @@ export function hollowBox(
       }
 }
 
-// What stands in place of Load where a haplotype cannot be read here, and the
-// line under it: how small a region would read it, or the read's error
+// A haplotype's length-only total over the region, for the line under its
+// Load in the bar
+export function totalText({ bp, status }: Hollow) {
+  return hollowTotalText(bp, status)
+}
+
+// What stands in place of Load where naming a haplotype reads no more of it,
+// and the line under it: that the others took its room, how small a region
+// would read it, or the read's error
 export function cannotLoad({ label, status, walks }: Hollow) {
   const advice = walks.find(walk => walk.advice !== undefined)?.advice
   return status === 'failed'
@@ -206,9 +221,13 @@ export function cannotLoad({ label, status, walks }: Hollow) {
           walks.find(walk => walk.error !== undefined)?.error,
         ),
       }
-    : {
-        action: tooLargeHereText(label),
-        detail:
-          advice === undefined ? '' : tooLargeAdviceText(advice, 'pantubemap'),
-      }
+    : status === 'tooLarge'
+      ? {
+          action: tooLargeHereText(label),
+          detail:
+            advice === undefined
+              ? ''
+              : tooLargeAdviceText(advice, 'pantubemap'),
+        }
+      : { action: crowdedHereText(label), detail: CROWDED_ADVICE_TEXT }
 }

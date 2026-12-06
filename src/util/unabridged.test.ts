@@ -42,8 +42,8 @@ describe('a haplotype loaded in full', () => {
     })
   })
 
-  it('changes nothing where the view reads every one', () => {
-    expect(withWalkInFull('all', 'A#1')).toBe('all')
+  it('is read first, and then as many others as fit, where the view asked for every one', () => {
+    expect(withWalkInFull('all', 'A#1')).toEqual(['A#1'])
   })
 
   it('goes back to as many as fit, or to none, with the last name taken off', () => {

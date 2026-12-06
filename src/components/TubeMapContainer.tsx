@@ -26,6 +26,7 @@ import {
   hollowBox,
   isHollow,
   isLoadable,
+  loads,
 } from '../util/abridgedCut.ts'
 import { mergeUnique, subsampleReads } from '../util/array.ts'
 import {
@@ -527,7 +528,6 @@ function TubeMapContainer({
   }
 
   const readsInFull = (label: string) =>
-    viewTarget.unabridged === 'all' ||
     walksInFull(viewTarget.unabridged).includes(label)
 
   const loadHaplotype = (label: string) => {
@@ -553,7 +553,7 @@ function TubeMapContainer({
       ? undefined
       : [
           hollowHoverText(box.label, box.bp, box.status),
-          ...(box.status === 'loadable'
+          ...(loads(box)
             ? [hollowHoverActionText(box.label, 'panbandage')]
             : []),
         ].join('\n')

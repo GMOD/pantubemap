@@ -247,6 +247,13 @@ length only:
   of region that would read that haplotype under the button, whether or not it
   was asked for. Where the read itself failed they say that the sequence could
   not be read, with the read's error
+- A haplotype left length only to make room for the ones read in full, as under
+  `every haplotype` or a list that names more than fit, says
+  `not read, to make room for the others` in place of `too large`. It keeps its
+  **Load** button, since naming it reads it first: under `every haplotype` the
+  load replaces that entry with the haplotype. One the view already names says
+  `HG00133#1 was not read here, to make room for the others` over
+  `Read fewer haplotypes in full to read it.`
 - A name asked for that no haplotype in the region has, such as a misspelt
   sample in a link, stays listed under **Always read in full:**, over a line
   that says so and how to name one, such as
