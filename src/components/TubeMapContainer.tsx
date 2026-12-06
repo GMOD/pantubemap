@@ -943,6 +943,7 @@ function TubeMapContainer({
       {abridged !== undefined &&
       (abridged.hollowHaplotypes > 0 ||
         abridged.missed !== undefined ||
+        viewTarget.unabridged === true ||
         walksInFull(viewTarget.unabridged).length > 0) ? (
         <AbridgedWalksPanel
           abridged={abridged}

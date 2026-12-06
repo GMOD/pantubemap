@@ -14,7 +14,8 @@
 //   pnpm screenshots fold-variants # only the shots named so
 //
 // The script starts `pnpm start`, frontend and backend, on free ports and stops
-// it at the end; set APP_PORT to use one already running there instead. The
+// it at the end; set APP_PORT to use one already running there instead, and
+// HPRC_WALKS to read the HPRC walk file from another URL of the same name. The
 // backend gives the Examples menu its server group and draws the tabix shots
 // from exampleData/tabix/, which needs `tabix` on the PATH. pngquant shrinks
 // the PNGs. Override the browser with PUPPETEER_EXECUTABLE_PATH.
@@ -30,7 +31,8 @@ const V21 = encodeURIComponent('HPRC v2.1 whole genome (gbz-base, URL-hosted)')
 const KIV2 = 'GRCh38%23chr6:160620000-160620500'
 const MHC10KB = 'GRCh38%23chr6:31500000-31510000'
 const V21_WALKS = `?tracks=graph:${encodeURIComponent(
-  'https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz',
+  process.env.HPRC_WALKS ??
+    'https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz',
 )}&colors=greys/plainColors`
 const REFSEQ = `&genes=${encodeURIComponent(
   'https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz',

@@ -129,6 +129,43 @@ function HaplotypeChip({
   )
 }
 
+const EVERY_HAPLOTYPE = 'every haplotype'
+
+function AskedChip({
+  label,
+  remove,
+  onRemove,
+}: {
+  label: string
+  remove: string
+  onRemove: () => void
+}) {
+  return (
+    <span
+      style={{
+        ...ROW_STYLE,
+        gap: 0,
+        border: '1px solid #adb5bd',
+        borderRadius: '4px',
+        background: 'white',
+        padding: '2px 0 2px 8px',
+        fontSize: '13px',
+      }}
+    >
+      {label}
+      <button
+        type="button"
+        style={REMOVE_STYLE}
+        aria-label={remove}
+        title={remove}
+        onClick={onRemove}
+      >
+        ×
+      </button>
+    </span>
+  )
+}
+
 interface AbridgedWalksPanelProps {
   abridged: AbridgedCut
   unabridged: Unabridged | undefined
@@ -191,35 +228,27 @@ function AbridgedWalksPanel({
           ) : null}
         </div>
       ) : null}
-      {asked.length > 0 ? (
+      {asked.length > 0 || unabridged === true ? (
         <div style={{ ...ROW_STYLE, marginTop: held.length > 0 ? 6 : 0 }}>
           <span>{ALWAYS_IN_FULL_TEXT}</span>
-          {asked.map(name => (
-            <span
-              key={name}
-              style={{
-                ...ROW_STYLE,
-                gap: 0,
-                border: '1px solid #adb5bd',
-                borderRadius: '4px',
-                background: 'white',
-                padding: '2px 0 2px 8px',
-                fontSize: '13px',
+          {unabridged === true ? (
+            <AskedChip
+              label={EVERY_HAPLOTYPE}
+              remove={removeAskedText(EVERY_HAPLOTYPE)}
+              onRemove={() => {
+                onUnabridgedChange(undefined)
               }}
-            >
-              {askedForText(name, missedReason(abridged, name))}
-              <button
-                type="button"
-                style={REMOVE_STYLE}
-                aria-label={removeAskedText(name)}
-                title={removeAskedText(name)}
-                onClick={() => {
-                  onUnabridgedChange(withoutWalkInFull(unabridged, name))
-                }}
-              >
-                ×
-              </button>
-            </span>
+            />
+          ) : null}
+          {asked.map(name => (
+            <AskedChip
+              key={name}
+              label={askedForText(name, missedReason(abridged, name))}
+              remove={removeAskedText(name)}
+              onRemove={() => {
+                onUnabridgedChange(withoutWalkInFull(unabridged, name))
+              }}
+            />
           ))}
         </div>
       ) : null}

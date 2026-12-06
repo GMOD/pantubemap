@@ -672,6 +672,24 @@ describe('TubeMapContainer', () => {
       expect(onUnabridgedChange).toHaveBeenCalledWith(undefined)
     })
 
+    it('lists every haplotype as one chip when all were asked for, whose × goes back to auto', async () => {
+      const onUnabridgedChange = vi.fn()
+      renderContainer({
+        data: { ...makeData(0), abridged: cut([]) },
+        viewTarget: reading(true),
+        onUnabridgedChange,
+      })
+
+      expect(screen.getByText('Always read in full:')).toBeInTheDocument()
+      expect(screen.getByText('every haplotype')).toBeInTheDocument()
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: 'Show every haplotype as length only again',
+        }),
+      )
+      expect(onUnabridgedChange).toHaveBeenCalledWith(undefined)
+    })
+
     it('shows no bar for a cut that read every walk', () => {
       renderContainer({ data: { ...makeData(0), abridged: cut([]) } })
 
