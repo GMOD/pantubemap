@@ -271,14 +271,13 @@ the fetching and decoding:
     (`PackedWalks` in `src/util/vgExtract.ts`), which the worker transfers to
     the page. A vg-style JSON mapping for each node visit took 8 to 10 s to
     cross at a region of 3.9 million visits; the arrays take 30 ms.
-  - A walk file records no sequence length, so each is a read of that sequence's
-    table: 196 requests and 2.1 MB for the 195 sequences of the HPRC file. The
-    paths panel lists a walk file's paths with no length (`getPathInfo` with
-    `lengths` `'none'`) and reads the lengths once it is opened, so a region's
-    own reads, 7 requests at KIV-2, do not wait behind them.
-  - `src/api/walks/coalescedReads.ts` makes one range request of the reads asked
-    for together that lie within 64 KiB of each other, which turns those 196
-    into 25.
+  - The HPRC file's directory states no sequence length, so the lengths are read
+    from each sequence's table: gfa-tabix's `getSequenceLengths` makes 23 range
+    requests and 2.3 MB of them for its 195 sequences. The paths panel lists a
+    walk file's paths with no length (`getPathInfo` with `lengths` `'none'`) and
+    reads the lengths once it is opened, so a region's own reads, 8 requests at
+    KIV-2, do not wait behind them. A file whose `.idx` has `#length` lines
+    answers with no table read.
   - `fetchTargetFor` in `src/util/drawView.ts` states an unfolded map's draw
     limit, and `walkGraph` in `src/api/GBZBaseAPI.ts` cuts again with fewer
     walks in full only where the first cut is past it. A folded map's cut has no

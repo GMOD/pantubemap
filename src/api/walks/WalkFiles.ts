@@ -58,24 +58,22 @@ export class WalkFiles {
     return anchor
   }
 
-  // One entry per reference sequence, with where its last node ends where
-  // `lengths` asks: the file records no length, so each is a read of that
-  // sequence's table
+  // One entry per reference sequence, with its length where `lengths` asks:
+  // a file whose directory states no length costs a read of each table
   async pathInfo(
     lengths: PathLengths,
     signal?: AbortSignal,
   ): Promise<PathInfo[]> {
     const names = await this.reader.getReferenceSequences({ signal })
-    return await Promise.all(
-      names.map(async name => ({
-        name,
-        length:
-          lengths === 'all'
-            ? await this.reader.getSequenceLength(name, { signal })
-            : null,
-        cyclic: false,
-      })),
-    )
+    const stated =
+      lengths === 'all'
+        ? await this.reader.getSequenceLengths({ signal })
+        : undefined
+    return names.map(name => ({
+      name,
+      length: stated?.get(name) ?? null,
+      cyclic: false,
+    }))
   }
 
   /**

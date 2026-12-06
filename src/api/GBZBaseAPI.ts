@@ -47,7 +47,6 @@ import {
 } from './gfa/GfaGraph.ts'
 import { UploadRegistry, isUploadId } from './local/fileRegistry.ts'
 import { WalkFiles } from './walks/WalkFiles.ts'
-import { coalescedReads } from './walks/coalescedReads.ts'
 
 import type {
   AvailableTrack,
@@ -752,7 +751,7 @@ export class GBZBaseAPI implements APIInterface {
         )
       }
       opened = new WalkFiles({
-        data: coalescedReads(this.byteSource(trackFile)),
+        data: this.byteSource(trackFile),
         directory: blob
           ? new BlobFile(blob)
           : new RemoteFile(withPathSuffix(this.resolveUrl(trackFile), '.idx')),

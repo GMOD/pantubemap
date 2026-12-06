@@ -226,7 +226,7 @@ describe('a gfa-to-tabix walk file set', () => {
   })
 
   it('lists the reference sequence with no length, and reads none, where the panel does not ask for lengths', async () => {
-    const lengths = vi.spyOn(WalkFile.prototype, 'getSequenceLength')
+    const lengths = vi.spyOn(WalkFile.prototype, 'getSequenceLengths')
     const { pathInfo } = await api.getPathInfo(id, undefined, undefined, 'none')
     expect(pathInfo).toEqual([
       { name: 'GRCh38#0#chrM', length: null, cyclic: false },

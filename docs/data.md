@@ -873,7 +873,8 @@ contains. In the browser, with an uploaded `.gbz.db` and a read file of up to 32
 MB, it also counts the reads on each path; for a hosted file it leaves the Reads
 column out, since counting means downloading the whole GAM. A walk file's paths
 are listed by name at once, and their lengths are read when the panel is opened,
-since the file holds no length and each costs a read. Region syntax:
+since a file whose `.idx` states no lengths costs a read for them. Region
+syntax:
 
 |                  | Example          |
 | ---------------- | ---------------- |
