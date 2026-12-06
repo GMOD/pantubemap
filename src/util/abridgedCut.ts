@@ -126,11 +126,25 @@ export function displacedBy(
   ).length
 }
 
+// gfa-tabix takes its example of a name from the first walk listed, and lists
+// the walks left length only first, so the example would change with each
+// haplotype loaded. By name, one view keeps one example.
+function walksByName(abridged: AbridgedCut): AbridgedCut {
+  return {
+    ...abridged,
+    walks: abridged.walks.toSorted((a, b) => a.name.localeCompare(b.name)),
+  }
+}
+
+export function unmatchedNoticeText(abridged: AbridgedCut) {
+  return unmatchedText(walksByName(abridged), 'app')
+}
+
 // What a figure cannot be drawn with: a name asked for that no haplotype over
 // `region` has, or a haplotype asked for that stayed length only
 export function figureRefusal(abridged: AbridgedCut, region: string) {
   const refusal = [
-    unmatchedText(abridged, 'print', region),
+    unmatchedText(walksByName(abridged), 'print', region),
     missedWalks(abridged).length > 0 ? missedErrorText(abridged) : undefined,
   ]
     .filter(sentence => sentence !== undefined)

@@ -7,11 +7,12 @@ import {
   hollowKeyText,
   loadAllInFullText,
   loadInFullText,
+  loadingText,
   missedText,
   notReadYetText,
   removeAskedText,
-  unmatchedText,
 } from '@gmod/gfa-tabix/text'
+import Tooltip from '@mui/material/Tooltip'
 import { useState } from 'react'
 
 import {
@@ -20,6 +21,7 @@ import {
   drawnCountText,
   hollowHaplotypes,
   keyStatus,
+  unmatchedNoticeText,
 } from '../util/abridgedCut.ts'
 import { HOLLOW_FILL, HOLLOW_RIM } from '../util/hollowMark.ts'
 import { walksInFull, withoutWalkInFull } from '../util/unabridged.ts'
@@ -96,18 +98,20 @@ function KeyRow({ abridged }: { abridged: AbridgedCut }) {
 
 function HaplotypeChip({
   hollow,
+  loading,
   onLoad,
 }: {
   hollow: Hollow
+  loading: boolean
   onLoad: (label: string) => void
 }) {
-  const loadable = hollow.status === 'loadable'
-  const { action, detail } = loadable
-    ? {
-        action: loadInFullText(hollow.label),
-        detail: notReadYetText(hollow.bp),
-      }
-    : cannotLoad(hollow)
+  const loadable = hollow.status === 'loadable' && !loading
+  const acrossRegion = `${notReadYetText(hollow.bp)} across the region`
+  const { action, detail } = loading
+    ? { action: loadingText(hollow.label), detail: acrossRegion }
+    : loadable
+      ? { action: loadInFullText(hollow.label), detail: acrossRegion }
+      : cannotLoad(hollow)
   return (
     <button
       type="button"
@@ -149,15 +153,16 @@ function AskedChip({
       }}
     >
       {label}
-      <button
-        type="button"
-        style={REMOVE_STYLE}
-        aria-label={remove}
-        title={remove}
-        onClick={onRemove}
-      >
-        ×
-      </button>
+      <Tooltip title={remove}>
+        <button
+          type="button"
+          style={REMOVE_STYLE}
+          aria-label={remove}
+          onClick={onRemove}
+        >
+          ×
+        </button>
+      </Tooltip>
     </span>
   )
 }
@@ -168,6 +173,8 @@ interface AbridgedWalksPanelProps {
   onLoad: (label: string) => void
   onLoadAll: () => void
   onUnabridgedChange: (unabridged: Unabridged | undefined) => void
+  // The haplotype a Load is reading, until the cut that reads it lands
+  loading?: string
   // Set where the cut read fewer haplotypes in full than fit, to keep to what
   // the map draws without asking
   drawLimit?: { visits: number; onDrawAnyway: () => void }
@@ -183,6 +190,7 @@ function AbridgedWalksPanel({
   onLoad,
   onLoadAll,
   onUnabridgedChange,
+  loading,
   drawLimit,
 }: AbridgedWalksPanelProps) {
   const [showAll, setShowAll] = useState(false)
@@ -190,7 +198,7 @@ function AbridgedWalksPanel({
   const shown = showAll ? held : held.slice(0, SHOWN_AT_FIRST)
   const asked = walksInFull(unabridged)
   const notice = missedText(abridged, 'pantubemap')
-  const unmatched = unmatchedText(abridged, 'app')
+  const unmatched = unmatchedNoticeText(abridged)
   return (
     <div style={PANEL_STYLE} data-testid="abridgedWalks">
       {held.length > 0 ? <KeyRow abridged={abridged} /> : null}
@@ -203,7 +211,12 @@ function AbridgedWalksPanel({
         <div style={ROW_STYLE}>
           <span>{LENGTH_ONLY_HEADER_TEXT}</span>
           {shown.map(hollow => (
-            <HaplotypeChip key={hollow.label} hollow={hollow} onLoad={onLoad} />
+            <HaplotypeChip
+              key={hollow.label}
+              hollow={hollow}
+              loading={hollow.label === loading}
+              onLoad={onLoad}
+            />
           ))}
           {shown.length < held.length ? (
             <button

@@ -11,6 +11,7 @@ import {
   isHollow,
   isLoadable,
   keyStatus,
+  unmatchedNoticeText,
   withErrorText,
 } from './abridgedCut.ts'
 
@@ -115,6 +116,24 @@ describe('a walk that is length only on a departure alone', () => {
       { label: 'S#1', bp: 70_000, status: 'loadable' },
     ])
     expect(keyStatus(both)).toBe('loadable')
+  })
+})
+
+describe('a name asked for that no haplotype here has', () => {
+  it('is answered with the same example whichever walks the cut lists first', () => {
+    const asked = { requested: ['HG0O2'], unmatched: ['HG0O2'] }
+    const before = abridgedCut(
+      [abridgedWalk('B#1#c', 10), abridgedWalk('A#2#c', 0)],
+      asked,
+    )
+    const after = abridgedCut(
+      [abridgedWalk('A#2#c', 0), abridgedWalk('B#1#c', 0)],
+      asked,
+    )
+    expect(unmatchedNoticeText(before)).toBe(
+      'No haplotype here matches HG0O2. Name a sample, such as A, a haplotype, such as A#2, or a sequence, such as A#2#c.',
+    )
+    expect(unmatchedNoticeText(after)).toBe(unmatchedNoticeText(before))
   })
 })
 

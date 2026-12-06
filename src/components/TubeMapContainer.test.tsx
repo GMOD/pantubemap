@@ -560,11 +560,16 @@ describe('TubeMapContainer', () => {
       })
 
       const chip = screen.getByRole('button', {
-        name: 'Load HG00097#1 in full 2.1 Mb not read yet',
+        name: 'Load HG00097#1 in full 2.1 Mb not read yet across the region',
       })
       await userEvent.click(chip)
       expect(onUnabridgedChange).toHaveBeenCalledWith(['NA1#2', 'HG00097#1'])
-      expect(screen.getByText('Loading HG00097#1…')).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: 'Loading HG00097#1… 2.1 Mb not read yet across the region',
+        }),
+      ).toBeDisabled()
+      expect(screen.getAllByText('Loading HG00097#1…')).toHaveLength(2)
     })
 
     it('says a load landed, and how many haplotypes it pushed out', async () => {
@@ -788,6 +793,10 @@ describe('TubeMapContainer', () => {
       expect(within(details).getByTestId('hollowAdvice')).toHaveTextContent(
         advice,
       )
+      expect(within(details).getByTestId('hollowStretch')).toHaveTextContent(
+        'HG00097#1#chr6:101-2,093,100',
+      )
+      expect(details.textContent).not.toMatch(/quick to open/)
     })
 
     it('says why a haplotype whose sequence could not be read stays length only', () => {
@@ -810,6 +819,57 @@ describe('TubeMapContainer', () => {
           name: "HG00097#1's sequence could not be read HTTP 503",
         }),
       ).toBeDisabled()
+      act(() => {
+        mocks.hollow.select!('HG00097#1#chr6:100-2093100', 2_093_000)
+      })
+      const details = screen.getByTestId('hollowDetails')
+      expect(
+        within(details).getByText('HG00097#1: 2.1 Mb could not be read'),
+      ).toBeInTheDocument()
+      expect(
+        within(details).getByRole('button', {
+          name: "HG00097#1's sequence could not be read",
+        }),
+      ).toBeDisabled()
+      expect(within(details).getByTestId('hollowAdvice')).toHaveTextContent(
+        'HTTP 503',
+      )
+      expect(within(details).getByTestId('hollowStretch')).toHaveTextContent(
+        'HG00097#1#chr6:101-2,093,100',
+      )
+      expect(details.textContent).not.toMatch(/quick to open/)
+    })
+
+    it('says Loading and the haplotype over the old drawing until the new one lands', async () => {
+      const { rerenderWith } = renderContainer({ data })
+
+      await userEvent.click(
+        screen.getByRole('button', { name: /^Load HG00097#1 in full/ }),
+      )
+      rerenderWith({ data, isValidating: true })
+      expect(screen.getByTestId('tubeMap')).toBeInTheDocument()
+      expect(document.getElementById('loaderLabel')).toHaveTextContent(
+        /^Loading HG00097#1…$/,
+      )
+      expect(document.body.textContent).not.toMatch(/…\.|……|\.\.\.…/)
+    })
+
+    it('shows what the × of a haplotype always read in full does when it is pointed at', async () => {
+      renderContainer({
+        data: { ...makeData(0), abridged: cut([]) },
+        viewTarget: reading('all'),
+      })
+
+      await userEvent.hover(
+        screen.getByRole('button', {
+          name: 'Read as many haplotypes in full as fit',
+        }),
+      )
+      expect(
+        await screen.findByRole('tooltip', {
+          name: 'Read as many haplotypes in full as fit',
+        }),
+      ).toBeVisible()
     })
 
     it('says which name asked for in full no haplotype here has, and how to name one', async () => {

@@ -596,9 +596,11 @@ function TubeMapContainer({
     <div id="loaderContainer" role="status" aria-live="polite">
       <div id="loader" />
       <div id="loaderLabel">
-        {dataOrigin === dataOriginTypes.API
-          ? `Loading ${viewTarget.region}…`
-          : 'Loading example data…'}
+        {load !== undefined && load.displaced === undefined
+          ? loadingText(load.label)
+          : dataOrigin === dataOriginTypes.API
+            ? `Loading ${viewTarget.region}…`
+            : 'Loading example data…'}
       </div>
       <DownloadProgressPanel />
     </div>
@@ -931,6 +933,7 @@ function TubeMapContainer({
             onUnabridgedChange('all')
           }}
           onUnabridgedChange={onUnabridgedChange}
+          loading={load?.displaced === undefined ? load?.label : undefined}
           drawLimit={
             drawLimited === true
               ? { visits: renderLimit, onDrawAnyway }

@@ -54,7 +54,8 @@ function Action({
 }
 
 // A box of sequence not read, once clicked: what it is, where it lies on its
-// haplotype's own contig, and Load, or why Load cannot work here
+// haplotype's own contig, and Load, or why Load cannot work here. Only a
+// stretch the cut chose not to read was left out to keep the region quick.
 export const HollowDetailsDialog = ({
   box,
   close,
@@ -73,11 +74,14 @@ export const HollowDetailsDialog = ({
   >
     {box === undefined ? null : (
       <>
-        <Typography variant="body2">{HOLLOW_DETAILS_BODY_TEXT}</Typography>
+        {box.status === 'loadable' ? (
+          <Typography variant="body2">{HOLLOW_DETAILS_BODY_TEXT}</Typography>
+        ) : null}
         <Typography
           variant="body2"
           color="text.secondary"
           sx={{ my: 1.5, wordBreak: 'break-all' }}
+          data-testid="hollowStretch"
         >
           {box.contig}:{(box.start + 1).toLocaleString()}-
           {box.end.toLocaleString()}
