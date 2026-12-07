@@ -126,10 +126,10 @@ const shots = [
   },
   {
     name: 'coxIII-join',
-    varies: 'coxIII on Circ2_Circ3 beside Circ2 and Circ3',
+    varies: 'coxIII window on Circ2_Circ3 beside Circ2 and Circ3',
     query: view(
       `graph:${T}/toxo-mt.Circ2_Circ3.walks.gz`,
-      `region=Circ2_Circ3:1-2241&genes=${T}/toxo-mt-annotations.bed&haplotypes=Circ2,Circ3`,
+      `region=Circ2_Circ3:868-1602&context=0&genes=${T}/toxo-mt-annotations.bed&haplotypes=Circ2,Circ3`,
       { transform: [], nodes: LOG },
     ),
   },
@@ -138,16 +138,16 @@ const shots = [
     varies: 'coxIII view with the gene file alone, no block lane',
     query: view(
       `graph:${T}/toxo-mt.Circ2_Circ3.walks.gz`,
-      `region=Circ2_Circ3:1-2241&genes=${T}/toxo-mt-genes.bed&haplotypes=Circ2,Circ3`,
+      `region=Circ2_Circ3:868-1602&context=0&genes=${T}/toxo-mt-genes.bed&haplotypes=Circ2,Circ3`,
       { transform: [], nodes: LOG },
     ),
   },
   {
     name: 'paper-me49-banded',
-    varies: 'rebuilt graph: every ME49 read banded over a coxIII read',
+    varies: 'rebuilt graph: the nine circles banded over circle7',
     query: view(
-      `graph:${P}/toxo-mt-paper.ME49_1e0c286d.walks.gz`,
-      `region=ME49_1e0c286d:1-1393&genes=${P}/toxo-mt-paper-genes.bed`,
+      `graph:${P}/toxo-mt-paper.circle7.walks.gz`,
+      `region=circle7:1-1959&genes=${P}/toxo-mt-paper-genes.bed`,
       { transform: [], nodes: LOG, tubes: { stat: 'band' } },
     ),
   },
@@ -155,8 +155,8 @@ const shots = [
     name: 'paper-reads-by-gene',
     varies: 'rebuilt graph: SRR32985080 reads faceted by gene',
     query: view(
-      `graph:${P}/toxo-mt-paper.ME49_1e0c286d.walks.gz,read:${P}/toxo-mt-paper.sorted.gam`,
-      `region=ME49_1e0c286d:1-1393&genes=${P}/toxo-mt-paper-annotations.bed&haplotypes=ME49_1e0c286d`,
+      `graph:${P}/toxo-mt-paper.circle7.walks.gz,read:${P}/toxo-mt-paper.sorted.gam`,
+      `region=circle7:1-1959&genes=${P}/toxo-mt-paper-annotations.bed&haplotypes=circle7`,
       { transform: [], nodes: LOG, facet: { field: 'read_group' } },
     ),
   },

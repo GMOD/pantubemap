@@ -112,21 +112,29 @@ const READS_BANDED_LOG = spec({
   reads: { stat: 'band' },
 })
 
-const TOXO = 'exampleData/toxo-mt'
-const TOXO_GENES = `&genes=${TOXO}/toxo-mt-annotations.bed`
-const TOXO_BLOCKS = spec({ transform: [], nodes: LOG_NODES })
+const TOXO_VIEW = spec({ transform: [], nodes: LOG_NODES })
 const TOXO_FACETED = spec({
   transform: [],
   nodes: LOG_NODES,
   facet: { field: 'read_group' },
 })
-function toxo(out, reference, length, haplotypes, reads = false) {
-  const tracks = `graph:${TOXO}/toxo-mt.${reference}.walks.gz${reads ? `,read:${TOXO}/toxo-mt.sorted.gam` : ''}`
+// One view of the Toxoplasma mtDNA demo: `graph` is toxo-mt or toxo-mt-paper
+function toxo(
+  out,
+  graph,
+  reference,
+  region,
+  { haplotypes, reads = false, context, width = 1600 } = {},
+) {
+  const dir = `exampleData/${graph}`
+  const tracks = `graph:${dir}/${graph}.${reference}.walks.gz${reads ? `,read:${dir}/${graph}.sorted.gam` : ''}`
+  const picked = haplotypes ? `&haplotypes=${haplotypes.join(',')}` : ''
+  const cut = context === undefined ? '' : `&context=${context}`
   return gallery(
     `toxo-mt/${out}.png`,
-    `?tracks=${tracks}&colors=%23000000/plainColors&region=${reference}:1-${length}&haplotypes=${haplotypes.join(',')}${TOXO_GENES}${reads ? TOXO_FACETED : TOXO_BLOCKS}`,
+    `?tracks=${tracks}&colors=%23000000/plainColors&region=${reference}:${region}${picked}${cut}&genes=${dir}/${graph}-annotations.bed${reads ? TOXO_FACETED : TOXO_VIEW}`,
     `${drawn} && ${text('Genes on ')}`,
-    1600,
+    width,
   )
 }
 
@@ -148,22 +156,27 @@ const allShots = [
     'HG00099#1',
     'HG00320#2',
   ]),
-  gallery(
-    'toxo-mt/all-circles.png',
-    `?tracks=graph:${TOXO}/toxo-mt.Circ7.walks.gz&colors=%23000000/plainColors&region=Circ7:1-1959${TOXO_GENES}${TOXO_BLOCKS}`,
-    `${drawn} && ${text('Genes on ')}`,
-    1600,
-  ),
-  toxo('cob', 'Circ7', 1959, ['Circ5', 'Circ10']),
-  toxo('coxI', 'Circ6', 1725, ['Circ4', 'Circ9']),
-  toxo('coxIII', 'Circ2_Circ3', 2241, ['Circ2', 'Circ3']),
-  toxo('reads-by-gene', 'Circ7', 1959, ['Circ5', 'Circ10'], true),
-  gallery(
-    'toxo-mt/paper-reads-by-gene.png',
-    `?tracks=graph:${TOXO}-paper/toxo-mt-paper.ME49_1e0c286d.walks.gz,read:${TOXO}-paper/toxo-mt-paper.sorted.gam&colors=%23000000/plainColors&region=ME49_1e0c286d:1-1393&haplotypes=ME49_1e0c286d&genes=${TOXO}-paper/toxo-mt-paper-annotations.bed${TOXO_FACETED}`,
-    `${drawn} && ${text('Genes on ')}`,
-    1600,
-  ),
+  toxo('all-circles', 'toxo-mt', 'Circ7', '1-1959', { width: 2400 }),
+  toxo('cob', 'toxo-mt', 'Circ7', '1-1959', {
+    haplotypes: ['Circ1', 'Circ5', 'Circ10', 'Circ11'],
+  }),
+  toxo('coxI', 'toxo-mt', 'Circ6', '1-1725', {
+    haplotypes: ['Circ4', 'Circ9'],
+    width: 2000,
+  }),
+  toxo('coxIII', 'toxo-mt', 'Circ2_Circ3', '868-1602', {
+    haplotypes: ['Circ2', 'Circ3'],
+    context: 0,
+  }),
+  toxo('reads-by-gene', 'toxo-mt', 'Circ7', '1-1959', {
+    haplotypes: ['Circ5', 'Circ10'],
+    reads: true,
+  }),
+  toxo('paper-circles', 'toxo-mt-paper', 'circle7', '1-1959', { width: 2400 }),
+  toxo('paper-reads-by-gene', 'toxo-mt-paper', 'circle7', '1-1959', {
+    haplotypes: ['circle7'],
+    reads: true,
+  }),
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },
   { out: 'example3.png', query: concept('inversion'), detail: '#svg' },

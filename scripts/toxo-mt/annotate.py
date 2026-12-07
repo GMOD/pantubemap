@@ -5,8 +5,8 @@ blocks and cytochrome sequences of Namasivayam et al. 2021 (Genome Research
   annotate.py blocks GRAPH.gfa BLOCKS.fa NODE_HITS.tsv > blocks.bed
   annotate.py node-labels GRAPH.gfa BLOCKS.fa NODE_HITS.tsv > node-labels.tsv
   annotate.py path-fasta GRAPH.gfa > paths.fa
-  annotate.py references GRAPH.gfa GENES.bed > references.txt
   annotate.py genes GENE_HITS.tsv > genes.bed
+  annotate.py gene-parts GENE_HITS.tsv > gene-parts.bed
   annotate.py tag-reads GRAPH.gfa GENES.bed < reads.json > tagged.json
 
 tag-reads keeps the aligned reads alone, with the fields KEPT_READ_FIELDS
@@ -17,7 +17,9 @@ each block, or the part of it a node holds, in the nodes. A piece of sequence
 two blocks share, as C and H share their last 50 bp, is named for the block
 its neighbour on the path continues. GENE_HITS.tsv is blastn of the cob and
 coxIII coding sequences and tblastn of the coxI protein against the paths.
-Every table is -outfmt "6 qseqid sseqid pident length qstart qend qlen sstart
+genes writes the genes a path holds whole; gene-parts also the parts of at
+least SHORTEST_PART codons, named for the end of the gene they hold. Blocks
+carry no strand: a block a path runs backwards is named -X. Every table is -outfmt "6 qseqid sseqid pident length qstart qend qlen sstart
 send evalue bitscore".
 """
 
@@ -28,6 +30,7 @@ from collections import Counter
 GENE_NAMES = {"Tg_cob_nt": "cob", "Tg_coxIII_nt": "coxIII", "Tg_coxI_prot": "coxI"}
 
 ENDS_SLACK = 1
+SHORTEST_PART = 40
 
 KEPT_READ_FIELDS = ("name", "sequence", "path", "score", "identity", "mapping_quality")
 
@@ -155,8 +158,9 @@ def blocks(gfa, blocks_fa, node_hits):
                 pos += size
             pos = sum(lengths[n] for n, _ in steps[:i + 1])
         for f in features:
-            print(name, f["start"], f["end"], table.name(f["block"], f["a"], f["b"]),
-                  0, f["strand"], sep="\t")
+            label = table.name(f["block"], f["a"], f["b"])
+            print(name, f["start"], f["end"], ("-" if f["strand"] == "-" else "") + label,
+                  0, ".", sep="\t")
 
 
 def node_labels(gfa, blocks_fa, node_hits):
@@ -191,22 +195,15 @@ def path_fasta(gfa):
         print(f">{name}\n{seq}")
 
 
-def references(gfa, genes_bed):
-    lengths, paths = read_gfa(gfa)
-    size = {name: sum(lengths[n] for n, _ in steps) for name, steps in paths.items()}
-    holders = {}
-    with open(genes_bed) as f:
-        for line in f:
-            path, _start, _end, name, _score, _strand = line.rstrip("\n").split("\t")
-            if name in GENE_NAMES.values():
-                holders.setdefault(name, set()).add(path)
-    shortest = {gene: min(paths_, key=lambda p: (size[p], p)) for gene, paths_ in holders.items()}
-    for gene in ("cob", "coxI", "coxIII"):
-        if gene in shortest:
-            print(gene, shortest[gene], size[shortest[gene]], sep="\t")
+def part_name(gene, aa_start, aa_end, aa_len):
+    if aa_start <= 1 + ENDS_SLACK:
+        return f"{gene} 5′ part"
+    if aa_end >= aa_len - ENDS_SLACK:
+        return f"{gene} 3′ part"
+    return f"{gene} middle part"
 
 
-def genes(hits_tsv):
+def gene_rows(hits_tsv):
     hits = []
     for h in read_hits(hits_tsv):
         protein = h["q"].endswith("_prot")
@@ -229,8 +226,20 @@ def genes(hits_tsv):
             kept.append(h)
     for h in sorted(kept, key=lambda h: (h["path"], h["start"])):
         full = h["aa_start"] <= 1 + ENDS_SLACK and h["aa_end"] >= h["aa_len"] - ENDS_SLACK
-        name = h["gene"] if full else f"{h['gene']} aa {h['aa_start']}-{h['aa_end']}"
-        print(h["path"], h["start"], h["end"], name, 0, h["strand"], sep="\t")
+        yield h, full
+
+
+def genes(hits_tsv):
+    for h, full in gene_rows(hits_tsv):
+        if full:
+            print(h["path"], h["start"], h["end"], h["gene"], 0, h["strand"], sep="\t")
+
+
+def gene_parts(hits_tsv):
+    for h, full in gene_rows(hits_tsv):
+        if full or h["aa_end"] - h["aa_start"] + 1 >= SHORTEST_PART:
+            name = h["gene"] if full else part_name(h["gene"], h["aa_start"], h["aa_end"], h["aa_len"])
+            print(h["path"], h["start"], h["end"], name, 0, h["strand"], sep="\t")
 
 
 def chain_for(steps, lengths, start, end):
@@ -303,6 +312,6 @@ def tag_reads(gfa, genes_bed):
 
 if __name__ == "__main__":
     command, *args = sys.argv[1:]
-    {"blocks": blocks, "node-labels": node_labels, "genes": genes, "path-fasta": path_fasta,
-     "references": references,
+    {"blocks": blocks, "node-labels": node_labels, "genes": genes, "gene-parts": gene_parts, "path-fasta": path_fasta,
+
      "tag-reads": tag_reads}[command](*args)

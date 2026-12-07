@@ -1,0 +1,29 @@
+Circ1	90	1197	cob	0	+
+Circ1	1248	1404	coxI 5′ part	0	+
+Circ10	0	429	cob 3′ part	0	+
+Circ10	480	873	coxI 5′ part	0	+
+Circ11	90	965	cob 5′ part	0	+
+Circ11	1818	2277	coxIII 5′ part	0	-
+Circ11	2211	2604	coxI 5′ part	0	+
+Circ2	0	505	coxIII 3′ part	0	+
+Circ2_Circ3	0	229	coxIII middle part	0	+
+Circ2_Circ3	777	933	coxI 5′ part	0	-
+Circ2_Circ3	867	1602	coxIII	0	+
+Circ3	0	229	coxIII middle part	0	+
+Circ3	777	933	coxI 5′ part	0	-
+Circ3	867	1097	coxIII 5′ part	0	+
+Circ4	85	271	coxI 3′ part	0	-
+Circ4	780	977	cob middle part	0	-
+Circ4	1287	1680	coxI 5′ part	0	-
+Circ4	1614	1844	coxIII 5′ part	0	+
+Circ5	90	965	cob 5′ part	0	+
+Circ6	85	1561	coxI	0	-
+Circ6	1495	1725	coxIII 5′ part	0	+
+Circ7	90	1197	cob	0	+
+Circ7	1248	1641	coxI 5′ part	0	+
+Circ8	0	505	coxIII 3′ part	0	+
+Circ8	1136	1333	cob middle part	0	+
+Circ9	0	229	coxIII middle part	0	+
+Circ9	1082	1279	cob middle part	0	-
+Circ9	1589	1982	coxI 5′ part	0	-
+Circ9	1916	2146	coxIII 5′ part	0	+

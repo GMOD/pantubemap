@@ -228,7 +228,7 @@
         }
       ],
       "region": "Circ7:1-1959",
-      "haplotypes": ["Circ5", "Circ10"],
+      "haplotypes": ["Circ1", "Circ5", "Circ10", "Circ11"],
       "genes": "exampleData/toxo-mt/toxo-mt-annotations.bed",
       "dataType": "built-in"
     },
@@ -271,8 +271,9 @@
           }
         }
       ],
-      "region": "Circ2_Circ3:1-2241",
+      "region": "Circ2_Circ3:868-1602",
       "haplotypes": ["Circ2", "Circ3"],
+      "context": 0,
       "genes": "exampleData/toxo-mt/toxo-mt-annotations.bed",
       "dataType": "built-in"
     },
@@ -303,10 +304,31 @@
       "dataType": "built-in"
     },
     {
-      "name": "Toxoplasma mtDNA rebuilt from the paper: reads on a coxIII read (gfa-to-tabix walks)",
+      "name": "Toxoplasma mtDNA rebuilt from the paper: nine circles (gfa-to-tabix walks)",
       "tracks": [
         {
-          "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.ME49_1e0c286d.walks.gz",
+          "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz",
+          "trackType": "graph",
+          "encoding": {
+            "color": {
+              "field": "reference",
+              "scale": {
+                "domain": [true, false],
+                "range": ["#000000", "plainColors"]
+              }
+            }
+          }
+        }
+      ],
+      "region": "circle7:1-1959",
+      "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "dataType": "built-in"
+    },
+    {
+      "name": "Toxoplasma mtDNA rebuilt from the paper: reads on circle7 (gfa-to-tabix walks)",
+      "tracks": [
+        {
+          "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz",
           "trackType": "graph",
           "encoding": {
             "color": {
@@ -323,8 +345,8 @@
           "trackType": "read"
         }
       ],
-      "region": "ME49_1e0c286d:1-1393",
-      "haplotypes": ["ME49_1e0c286d"],
+      "region": "circle7:1-1959",
+      "haplotypes": ["circle7"],
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
       "dataType": "built-in"
     },

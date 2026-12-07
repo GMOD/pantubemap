@@ -14,11 +14,35 @@ These demos use the MemPanG26 sequence tube map files: the graph
 [SRR32985080](https://www.ncbi.nlm.nih.gov/sra/SRR32985080) mapped to it,
 Nanopore MinION reads of strain ME49 (study PRJNA1241696).
 [Building the graph from the paper](#building-the-graph-from-the-paper) makes
-the same graph from public data alone.
+the same graph, nine of its twelve circles included, from public data alone.
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt/toxo-mt.Circ7.walks.gz&colors=%23000000/plainColors&region=Circ7:1-1959&genes=exampleData/toxo-mt/toxo-mt-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/all-circles.png" alt="All twelve circles over Circ7, one tube each, over a lane of the blocks and genes on Circ7"></a>
+![Every circle threaded through the graph from block J, each node named for its block: Circ1 and Circ7 in orange hold cob whole, Circ6 in blue holds coxI, Circ2_Circ3 in green holds coxIII, and the other eight are grey](images/toxo-mt/threaded-circles.png)
+
+Each circle above is one thread, read from block J. The four that hold a whole
+gene are coloured by it, and the eight that hold only pieces of genes are grey.
+
+## Reading the circles
+
+Block by block, coloured by the gene each block helps build, the circles are:
+
+![Each circle as a row of block arrows from J, pointing the way the circle reads the block; blocks of a whole gene are dark, blocks holding a piece of a gene pale, with the whole gene bracketed and named above its row](images/toxo-mt/block-rows.png)
+
+- **cob** is E, A and the start of T. Circ7 and Circ1 hold it whole. Circ5 and
+  Circ11 have E and A but turn from A to P, and Circ10 has A and T without E.
+- **coxI** is V, S, C and most of Q. Only Circ6 holds it whole, read backwards.
+  Most circles take V and S, its 5′ part, and Circ4 holds its 3′ part apart,
+  where H runs into Q: H ends in the same 50 bp as C.
+- **coxIII** is the end of V, L, J, B and part of M. Only Circ2_Circ3 holds it
+  whole, across the place where its Circ3 half meets its Circ2 half (the dashed
+  line): Circ3 holds the gene's 5′ part, and Circ2 its 3′ part.
+
+Every circle that has a J is stored starting at J, read forwards, so the threads
+start together and none wraps round its own start. Circ10 has no J and starts at
+A.
 
 ## Blocks and nodes
+
+![The whole graph, each node named for its block and coloured by the gene it builds on some circle: E, A, T cob; S, C, Q coxI; L, J, B+Mp, M coxIII; V both coxI and coxIII](images/toxo-mt/gene-map-bandage.png)
 
 The paper publishes the blocks' sequences (its Supplemental Data S2), and each
 lies in the nodes at 100% identity. Some nodes hold part of a block: the paper's
@@ -35,57 +59,42 @@ the start of node 23.
 | 5    | K 113-445 | 11   | P     | 17   | R          | 23   | end of C or H, then Q |
 | 6    | U         | 12   | N     | 18   | J          |      |                       |
 
-Read along each circle, the blocks are:
+The genes are the paper's own sequences (its Supplemental Data S4): `blastn` of
+the cob and coxIII coding sequences, and `tblastn` of the coxI protein, since
+its coxI nucleotide entry is a partial RT-PCR product. Three files hold them:
 
-| Circle      | Blocks (- for reverse)                   | Whole genes |
-| ----------- | ---------------------------------------- | ----------- |
-| Circ1       | E A T V D K -O J                         | cob         |
-| Circ2       | -J O F -M -B                             |             |
-| Circ2_Circ3 | -J O F -M -B -J -L V D Kp U -Mp -B       | coxIII      |
-| Circ3       | U -Mp -B -J -L V D Kp                    |             |
-| Circ4       | N A P H Q -J -L V S -R -Fp               |             |
-| Circ5       | A P I K -O J E                           |             |
-| Circ6       | V S C Q -J -L                            | coxI        |
-| Circ7       | E A T V S -R -F -O J                     | cob         |
-| Circ8       | A P I K -O J B M -Fp N                   |             |
-| Circ9       | -L V S -R -Fp N A P I Kp U -Mp -B -J     |             |
-| Circ10      | A T V S -R -Fp N                         |             |
-| Circ11      | E A P I Kp U -Mp -B -J -L V S -R -F -O J |             |
+- `toxo-mt-genes.bed`, the genes a circle holds whole, end to end
+- `toxo-mt-gene-parts.bed`, also the parts of genes of 40 codons or more, named
+  for the end of the gene they hold, such as `coxI 5′ part`
+- `toxo-mt-blocks.bed`, the blocks on each circle, `-R` for a block read
+  backwards, with no strand
 
-The gene file each demo loads, `exampleData/toxo-mt/toxo-mt-annotations.bed`,
-has a row for every block on every circle beside the genes, so the lane under
-the map spells the blocks out. The genes are the paper's own sequences (its
-Supplemental Data S4): `blastn` of the cob and coxIII coding sequences, and
-`tblastn` of the coxI protein, since its coxI nucleotide entry is a partial
-RT-PCR product. A match from end to end is named for the gene; a shorter one
-gives the codons it covers, such as `coxI aa 1-127`.
+The demos load `toxo-mt-annotations.bed`, the whole genes and the blocks, so the
+lane under each map has a row of blocks and a row for the gene.
 
-## cob is whole on Circ7
+## cob
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt/toxo-mt.Circ7.walks.gz&colors=%23000000/plainColors&region=Circ7:1-1959&haplotypes=Circ5,Circ10&genes=exampleData/toxo-mt/toxo-mt-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/cob.png" alt="Circ7 runs E, A and T, which hold cob; Circ5 leaves A for P and Circ10 has no E"></a>
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt/toxo-mt.Circ7.walks.gz&colors=%23000000/plainColors&region=Circ7:1-1959&haplotypes=Circ1,Circ5,Circ10,Circ11&genes=exampleData/toxo-mt/toxo-mt-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/cob.png" alt="Circ7 runs J, E, A, T; Circ1 shares cob; Circ5 and Circ11 turn from A to P; Circ10 starts at A"></a>
 
-cob is blocks E, A and the start of T, in that order. Circ7, in black, and Circ1
-carry it whole. Circ5, in orange, has E and A but goes on from A to P, so it
-holds the first 292 of cob's 368 amino acids. Circ10, in blue, starts at A and
-holds only the end of the gene.
+Circ7, in black, and Circ1, in blue, run J, E, A and T, and hold cob whole.
+Circ5 and Circ11 leave A for P, and Circ10 joins at A.
 
-## coxI is whole on Circ6
+## coxI
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt/toxo-mt.Circ6.walks.gz&colors=%23000000/plainColors&region=Circ6:1-1725&haplotypes=Circ4,Circ9&genes=exampleData/toxo-mt/toxo-mt-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/coxI.png" alt="Circ6 runs V, S, C and Q, which hold coxI; Circ4 and Circ9 leave after S"></a>
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt/toxo-mt.Circ6.walks.gz&colors=%23000000/plainColors&region=Circ6:1-1725&haplotypes=Circ4,Circ9&genes=exampleData/toxo-mt/toxo-mt-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/coxI.png" alt="Circ6 runs Q, C, S and V backwards, which hold coxI; Circ4 and Circ9 leave after S"></a>
 
-coxI is V, S, C and most of Q. Of the twelve circles only Circ6 carries it
-whole. Circ4 and Circ9 take V and S, the first 127 amino acids, and then turn to
-R. Circ4 holds the end of the gene apart, where H runs into Q: H ends in the
-same 50 bp as C.
+Circ6 holds coxI whole, read backwards from Q to V. Circ4 and Circ9 take V and S
+and turn elsewhere, through P, A, N and the other blocks the long middle of the
+map holds.
 
-## coxIII is whole only on the joined circle
+## coxIII
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt/toxo-mt.Circ2_Circ3.walks.gz&colors=%23000000/plainColors&region=Circ2_Circ3:1-2241&haplotypes=Circ2,Circ3&genes=exampleData/toxo-mt/toxo-mt-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/coxIII.png" alt="Circ2_Circ3 holds coxIII across the join of Circ2 and Circ3; neither alone holds it"></a>
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt/toxo-mt.Circ2_Circ3.walks.gz&colors=%23000000/plainColors&region=Circ2_Circ3:868-1602&haplotypes=Circ2,Circ3&context=0&genes=exampleData/toxo-mt/toxo-mt-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/coxIII.png" alt="coxIII's window of Circ2_Circ3: V, L, J, B, M; Circ3 shares V and L, Circ2 J, B and M"></a>
 
-coxIII runs on the reverse strand across part of M, B, J, L and the start of V.
-Circ2_Circ3, in black, is Circ2 followed by Circ3 read from another start, and
-the gene crosses the place where they join. Circ2, in blue, has the end of the
-gene and Circ3, in green, its start, so neither circle alone holds it.
+The view opens on coxIII alone (`region=Circ2_Circ3:868-1602&context=0`), since
+Circ2_Circ3 passes J and B twice. Here Circ3, in orange, runs V and L, and
+Circ2, in blue, J, B and M: the gene needs both halves. Circ3 reaches J and B
+too, but only round its own start, which the window leaves out.
 
 ## Reads by the genes they hold
 
@@ -111,57 +120,74 @@ Nine reads in ten hold no whole gene, and 65 hold two or three. The app draws
 
 ## The same graph in R
 
-[ggbandage](https://github.com/GMOD/ggbandage) lays the whole graph out as
-Bandage does and draws a panel for each circle, shaded from its first base to
-its last, with each node named for its block:
+[ggbandage](https://github.com/GMOD/ggbandage) draws a panel for each circle
+over the whole graph, the circle's own blocks coloured by the gene each helps
+build:
 
-![Twelve panels, one for each circle over the same 23 nodes, each node named for its block](images/toxo-mt/circles-bandage.png)
+![Twelve panels, one per circle over the same graph, each circle's blocks coloured by gene: whole genes dark, pieces pale, the rest charcoal](images/toxo-mt/circles-bandage.png)
 
-Lifted together, the three circles of the cob view run side by side through A,
-where Circ5 turns off to P and Circ7 and Circ10 go on to T:
+[ggtubemap](https://github.com/GMOD/ggtubemap) draws the gene views as ggplot2
+figures from the same walk files, with each node named for its block:
 
-![Circ7, Circ5 and Circ10 lifted out of the graph together, one colour each](images/toxo-mt/cob-carriers-bandage.png)
+![cob on Circ7 beside Circ5 and Circ10, each node named for its block, over the cob gene](images/toxo-mt/cob-tubemap.png)
 
-Coloured by pass, Circ2_Circ3 runs through J and B twice, once in the Circ2 half
-and once in the Circ3 half:
-
-![Circ2_Circ3 lifted out and coloured by pass, its second pass through J and B in a second colour](images/toxo-mt/join-passes-bandage.png)
-
-[ggtubemap](https://github.com/GMOD/ggtubemap) draws the three gene views as
-ggplot2 figures, from the same walk files and gene file:
-
-![cob on Circ7 beside Circ5 and Circ10, drawn by ggtubemap](images/toxo-mt/cob-tubemap.png)
+![coxIII's window of Circ2_Circ3 beside Circ2 and Circ3, each node named for its block](images/toxo-mt/coxIII-tubemap.png)
 
 ## Building the graph from the paper
 
 The paper's supplementary data holds everything needed to build this graph from
 scratch: the blocks (Data S2), 269 corrected Nanopore reads of ME49 mtDNA (Data
 S3) and the cytochrome sequences (Data S4). `scripts/toxo-mt/from-paper.sh`
-builds it, and maps SRR32985080 to it, in about a minute on 16 threads once the
-run is downloaded:
+builds it, and maps SRR32985080 to it, in about two minutes on 16 threads:
 
 - **Nodes.** `blastn` of the blocks against each other finds where one block is
   part of another, as the partial forms are and as C and H share their last 50
   bp. Cutting the blocks there gives 25 pieces, 5,859 bp in all, the same bases
   as the MemPanG26 graph's 23 nodes; that graph also joins B to Mp and the
   shared 50 bp to Q.
-- **Paths.** `blastn` of the pieces against the ME49 reads reads each one as a
+- **Links.** `blastn` of the pieces against the ME49 reads reads each one as a
   walk through the pieces. 196 of the 269 reads are covered by the blocks from
   end to end, with no gap over 40 bp. 15 of those take a junction fewer than
-  three reads take, likely chimeras, and are left out: 181 reads become paths.
-- **Links.** The paths take 33 junctions. They include all 31 links of the
-  MemPanG26 graph, each taken by 27 to 129 reads, and the two it holds inside
-  its nodes 15 and 23.
+  three reads take, likely chimeras, and are left out. The other 181 take 33
+  junctions: all 31 links of the MemPanG26 graph, each taken by 27 to 129 reads,
+  and the two it holds inside its nodes 15 and 23.
 - **Reads.** `prefetch` and `fasterq-dump` fetch SRR32985080, and `minimap2`
   finds the 13,043 reads that hit the blocks. `vg giraffe` with its Nanopore
   preset `r10` aligns 6,982 of them to the graph.
+- **Circles.** A read longer than its molecule runs the molecule's blocks more
+  than once. Wherever an alignment takes the same steps twice in a row, those
+  steps are one whole circle. Nine distinct circles turn up, and each is the
+  same sequence, base for base, as a circle of the MemPanG26 graph
+  (`block_graph.py compare`):
 
-![The graph built from the paper, each node named for its block and shaded by how many ME49 reads pass it; J is the hub](images/toxo-mt/paper-bandage.png)
+| Circle  | Reads that repeat it | bp    | MemPanG26 circle |
+| ------- | -------------------- | ----- | ---------------- |
+| circle1 | 48                   | 1,097 | Circ3            |
+| circle2 | 16                   | 1,144 | Circ2            |
+| circle3 | 12                   | 1,725 | Circ6            |
+| circle4 | 9                    | 1,183 | Circ10           |
+| circle5 | 4                    | 1,883 | Circ5            |
+| circle6 | 2                    | 1,844 | Circ4            |
+| circle7 | 1                    | 1,959 | Circ7            |
+| circle8 | 1                    | 2,017 | Circ1            |
+| circle9 | 1                    | 2,241 | Circ2_Circ3      |
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.ME49_1e0c286d.walks.gz,read:exampleData/toxo-mt-paper/toxo-mt-paper.sorted.gam&colors=%23000000/plainColors&region=ME49_1e0c286d:1-1393&haplotypes=ME49_1e0c286d&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22facet%22:{%22field%22:%22read_group%22}}"><img src="images/toxo-mt/paper-reads-by-gene.png" alt="SRR32985080 reads aligned by giraffe to the rebuilt graph, faceted by the whole genes they hold, over an ME49 read that holds coxIII"></a>
+Circ8, Circ9 and Circ11, of 2.1 to 2.9 kb, are not repeated in any read. The
+circles are the paths of `toxo-mt-paper.gfa`, each stored from J as the
+MemPanG26 circles are; the ME49 read walks stay in `toxo-mt-paper-reads.gfa`,
+the graph giraffe maps to.
 
-The reference here is ME49 read `1e0c286d`, the shortest that holds a whole
-coxIII. The giraffe alignments split much as the MemPanG26 ones do:
+![The nine circles as rows of blocks, each labelled with the reads that repeat it](images/toxo-mt/paper-block-rows.png)
+
+![The nine circles threaded through the rebuilt graph, each as wide as the reads that repeat it](images/toxo-mt/paper-threaded-circles.png)
+
+![The rebuilt graph, each node named for its block and coloured by gene; lines are as wide as the ME49 reads through them](images/toxo-mt/paper-bandage.png)
+
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz&colors=%23000000/plainColors&region=circle7:1-1959&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/paper-circles.png" alt="The nine circles of the rebuilt graph threaded over circle7 in the app"></a>
+
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz,read:exampleData/toxo-mt-paper/toxo-mt-paper.sorted.gam&colors=%23000000/plainColors&region=circle7:1-1959&haplotypes=circle7&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22facet%22:{%22field%22:%22read_group%22}}"><img src="images/toxo-mt/paper-reads-by-gene.png" alt="SRR32985080 reads aligned by giraffe to the rebuilt graph, faceted by the whole genes they hold, over circle7"></a>
+
+The giraffe alignments split by gene much as the MemPanG26 ones do:
 
 | Read group          | Reads |
 | ------------------- | ----- |
@@ -181,17 +207,18 @@ Every file here comes from scripts in `scripts/toxo-mt/`:
 - `paper-data.sh DIR` fetches the paper's supplementary data from Europe PMC and
   writes the blocks, the ME49 reads and the cytochrome sequences as FASTA
 - `build.sh <MemPanG26_STM folder>` writes `exampleData/toxo-mt` from the
-  MemPanG26 files: the GFA, the block and gene BED files, the reads tagged by
-  gene, and a walk file with each circle as reference
+  MemPanG26 files: the GFA with each circle stored from J, the block and gene
+  BED files, the reads tagged by gene, and a walk file with each circle as
+  reference
 - `from-paper.sh` writes `exampleData/toxo-mt-paper` from public data alone, as
   above
 - `lib.sh`, `annotate.py` and `block_graph.py` hold the steps both share
-- `Rscript scripts/toxo-mt/figures.R` draws the ggbandage and ggtubemap figures
-  into `docs/images/toxo-mt/`
+- `Rscript scripts/toxo-mt/figures.R` draws the ggbandage, ggtubemap and block
+  row figures into `docs/images/toxo-mt/`
 - `explore.mjs` and `explore.R` draw the same data every way the app, ggbandage
   and ggtubemap offer, to compare them
 
 The scripts need `vg`, `gfa-to-tabix`, BLAST+, `minimap2`, `samtools`,
 sra-tools, `curl`, `unzip` and Python 3. `pnpm screenshots toxo-mt` retakes the
-app screenshots, and the **Examples** menu has the three gene views, the reads
-view and the rebuilt graph.
+app screenshots, and the **Examples** menu has the gene views, the reads view
+and the rebuilt graph.

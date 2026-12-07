@@ -13,8 +13,20 @@ gene_hits() {
   rm -r "$tmp"
 }
 
-# Writes PREFIX-genes.bed, PREFIX-blocks.bed, PREFIX-annotations.bed with
-# both, and node-labels.tsv beside GFA
+# Writes GFA's circular paths, each turned to one start (block_graph.py
+# rotate), to OUT
+turn_circles() {
+  local gfa=$1 out=$2 paper=$3 tmp
+  tmp=$(mktemp -d)
+  python3 -I "$here/block_graph.py" doubled "$gfa" > "$tmp/doubled.fa"
+  gene_hits "$tmp/doubled.fa" "$paper/cytochromes.fa" > "$tmp/doubled-hits.tsv"
+  python3 -I "$here/block_graph.py" rotate "$gfa" "$tmp/doubled-hits.tsv" > "$out"
+  rm -r "$tmp"
+}
+
+# Writes PREFIX-genes.bed (the whole genes), PREFIX-gene-parts.bed (with the
+# parts of genes), PREFIX-blocks.bed, PREFIX-annotations.bed with the whole
+# genes and the blocks, and node-labels.tsv beside GFA
 annotate() {
   local gfa=$1 prefix=$2 paper=$3 tmp
   tmp=$(mktemp -d)
@@ -24,6 +36,7 @@ annotate() {
     -word_size 11 -dust no -outfmt "$FMT" > "$tmp/node-hits.tsv"
   gene_hits "$tmp/paths.fa" "$paper/cytochromes.fa" > "$tmp/gene-hits.tsv"
   python3 -I "$here/annotate.py" genes "$tmp/gene-hits.tsv" > "$prefix-genes.bed"
+  python3 -I "$here/annotate.py" gene-parts "$tmp/gene-hits.tsv" > "$prefix-gene-parts.bed"
   python3 -I "$here/annotate.py" blocks "$gfa" "$paper/blocks.fa" "$tmp/node-hits.tsv" > "$prefix-blocks.bed"
   python3 -I "$here/annotate.py" node-labels "$gfa" "$paper/blocks.fa" "$tmp/node-hits.tsv" \
     > "$(dirname "$gfa")/node-labels.tsv"

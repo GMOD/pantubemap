@@ -16,7 +16,7 @@ dir.create(out, showWarnings = FALSE, recursive = TRUE)
 
 data <- "exampleData/toxo-mt"
 gfa <- file.path(data, "toxo-mt.gfa")
-paper <- "exampleData/toxo-mt-paper/toxo-mt-paper.gfa"
+paper <- "exampleData/toxo-mt-paper/toxo-mt-paper-reads.gfa"
 annotations <- file.path(data, "toxo-mt-annotations.bed")
 genes_only <- file.path(data, "toxo-mt-genes.bed")
 circles <- c(paste0("Circ", 1:11), "Circ2_Circ3")

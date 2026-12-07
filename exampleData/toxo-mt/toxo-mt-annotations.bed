@@ -1,153 +1,118 @@
-Circ1	0	683	E	0	+
-Circ1	5	1112	cob	0	+
-Circ1	683	879	A	0	+
-Circ1	879	1158	T	0	+
-Circ1	1158	1229	coxIII aa 1-24	0	-
-Circ1	1158	1319	V	0	+
-Circ1	1163	1319	coxI aa 1-52	0	+
-Circ1	1319	1401	D	0	+
-Circ1	1401	1846	K	0	+
-Circ1	1846	1932	O	0	-
-Circ1	1932	2017	J	0	+
-Circ1	1932	2017	coxIII aa 77-105	0	+
-Circ10	0	196	A	0	+
-Circ10	0	429	cob aa 227-369	0	+
-Circ10	196	475	T	0	+
-Circ10	475	546	coxIII aa 1-24	0	-
-Circ10	475	636	V	0	+
-Circ10	480	873	coxI aa 1-127	0	+
-Circ10	636	841	S	0	+
-Circ10	841	926	R	0	-
-Circ10	926	1017	Fp	0	-
-Circ10	1017	1183	N	0	+
-Circ11	0	683	E	0	+
-Circ11	5	880	cob aa 1-292	0	+
-Circ11	683	879	A	0	+
-Circ11	879	1063	P	0	+
-Circ11	1063	1267	I	0	+
-Circ11	1267	1379	Kp	0	+
-Circ11	1379	1733	U	0	+
-Circ11	1733	1837	Mp	0	-
-Circ11	1733	2192	coxIII aa 1-153	0	-
-Circ11	1837	1877	B	0	-
-Circ11	1877	1962	J	0	-
-Circ11	1962	2121	L	0	-
-Circ11	2121	2282	V	0	+
-Circ11	2126	2519	coxI aa 1-127	0	+
-Circ11	2282	2487	S	0	+
-Circ11	2487	2572	R	0	-
-Circ11	2572	2751	F	0	-
-Circ11	2751	2837	O	0	-
-Circ11	2837	2922	J	0	+
-Circ11	2837	2922	coxIII aa 77-105	0	+
-Circ2	0	85	J	0	-
-Circ2	0	85	coxIII aa 77-105	0	-
-Circ2	85	171	O	0	+
-Circ2	171	350	F	0	+
-Circ2	350	1104	M	0	-
-Circ2	724	1144	coxIII aa 106-245	0	-
-Circ2	1104	1144	B	0	-
-Circ2_Circ3	0	85	J	0	-
-Circ2_Circ3	0	85	coxIII aa 77-105	0	-
-Circ2_Circ3	85	171	O	0	+
-Circ2_Circ3	171	350	F	0	+
-Circ2_Circ3	350	1104	M	0	-
-Circ2_Circ3	724	1459	coxIII	0	-
-Circ2_Circ3	1104	1144	B	0	-
-Circ2_Circ3	1144	1229	J	0	-
-Circ2_Circ3	1229	1388	L	0	-
-Circ2_Circ3	1388	1549	V	0	+
-Circ2_Circ3	1393	1549	coxI aa 1-52	0	+
-Circ2_Circ3	1549	1631	D	0	+
-Circ2_Circ3	1631	1743	Kp	0	+
-Circ2_Circ3	1743	2097	U	0	+
-Circ2_Circ3	2097	2201	Mp	0	-
-Circ2_Circ3	2097	2241	coxIII aa 106-153	0	-
-Circ2_Circ3	2201	2241	B	0	-
-Circ3	0	354	U	0	+
-Circ3	354	458	Mp	0	-
-Circ3	354	813	coxIII aa 1-153	0	-
-Circ3	458	498	B	0	-
-Circ3	498	583	J	0	-
-Circ3	583	742	L	0	-
-Circ3	742	903	V	0	+
-Circ3	747	903	coxI aa 1-52	0	+
-Circ3	903	985	D	0	+
-Circ3	985	1097	Kp	0	+
-Circ4	0	166	N	0	+
-Circ4	166	362	A	0	+
-Circ4	166	363	cob aa 227-292	0	+
-Circ4	362	546	P	0	+
-Circ4	546	993	H	0	+
-Circ4	872	1058	coxI aa 443-492	0	+
-Circ4	993	1058	Q	0	+
-Circ4	1058	1143	J	0	-
-Circ4	1058	1373	coxIII aa 1-105	0	-
-Circ4	1143	1302	L	0	-
-Circ4	1302	1463	V	0	+
-Circ4	1307	1700	coxI aa 1-127	0	+
-Circ4	1463	1668	S	0	+
-Circ4	1668	1753	R	0	-
-Circ4	1753	1844	Fp	0	-
-Circ5	0	196	A	0	+
-Circ5	0	197	cob aa 227-292	0	+
-Circ5	196	380	P	0	+
-Circ5	380	584	I	0	+
-Circ5	584	1029	K	0	+
-Circ5	1029	1115	O	0	-
-Circ5	1115	1200	J	0	+
-Circ5	1115	1200	coxIII aa 77-105	0	+
-Circ5	1200	1883	E	0	+
-Circ5	1205	1883	cob aa 1-226	0	+
-Circ6	0	161	V	0	+
-Circ6	0	71	coxIII aa 1-24	0	-
-Circ6	5	1481	coxI	0	+
-Circ6	161	366	S	0	+
-Circ6	366	1416	C	0	+
-Circ6	1416	1481	Q	0	+
-Circ6	1481	1566	J	0	-
-Circ6	1481	1725	coxIII aa 24-105	0	-
-Circ6	1566	1725	L	0	-
-Circ7	0	683	E	0	+
-Circ7	5	1112	cob	0	+
-Circ7	683	879	A	0	+
-Circ7	879	1158	T	0	+
-Circ7	1158	1229	coxIII aa 1-24	0	-
-Circ7	1158	1319	V	0	+
-Circ7	1163	1556	coxI aa 1-127	0	+
-Circ7	1319	1524	S	0	+
-Circ7	1524	1609	R	0	-
-Circ7	1609	1788	F	0	-
-Circ7	1788	1874	O	0	-
-Circ7	1874	1959	J	0	+
-Circ7	1874	1959	coxIII aa 77-105	0	+
-Circ8	0	196	A	0	+
-Circ8	0	197	cob aa 227-292	0	+
-Circ8	196	380	P	0	+
-Circ8	380	584	I	0	+
-Circ8	584	1029	K	0	+
-Circ8	1029	1115	O	0	-
-Circ8	1115	1200	J	0	+
-Circ8	1115	1620	coxIII aa 77-245	0	+
-Circ8	1200	1240	B	0	+
-Circ8	1240	1994	M	0	+
-Circ8	1994	2085	Fp	0	-
-Circ8	2085	2251	N	0	+
-Circ9	0	159	L	0	-
-Circ9	0	230	coxIII aa 1-77	0	-
-Circ9	159	320	V	0	+
-Circ9	164	557	coxI aa 1-127	0	+
-Circ9	320	525	S	0	+
-Circ9	525	610	R	0	-
-Circ9	610	701	Fp	0	-
-Circ9	701	867	N	0	+
-Circ9	867	1063	A	0	+
-Circ9	867	1064	cob aa 227-292	0	+
-Circ9	1063	1247	P	0	+
-Circ9	1247	1451	I	0	+
-Circ9	1451	1563	Kp	0	+
-Circ9	1563	1917	U	0	+
-Circ9	1917	2021	Mp	0	-
-Circ9	1917	2146	coxIII aa 77-153	0	-
-Circ9	2021	2061	B	0	-
-Circ9	2061	2146	J	0	-
+Circ1	0	85	J	0	.
+Circ1	85	768	E	0	.
+Circ1	90	1197	cob	0	+
+Circ1	768	964	A	0	.
+Circ1	964	1243	T	0	.
+Circ1	1243	1404	V	0	.
+Circ1	1404	1486	D	0	.
+Circ1	1486	1931	K	0	.
+Circ1	1931	2017	-O	0	.
+Circ10	0	196	A	0	.
+Circ10	196	475	T	0	.
+Circ10	475	636	V	0	.
+Circ10	636	841	S	0	.
+Circ10	841	926	-R	0	.
+Circ10	926	1017	-Fp	0	.
+Circ10	1017	1183	N	0	.
+Circ11	0	85	J	0	.
+Circ11	85	768	E	0	.
+Circ11	768	964	A	0	.
+Circ11	964	1148	P	0	.
+Circ11	1148	1352	I	0	.
+Circ11	1352	1464	Kp	0	.
+Circ11	1464	1818	U	0	.
+Circ11	1818	1922	-Mp	0	.
+Circ11	1922	1962	-B	0	.
+Circ11	1962	2047	-J	0	.
+Circ11	2047	2206	-L	0	.
+Circ11	2206	2367	V	0	.
+Circ11	2367	2572	S	0	.
+Circ11	2572	2657	-R	0	.
+Circ11	2657	2836	-F	0	.
+Circ11	2836	2922	-O	0	.
+Circ2	0	85	J	0	.
+Circ2	85	125	B	0	.
+Circ2	125	879	M	0	.
+Circ2	879	1058	-F	0	.
+Circ2	1058	1144	-O	0	.
+Circ2_Circ3	0	85	J	0	.
+Circ2_Circ3	85	125	B	0	.
+Circ2_Circ3	125	229	Mp	0	.
+Circ2_Circ3	229	583	-U	0	.
+Circ2_Circ3	583	695	-Kp	0	.
+Circ2_Circ3	695	777	-D	0	.
+Circ2_Circ3	777	938	-V	0	.
+Circ2_Circ3	867	1602	coxIII	0	+
+Circ2_Circ3	938	1097	L	0	.
+Circ2_Circ3	1097	1182	J	0	.
+Circ2_Circ3	1182	1222	B	0	.
+Circ2_Circ3	1222	1976	M	0	.
+Circ2_Circ3	1976	2155	-F	0	.
+Circ2_Circ3	2155	2241	-O	0	.
+Circ3	0	85	J	0	.
+Circ3	85	125	B	0	.
+Circ3	125	229	Mp	0	.
+Circ3	229	583	-U	0	.
+Circ3	583	695	-Kp	0	.
+Circ3	695	777	-D	0	.
+Circ3	777	938	-V	0	.
+Circ3	938	1097	L	0	.
+Circ4	0	85	J	0	.
+Circ4	85	150	-Q	0	.
+Circ4	150	597	-H	0	.
+Circ4	597	781	-P	0	.
+Circ4	781	977	-A	0	.
+Circ4	977	1143	-N	0	.
+Circ4	1143	1234	Fp	0	.
+Circ4	1234	1319	R	0	.
+Circ4	1319	1524	-S	0	.
+Circ4	1524	1685	-V	0	.
+Circ4	1685	1844	L	0	.
+Circ5	0	85	J	0	.
+Circ5	85	768	E	0	.
+Circ5	768	964	A	0	.
+Circ5	964	1148	P	0	.
+Circ5	1148	1352	I	0	.
+Circ5	1352	1797	K	0	.
+Circ5	1797	1883	-O	0	.
+Circ6	0	85	J	0	.
+Circ6	85	150	-Q	0	.
+Circ6	85	1561	coxI	0	-
+Circ6	150	1200	-C	0	.
+Circ6	1200	1405	-S	0	.
+Circ6	1405	1566	-V	0	.
+Circ6	1566	1725	L	0	.
+Circ7	0	85	J	0	.
+Circ7	85	768	E	0	.
+Circ7	90	1197	cob	0	+
+Circ7	768	964	A	0	.
+Circ7	964	1243	T	0	.
+Circ7	1243	1404	V	0	.
+Circ7	1404	1609	S	0	.
+Circ7	1609	1694	-R	0	.
+Circ7	1694	1873	-F	0	.
+Circ7	1873	1959	-O	0	.
+Circ8	0	85	J	0	.
+Circ8	85	125	B	0	.
+Circ8	125	879	M	0	.
+Circ8	879	970	-Fp	0	.
+Circ8	970	1136	N	0	.
+Circ8	1136	1332	A	0	.
+Circ8	1332	1516	P	0	.
+Circ8	1516	1720	I	0	.
+Circ8	1720	2165	K	0	.
+Circ8	2165	2251	-O	0	.
+Circ9	0	85	J	0	.
+Circ9	85	125	B	0	.
+Circ9	125	229	Mp	0	.
+Circ9	229	583	-U	0	.
+Circ9	583	695	-Kp	0	.
+Circ9	695	899	-I	0	.
+Circ9	899	1083	-P	0	.
+Circ9	1083	1279	-A	0	.
+Circ9	1279	1445	-N	0	.
+Circ9	1445	1536	Fp	0	.
+Circ9	1536	1621	R	0	.
+Circ9	1621	1826	-S	0	.
+Circ9	1826	1987	-V	0	.
+Circ9	1987	2146	L	0	.

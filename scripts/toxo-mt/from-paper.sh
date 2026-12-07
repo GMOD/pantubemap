@@ -4,9 +4,11 @@
 #
 #   - the paper's 21 sequence blocks, cut where part of one is also part of
 #     another, are the nodes
-#   - each of the paper's corrected ME49 mtDNA reads that the blocks cover is
-#     a path, and the links are the junctions those reads take
+#   - the paper's corrected ME49 mtDNA reads that the blocks cover give the
+#     links, the junctions those reads take, in toxo-mt-paper-reads.gfa
 #   - SRR32985080's reads that hit the blocks are aligned with vg giraffe
+#   - wherever an alignment runs the same steps twice in a row, those steps
+#     are one whole circle: the circles are the paths of toxo-mt-paper.gfa
 #
 # Usage: scripts/toxo-mt/from-paper.sh [work dir, default tmp/toxo-mt-work]
 # Needs vg, gfa-to-tabix, blastn, tblastn, minimap2, samtools, prefetch and
@@ -28,8 +30,7 @@ python3 -I "$here/block_graph.py" segments "$work/blocks.fa" "$work/self-hits.ts
 blastn -query "$work/segments.fa" -subject "$work/me49-reads.fa" -perc_identity 80 \
   -evalue 1e-5 -word_size 11 -dust no -outfmt "$FMT" > "$work/read-hits.tsv"
 python3 -I "$here/block_graph.py" gfa "$work/segments.fa" "$work/read-hits.tsv" \
-  "$work/me49-reads.fa" ME49 > "$out/toxo-mt-paper.gfa"
-annotate "$out/toxo-mt-paper.gfa" "$out/toxo-mt-paper" "$work"
+  "$work/me49-reads.fa" ME49 > "$out/toxo-mt-paper-reads.gfa"
 
 # The reads: SRR32985080 from SRA, those that hit the blocks, aligned
 if [ ! -s "$work/SRR32985080.fastq" ]; then
@@ -42,17 +43,21 @@ samtools fqidx "$work/SRR32985080.fastq"
 samtools fqidx -r "$work/mito.ids" "$work/SRR32985080.fastq" > "$work/mito.fq"
 
 gbz=$work/toxo-mt-paper.gbz
-vg gbwt -G "$out/toxo-mt-paper.gfa" --gbz-format -g "$gbz"
+vg gbwt -G "$out/toxo-mt-paper-reads.gfa" --gbz-format -g "$gbz"
 vg index -j "$work/toxo-mt-paper.dist" "$gbz"
 vg minimizer -k 31 -w 50 -d "$work/toxo-mt-paper.dist" -z "$work/toxo-mt-paper.zipcodes" \
   -o "$work/toxo-mt-paper.min" "$gbz"
 vg giraffe -b r10 -t "$threads" -Z "$gbz" -d "$work/toxo-mt-paper.dist" \
   -m "$work/toxo-mt-paper.min" -z "$work/toxo-mt-paper.zipcodes" \
   -f "$work/mito.fq" > "$work/mito.gam" 2> "$work/giraffe.log"
-tag_reads "$work/mito.gam" "$out/toxo-mt-paper.gfa" "$out/toxo-mt-paper-genes.bed" "$out/toxo-mt-paper"
 
-# A walk file for the shortest path that holds each whole gene
-python3 -I "$here/annotate.py" references "$out/toxo-mt-paper.gfa" \
-  "$out/toxo-mt-paper-genes.bed" > "$out/references.tsv"
-walk_files "$out/toxo-mt-paper.gfa" "$out/toxo-mt-paper" "$(cut -f2 "$out/references.tsv" | sort -u | paste -sd,)"
-cat "$out/references.tsv" "$out/toxo-mt-paper.read-groups.tsv"
+# The circles as the graph's paths, each turned to one start
+vg view -a "$work/mito.gam" |
+  python3 -I "$here/block_graph.py" circles "$out/toxo-mt-paper-reads.gfa" > "$out/circles.tsv"
+python3 -I "$here/block_graph.py" circle-gfa "$out/toxo-mt-paper-reads.gfa" "$out/circles.tsv" \
+  > "$work/circles.gfa"
+turn_circles "$work/circles.gfa" "$out/toxo-mt-paper.gfa" "$work"
+annotate "$out/toxo-mt-paper.gfa" "$out/toxo-mt-paper" "$work"
+tag_reads "$work/mito.gam" "$out/toxo-mt-paper.gfa" "$out/toxo-mt-paper-genes.bed" "$out/toxo-mt-paper"
+walk_files "$out/toxo-mt-paper.gfa" "$out/toxo-mt-paper" "$(awk '$1 == "P" { print $2 }' "$out/toxo-mt-paper.gfa" | paste -sd,)"
+cat "$out/circles.tsv" "$out/toxo-mt-paper.read-groups.tsv"

@@ -2,7 +2,12 @@
 corrected Nanopore reads of Namasivayam et al. 2021 (Genome Research 31:852).
 
   block_graph.py segments BLOCKS.fa SELF_HITS.tsv > segments.fa
-  block_graph.py gfa SEGMENTS.fa READ_HITS.tsv READS.fa PREFIX > graph.gfa
+  block_graph.py gfa SEGMENTS.fa READ_HITS.tsv READS.fa PREFIX > reads.gfa
+  block_graph.py circles READS.gfa < alignments.json > circles.tsv
+  block_graph.py circle-gfa READS.gfa CIRCLES.tsv > circles.gfa
+  block_graph.py doubled GRAPH.gfa > doubled.fa
+  block_graph.py rotate GRAPH.gfa DOUBLED_HITS.tsv > turned.gfa
+  block_graph.py compare A.gfa B.gfa
 
 segments cuts each block wherever part of it is also part of another, as the
 partial forms Fp, Kp and Mp are, and as C and H end in the same 50 bp, and
@@ -12,10 +17,23 @@ themselves.
 gfa reads each read as a walk through the pieces from READ_HITS.tsv, blastn of
 the pieces against the reads, and writes the pieces as nodes, each read whose
 sequence the pieces cover as a path, and the links between the steps of the
-paths. Both tables are -outfmt "6 qseqid sseqid pident length qstart qend
+paths. circles finds the molecules: wherever an alignment's walk through the
+nodes runs the same steps twice in a row, those steps are one whole circle.
+Each circle is kept once, whatever its strand and starting step, with the
+number of reads that repeat it. circle-gfa writes the graph with the circles
+as its paths. rotate turns each circular path of a graph to one start, so that
+every circle can be drawn against every other without wrapping round its own
+start: it reads the hub, the node the most paths pass, forwards, and starts
+at the hub where that cuts no whole gene found on the path's sequence doubled
+(DOUBLED_HITS.tsv, from lib.sh's gene_hits). A path without the hub, or whose
+every start at the hub cuts a whole gene, starts where it cuts the fewest
+bases of one. compare names
+the paths of two graphs that are the same circle, base for base. The tables
+are -outfmt "6 qseqid sseqid pident length qstart qend
 qlen sstart send evalue bitscore".
 """
 
+import json
 import sys
 from collections import Counter
 
@@ -133,6 +151,189 @@ def gfa(segments_fa, read_hits_tsv, reads_fa, prefix):
           f"{len(rare)} taking a rare link, {len(links)} links", file=sys.stderr)
 
 
+def read_gfa(path):
+    seqs = {}
+    lines = []
+    paths = {}
+    with open(path) as f:
+        for line in f:
+            cols = line.rstrip("\n").split("\t")
+            if cols[0] == "S":
+                seqs[cols[1]] = cols[2].upper()
+                lines.append(line.rstrip("\n"))
+            elif cols[0] == "L":
+                lines.append(line.rstrip("\n"))
+            elif cols[0] == "P":
+                paths[cols[1]] = [(step[:-1], step[-1] == "-") for step in cols[2].split(",")]
+    return seqs, lines, paths
+
+
+def flipped(steps):
+    return [(node, not rev) for node, rev in reversed(steps)]
+
+
+def rotations(steps):
+    for strand in (steps, flipped(steps)):
+        for i in range(len(strand)):
+            yield strand[i:] + strand[:i]
+
+
+def canonical(steps):
+    return min(tuple(r) for r in rotations(steps))
+
+
+def complement(seq):
+    return seq[::-1].translate(str.maketrans("ACGTN", "TGCAN"))
+
+
+def sequence(steps, seqs):
+    return "".join(complement(seqs[n]) if rev else seqs[n] for n, rev in steps)
+
+
+def alignment_steps(alignment):
+    steps = []
+    for mapping in alignment.get("path", {}).get("mapping", []):
+        position = mapping["position"]
+        step = (position["node_id"], bool(position.get("is_reverse", False)))
+        if not steps or steps[-1] != step:
+            steps.append(step)
+    return steps
+
+
+def tandem_units(steps):
+    found = set()
+    n = len(steps)
+    for p in range(2, n // 2 + 1):
+        for i in range(n - 2 * p + 1):
+            unit = steps[i:i + p]
+            if unit == steps[i + p:i + 2 * p] and not any(
+                p % q == 0 and unit == unit[:q] * (p // q) for q in range(1, p)
+            ):
+                found.add(canonical(unit))
+    return found
+
+
+def forward(steps, seqs):
+    backward = sum(len(seqs[n]) for n, rev in steps if rev)
+    return flipped(steps) if backward * 2 > sum(len(seqs[n]) for n, _ in steps) else steps
+
+
+def path_text(steps):
+    return ",".join(n + ("-" if rev else "+") for n, rev in steps)
+
+
+def circles(reads_gfa):
+    seqs, _lines, _paths = read_gfa(reads_gfa)
+    support = Counter()
+    for line in sys.stdin:
+        for unit in tandem_units(alignment_steps(json.loads(line))):
+            support[unit] += 1
+    ranked = sorted(support.items(), key=lambda kv: (-kv[1], kv[0]))
+    print("name\treads\tbp\tpath")
+    for i, (unit, reads) in enumerate(ranked, start=1):
+        steps = forward(list(unit), seqs)
+        print(f"circle{i}", reads, len(sequence(steps, seqs)), path_text(steps), sep="\t")
+
+
+def read_circles(path):
+    with open(path) as f:
+        next(f)
+        for line in f:
+            name, _reads, _bp, steps = line.rstrip("\n").split("\t")
+            yield name, [(s[:-1], s[-1] == "-") for s in steps.split(",")]
+
+
+def doubled(gfa):
+    seqs, _lines, paths = read_gfa(gfa)
+    for name, steps in paths.items():
+        print(f">{name}\n{sequence(steps, seqs) * 2}")
+
+
+def gene_spans(hits_tsv):
+    spans = {}
+    with open(hits_tsv) as f:
+        for line in f:
+            cols = line.split("\t")
+            qstart, qend, qlen = int(cols[4]), int(cols[5]), int(cols[6])
+            if qstart <= 2 and qend >= qlen - 1:
+                start, end = sorted((int(cols[7]), int(cols[8])))
+                spans.setdefault(cols[1], []).append((start - 1, end))
+    return spans
+
+
+def cut_at(steps, seqs, spans):
+    length = sum(len(seqs[n]) for n, _ in steps)
+    starts = []
+    pos = 0
+    for node, _rev in steps:
+        starts.append(pos)
+        pos += len(seqs[node])
+
+    def cut(at):
+        return sum(
+            min(at + k * length - s, e - at - k * length)
+            for s, e in spans
+            for k in (0, 1)
+            if s < at + k * length < e
+        )
+
+    return [cut(at) for at in starts]
+
+
+def circle_gfa(reads_gfa, circles_tsv):
+    seqs, lines, _paths = read_gfa(reads_gfa)
+    print("H\tVN:Z:1.0")
+    for line in lines:
+        print(line)
+    for name, steps in read_circles(circles_tsv):
+        print(f"P\t{name}\t{path_text(steps)}\t*")
+
+
+def turned(steps, seqs, spans, hub):
+    length = sum(len(seqs[n]) for n, _ in steps)
+    if any(n == hub for n, _ in steps):
+        if all(rev for n, rev in steps if n == hub):
+            steps = flipped(steps)
+            spans = [(2 * length - e, 2 * length - s) for s, e in spans]
+    else:
+        if forward(steps, seqs) != steps:
+            steps = flipped(steps)
+            spans = [(2 * length - e, 2 * length - s) for s, e in spans]
+    cuts = cut_at(steps, seqs, spans)
+    at_hub = [i for i, (n, rev) in enumerate(steps) if n == hub and not rev]
+    clean = [i for i in at_hub if cuts[i] == 0]
+    start = clean[0] if clean else min(range(len(steps)), key=lambda i: (cuts[i], i not in at_hub, i))
+    return steps[start:] + steps[:start]
+
+
+def rotate(gfa, doubled_hits):
+    seqs, lines, paths = read_gfa(gfa)
+    spans = gene_spans(doubled_hits)
+    visits = Counter(n for steps in paths.values() for n in {n for n, _ in steps})
+    hub = visits.most_common(1)[0][0]
+    print("H\tVN:Z:1.0")
+    for line in lines:
+        print(line)
+    for name, steps in paths.items():
+        print(f"P\t{name}\t{path_text(turned(steps, seqs, spans.get(name, []), hub))}\t*")
+
+
+def circular_key(steps, seqs):
+    seq = sequence(steps, seqs)
+    return min(min(s[i:] + s[:i] for i in range(len(s))) for s in (seq, complement(seq)))
+
+
+def compare(gfa_a, gfa_b):
+    keys = {}
+    for gfa in (gfa_a, gfa_b):
+        seqs, _lines, paths = read_gfa(gfa)
+        for name, steps in paths.items():
+            keys.setdefault(circular_key(steps, seqs), {}).setdefault(gfa, []).append(name)
+    for found in keys.values():
+        print(",".join(found.get(gfa_a, ["-"])), ",".join(found.get(gfa_b, ["-"])), sep="\t")
+
+
 if __name__ == "__main__":
     command, *args = sys.argv[1:]
-    {"segments": segments, "gfa": gfa}[command](*args)
+    {"segments": segments, "gfa": gfa, "circles": circles, "doubled": doubled,
+     "circle-gfa": circle_gfa, "rotate": rotate, "compare": compare}[command](*args)
