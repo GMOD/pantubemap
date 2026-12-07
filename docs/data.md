@@ -225,11 +225,11 @@ length only:
   the stretch lies on the haplotype's own contig, and **Load HG00133#2 in full**
 - The bar lists each such haplotype under **Length only** as a button,
   `Load HG00133#1 in full`, with the length not read under it,
-  `106 kb not read yet across the region`: the haplotype's total over the
-  region, where a box and its details give the length of that one stretch.
-  **Load all 91 in full** asks for every one, and is then listed under **Always
-  read in full:** as `every haplotype`, whose × goes back to reading as many as
-  fit
+  `106 kb not read yet`: the haplotype's total over the region and the context
+  read beside it, where a box and its details give the length of that one
+  stretch. **Load all 91 in full** asks for every one, and is then listed under
+  **Always read in full:** as `every haplotype`, whose × goes back to reading as
+  many as fit
 - A load reads every walk of that haplotype in the region and redraws. The old
   drawing stays under `Loading HG00133#2…` until the new one lands, and then the
   app says `Loaded HG00133#2 in full`, and how many other haplotypes became

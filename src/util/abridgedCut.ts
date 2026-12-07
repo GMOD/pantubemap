@@ -209,7 +209,7 @@ export function hollowBox(
       }
 }
 
-// A haplotype's length-only total over the region, for the line under its
+// A haplotype's length-only total over the read, for the line under its
 // Load in the bar
 export function totalText({ bp, status }: Hollow) {
   return hollowTotalText(bp, status)

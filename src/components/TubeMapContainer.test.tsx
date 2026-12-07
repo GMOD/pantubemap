@@ -560,13 +560,13 @@ describe('TubeMapContainer', () => {
       })
 
       const chip = screen.getByRole('button', {
-        name: 'Load HG00097#1 in full 2.1 Mb not read yet across the region',
+        name: 'Load HG00097#1 in full 2.1 Mb not read yet',
       })
       await userEvent.click(chip)
       expect(onUnabridgedChange).toHaveBeenCalledWith(['NA1#2', 'HG00097#1'])
       expect(
         screen.getByRole('button', {
-          name: 'Loading HG00097#1… 2.1 Mb not read yet across the region',
+          name: 'Loading HG00097#1… 2.1 Mb not read yet',
         }),
       ).toBeDisabled()
       expect(screen.getAllByText('Loading HG00097#1…')).toHaveLength(2)
@@ -999,7 +999,7 @@ describe('TubeMapContainer', () => {
 
         expect(
           screen.getByRole('button', {
-            name: 'Load HG00097#1 in full 2.1 Mb not read across the region, to make room for the others',
+            name: 'Load HG00097#1 in full 2.1 Mb not read, to make room for the others',
           }),
         ).toBeEnabled()
       })

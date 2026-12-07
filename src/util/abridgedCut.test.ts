@@ -128,7 +128,7 @@ describe('a haplotype left length only to make room for the others', () => {
     const [hollow] = hollowHaplotypes(all)
     expect(hollow && loads(hollow)).toBe(true)
     expect(hollow && totalText(hollow)).toBe(
-      '10 bp not read across the region, to make room for the others',
+      '10 bp not read, to make room for the others',
     )
     expect(isLoadable(all, 'A#1')).toBe(true)
     expect(keyStatus(all)).toBe('crowded')
