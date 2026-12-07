@@ -1,12 +1,32 @@
 # Differences from upstream sequenceTubeMap
 
 A fork of [vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap),
-branched at `33b7a7e` (2025-08-21) and about 200 commits ahead. The layout
+branched at `33b7a7e` (2025-08-21) and about 850 commits ahead. The layout
 algorithm and the vg/Express backend are still upstream's; most of what
 surrounds them has changed.
 
 Live: [gmod.org/pantubemap](https://gmod.org/pantubemap/) · upstream:
 [vgteam.github.io/sequenceTubeMap](https://vgteam.github.io/sequenceTubeMap/)
+
+## Upstream since the fork
+
+As of 2026-12-07, upstream's `master` is still `33b7a7e`, so nothing has been
+merged there since the fork branched. Its open work:
+
+- The `modernize` branch, one commit from 2025-11-12 and not merged, moves
+  upstream from React 17 and react-scripts to React 18 and Vite.
+- [#489](https://github.com/vgteam/sequenceTubeMap/pull/489), open since
+  2025-08-14, subtracts 1 from a BED file's end column, since BED intervals are
+  half-open and the server reads a region as closed. `getBedRegions` in this
+  fork's `src/server.mjs` has the same off-by-one.
+- [#498](https://github.com/vgteam/sequenceTubeMap/pull/498), open, keeps which
+  tracks are ticked in the legend when the region or reference changes.
+- [#500](https://github.com/vgteam/sequenceTubeMap/pull/500), open, lets a test
+  timeout given on the command line raise the default.
+
+[#497](https://github.com/vgteam/sequenceTubeMap/pull/497), a right-click menu
+to filter reads by name, was closed unmerged; this fork's read menu is under
+[Visualization](#visualization).
 
 ## The in-browser data path
 
@@ -86,6 +106,15 @@ with no browser involved. See [headless-rendering.md](headless-rendering.md).
   through this node"). Pending sets show as removable chips.
 - **Legend** for the active color schemes, including per-group palettes, drawn
   into a saved figure as well as onto the screen.
+- **Facets** — **View → Facet by** draws one panel per read sample, read group,
+  PanSN haplotype sample or lifted walk, with node positions lined up across the
+  panels. See [views.md](views.md#facets).
+- **A view spec** — the display options are one JSON spec in bandage-core's
+  graph grammar, which a link holds in `spec=`, where upstream had a flat list
+  of settings. See [schema.md](schema.md).
+- **Open in panbandage** — opens the same window of a hosted walk file or
+  `.gbz.db` in [panbandage](https://gmod.org/panbandage/), a force-directed
+  graph viewer.
 - **Level-of-detail rendering** — per-base sequence text and mismatch marks are
   skipped when zoomed out, and read counts are capped with a warning.
 
@@ -110,16 +139,19 @@ The fork also adds:
 
 ## Codebase
 
-|            | upstream at fork point                                    | here                                                     |
-| ---------- | --------------------------------------------------------- | -------------------------------------------------------- |
-| React      | 17, class components, PropTypes                           | 19, function components, React Compiler                  |
-| Language   | mostly `.js`                                              | TypeScript (`tubemap.js` → 6.2k-line typed `tubemap.ts`) |
-| Build      | CRA / react-scripts                                       | Vite + Vitest                                            |
-| d3         | v5 (+ `d3-selection-multi`)                               | v7                                                       |
-| UI kits    | MUI v4 **and** v5, react-bootstrap, reactstrap, bootstrap | MUI (inputs/dialogs) + reactstrap (layout only)          |
-| Async data | hand-rolled `useEffect` + `AbortController`               | SWR everywhere                                           |
-| Worker IPC | `worker-rpc`                                              | Comlink                                                  |
-| Routing    | react-router                                              | none — query params only                                 |
+|            | upstream at fork point                                    | here                                                      |
+| ---------- | --------------------------------------------------------- | --------------------------------------------------------- |
+| React      | 17, class components, PropTypes                           | 19, function components, React Compiler                   |
+| Language   | mostly `.js`                                              | TypeScript                                                |
+| Layout     | `tubemap.js`, layout and drawing in one 5.2k-line file    | layout in tubemap-core; a 3.5k-line `tubemap.ts` draws it |
+| Build      | CRA / react-scripts                                       | Vite                                                      |
+| Tests      | Jest through react-scripts                                | Vitest                                                    |
+| d3         | v5 (+ `d3-selection-multi`)                               | v7                                                        |
+| UI kits    | MUI v4 **and** v5, react-bootstrap, reactstrap, bootstrap | MUI                                                       |
+| Server     | Express 4                                                 | Express 5                                                 |
+| Async data | hand-rolled `useEffect` + `AbortController`               | SWR everywhere                                            |
+| Worker IPC | `worker-rpc`                                              | Comlink                                                   |
+| Routing    | react-router                                              | none — query params only                                  |
 
 ## Unchanged from upstream
 
@@ -143,9 +175,41 @@ Also upstream's:
 
 ## Trade-offs
 
-- In-browser mode reads only gfa-to-tabix walk files and legacy `.gbz.db`, which
-  need a one-time `vg` + `gfa-to-tabix --walks` (or `gbz-base construct`)
-  conversion; upstream's server mode takes `.xg` and `.vg` directly.
-- Remote `.gam` tracks are still downloaded whole — only graphs are range-read.
+- In-browser mode reads a plain GFA up to 400 MB, gfa-to-tabix walk files and
+  legacy `.gbz.db`. A bigger graph needs a one-time `gfa-to-tabix --walks` (or
+  `vg` + `gbz-base construct`) conversion; upstream's server mode takes `.xg`
+  and `.vg` directly.
+- A hosted `.gam` with its `.gam.gai` beside it is read by range requests;
+  without the index it is downloaded whole.
 - The fork is not a maintained superset of upstream, and the diff is not kept
   mergeable back.
+
+## MoMI-G
+
+[MoMI-G](https://github.com/MoMI-G/MoMI-G)
+([Yokoyama et al. 2019](https://doi.org/10.1186/s12859-019-3145-2)) is another
+genome browser built on a sequenceTubeMap fork. It is for screening structural
+variant calls: a Circos plot and a sortable table of candidates pick intervals,
+the intervals stack as cards, and the top card draws as a tube map beside a
+pileup.js view of the linear reference.
+
+- **Its tube map** is the `develop` branch of
+  [6br/sequenceTubeMap](https://github.com/6br/sequenceTubeMap), 33 commits on
+  upstream as of December 2017 and last changed in February 2018, copied into
+  MoMI-G as its own
+  [tubemap.js](https://github.com/MoMI-G/MoMI-G/blob/master/src/widgets/tubemap.js).
+  The commits add color options, a first track drawn straight, a coordinate
+  ruler that hides at inversions, and a switch to hide the legend.
+- **Its data** comes from a Rust backend over a vg `.xg` and `.gam`. MoMI-G's
+  `vcf2xg.sh` builds the graph from a VCF of SV calls from Sniffles, LongRanger
+  or SURVIVOR. Nothing is read in the browser, and the hosted CHM1 demo's domain
+  no longer resolves.
+- **Genes** are paths in MoMI-G's graph, drawn as thin colored tubes among the
+  haplotypes, darker on exons. This fork keeps genes out of the graph, in a lane
+  under the map along the reference and in the fold labels.
+- **What it has that this fork lacks:** a genome-wide view to pick variants from
+  (the Circos plot and the SV table), several distant intervals queued at once,
+  and bigBed annotation tracks.
+- **Upkeep:** since early 2022 its commits have been dependency and CI updates.
+
+The two share no code beyond what each took from upstream's `tubemap.js`.
