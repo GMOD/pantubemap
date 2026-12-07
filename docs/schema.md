@@ -204,7 +204,7 @@ Auto-generated from `TubeMapConfig`'s description table and the shipped `src/con
 | Key | Takes | Shipped | Unset | What it does |
 | --- | --- | --- | --- | --- |
 | `BACKEND_URL` | `false`, or the server's URL | `false` | required | `false` runs the page with no server, reading files in the browser; a URL names the server, `""` the page's own origin. A development build reads `false` as `""`, unless the page's URL has `#local` |
-| `DATA_SOURCES` | a list of views, below | 19 entries | required | The Examples menu, and the views a `name=` link can name |
+| `DATA_SOURCES` | a list of views, below | 25 entries | required | The Examples menu, and the views a `name=` link can name |
 | `defaultPalettes` | a list of palettes for each of `graph`, `haplotype`, `read` | `graph`: `["#000000","greys"]`; `haplotype`: `["lightColors"]`; `read`: `["reds","blues"]` | required | The palettes of a track that states no `encoding.color`, in its type's domain order |
 | `fileTypeToExtensions` | comma-separated extensions for each track type | `graph`: `.xg,.vg,.hg,.pg,.gbz,.gbz.db,.db`; `haplotype`: `.gbwt,.gbz,.gbz.db`; `read`: `.gam,.gaf,.gaf.gz`; `translation`: `.tsv,.trans` | required | The files the server takes as an upload, by type |
 | `MAXUPLOADSIZE` | bytes | `5242880` | required | The largest file the server takes as an upload |
