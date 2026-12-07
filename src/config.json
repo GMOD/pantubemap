@@ -303,6 +303,32 @@
       "dataType": "built-in"
     },
     {
+      "name": "Toxoplasma mtDNA rebuilt from the paper: reads on a coxIII read (gfa-to-tabix walks)",
+      "tracks": [
+        {
+          "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.ME49_1e0c286d.walks.gz",
+          "trackType": "graph",
+          "encoding": {
+            "color": {
+              "field": "reference",
+              "scale": {
+                "domain": [true, false],
+                "range": ["#000000", "plainColors"]
+              }
+            }
+          }
+        },
+        {
+          "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.sorted.gam",
+          "trackType": "read"
+        }
+      ],
+      "region": "ME49_1e0c286d:1-1393",
+      "haplotypes": ["ME49_1e0c286d"],
+      "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "dataType": "built-in"
+    },
+    {
       "name": "HPRC v2.1 whole genome (gfa-to-tabix walks, URL-hosted)",
       "tracks": [
         {

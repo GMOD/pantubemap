@@ -278,6 +278,7 @@ describe('the bundled walk-file examples', () => {
       'toxo-mt.Circ6.walks.gz',
       'toxo-mt.Circ2_Circ3.walks.gz',
       'toxo-mt.Circ7.walks.gz',
+      'toxo-mt-paper.ME49_1e0c286d.walks.gz',
     ])
   })
 

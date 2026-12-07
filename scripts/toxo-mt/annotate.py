@@ -1,63 +1,60 @@
-"""Annotations for the Toxoplasma gondii mtDNA graph Toxo_SB_numeric.
+"""Annotations for a graph of the Toxoplasma gondii mtDNA, from the sequence
+blocks and cytochrome sequences of Namasivayam et al. 2021 (Genome Research
+31:852, Supplemental Data S2 and S4).
 
-  annotate.py blocks GRAPH.gfa > blocks.bed
-  annotate.py genes TBLASTN.tsv > genes.bed
+  annotate.py blocks GRAPH.gfa BLOCKS.fa NODE_HITS.tsv > blocks.bed
+  annotate.py node-labels GRAPH.gfa BLOCKS.fa NODE_HITS.tsv > node-labels.tsv
+  annotate.py path-fasta GRAPH.gfa > paths.fa
+  annotate.py references GRAPH.gfa GENES.bed > references.txt
+  annotate.py genes GENE_HITS.tsv > genes.bed
   annotate.py tag-reads GRAPH.gfa GENES.bed < reads.json > tagged.json
-  annotate.py node-labels > node-labels.tsv
 
-The sequence blocks A-V and their partial forms are those of Namasivayam et
-al. 2021 (Genome Research 31:852, Table 1). NODE_PARTS places each block in
-the graph's numbered nodes: node lengths pin most of them, and the rest follow
-from the partial forms Fp (89-179), Kp (1-112) and Mp (1-104), the paper's
-triplet lexicon (J-E-A, J-B-M, B-Mp-U, D-Kp-U, R-Fp) and the 50 bp that ends
-both C and H, which the graph keeps once, in node 23 ahead of Q.
+tag-reads keeps the aligned reads alone, with the fields KEPT_READ_FIELDS
+names and a read group naming the whole genes each holds.
+
+NODE_HITS.tsv is blastn of the blocks against the graph's nodes, which places
+each block, or the part of it a node holds, in the nodes. A piece of sequence
+two blocks share, as C and H share their last 50 bp, is named for the block
+its neighbour on the path continues. GENE_HITS.tsv is blastn of the cob and
+coxIII coding sequences and tblastn of the coxI protein against the paths.
+Every table is -outfmt "6 qseqid sseqid pident length qstart qend qlen sstart
+send evalue bitscore".
 """
 
 import json
 import sys
 from collections import Counter
 
-BLOCK_LENGTHS = {
-    "A": 196, "B": 40, "C": 1050, "D": 82, "E": 683, "F": 179, "H": 447,
-    "I": 204, "J": 85, "K": 445, "L": 159, "M": 754, "N": 166, "O": 86,
-    "P": 184, "Q": 65, "R": 85, "S": 205, "T": 279, "U": 354, "V": 161,
-}
+GENE_NAMES = {"Tg_cob_nt": "cob", "Tg_coxIII_nt": "coxIII", "Tg_coxI_prot": "coxI"}
 
-PARTIAL_FORMS = {("F", 89, 179): "Fp", ("K", 1, 112): "Kp", ("M", 1, 104): "Mp"}
+ENDS_SLACK = 1
 
-TAIL = "C/H tail"
+KEPT_READ_FIELDS = ("name", "sequence", "path", "score", "identity", "mapping_quality")
 
-NODE_PARTS = {
-    "1": [("C", 1, 1000)],
-    "2": [("E", 1, 683)],
-    "3": [("M", 105, 754)],
-    "4": [("H", 1, 397)],
-    "5": [("K", 113, 445)],
-    "6": [("U", 1, 354)],
-    "7": [("T", 1, 279)],
-    "8": [("S", 1, 205)],
-    "9": [("I", 1, 204)],
-    "10": [("A", 1, 196)],
-    "11": [("P", 1, 184)],
-    "12": [("N", 1, 166)],
-    "13": [("V", 1, 161)],
-    "14": [("L", 1, 159)],
-    "15": [("B", 1, 40), ("M", 1, 104)],
-    "16": [("D", 1, 82)],
-    "17": [("R", 1, 85)],
-    "18": [("J", 1, 85)],
-    "19": [("O", 1, 86)],
-    "20": [("F", 1, 88)],
-    "21": [("F", 89, 179)],
-    "22": [("K", 1, 112)],
-    "23": [(TAIL, 1, 50), ("Q", 1, 65)],
-}
 
-TAIL_OWNER = {"1": "C", "4": "H"}
+def read_fasta(path):
+    records = {}
+    name = None
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith(">"):
+                name = line[1:].split()[0]
+                records[name] = []
+            elif name is not None and line:
+                records[name].append(line)
+    return {k: "".join(v).upper() for k, v in records.items()}
 
-GENE_NAMES = {"cox1": "coxI", "cox3": "coxIII", "cob": "cob"}
 
-FULL_LENGTH = 0.9
+def read_hits(path):
+    with open(path) as f:
+        for line in f:
+            q, s, pident, length, qstart, qend, qlen, sstart, send, _e, bits = line.split("\t")
+            yield {
+                "q": q, "s": s, "pident": float(pident), "length": int(length),
+                "qstart": int(qstart), "qend": int(qend), "qlen": int(qlen),
+                "sstart": int(sstart), "send": int(send), "bits": float(bits),
+            }
 
 
 def read_gfa(path):
@@ -73,43 +70,78 @@ def read_gfa(path):
     return lengths, paths
 
 
-def tail_part(steps, i):
-    j = i + 1 if steps[i][1] else i - 1
-    owner = TAIL_OWNER.get(steps[j][0]) if 0 <= j < len(steps) else None
-    offset = BLOCK_LENGTHS[owner] - 50 if owner else 0
-    return owner or TAIL, offset
+def block_name(name):
+    return name.rsplit("_", 1)[-1]
 
 
-def step_parts(steps, i):
-    node, rev = steps[i]
-    parts = []
-    for block, a, b in NODE_PARTS[node]:
-        if block == TAIL:
-            owner, offset = tail_part(steps, i)
-            parts.append((owner, a + offset, b + offset))
-        else:
-            parts.append((block, a, b))
-    return list(reversed(parts)) if rev else parts
+class Blocks:
+    def __init__(self, blocks_fa, node_hits):
+        seqs = {block_name(k): v for k, v in read_fasta(blocks_fa).items()}
+        self.lengths = {k: len(v) for k, v in seqs.items() if not k.endswith("p")}
+        self.partial = {}
+        for name, seq in seqs.items():
+            whole = seqs.get(name[:-1])
+            if name.endswith("p") and whole and seq in whole:
+                start = whole.index(seq) + 1
+                self.partial[(name[:-1], start, start + len(seq) - 1)] = name
+        parts = {}
+        for h in read_hits(node_hits):
+            block = block_name(h["q"])
+            if block in self.lengths and h["pident"] == 100 and h["length"] >= 20:
+                if h["sstart"] > h["send"]:
+                    raise ValueError(f"{block} runs backwards in node {h['s']}")
+                span = (h["sstart"], h["send"])
+                parts.setdefault(h["s"], {}).setdefault(span, []).append(
+                    (block, h["qstart"], h["qend"]))
+        self.node_parts = {
+            node: [candidates for _span, candidates in sorted(spans.items())]
+            for node, spans in parts.items()
+        }
+
+    def name(self, block, a, b):
+        whole = (a, b) == (1, self.lengths.get(block))
+        return block if whole else self.partial.get((block, a, b), f"{block} {a}-{b}")
+
+    def step_parts(self, steps, i):
+        node, rev = steps[i]
+        parts = self.node_parts[node]
+        oriented = list(reversed(parts)) if rev else parts
+        resolved = []
+        for j, candidates in enumerate(oriented):
+            if len(candidates) == 1:
+                resolved.append(candidates[0])
+                continue
+            neighbours = self.neighbour_blocks(steps, i, j, oriented)
+            match = [c for c in candidates if c[0] in neighbours]
+            resolved.append(match[0] if match else ("/".join(c[0] for c in candidates), 0, 0))
+        return resolved
+
+    def neighbour_blocks(self, steps, i, j, oriented):
+        blocks = set()
+        if j > 0:
+            blocks.update(c[0] for c in oriented[j - 1])
+        if j + 1 < len(oriented):
+            blocks.update(c[0] for c in oriented[j + 1])
+        for k in (i - 1, i + 1):
+            if 0 <= k < len(steps):
+                for candidates in self.node_parts[steps[k][0]]:
+                    blocks.update(c[0] for c in candidates)
+        return blocks
 
 
-def block_name(block, a, b):
-    whole = block in BLOCK_LENGTHS and (a, b) == (1, BLOCK_LENGTHS[block])
-    return block if whole else PARTIAL_FORMS.get((block, a, b), f"{block} {a}-{b}")
-
-
-def blocks(gfa):
+def blocks(gfa, blocks_fa, node_hits):
+    table = Blocks(blocks_fa, node_hits)
     lengths, paths = read_gfa(gfa)
     for name, steps in paths.items():
         features = []
         pos = 0
         for i, (node, rev) in enumerate(steps):
-            for block, a, b in step_parts(steps, i):
-                size = b - a + 1
+            for block, a, b in table.step_parts(steps, i):
+                size = b - a + 1 if a else 0
                 strand = "-" if rev else "+"
                 last = features[-1] if features else None
                 joins = (
-                    last is not None
-                    and last["block"] == block
+                    last is not None and a and last["block"] == block
                     and last["strand"] == strand
                     and (last["b"] + 1 == a if strand == "+" else last["a"] - 1 == b)
                 )
@@ -117,36 +149,75 @@ def blocks(gfa):
                     last["end"] = pos + size
                     last["a"] = min(last["a"], a)
                     last["b"] = max(last["b"], b)
-                else:
-                    features.append(
-                        {"block": block, "a": a, "b": b, "strand": strand,
-                         "start": pos, "end": pos + size}
-                    )
+                elif a:
+                    features.append({"block": block, "a": a, "b": b, "strand": strand,
+                                     "start": pos, "end": pos + size})
                 pos += size
+            pos = sum(lengths[n] for n, _ in steps[:i + 1])
         for f in features:
-            print(name, f["start"], f["end"], block_name(f["block"], f["a"], f["b"]),
+            print(name, f["start"], f["end"], table.name(f["block"], f["a"], f["b"]),
                   0, f["strand"], sep="\t")
 
 
-def node_labels():
+def node_labels(gfa, blocks_fa, node_hits):
+    table = Blocks(blocks_fa, node_hits)
+    lengths, _paths = read_gfa(gfa)
     print("node\tlabel")
-    for node, parts in NODE_PARTS.items():
-        names = [block_name(b, a, e) for b, a, e in parts if b != TAIL]
-        print(node, "+".join(n.split(" ")[0] for n in names), sep="\t")
+    for node in lengths:
+        names = []
+        for candidates in table.node_parts.get(node, []):
+            block, a, b = candidates[0]
+            if len(candidates) == 1:
+                names.append(table.name(block, a, b).split(" ")[0])
+        print(node, "+".join(names), sep="\t")
+
+
+def complement(seq):
+    return seq[::-1].translate(str.maketrans("ACGTN", "TGCAN"))
+
+
+def path_fasta(gfa):
+    seqs = {}
+    paths = {}
+    with open(gfa) as f:
+        for line in f:
+            cols = line.rstrip("\n").split("\t")
+            if cols[0] == "S":
+                seqs[cols[1]] = cols[2].upper()
+            elif cols[0] == "P":
+                paths[cols[1]] = cols[2].split(",")
+    for name, steps in paths.items():
+        seq = "".join(complement(seqs[s[:-1]]) if s[-1] == "-" else seqs[s[:-1]] for s in steps)
+        print(f">{name}\n{seq}")
+
+
+def references(gfa, genes_bed):
+    lengths, paths = read_gfa(gfa)
+    size = {name: sum(lengths[n] for n, _ in steps) for name, steps in paths.items()}
+    holders = {}
+    with open(genes_bed) as f:
+        for line in f:
+            path, _start, _end, name, _score, _strand = line.rstrip("\n").split("\t")
+            if name in GENE_NAMES.values():
+                holders.setdefault(name, set()).add(path)
+    shortest = {gene: min(paths_, key=lambda p: (size[p], p)) for gene, paths_ in holders.items()}
+    for gene in ("cob", "coxI", "coxIII"):
+        if gene in shortest:
+            print(gene, shortest[gene], size[shortest[gene]], sep="\t")
 
 
 def genes(hits_tsv):
     hits = []
-    with open(hits_tsv) as f:
-        for line in f:
-            q, s, _pident, _length, qstart, qend, qlen, sstart, send, _e, bits = line.split("\t")
-            qstart, qend, qlen, sstart, send = map(int, (qstart, qend, qlen, sstart, send))
-            hits.append({
-                "gene": GENE_NAMES.get(q, q), "path": s,
-                "start": min(sstart, send) - 1, "end": max(sstart, send),
-                "strand": "-" if sstart > send else "+",
-                "qstart": qstart, "qend": qend, "qlen": qlen, "bits": float(bits),
-            })
+    for h in read_hits(hits_tsv):
+        protein = h["q"].endswith("_prot")
+        to_aa = (lambda n: n) if protein else (lambda n: (n + 2) // 3)
+        hits.append({
+            "gene": GENE_NAMES.get(h["q"], h["q"]), "path": h["s"],
+            "start": min(h["sstart"], h["send"]) - 1, "end": max(h["sstart"], h["send"]),
+            "strand": "-" if h["sstart"] > h["send"] else "+",
+            "aa_start": to_aa(h["qstart"]), "aa_end": to_aa(h["qend"]),
+            "aa_len": to_aa(h["qlen"]), "bits": h["bits"],
+        })
     kept = []
     for h in sorted(hits, key=lambda h: -h["bits"]):
         overlaps = any(
@@ -157,8 +228,8 @@ def genes(hits_tsv):
         if not overlaps:
             kept.append(h)
     for h in sorted(kept, key=lambda h: (h["path"], h["start"])):
-        full = (h["qend"] - h["qstart"] + 1) / h["qlen"] >= FULL_LENGTH
-        name = h["gene"] if full else f"{h['gene']} aa {h['qstart']}-{h['qend']}"
+        full = h["aa_start"] <= 1 + ENDS_SLACK and h["aa_end"] >= h["aa_len"] - ENDS_SLACK
+        name = h["gene"] if full else f"{h['gene']} aa {h['aa_start']}-{h['aa_end']}"
         print(h["path"], h["start"], h["end"], name, 0, h["strand"], sep="\t")
 
 
@@ -215,11 +286,14 @@ def tag_reads(gfa, genes_bed):
     for line in sys.stdin:
         alignment = json.loads(line)
         steps = read_steps(alignment)
+        if not steps:
+            continue
         carried = [
             gene for gene in ("coxI", "coxIII", "cob")
             if gene in chains and any(holds(steps, c) for c in chains[gene])
         ]
         group = " + ".join(carried) if carried else "no whole gene"
+        alignment = {k: alignment[k] for k in KEPT_READ_FIELDS if k in alignment}
         alignment["read_group"] = group
         counts[group] += 1
         print(json.dumps(alignment))
@@ -229,5 +303,6 @@ def tag_reads(gfa, genes_bed):
 
 if __name__ == "__main__":
     command, *args = sys.argv[1:]
-    {"blocks": blocks, "genes": genes, "tag-reads": tag_reads,
-     "node-labels": node_labels}[command](*args)
+    {"blocks": blocks, "node-labels": node_labels, "genes": genes, "path-fasta": path_fasta,
+     "references": references,
+     "tag-reads": tag_reads}[command](*args)
