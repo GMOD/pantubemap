@@ -128,6 +128,29 @@ describe('legendSections', () => {
     ).toEqual([['Reference path 17=#d9d9d9', '2 other paths=ygreys']])
   })
 
+  it('keys the lifted paths in their colors and the rest as one grey row', () => {
+    const ygreys = paletteColors('ygreys')
+    const paths = [1, 2, 3].map(id => ({ ...path(id), lifted: id === 2 }))
+    expect(rowsFor(GRAPH, [{ ...reference, lifted: false }, ...paths])).toEqual(
+      [
+        [
+          'Reference path 17, not lifted=#c8c8c8',
+          `alt2=${ygreys[1]}`,
+          '2 other paths, not lifted=#c8c8c8',
+        ],
+      ],
+    )
+  })
+
+  it('names a lone path not lifted', () => {
+    expect(
+      rowsFor(GRAPH, [
+        { ...reference, lifted: true },
+        { ...path(1), lifted: false },
+      ]),
+    ).toEqual([['Reference path 17=#d9d9d9', 'alt1, not lifted=#c8c8c8']])
+  })
+
   it('files the haplotype paths under the haplotype track they came from', () => {
     expect(
       rowsFor(GRAPH_AND_HAPLOTYPES, [reference, path(1, 1, 'thread_1')], {

@@ -234,7 +234,7 @@ describe('tubemap-cli', () => {
     expect(failure).toHaveProperty(
       'stderr',
       expect.stringContaining(
-        '--spec is not a view spec:\n  haplotypes is no key of the spec, which takes transform, nodes, labels, tubes, reads, facet, encoding\n  reads.stat is "coarsen", where it takes one of "identity", "band"',
+        '--spec is not a view spec:\n  haplotypes is no key of the spec, which takes transform, nodes, labels, tubes, walks, reads, facet, encoding\n  reads.stat is "coarsen", where it takes one of "identity", "band"',
       ),
     )
     await expect(readFile(out, 'utf8')).rejects.toThrow('ENOENT')

@@ -32,6 +32,8 @@ export interface DrawnTrack {
   mappingQuality?: number
   // Index of the read group that colors it, for a read in one
   group?: number
+  // Under a lift, whether a walk lifted it; unset where nothing is lifted
+  lifted?: boolean
   share?: HaplotypeShare
 }
 
@@ -154,6 +156,30 @@ export function pathScale(palettes: Palettes): ColorScale {
             .toSorted((a, b) => a.id - b.id)
             .map(track => ({ label: trackLabel(track), palette: color(track) }))
         : [{ label: `${drawn.length.toLocaleString()} ${noun}`, palette }],
+  }
+}
+
+// The grey a haplotype takes beside a lifted walk
+export const UNLIFTED_COLOR = '#c8c8c8'
+
+// Under a lift, a haplotype no lifted walk names turns grey. The key keeps the
+// lifted haplotypes' rows and gives the rest one grey row.
+export function liftScale(base: ColorScale): ColorScale {
+  return {
+    map: track => (track.lifted === false ? UNLIFTED_COLOR : base.map(track)),
+    rows: (noun, drawn) => {
+      const lifted = drawn.filter(track => track.lifted !== false)
+      const rest = drawn.filter(track => track.lifted === false)
+      const named = rest.length === 1 ? base.rows(noun, rest)[0] : undefined
+      const restLabel =
+        named?.label ?? `${rest.length.toLocaleString()} ${noun}`
+      return [
+        ...(lifted.length === 0 ? [] : base.rows(noun, lifted)),
+        ...(rest.length === 0
+          ? []
+          : [{ label: `${restLabel}, not lifted`, palette: UNLIFTED_COLOR }]),
+      ]
+    },
   }
 }
 

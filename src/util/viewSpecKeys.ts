@@ -121,6 +121,26 @@ export const VIEW_SPEC_PARTS: readonly PartDoc[] = [
     ],
   },
   {
+    name: 'walks',
+    description:
+      "The lifted walks, bandage-core's word: each listed haplotype keeps its color and draws over the rest, and every other haplotype, the reference among them, turns grey, so one path reads against the others. The reads keep their colors. A folded graph's tubes and banded haplotypes stand for many walks, so neither lifts. The View menu's **Path visibility…** dialog lifts them.",
+    keys: [
+      {
+        path: 'walks',
+        takes: 'a list of walks',
+        unset: 'none lifted, every haplotype in its color',
+        description: 'The walks to lift',
+      },
+      {
+        path: 'walks[].name',
+        takes: "a walk's name",
+        unset: 'required',
+        description:
+          "The walk lifted, by its name in full or by the start of one walk's PanSN name up to a `#`, as `HG00097#1`; a name that begins several walks, or none, lifts nothing, and a notice above the map says so",
+      },
+    ],
+  },
+  {
     name: 'reads',
     description:
       "The read alignments, stacked under the haplotypes whatever their `stat`. While the user has picked any read sets, the sets color the reads in place of `reads.encoding.color.field`; the sets are the sitting's own, so no spec names them.",
@@ -232,6 +252,7 @@ export const EVERY_KEY_SPEC: ViewSpec = {
   },
   labels: { nodes: { field: 'node' } },
   tubes: { stat: 'band' },
+  walks: [{ name: 'HG00097#1' }],
   reads: {
     show: true,
     stat: 'band',

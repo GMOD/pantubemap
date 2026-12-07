@@ -35,6 +35,7 @@ import {
   graphRenderLimit,
 } from '../util/drawView.ts'
 import { errorMessage } from '../util/error.ts'
+import { liftedNames } from '../util/lift.ts'
 import { tableFieldRefusal } from '../util/nodeTable.ts'
 import * as tubeMap from '../util/tubemap.ts'
 import {
@@ -44,6 +45,7 @@ import {
 } from '../util/unabridged.ts'
 import {
   drawnViewSpec,
+  liftedWalks,
   nodeLabelField,
   nodeWidthScale,
   problemText,
@@ -424,6 +426,30 @@ interface TubeMapContainerProps {
   // on screen was read for that
   drawLargeGraph: boolean
   onDrawAnyway: () => void
+}
+
+// The lifted walks' names that lift nothing, each naming no one haplotype in
+// view
+function UnliftedNotice({
+  spec,
+  tracks,
+}: {
+  spec: ViewSpec
+  tracks: InputTrack[] | undefined
+}) {
+  const { unmatched } = liftedNames(
+    liftedWalks(spec),
+    (tracks ?? []).flatMap(track =>
+      track.name === undefined ? [] : [track.name],
+    ),
+  )
+  return unmatched.length > 0 ? (
+    <Alert severity="warning" sx={NOTICE_SX} data-testid="unlifted">
+      <strong>Nothing lifted</strong> for{' '}
+      {unmatched.map(name => JSON.stringify(name)).join(', ')}, which names no
+      one haplotype in view.
+    </Alert>
+  ) : null
 }
 
 function TubeMapContainer({
@@ -1004,6 +1030,7 @@ function TubeMapContainer({
           <strong>Genes are not drawn</strong>: {genesRefused}.
         </Alert>
       ) : null}
+      <UnliftedNotice spec={shownSpec} tracks={tracks} />
       {nodesUnnamed !== undefined ? (
         <Alert severity="warning" sx={NOTICE_SX} data-testid="nodesUnnamed">
           <strong>Nodes are not labelled</strong>: {nodesUnnamed}.

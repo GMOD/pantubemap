@@ -14,6 +14,7 @@ import { MAX_MAPPING_QUALITY } from '../util/mappingQuality.ts'
 import {
   foldThreshold,
   ignoresStrand,
+  liftedWalks,
   mappingQualityCutoff,
   mergesNodes,
   NODE_LABEL_FIELDS,
@@ -27,6 +28,7 @@ import {
   tubeStat,
   withFacet,
   withFold,
+  withLifted,
   withMappingQualityCutoff,
   withMerge,
   withNodeEncoding,
@@ -435,7 +437,18 @@ export function ViewMenu({
         width={null}
         testID="PathVisibility"
       >
-        <PathVisibilityPanel />
+        <PathVisibilityPanel
+          {...(folded || tubeStat(spec) === 'band'
+            ? {}
+            : {
+                lift: {
+                  names: liftedWalks(spec),
+                  onChange: names => {
+                    onSpecChange(withLifted(spec, names))
+                  },
+                },
+              })}
+        />
       </PopupDialog>
     </>
   )

@@ -7,7 +7,7 @@ import { config as app } from './config-global.mjs'
 import config from './config.json' with { type: 'json' }
 import { CONFIG_KEYS, DATA_SOURCE_KEYS, TRACK_KEYS } from './schemaKeys.ts'
 import { urlParamsToViewSpec, urlParamsToViewTarget } from './urlViewTarget.ts'
-import { readViewSpec, statedViewSpec } from './util/viewSpec.ts'
+import { readViewSpec, statedViewSpec, withLifted } from './util/viewSpec.ts'
 
 import type { ViewTarget } from './Types.ts'
 
@@ -93,27 +93,31 @@ const opened = (
   context: view.context,
   spec:
     spec !== undefined && 'spec' in spec
-      ? statedViewSpec(spec.spec)
+      ? statedViewSpec(withLifted(spec.spec, []))
       : undefined,
 })
 
+// An entry opens as one of the links that show its view. A link that lifts
+// walks shows the same view with some walks emphasised, so the lift is set
+// aside.
 describe('an Examples entry with a link in the docs', () => {
-  const linked = app.DATA_SOURCES.flatMap(source =>
-    docLinks.flatMap(({ view, spec }) =>
-      view !== null && sameView(view, source)
-        ? [[source.name, source, opened(view, spec)] as const]
-        : [],
-    ),
-  )
+  const linked = app.DATA_SOURCES.flatMap(source => {
+    const links = docLinks.flatMap(({ view, spec }) =>
+      view !== null && sameView(view, source) ? [opened(view, spec)] : [],
+    )
+    return links.length === 0 ? [] : [[source.name, source, links] as const]
+  })
 
-  it('is one the Toxoplasma page links', () => {
-    expect(linked.map(([name]) => name)).toContain(
-      'Toxoplasma mtDNA: cob on circle7 (gfa-to-tabix walks)',
+  it('is each entry the Toxoplasma page links', () => {
+    expect(linked.map(([name]) => name)).toEqual(
+      app.DATA_SOURCES.flatMap(({ name }) =>
+        name?.startsWith('Toxoplasma') === true ? [name] : [],
+      ),
     )
   })
 
-  it.each(linked)('%s opens as the link does', (name, source, link) => {
-    expect(
+  it.each(linked)('%s opens as its link does', (name, source, links) => {
+    expect(links).toContainEqual(
       opened(
         source,
         urlParamsToViewSpec(
@@ -121,6 +125,6 @@ describe('an Examples entry with a link in the docs', () => {
           app.DATA_SOURCES,
         ),
       ),
-    ).toEqual(link)
+    )
   })
 })

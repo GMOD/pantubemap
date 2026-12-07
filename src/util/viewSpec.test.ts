@@ -11,13 +11,16 @@ import {
   readViewSpecText,
   STARTING_VIEW_SPEC,
   statedViewSpec,
+  liftedWalks,
   withFacet,
   withFold,
+  withLifted,
   withMappingQualityCutoff,
   withMerge,
   withReadColor,
   withReadOpacity,
   withRules,
+  withTubeStat,
   withUnstrand,
   type ViewSpec,
 } from './viewSpec.ts'
@@ -69,7 +72,7 @@ describe('readViewSpec', () => {
       {
         path: 'haplotypes',
         message:
-          'is no key of the spec, which takes transform, nodes, labels, tubes, reads, facet, encoding',
+          'is no key of the spec, which takes transform, nodes, labels, tubes, walks, reads, facet, encoding',
       },
     ])
     expect(
@@ -283,6 +286,35 @@ describe('drawnViewSpec', () => {
 
   it('leaves an unfolded graph as the spec has it', () => {
     expect(drawnViewSpec(chosen, false)).toBe(chosen)
+  })
+
+  it('lifts no walk where the tubes are folded or banded', () => {
+    const lifted = withLifted(STARTING_VIEW_SPEC, ['Circ1'])
+    expect(liftedWalks(drawnViewSpec(lifted, false))).toEqual(['Circ1'])
+    expect(liftedWalks(drawnViewSpec(lifted, true))).toEqual([])
+    expect(
+      liftedWalks(drawnViewSpec(withTubeStat(lifted, 'band'), false)),
+    ).toEqual([])
+  })
+})
+
+describe('walks', () => {
+  it('reads and states the lifted walks by name', () => {
+    const spec = { walks: [{ name: 'Circ1' }, { name: 'HG00097#1' }] }
+    expect(readViewSpec(spec)).toEqual({ spec })
+    expect(statedViewSpec(withLifted({}, ['Circ1']))).toEqual({
+      walks: [{ name: 'Circ1' }],
+    })
+    expect(statedViewSpec(withLifted(spec, []))).toEqual({})
+  })
+
+  it('refuses a walk without a name', () => {
+    expect(problemsOf({ walks: [{ name: '' }] })).toEqual([
+      {
+        path: 'walks[0].name',
+        message: 'is "", where it takes a walk\'s name',
+      },
+    ])
   })
 })
 

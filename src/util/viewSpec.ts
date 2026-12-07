@@ -60,6 +60,9 @@ export interface ViewSpec {
   // ggplot2's stat: each walk as it is, or one band per node-to-node edge,
   // drawn as thick as the walks taking it
   tubes?: { stat?: Stat }
+  // The lifted walks, each by its name or a PanSN prefix of one walk's name:
+  // they keep their colors and draw over the rest, which turn grey
+  walks?: { name: string }[]
   reads?: {
     show?: boolean
     stat?: Stat
@@ -132,6 +135,10 @@ export function nodeLabelField(spec: ViewSpec) {
 
 export function tubeStat(spec: ViewSpec) {
   return spec.tubes?.stat ?? 'identity'
+}
+
+export function liftedWalks(spec: ViewSpec) {
+  return (spec.walks ?? []).map(walk => walk.name)
 }
 
 export function showsReads(spec: ViewSpec) {
@@ -234,6 +241,13 @@ export function withTubeStat(spec: ViewSpec, stat: Stat) {
   return { ...spec, tubes: { stat } }
 }
 
+export function withLifted(spec: ViewSpec, names: readonly string[]) {
+  const { walks: _replaced, ...rest } = spec
+  return names.length === 0
+    ? rest
+    : { ...rest, walks: names.map(name => ({ name })) }
+}
+
 export function withRules(spec: ViewSpec, rules: readonly Rule[]) {
   const { encoding: _replaced, ...rest } = spec
   return rules.length === 0
@@ -247,15 +261,21 @@ export function withFacet(spec: ViewSpec, field: FacetField | null) {
 }
 
 // What a folded graph draws: a folded tube stands for many haplotypes, so no
-// facet holds it and nothing bands it, and the reads went with the nodes the
-// fold merged away
+// facet holds it, nothing bands it and no lift names it, and the reads went
+// with the nodes the fold merged away. Banded haplotypes have no walk of their
+// own to lift either.
 export function drawnViewSpec(spec: ViewSpec, folded: boolean) {
   return folded
-    ? withFacet(
-        withReads(withTubeStat(spec, 'identity'), { stat: 'identity' }),
-        null,
+    ? withLifted(
+        withFacet(
+          withReads(withTubeStat(spec, 'identity'), { stat: 'identity' }),
+          null,
+        ),
+        [],
       )
-    : spec
+    : tubeStat(spec) === 'band' && spec.walks !== undefined
+      ? withLifted(spec, [])
+      : spec
 }
 
 function nonEmpty<T extends object>(part: T) {
@@ -270,6 +290,7 @@ export function statedViewSpec(spec: ViewSpec) {
   const opacity = nodeOpacity(spec)
   const label = nodeLabelField(spec)
   const tubes = tubeStat(spec)
+  const walks = liftedWalks(spec)
   const filter = spec.reads?.filter ?? []
   const color = readEncoding(spec).color.field
   const readOpacity = spec.reads?.encoding?.opacity
@@ -295,6 +316,7 @@ export function statedViewSpec(spec: ViewSpec) {
       : { nodes: { encoding: nodeEncoding } }),
     ...(label === 'sequence' ? {} : { labels: { nodes: { field: label } } }),
     ...(tubes === 'identity' ? {} : { tubes: { stat: tubes } }),
+    ...(walks.length === 0 ? {} : { walks: walks.map(name => ({ name })) }),
     ...(reads === undefined ? {} : { reads }),
     ...(spec.facet === undefined ? {} : { facet: spec.facet }),
     ...(rulesOf(spec).length === 0
@@ -510,6 +532,20 @@ export function readViewSpec(
     return fields === undefined ? undefined : stat === undefined ? {} : { stat }
   }
 
+  function walk(raw: unknown, path: string) {
+    const fields = part(raw, path, ['name'])
+    const stated = fields?.name
+    const name =
+      fields === undefined
+        ? undefined
+        : accepted(
+            typeof stated === 'string' && stated !== '' ? stated : undefined,
+            at(path, 'name'),
+            `is ${shown(stated)}, where it takes a walk's name`,
+          )
+    return name === undefined ? undefined : { name }
+  }
+
   function predicate(raw: unknown, path: string): ReadPredicate | undefined {
     const fields = part(raw, path, ['field', 'gte'])
     const field =
@@ -662,6 +698,7 @@ export function readViewSpec(
     'nodes',
     'labels',
     'tubes',
+    'walks',
     'reads',
     'facet',
     'encoding',
@@ -671,6 +708,8 @@ export function readViewSpec(
   const nodeSpec = top?.nodes === undefined ? undefined : nodes(top.nodes)
   const labelSpec = top?.labels === undefined ? undefined : labels(top.labels)
   const tubeSpec = top?.tubes === undefined ? undefined : tubes(top.tubes)
+  const walkSpec =
+    top?.walks === undefined ? undefined : list(top.walks, 'walks', walk)
   const readSpec = top?.reads === undefined ? undefined : reads(top.reads)
   const facetSpec = top?.facet === undefined ? undefined : facet(top.facet)
   const encodingSpec =
@@ -680,6 +719,7 @@ export function readViewSpec(
     ...(nodeSpec === undefined ? {} : { nodes: nodeSpec }),
     ...(labelSpec === undefined ? {} : { labels: labelSpec }),
     ...(tubeSpec === undefined ? {} : { tubes: tubeSpec }),
+    ...(walkSpec === undefined ? {} : { walks: walkSpec }),
     ...(readSpec === undefined ? {} : { reads: readSpec }),
     ...(facetSpec === undefined ? {} : { facet: facetSpec }),
     ...(encodingSpec === undefined ? {} : { encoding: encodingSpec }),

@@ -109,6 +109,13 @@ the GFA's paths whole.
 circle7, in black, and circle8, in green, run J, E, A and T, and hold cob whole.
 circle5, in orange, leaves A for P, and circle4, in blue, joins at A.
 
+Among all nine circles, lifting circle7 and circle8
+(`"walks":[{"name":"circle7"},{"name":"circle8"}]` in the view spec, or **Lift**
+in **View → Path visibility…**) draws the two over the other seven, which turn
+grey:
+
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz&colors=%23000000/plainColors&region=circle7:1-1959&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}},%22walks%22:[{%22name%22:%22circle7%22},{%22name%22:%22circle8%22}]}"><img src="images/toxo-mt/cob-lifted.png" alt="All nine circles over circle7, with circle7 in black and circle8 in green drawn over the other seven in grey, both running J, E, A and T"></a>
+
 ## coxI
 
 <a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle3.walks.gz&colors=%23000000/plainColors&region=circle3:1-1725&haplotypes=circle6&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}}}"><img src="images/toxo-mt/coxI.png" alt="circle3 runs Q, C, S and V backwards, which hold coxI; circle6 leaves after the end C and H share, through H, P, A, N, Fp and R"></a>

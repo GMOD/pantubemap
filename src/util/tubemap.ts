@@ -38,6 +38,7 @@ import {
   type DrawnTrack,
   drawnTrack,
   encodingFor,
+  markOf,
 } from './encoding.ts'
 import {
   branchSummary,
@@ -46,6 +47,7 @@ import {
   type FoldView,
 } from './foldVariants.ts'
 import { CLUSTER_FILL, HOLLOW_FILL, HOLLOW_RIM } from './hollowMark.ts'
+import { liftedNames } from './lift.ts'
 import { tableValue, type NodeTable } from './nodeTable.ts'
 import { packRows } from './rows.ts'
 import { capitalize } from './scales.ts'
@@ -54,6 +56,7 @@ import { palettesOf } from './trackColor.ts'
 import { formatTrackDisplayName } from './trackName.ts'
 import {
   ignoresStrand,
+  liftedWalks,
   nodeLabelField,
   nodeOpacity,
   nodeWidthScale,
@@ -293,6 +296,8 @@ interface Paint {
 
 // Each drawn track's paint, by id: the shapes carry only the id
 let paints = new Map<number, Paint>()
+// The lifted haplotypes, drawn over the rest
+let raised: ReadonlySet<number> = new Set()
 
 interface Cached<T> {
   from: readonly unknown[]
@@ -673,6 +678,7 @@ function createTubeMap(preserveViewport = true): void {
     drawn = []
     drawnColors = new Map()
     paints = new Map()
+    raised = new Set()
     emitRenderedColoring()
     return
   }
@@ -715,7 +721,11 @@ function createTubeMap(preserveViewport = true): void {
       rules?.maxY ??
       faceted.bounds.maxY,
   }
-  drawn = tracks.map(datumOf)
+  const lifted = liftedTrackNames()
+  drawn = tracks.map(track => datumOf(track, lifted))
+  raised = new Set(
+    drawn.flatMap(datum => (datum.lifted === true ? [datum.id] : [])),
+  )
   const coloring = currentColoring()
   paints = new Map(
     tracks.map((track, i) => [track.id, paintOf(track, drawn[i]!, coloring)]),
@@ -768,14 +778,18 @@ function drawPanel(panel: FacetPanel, first: boolean): void {
   const { shapes } = layout
   const trackGroup = target.append('g').attr('class', 'track')
   listenToTrackShapes(trackGroup)
-  drawTrackRectangles(shapes.rectangles, 'haplotype', trackGroup)
-  drawTrackCurves(shapes.curves, 'haplotype', trackGroup)
-  drawReversalsByColor(
-    shapes.corners,
-    shapes.verticalRectangles,
-    'haplotype',
-    trackGroup,
-  )
+  for (const lifted of [false, true]) {
+    const inPass = <S extends { id: number }>(list: S[]) =>
+      list.filter(shape => raised.has(shape.id) === lifted)
+    drawTrackRectangles(inPass(shapes.rectangles), 'haplotype', trackGroup)
+    drawTrackCurves(inPass(shapes.curves), 'haplotype', trackGroup)
+    drawReversalsByColor(
+      inPass(shapes.corners),
+      inPass(shapes.verticalRectangles),
+      'haplotype',
+      trackGroup,
+    )
+  }
   if (foldView !== undefined) {
     drawDirectionMarks(shapes.rectangles, trackGroup)
   }
@@ -1442,13 +1456,29 @@ function foldedTube(trackID: number) {
     : foldView?.tracks.find(track => track.id === trackID)
 }
 
-function datumOf(track: ColorableTrack): DrawnTrack {
+function datumOf(
+  track: ColorableTrack,
+  lifted?: ReadonlySet<string>,
+): DrawnTrack {
   const tube = foldedTube(track.id)
   return drawnTrack(
     tube === undefined ? track : { ...track, name: tube.label },
     inputTracks[0]?.id,
     config.readGroups,
+    lifted,
   )
+}
+
+// The names of the haplotypes the view lifts, or undefined where it lifts none
+function liftedTrackNames(): ReadonlySet<string> | undefined {
+  const names = liftedWalks(config.view)
+  const walks = tracks.flatMap(track => {
+    const mark = markOf(track, inputTracks[0]?.id)
+    return (mark === 'reference' || mark === 'path') && track.name !== undefined
+      ? [track.name]
+      : []
+  })
+  return names.length === 0 ? undefined : liftedNames(names, walks).lifted
 }
 
 function paintOf(

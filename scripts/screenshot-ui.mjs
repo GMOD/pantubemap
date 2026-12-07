@@ -129,7 +129,7 @@ function toxo(
   out,
   reference,
   region,
-  { haplotypes, reads = false, context, width = 1600 } = {},
+  { haplotypes, reads = false, context, walks, width = 1600 } = {},
 ) {
   const dir = 'exampleData/toxo-mt-paper'
   const tracks = `graph:${dir}/toxo-mt-paper.${reference}.walks.gz${reads ? `,read:${dir}/toxo-mt-paper.sorted.gam` : ''}`
@@ -137,7 +137,18 @@ function toxo(
   const cut = context === undefined ? '' : `&context=${context}`
   return gallery(
     `toxo-mt/${out}.png`,
-    `?tracks=${tracks}&colors=%23000000/plainColors&region=${reference}:${region}${picked}${cut}&genes=${dir}/toxo-mt-paper-annotations.bed&nodes=${dir}/node-labels.tsv${reads ? TOXO_FACETED : TOXO_VIEW}`,
+    `?tracks=${tracks}&colors=%23000000/plainColors&region=${reference}:${region}${picked}${cut}&genes=${dir}/toxo-mt-paper-annotations.bed&nodes=${dir}/node-labels.tsv${
+      reads
+        ? TOXO_FACETED
+        : walks
+          ? spec({
+              transform: [],
+              nodes: LOG_NODES,
+              labels: BLOCK_LABELS,
+              walks: walks.map(name => ({ name })),
+            })
+          : TOXO_VIEW
+    }`,
     `${drawn} && ${text('Genes on ')}`,
     width,
   )
@@ -164,6 +175,10 @@ const allShots = [
   toxo('all-circles', 'circle7', '1-1959', { width: 2400 }),
   toxo('cob', 'circle7', '1-1959', {
     haplotypes: ['circle8', 'circle5', 'circle4'],
+  }),
+  toxo('cob-lifted', 'circle7', '1-1959', {
+    walks: ['circle7', 'circle8'],
+    width: 2400,
   }),
   toxo('coxI', 'circle3', '1-1725', { haplotypes: ['circle6'], width: 2000 }),
   toxo('coxIII', 'circle9', '868-1602', {

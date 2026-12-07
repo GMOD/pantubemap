@@ -14,10 +14,20 @@ import { useSyncExternalStore } from 'react'
 import { formatTrackDisplayName } from '../util/trackName.ts'
 import * as tubeMap from '../util/tubemap.ts'
 
+interface PathVisibilityPanelProps {
+  // The names of the lifted walks, and how to change them; unset where the
+  // map draws no walk of its own to lift
+  lift?: {
+    names: readonly string[]
+    onChange: (names: readonly string[]) => void
+  }
+}
+
 // Visibility state lives in tubemap.ts (mutable inputTracks[i].hidden);
 // toggling here calls back into tubemap, which redraws and re-emits the
-// updated snapshot so the checkbox reflects the new state.
-function PathVisibilityPanel() {
+// updated snapshot so the checkbox reflects the new state. Lifting is the
+// view spec's `walks`, so it goes through the spec.
+function PathVisibilityPanel({ lift }: PathVisibilityPanelProps) {
   const items = useSyncExternalStore(
     tubeMap.subscribeTrackVisibility,
     tubeMap.getTrackVisibilitySnapshot,
@@ -54,6 +64,15 @@ function PathVisibilityPanel() {
             <TableCell sx={{ width: 24 }} padding="checkbox">
               Show
             </TableCell>
+            {lift === undefined ? null : (
+              <TableCell
+                sx={{ width: 24 }}
+                padding="checkbox"
+                title="Draw the path in its color over the others, and the rest in grey"
+              >
+                Lift
+              </TableCell>
+            )}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -81,6 +100,21 @@ function PathVisibilityPanel() {
                   }}
                 />
               </TableCell>
+              {lift === undefined ? null : (
+                <TableCell padding="checkbox">
+                  <Checkbox
+                    checked={lift.names.includes(item.name)}
+                    slotProps={{ input: { 'aria-label': `Lift ${item.name}` } }}
+                    onChange={() => {
+                      lift.onChange(
+                        lift.names.includes(item.name)
+                          ? lift.names.filter(name => name !== item.name)
+                          : [...lift.names, item.name],
+                      )
+                    }}
+                  />
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>

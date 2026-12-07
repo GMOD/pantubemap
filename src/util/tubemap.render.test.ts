@@ -24,6 +24,7 @@ import {
   withFacet,
   withMappingQualityCutoff,
   withMerge,
+  withLifted,
   withNodeEncoding,
   withNodeLabels,
   withReadColor,
@@ -618,6 +619,32 @@ describe('tubemap.create — node labels', () => {
         new RegExp(`scale\\(${Math.min(1 / k, 4)}\\)$`),
       )
     }
+  })
+})
+
+describe('tubemap.create — lifted walks', () => {
+  beforeEach(() => {
+    setupSvg()
+  })
+
+  afterEach(() => {
+    setView(withLifted(view, []))
+  })
+
+  it('draws the lifted walk in its color over the others, which turn grey', () => {
+    const { nodes, tracks } = dataForExample('1')
+    const name = tracks[1]!.name!
+    setView(withLifted(view, [name]))
+    const svg = render(nodes, tracks)
+    const fills = [...svg.querySelectorAll<SVGElement>('.track > *')].map(
+      shape => shape.style.fill,
+    )
+    const grey = 'rgb(200, 200, 200)'
+    const lastGrey = fills.lastIndexOf(grey)
+    expect(lastGrey).toBeGreaterThan(-1)
+    expect(fills.slice(lastGrey + 1).length).toBeGreaterThan(0)
+    expect(fills.slice(lastGrey + 1)).not.toContain(grey)
+    expect(new Set(fills.slice(0, lastGrey + 1))).toEqual(new Set([grey]))
   })
 })
 

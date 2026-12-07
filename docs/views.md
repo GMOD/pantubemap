@@ -20,6 +20,13 @@ one node in both directions.
   between nodes, as thick as the number of reads on it.
 - **Many haplotypes:** **View → Band haplotypes (Sankey)** draws one band per
   edge, shaded by the share of haplotypes that take it.
+- **One path against the rest:** tick **Lift** beside a path in **View → Path
+  visibility…** and it keeps its color and draws over the others, which turn
+  grey, the reference among them. A link's spec states the lifted paths as
+  [`walks`](schema.md#walks), `"walks":[{"name":"circle8"}]`; the
+  [Toxoplasma page](toxo-mt.md#cob) has one.
+- **Node labels:** **View → Label nodes by** writes each node's id, its length,
+  or a column of a [node table](urlparams.md#nodes) over it.
 - **Marked positions:** a link's spec can state
   [`encoding.x.rules`](schema.md#encoding), each a dashed line through the map
   at a position on the ruler, labelled under it.

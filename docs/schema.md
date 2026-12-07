@@ -50,6 +50,7 @@ A spec stating every key:
   "nodes": {"encoding":{"width":{"scale":{"type":"log"}},"opacity":{"value":0.5}}},
   "labels": {"nodes":{"field":"node"}},
   "tubes": {"stat":"band"},
+  "walks": [{"name":"HG00097#1"}],
   "reads": {"show":true,"stat":"band","filter":[{"field":"mapping_quality","gte":20}],"softclips":{"show":false},"encoding":{"color":{"field":"mapping_quality"},"opacity":{"field":"mapping_quality"}}},
   "facet": {"field":"sample_name"},
   "encoding": {"x":{"rules":[{"value":146},{"value":152,"label":"C"}]}}
@@ -92,6 +93,15 @@ The haplotypes.
 | Key | Takes | Unset | What it does |
 | --- | --- | --- | --- |
 | `tubes.stat` | `identity`, `band` | `identity` | One tube per haplotype, or the haplotypes beside the reference as bands, one per edge, shaded by the share of haplotypes taking it |
+
+### `walks`
+
+The lifted walks, bandage-core's word: each listed haplotype keeps its color and draws over the rest, and every other haplotype, the reference among them, turns grey, so one path reads against the others. The reads keep their colors. A folded graph's tubes and banded haplotypes stand for many walks, so neither lifts. The View menu's **Path visibility…** dialog lifts them.
+
+| Key | Takes | Unset | What it does |
+| --- | --- | --- | --- |
+| `walks` | a list of walks | none lifted, every haplotype in its color | The walks to lift |
+| `walks[].name` | a walk's name | required | The walk lifted, by its name in full or by the start of one walk's PanSN name up to a `#`, as `HG00097#1`; a name that begins several walks, or none, lifts nothing, and a notice above the map says so |
 
 ### `reads`
 

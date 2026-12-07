@@ -8,6 +8,7 @@ import {
   type AlphaScale,
   type ColorScale,
   type DrawnTrack,
+  liftScale,
   type Mark,
   mappingQualityAlphaScale,
   mappingQualityColorScale,
@@ -75,12 +76,15 @@ function groupOf(
 }
 
 // The layout's track, projected onto what the scales read
+// `lifted` holds the names of the lifted haplotypes, unset where none is
 export function drawnTrack(
   track: ColorableTrack,
   referenceId: number | undefined,
   groups: readonly ReadGroupMembers[],
+  lifted?: ReadonlySet<string>,
 ): DrawnTrack {
   const mark = markOf(track, referenceId)
+  const walk = mark === 'reference' || mark === 'path'
   const group = mark === 'read' ? groupOf(track.name, groups) : undefined
   return {
     mark,
@@ -95,6 +99,9 @@ export function drawnTrack(
     ...(track.haplotypeShare === undefined
       ? {}
       : { share: track.haplotypeShare }),
+    ...(walk && lifted !== undefined
+      ? { lifted: lifted.has(track.name ?? '') }
+      : {}),
   }
 }
 
@@ -126,8 +133,8 @@ export function encodingFor(palettes: Palettes, coloring: Coloring): Encoding {
   const ignoreStrand = coloring.ignoreStrand ?? false
   const strand = strandScale(palettes, ignoreStrand)
   return {
-    reference: { color: referenceScale(palettes) },
-    path: { color: pathScale(palettes) },
+    reference: { color: liftScale(referenceScale(palettes)) },
+    path: { color: liftScale(pathScale(palettes)) },
     read: {
       color: readColorScale(coloring, strand),
       ...(coloring.read.opacity?.field === 'mapping_quality'
