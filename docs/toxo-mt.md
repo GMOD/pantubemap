@@ -20,7 +20,13 @@ the same graph, nine of its twelve circles included, from public data alone.
 
 Block by block, coloured by the gene each block helps build, the circles are:
 
-![Each circle as a row of block arrows from J, pointing the way the circle reads the block; blocks of a whole gene are dark, blocks holding a piece of a gene pale, with the whole gene bracketed and named above its row](images/toxo-mt/block-rows.png)
+![Each circle as a row of block arrows from J, pointing the way the circle reads the block; blocks of a whole gene are dark, blocks holding a piece of a gene pale, with the whole gene bracketed and named above its row; grey ribbons join each block to the same block in the next row](images/toxo-mt/synteny-rows.png)
+
+Each row is one circle on one scale of bases. A grey ribbon joins sequence on
+the same graph node in two adjacent rows: straight where they hold it at the
+same place, slanted where it sits further along one of them, and twisted where
+they read it in opposite directions. Each pass through a node pairs once, so a
+block one row holds twice and the next once has one ribbon.
 
 - **cob** is E, A and the start of T. Circ7 and Circ1 hold it whole. Circ5 and
   Circ11 have E and A but turn from A to P, and Circ10 has A and T without E.
@@ -177,7 +183,7 @@ circles are the paths of `toxo-mt-paper.gfa`, each stored from J as the
 MemPanG26 circles are; the ME49 read walks stay in `toxo-mt-paper-reads.gfa`,
 the graph giraffe maps to.
 
-![The nine circles as rows of blocks, each labelled with the reads that repeat it](images/toxo-mt/paper-block-rows.png)
+![The nine circles as rows of blocks joined by ribbons, each labelled with the reads that repeat it](images/toxo-mt/paper-synteny-rows.png)
 
 ![The nine circles threaded through the rebuilt graph, each as wide as the reads that repeat it](images/toxo-mt/paper-threaded-circles.png)
 
@@ -214,7 +220,8 @@ Every file here comes from scripts in `scripts/toxo-mt/`:
   above
 - `lib.sh`, `annotate.py` and `block_graph.py` hold the steps both share
 - `Rscript scripts/toxo-mt/figures.R` draws the ggbandage, ggtubemap and block
-  row figures into `docs/images/toxo-mt/`
+  row figures into `docs/images/toxo-mt/`; `block_rows()` without `ribbons`
+  draws the rows alone
 - `explore.mjs` and `explore.R` draw the same data every way the app, ggbandage
   and ggtubemap offer, to compare them
 

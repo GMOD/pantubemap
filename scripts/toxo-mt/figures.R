@@ -110,9 +110,42 @@ join_at <- function(g, whole, part) {
   NA
 }
 
+# A ribbon between adjacent rows for each graph node both rows pass, joining
+# the two passes; each pass pairs once, and a ribbon twists where the rows read
+# the node in opposite directions
+node_ribbons <- function(g, order, y, half, steps = 24) {
+  st <- path_steps(file_of(g, ".gfa"))
+  t <- seq(0, 1, length.out = steps)
+  ease <- t * t * (3 - 2 * t)
+  ribbons <- list()
+  for (k in seq_len(length(order) - 1)) {
+    a <- st[st$walk == order[k], ]
+    b <- st[st$walk == order[k + 1], ]
+    used <- rep(FALSE, nrow(b))
+    top <- y[[order[k]]] - half
+    bottom <- y[[order[k + 1]]] + half
+    for (i in seq_len(nrow(a))) {
+      j <- which(b$node == a$node[i] & !used)[1]
+      if (!is.na(j)) {
+        used[j] <- TRUE
+        same <- a$strand[i] == b$strand[j]
+        to_left <- if (same) b$start[j] else b$end[j]
+        to_right <- if (same) b$end[j] else b$start[j]
+        left <- a$start[i] + (to_left - a$start[i]) * ease
+        right <- a$end[i] + (to_right - a$end[i]) * ease
+        rows <- top + (bottom - top) * t
+        ribbons[[length(ribbons) + 1]] <- data.frame(
+          id = length(ribbons) + 1, x = c(left, rev(right)), y = c(rows, rev(rows)))
+      }
+    }
+  }
+  do.call(rbind, ribbons)
+}
+
 # Every circle as a bar of block arrows from its start, coloured by the gene
-# each block builds
-block_rows <- function(g, order, labels, file, joins = NULL, width = 14, height = 7) {
+# each block builds; with ribbons, also the graph nodes adjacent rows share
+block_rows <- function(g, order, labels, file, joins = NULL, ribbons = FALSE,
+                       width = 14, height = 7) {
   blocks <- read_bed(file_of(g, "-blocks.bed"))
   genes <- read_bed(file_of(g, "-gene-parts.bed"))
   blocks$cls <- factor(mapply(span_class, list(genes), blocks$walk, blocks$start, blocks$end), classes)
@@ -121,7 +154,7 @@ block_rows <- function(g, order, labels, file, joins = NULL, width = 14, height 
   y <- setNames(rev(seq_along(order)), order)
   b$y <- y[b$walk]
   whole$y <- y[whole$walk]
-  half <- 0.33
+  half <- if (ribbons) 0.22 else 0.33
   tip <- 22
   arrows <- do.call(rbind, lapply(seq_len(nrow(b)), function(i) {
     s <- b$start[i]
@@ -140,7 +173,13 @@ block_rows <- function(g, order, labels, file, joins = NULL, width = 14, height 
       geom_text(aes(at, y - half - 0.2, label = label), data = joins, size = 3.4, vjust = 1)
     )
   }
+  shared <- if (ribbons) list(
+    geom_polygon(aes(x, y, group = id), data = node_ribbons(g, order, y, half),
+                 fill = "grey55", alpha = 0.35, colour = "white", linewidth = 0.4),
+    labs(caption = "A grey ribbon joins sequence on the same graph node in adjacent rows")
+  ) else list()
   p <- ggplot() +
+    shared +
     geom_polygon(aes(x, y, group = id, fill = cls), data = arrows, colour = "white", linewidth = 0.7) +
     geom_text(aes((start + end) / 2, y, label = ifelse(end - start >= 55, name, "")),
               data = b, size = 3.7, fontface = "bold",
@@ -161,7 +200,7 @@ block_rows <- function(g, order, labels, file, joins = NULL, width = 14, height 
     theme_minimal(base_size = 13) +
     theme(panel.grid = element_blank(), legend.position = "top",
           axis.text.y = element_text(face = "bold", size = 12, colour = "grey10"),
-          axis.ticks.x = element_line())
+          axis.ticks.x = element_line(), plot.caption = element_text(size = 12, hjust = 0))
   save(p, file, width, height)
 }
 
@@ -323,9 +362,10 @@ gene_span <- function(g, walk, gene) {
 
 mempang_order <- c("Circ7", "Circ1", "Circ11", "Circ5", "Circ8", "Circ9", "Circ4", "Circ10",
                    "Circ6", "Circ2_Circ3", "Circ2", "Circ3")
-block_rows(mempang, mempang_order, setNames(mempang_order, mempang_order), "block-rows.png",
+block_rows(mempang, mempang_order, setNames(mempang_order, mempang_order), "synteny-rows.png",
            joins = data.frame(walk = "Circ2_Circ3", at = join_at(mempang, "Circ2_Circ3", "Circ2"),
-                              label = "Circ3 | Circ2"))
+                              label = "Circ3 | Circ2"),
+           ribbons = TRUE, height = 9)
 gene_map(mempang, file_of(mempang, ".gfa"), "gene-map-bandage.png")
 circle_grid(mempang, c("Circ1", "Circ7", "Circ6", "Circ2_Circ3", "Circ2", "Circ3",
                        "Circ4", "Circ5", "Circ8", "Circ9", "Circ10", "Circ11"), "circles-bandage.png")
@@ -340,10 +380,8 @@ paper_labels <- setNames(sprintf("%s  %d read%s", circles$name, circles$reads,
                                  ifelse(circles$reads == 1, "", "s")), circles$name)
 block_rows(paper, c("circle7", "circle8", "circle5", "circle6", "circle4", "circle3",
                     "circle9", "circle2", "circle1"),
-           paper_labels, "paper-block-rows.png", height = 5.8,
+           paper_labels, "paper-synteny-rows.png", height = 7.5, ribbons = TRUE,
            joins = data.frame(walk = "circle9", at = join_at(paper, "circle9", "circle2"),
                               label = "circle1 | circle2"))
-threaded(paper, "circle7", "paper-threaded-circles.png",
-         width_of = setNames(circles$reads, circles$name))
 gene_map(paper, file_of(paper, "-reads.gfa"), "paper-bandage.png",
          title = "Line width: corrected ME49 reads through each block")
