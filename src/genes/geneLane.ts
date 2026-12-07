@@ -9,6 +9,7 @@ export interface ReferenceVisit {
   bp1: number
   x0: number
   x1: number
+  backward: boolean
 }
 
 export interface Extent {
@@ -21,20 +22,16 @@ export interface Extent {
 // reference starts another where it loops back to a node it drew earlier or
 // turns to run the other way
 export interface GenePass {
-  // the gene within each node, which the intron line spans
   pieces: Extent[]
   exons: Extent[]
   // between the pass's nodes, where the reference carries no sequence
   gaps: Extent[]
-  // past an end of the pass where the gene goes on, on another pass or
-  // outside the window
+  // past an end where the gene goes on, on another pass or past the window
   stubs: Extent[]
   // the arrowhead on the gene's 3' end, from its base to its tip
   head: Extent | undefined
   label: string
-  // where the label is centred, kept within the map
   names: number[]
-  // everything the pass draws, its label included
   extent: Extent
   row: number
 }
@@ -69,7 +66,7 @@ function within(visit: ReferenceVisit, start: number, end: number) {
   return to <= from ? undefined : extentOf(xAt(visit, from), xAt(visit, to))
 }
 
-const direction = ({ x0, x1 }: ReferenceVisit) => (x1 < x0 ? -1 : 1)
+const direction = ({ backward }: ReferenceVisit) => (backward ? -1 : 1)
 
 // The gene within one visit: where the reference enters it and leaves it
 interface Hit {
@@ -167,7 +164,14 @@ function passOf(
   return {
     pieces,
     exons: hits.flatMap(({ visit }) =>
-      gene.exons.flatMap(exon => within(visit, exon.start, exon.end) ?? []),
+      gene.exons.flatMap(
+        exon =>
+          within(
+            visit,
+            Math.max(exon.start, gene.start),
+            Math.min(exon.end, gene.end),
+          ) ?? [],
+      ),
     ),
     gaps: hits
       .slice(1)

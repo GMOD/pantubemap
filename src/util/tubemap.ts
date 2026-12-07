@@ -2105,6 +2105,7 @@ function visitsOf(ruler: Track, nodes: Node[]): ReferenceVisit[] {
       bp1: bp + node.sequenceLength,
       x0: backward ? right : left,
       x1: backward ? left : right,
+      backward,
     }
     bp += node.sequenceLength
     return visit
@@ -2142,17 +2143,27 @@ function placeGenes(
   const passes = lane.genes.flatMap(placed => placed.passes)
   const top = bounds.maxY + BRANCH_LABEL_GAP * 2
   const rows = Math.max(0, ...passes.map(pass => pass.row + 1))
-  return passes.length === 0 || inputGenes === undefined
+  const title =
+    inputGenes === undefined
+      ? ''
+      : lane.unplaced.length === 0
+        ? `Genes on ${inputGenes.refName}`
+        : `Genes on ${inputGenes.refName} · ${plural(lane.unplaced.length, 'more gene')}, no room to draw them`
+  return inputGenes === undefined ||
+    (passes.length === 0 && lane.unplaced.length === 0)
     ? undefined
     : {
-        title: `Genes on ${inputGenes.refName}`,
+        title,
         unplaced: lane.unplaced.map(gene => gene.name),
         fileContig: inputGenes.fileContig,
         genes: lane.genes,
         titleX: bounds.minX,
         top,
         minX: Math.min(...passes.map(pass => pass.extent.x0)),
-        maxX: Math.max(...passes.map(pass => pass.extent.x1)),
+        maxX: Math.max(
+          bounds.minX + title.length * BRANCH_LABEL_CHAR_WIDTH,
+          ...passes.map(pass => pass.extent.x1),
+        ),
         maxY: top + GENE_TITLE_HEIGHT + rows * GENE_ROW_HEIGHT,
       }
 }
@@ -2231,9 +2242,7 @@ function drawGeneLane(lane: GeneLaneDrawing, target: AnySelection): void {
   const group = target.append<Element>('g').attr('class', 'gene-lane')
   const title = laneText(
     group,
-    lane.unplaced.length === 0
-      ? lane.title
-      : `${lane.title} · ${plural(lane.unplaced.length, 'more gene')}, no room to draw them`,
+    lane.title,
     lane.titleX,
     lane.top + NODE_LABEL_FONT_SIZE,
   ).attr('fill', GENE_INK)
@@ -2473,10 +2482,10 @@ function drawRuler(layout: TubeMapLayout, target: AnySelection): void {
 
     // Each node may actually have the track's coordinates go through it
     // backward. In fact, the whole track may be laid out backward.
-    // So xor the reverse flags, which we assume to be bools
+    // So xor the reverse flags, an unset one being forward
     const currentNodeIsReverse =
       isReverse(rulerTrack.sequence[stepIndex]!) !==
-      rulerTrack.isCompletelyReverse
+      (rulerTrack.isCompletelyReverse === true)
 
     // For some displayus we want to mark each node only once.
     let alreadyMarkedNode = false

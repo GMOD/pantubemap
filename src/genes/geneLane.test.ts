@@ -16,17 +16,17 @@ const gene = (
 
 // Three boxes 100 bp each, drawn 100 px wide with 50 px gaps between
 const visits: ReferenceVisit[] = [
-  { bp0: 1000, bp1: 1100, x0: 0, x1: 100 },
-  { bp0: 1100, bp1: 1200, x0: 150, x1: 250 },
-  { bp0: 1200, bp1: 1300, x0: 300, x1: 400 },
+  { bp0: 1000, bp1: 1100, x0: 0, x1: 100, backward: false },
+  { bp0: 1100, bp1: 1200, x0: 150, x1: 250, backward: false },
+  { bp0: 1200, bp1: 1300, x0: 300, x1: 400, backward: false },
 ]
 
 // A circle drawn once and read twice: the reference runs A B C, loops back
 // over the top and reads A and B again
 const loop: ReferenceVisit[] = [
   ...visits,
-  { bp0: 1300, bp1: 1400, x0: 0, x1: 100 },
-  { bp0: 1400, bp1: 1500, x0: 150, x1: 250 },
+  { bp0: 1300, bp1: 1400, x0: 0, x1: 100, backward: false },
+  { bp0: 1400, bp1: 1500, x0: 150, x1: 250, backward: false },
 ]
 
 const options = {
@@ -77,8 +77,8 @@ describe('placeGeneLane', () => {
 
   it('joins a gene across a detour of other haplotypes with a dotted gap, not an intron line', () => {
     const detour: ReferenceVisit[] = [
-      { bp0: 0, bp1: 100, x0: 0, x1: 100 },
-      { bp0: 100, bp1: 200, x0: 900, x1: 1000 },
+      { bp0: 0, bp1: 100, x0: 0, x1: 100, backward: false },
+      { bp0: 100, bp1: 200, x0: 900, x1: 1000, backward: false },
     ]
     const [pass] = place([gene('coxI', 50, 150)], detour).genes[0]!.passes
     expect(pass).toMatchObject({
@@ -97,7 +97,7 @@ describe('placeGeneLane', () => {
   it('reads a node the reference runs through backward from right to left, its arrowhead on the left', () => {
     const [pass] = place(
       [gene('A', 1010, 1030)],
-      [{ bp0: 1000, bp1: 1100, x0: 100, x1: 0 }],
+      [{ bp0: 1000, bp1: 1100, x0: 100, x1: 0, backward: true }],
     ).genes[0]!.passes
     expect(pass).toMatchObject({
       pieces: [{ x0: 70, x1: 90 }],
@@ -108,8 +108,8 @@ describe('placeGeneLane', () => {
 
   it('draws an inversion of the reference as one pass running leftward, with the strand reversed on screen', () => {
     const inverted: ReferenceVisit[] = [
-      { bp0: 0, bp1: 100, x0: 400, x1: 300 },
-      { bp0: 100, bp1: 200, x0: 250, x1: 150 },
+      { bp0: 0, bp1: 100, x0: 400, x1: 300, backward: true },
+      { bp0: 100, bp1: 200, x0: 250, x1: 150, backward: true },
     ]
     const [pass] = place([gene('G', 50, 250)], inverted).genes[0]!.passes
     expect(pass).toMatchObject({
@@ -128,14 +128,38 @@ describe('placeGeneLane', () => {
     const [lane] = place(
       [gene('R', 50, 150, undefined, -1)],
       [
-        { bp0: 0, bp1: 100, x0: 400, x1: 300 },
-        { bp0: 100, bp1: 200, x0: 250, x1: 150 },
+        { bp0: 0, bp1: 100, x0: 400, x1: 300, backward: true },
+        { bp0: 100, bp1: 200, x0: 250, x1: 150, backward: true },
       ],
     ).genes
     expect(lane!.passes[0]).toMatchObject({
       head: { x0: 350, x1: 356 },
       label: 'R',
     })
+  })
+
+  it('carries a pass on through a node drawn zero pixels wide, in the direction the reference reads it', () => {
+    const [lane] = place(
+      [gene('Z', 50, 150)],
+      [
+        { bp0: 0, bp1: 100, x0: 400, x1: 300, backward: true },
+        { bp0: 100, bp1: 101, x0: 250, x1: 250, backward: true },
+        { bp0: 101, bp1: 200, x0: 200, x1: 100, backward: true },
+      ],
+    ).genes
+    expect(lane!.passes).toHaveLength(1)
+    const [pass] = lane!.passes
+    expect(pass).toMatchObject({ label: 'Z', stubs: [] })
+    expect(pass!.head!.x1 - pass!.head!.x0).toBe(-6)
+  })
+
+  it('draws no exon outside its gene', () => {
+    const [pass] = place([gene('A', 1050, 1150, [{ start: 1000, end: 1300 }])])
+      .genes[0]!.passes
+    expect(pass!.exons).toEqual([
+      { x0: 50, x1: 100 },
+      { x0: 150, x1: 200 },
+    ])
   })
 
   it('names and reserves each pass of a gene the reference reads again on a loop, so no other gene is drawn under it', () => {

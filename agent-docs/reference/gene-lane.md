@@ -62,7 +62,10 @@ unnamed. Each pass:
   read as an intron, most visibly across Circ4 and Circ9's detour under coxI and
   across the folded insertions in C4A and C4B;
 - ends in a short **dotted stub** where the gene goes on past it, on another
-  pass or outside the window;
+  pass or outside the window. A stub says that the gene goes on, not where: on
+  an inversion drawn between two forward nodes, the stubs of the passes either
+  side face each other though the reference enters the inverted node from its
+  far end. The `(k/n)` labels give the order;
 - carries the **arrowhead** if it holds the gene's 3′ end, pointing the way the
   gene reads on screen (strand × the pass's direction); a pass without the 3′
   end puts the arrow in its label instead.
@@ -93,7 +96,12 @@ rule, sharing the last row past 4, drew genes on top of each other. Twelve rows
 (about 400 px) keeps the lane bounded on a pathological window while leaving
 room for every real one we have; dropping with a stated count is preferred to
 overprinting, which misleads, and to unbounded rows, which push the map off
-screen.
+screen. The title shows even when no gene could be drawn.
+
+A known limit: each revisit of one node inside a gene is a pass at the same x,
+so a gene spanning more than twelve copies of a tandem repeat finds no rows and
+is only counted in the title. Collapsing passes with the same x into one
+labelled `×13` would draw it; no data we have needs it yet.
 
 ## Labels
 
@@ -105,7 +113,9 @@ its length.
 ## The reference's visits
 
 `visitsOf` in `src/util/tubemap.ts` turns the ruler track into one
-`ReferenceVisit` per node visit: bp range and the x of its first and last base,
-`x0 > x1` for a backward visit. It reads `isCompletelyReverse` as a boolean; a
-track that leaves it unset is forward (it used to compare `false` against
-`undefined` and read every such visit as backward).
+`ReferenceVisit` per node visit: bp range, the x of its first and last base, and
+`backward`, carried as a flag rather than read off `x0 > x1` because a one-base
+node is drawn zero pixels wide and its x says nothing about direction; reading
+it from x split backward passes at every SNP. `visitsOf` and `drawRuler` read
+`isCompletelyReverse` as a boolean, an unset one being forward (they compared
+`false` against `undefined` and read every visit of such a track as backward).
