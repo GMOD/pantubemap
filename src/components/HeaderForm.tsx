@@ -173,6 +173,7 @@ function HeaderForm({
   const [context, setContext] = useState(currentViewTarget.context)
   const [haplotypes, setHaplotypes] = useState(currentViewTarget.haplotypes)
   const [genes, setGenes] = useState(currentViewTarget.genes)
+  const [nodes, setNodes] = useState(currentViewTarget.nodes)
   // The spec of the Examples entry picked, until the view it seeds is loaded
   const [entrySpec, setEntrySpec] = useState<ViewSpec>()
   // Filenames of files uploaded via the "Open custom files" dialog. Shown as a
@@ -431,6 +432,7 @@ function HeaderForm({
       context,
       haplotypes,
       genes,
+      nodes,
     })
   }
 
@@ -464,6 +466,7 @@ function HeaderForm({
     setContext(target.context)
     setHaplotypes(target.haplotypes)
     setGenes(target.genes)
+    setNodes(target.nodes)
     setEntrySpec(undefined)
     setManualError(null)
     setRecentlyUploaded([])
@@ -594,6 +597,7 @@ function HeaderForm({
     setName(undefined)
     setContext(undefined)
     setGenes(undefined)
+    setNodes(undefined)
     setEntrySpec(undefined)
     setTracks(uploadedTracks)
     setDataType(dataTypes.CUSTOM_FILES)
@@ -642,6 +646,7 @@ function HeaderForm({
               haplotypes: ds.haplotypes,
               unabridged: ds.unabridged,
               genes: ds.genes,
+              nodes: ds.nodes,
             }),
             openingSpec(ds),
           )

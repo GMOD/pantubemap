@@ -51,6 +51,7 @@ Either form also takes
              [--viewport] [--read-limit N] [--legend] [--context N]
              [--haplotypes a,b] [--unabridged auto|all|none|a,b|only:a,b]
              [--genes <file.gff3 | file.gtf | file.bed>]
+             [--nodes <file.tsv>]
              [--colors greys/plainColors,reds/blues]
 
 --graph draws your own files. Each is a local path, relative to the working
@@ -100,6 +101,13 @@ and a folded map's variant labels then name the genes each variant deletes,
 inverts or cuts. The file is a local path or an http(s) URL. A bgzipped file
 needs its .tbi or .csi index beside it and is read by range; any other file is
 read whole. A link's genes= says the same, and the flag overrides it.
+
+--nodes reads a node table, a tab-separated file whose header starts with a
+node column of node ids, each other column a field of those nodes, so a spec's
+labels.nodes.field can name a column: --nodes node-labels.tsv --spec
+'{"labels":{"nodes":{"field":"label"}}}' writes each node's label over it. The
+file is a local path or an http(s) URL. A link's nodes= says the same, read
+against the working directory, and the flag overrides it.
 
 --colors names each file's palettes as a link's colors= does, one entry for
 each file in the order given, the graph first and then each --reads file, with
@@ -161,6 +169,9 @@ interface CliArgs {
   unabridged: Unabridged | undefined
   // A gene file drawn under the map, or undefined for what the target says.
   genes: string | undefined
+  // A node table whose columns label the nodes, or undefined for what the
+  // target says.
+  nodes: string | undefined
   // Each file's palettes as a link's colors= states them, or undefined for
   // what the target says.
   colors: string[] | undefined
@@ -243,6 +254,7 @@ function parseCli(): CliArgs {
       haplotypes: { type: 'string' },
       unabridged: { type: 'string' },
       genes: { type: 'string' },
+      nodes: { type: 'string' },
       colors: { type: 'string' },
       spec: { type: 'string' },
       'spec-file': { type: 'string' },
@@ -285,6 +297,7 @@ function parseCli(): CliArgs {
       .filter(name => name !== ''),
     unabridged: readStatedUnabridged(values.unabridged),
     genes: values.genes,
+    nodes: values.nodes,
     colors: values.colors?.split(','),
     spec: specArg(values.spec, values['spec-file']),
   }
@@ -411,7 +424,7 @@ async function stageTracks(api: GBZBaseAPI, tracks: Tracks): Promise<Tracks> {
 }
 
 // The app's own config, as the browser would have loaded it.
-async function loadDataSources(): Promise<ViewTarget[]> {
+async function loadDataSources() {
   await import('../src/config-client.js')
   const { config } = await import('../src/config-global.mjs')
   return config.DATA_SOURCES
@@ -562,6 +575,19 @@ async function geneFileUrl(file: string) {
   }
 }
 
+async function nodeTableUrl(file: string) {
+  const { isValidURL } = await import('../src/common.ts')
+  const localPath = path.resolve(file)
+  if (isValidURL(file)) {
+    return file
+  } else if (!isFile(localPath)) {
+    throw new Error(`no such node table: ${localPath}`)
+  } else {
+    fetchLocalFiles()
+    return pathToFileURL(localPath).href
+  }
+}
+
 // A pasted link is usually whole, but a bare query string is a reasonable
 // thing to hand a CLI, and the app's parser wants something absolute.
 function absoluteUrl(link: string): string {
@@ -576,7 +602,10 @@ async function renderSpec(args: CliArgs): Promise<ViewSpec> {
   const { urlParamsToViewSpec } = await import('../src/urlViewTarget.ts')
   const linked =
     args.spec === undefined && args.target.kind === 'url'
-      ? urlParamsToViewSpec(absoluteUrl(args.target.value))
+      ? urlParamsToViewSpec(
+          absoluteUrl(args.target.value),
+          await loadDataSources(),
+        )
       : undefined
   if (linked !== undefined && 'problems' in linked) {
     throw refusedSpec("the link's spec=", linked.problems)
@@ -605,6 +634,9 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
       : await viewTargetForUrl(api, value, args.region)
   const genes =
     args.genes === undefined ? undefined : await geneFileUrl(args.genes)
+  const nodesFile = args.nodes ?? target.nodes
+  const nodes =
+    nodesFile === undefined ? undefined : await nodeTableUrl(nodesFile)
   const tracks = applyShortColors(target.tracks, args.colors)
   const unread = (args.colors ?? []).find(
     (entry, index) => entry !== '' && tracks[index] === target.tracks[index],
@@ -618,6 +650,7 @@ async function resolveRender(api: GBZBaseAPI, args: CliArgs): Promise<Render> {
     ...target,
     tracks,
     ...(genes !== undefined && { genes }),
+    ...(nodes !== undefined && { nodes }),
     ...(args.context !== undefined && { context: args.context }),
     ...(args.haplotypes !== undefined && { haplotypes: args.haplotypes }),
     ...(args.unabridged !== undefined && { unabridged: args.unabridged }),
@@ -660,8 +693,10 @@ async function main(): Promise<void> {
   const { subsampleReads } = await import('../src/util/array.ts')
   const { exportSvg } = await import('../src/util/svgExport.ts')
   const { applyDrawView } = await import('../src/util/drawView.ts')
-  const { drawnViewSpec, foldThreshold, readStat } =
+  const { drawnViewSpec, foldThreshold, nodeLabelField, readStat } =
     await import('../src/util/viewSpec.ts')
+  const { fetchNodeTable, tableFieldRefusal } =
+    await import('../src/util/nodeTable.ts')
 
   const api = new GBZBaseAPI()
   const { key, viewTarget, spec, trackColors } = await resolveRender(api, args)
@@ -686,6 +721,23 @@ async function main(): Promise<void> {
   }
   if (data.genesRefused !== undefined) {
     console.error(`warning: genes are not drawn: ${data.genesRefused}`)
+  }
+  const nodeTable =
+    viewTarget.nodes === undefined
+      ? undefined
+      : await fetchNodeTable(viewTarget.nodes)
+  const nodesUnnamed = tableFieldRefusal(
+    nodeLabelField(spec),
+    viewTarget.nodes,
+    nodeTable !== undefined && 'table' in nodeTable
+      ? nodeTable.table
+      : undefined,
+    nodeTable !== undefined && 'refused' in nodeTable
+      ? nodeTable.refused
+      : undefined,
+  )
+  if (nodesUnnamed !== undefined) {
+    console.error(`warning: nodes are not labelled: ${nodesUnnamed}`)
   }
   if (data.foldRefused !== undefined) {
     console.error(
@@ -746,6 +798,8 @@ async function main(): Promise<void> {
     region: data.region,
     fold,
     genes: data.genes,
+    ...(nodeTable !== undefined &&
+      'table' in nodeTable && { nodeTable: nodeTable.table }),
   })
 
   debugTiming('create()', tCreate)

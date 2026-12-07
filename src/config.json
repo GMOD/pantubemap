@@ -230,10 +230,12 @@
       "region": "circle7:1-1959",
       "haplotypes": ["circle8", "circle5", "circle4"],
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "nodes": "exampleData/toxo-mt-paper/node-labels.tsv",
       "dataType": "built-in",
       "spec": {
         "transform": [],
-        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } }
+        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } },
+        "labels": { "nodes": { "field": "label" } }
       }
     },
     {
@@ -256,10 +258,12 @@
       "region": "circle3:1-1725",
       "haplotypes": ["circle6"],
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "nodes": "exampleData/toxo-mt-paper/node-labels.tsv",
       "dataType": "built-in",
       "spec": {
         "transform": [],
-        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } }
+        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } },
+        "labels": { "nodes": { "field": "label" } }
       }
     },
     {
@@ -283,10 +287,12 @@
       "haplotypes": ["circle2", "circle1"],
       "context": 0,
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "nodes": "exampleData/toxo-mt-paper/node-labels.tsv",
       "dataType": "built-in",
       "spec": {
         "transform": [],
-        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } }
+        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } },
+        "labels": { "nodes": { "field": "label" } }
       }
     },
     {
@@ -313,10 +319,12 @@
       "region": "circle7:1-1959",
       "haplotypes": ["circle5", "circle4"],
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "nodes": "exampleData/toxo-mt-paper/node-labels.tsv",
       "dataType": "built-in",
       "spec": {
         "transform": [],
         "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } },
+        "labels": { "nodes": { "field": "label" } },
         "facet": { "field": "read_group" }
       }
     },
@@ -339,10 +347,12 @@
       ],
       "region": "circle7:1-1959",
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "nodes": "exampleData/toxo-mt-paper/node-labels.tsv",
       "dataType": "built-in",
       "spec": {
         "transform": [],
-        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } }
+        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } },
+        "labels": { "nodes": { "field": "label" } }
       }
     },
     {

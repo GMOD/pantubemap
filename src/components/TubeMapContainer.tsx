@@ -35,6 +35,7 @@ import {
   graphRenderLimit,
 } from '../util/drawView.ts'
 import { errorMessage } from '../util/error.ts'
+import { tableFieldRefusal } from '../util/nodeTable.ts'
 import * as tubeMap from '../util/tubemap.ts'
 import {
   walksInFull,
@@ -43,6 +44,7 @@ import {
 } from '../util/unabridged.ts'
 import {
   drawnViewSpec,
+  nodeLabelField,
   nodeWidthScale,
   problemText,
   readStat,
@@ -485,7 +487,15 @@ function TubeMapContainer({
     hiddenReads = 0,
     genes,
     genesRefused,
+    nodeTable,
+    nodeTableRefused,
   } = data ?? {}
+  const nodesUnnamed = tableFieldRefusal(
+    nodeLabelField(spec),
+    viewTarget.nodes,
+    nodeTable,
+    nodeTableRefused,
+  )
 
   // Everything the user staged for the region they were looking at (read
   // groups, the pending read/node sets, the read filter and the render cap)
@@ -994,6 +1004,11 @@ function TubeMapContainer({
           <strong>Genes are not drawn</strong>: {genesRefused}.
         </Alert>
       ) : null}
+      {nodesUnnamed !== undefined ? (
+        <Alert severity="warning" sx={NOTICE_SX} data-testid="nodesUnnamed">
+          <strong>Nodes are not labelled</strong>: {nodesUnnamed}.
+        </Alert>
+      ) : null}
       {reads !== undefined &&
       reads.length > readBannerThreshold &&
       !readsBanded &&
@@ -1059,6 +1074,7 @@ function TubeMapContainer({
                   region={region}
                   fold={fold}
                   genes={genes}
+                  nodeTable={nodeTable}
                   view={drawnView}
                   nodeSequences={!viewTarget.removeSequences}
                 />

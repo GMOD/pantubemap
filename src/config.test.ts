@@ -89,6 +89,7 @@ const opened = (
 ) => ({
   colors: view.tracks.map(track => track.encoding),
   genes: view.genes,
+  nodes: view.nodes,
   context: view.context,
   spec:
     spec !== undefined && 'spec' in spec

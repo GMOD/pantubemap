@@ -5,6 +5,7 @@ import * as tubeMap from '../util/tubemap.ts'
 
 import type { ReferenceGenes } from '../genes/readGenes.ts'
 import type { FoldView } from '../util/foldVariants.ts'
+import type { NodeTable } from '../util/nodeTable.ts'
 import type { InputNode, InputTrack, InputRegion } from '../util/tubemap.ts'
 
 interface TubeMapProps {
@@ -14,6 +15,7 @@ interface TubeMapProps {
   region?: InputRegion
   fold?: FoldView
   genes?: ReferenceGenes
+  nodeTable?: NodeTable
   view: DrawView
   nodeSequences?: boolean
 }
@@ -25,6 +27,7 @@ function TubeMap({
   region,
   fold,
   genes,
+  nodeTable,
   view,
   nodeSequences = true,
 }: TubeMapProps) {
@@ -38,9 +41,20 @@ function TubeMap({
       region,
       fold,
       genes,
+      nodeTable,
     })
     return tubeMap.releaseDomBindings
-  }, [nodes, tracks, reads, region, fold, genes, view, nodeSequences])
+  }, [
+    nodes,
+    tracks,
+    reads,
+    region,
+    fold,
+    genes,
+    nodeTable,
+    view,
+    nodeSequences,
+  ])
 
   // On unmount only, since a redraw of the same data keeps the hidden tracks,
   // track order and viewport

@@ -141,10 +141,14 @@ it('opens a picked data source with the spec it states', async () => {
   )
 
   expect(setCurrentViewTarget).toHaveBeenLastCalledWith(
-    expect.objectContaining({ region: 'circle7:1-1959' }),
+    expect.objectContaining({
+      region: 'circle7:1-1959',
+      nodes: 'exampleData/toxo-mt-paper/node-labels.tsv',
+    }),
     {
       transform: [],
       nodes: { encoding: { width: { scale: { type: 'log' } } } },
+      labels: { nodes: { field: 'label' } },
       facet: { field: 'read_group' },
     },
   )

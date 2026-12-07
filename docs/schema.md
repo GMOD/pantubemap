@@ -28,6 +28,10 @@ the words tubemap-core and panbandage share. `readViewSpec` in
 Every key is optional, and an unset key takes the grammar's default, so `{}`
 draws the graph with no steps and its nodes on a log scale.
 
+Two of its words are pantubemap's own, which bandage-core's reader refuses:
+`labels.nodes.field`'s `sequence`, the bases drawn in a node a base to the
+character, and `encoding.x.rules`, rules at reference positions.
+
 A key the spec does not have, or a value outside what its key takes, is refused
 rather than read as unset:
 
@@ -44,7 +48,7 @@ A spec stating every key:
 {
   "transform": [{"type":"fold","threshold":1000},{"type":"merge"},{"type":"unstrand"}],
   "nodes": {"encoding":{"width":{"scale":{"type":"log"}},"opacity":{"value":0.5}}},
-  "labels": {"nodes":{"field":"id"}},
+  "labels": {"nodes":{"field":"node"}},
   "tubes": {"stat":"band"},
   "reads": {"show":true,"stat":"band","filter":[{"field":"mapping_quality","gte":20}],"softclips":{"show":false},"encoding":{"color":{"field":"mapping_quality"},"opacity":{"field":"mapping_quality"}}},
   "facet": {"field":"sample_name"},
@@ -79,7 +83,7 @@ The text drawn in each node.
 
 | Key | Takes | Unset | What it does |
 | --- | --- | --- | --- |
-| `labels.nodes.field` | `sequence`, `id` | `sequence` | Label each node with its bases or its id |
+| `labels.nodes.field` | `sequence`, `node`, `length`, or a column of the node table | `sequence` | Label each node with its bases, drawn where a node is a base to the character; its id; its length in bp; or its value in a column of the [node table](urlparams.md#nodes), where a node with no row and a column the table lacks name nothing. A merged chain of nodes takes its first node's id and value |
 
 ### `tubes`
 
@@ -233,6 +237,7 @@ Each entry of `DATA_SOURCES` is a view, as a link states one:
 | `tracks` | a list of [tracks](#track) | required | The files, drawn in order; include a `graph` track |
 | `bedFile` | a path or URL | none | A BED of regions, with prepared chunks in columns 4 and 5 |
 | `genes` | a path or URL | none | A GFF3, GTF or BED file of genes drawn under the map; see [Genes](views.md#genes) |
+| `nodes` | a path or URL | none | A [node table](urlparams.md#nodes), whose columns `labels.nodes.field` can name |
 | `context` | bp, a whole number from 0 | `1000` | The reference a walk file's cut keeps past each end of the region |
 | `haplotypes` | a list of `sample` or `sample#haplotype` | every haplotype | The haplotypes a walk file's cut keeps beside the reference, which it always keeps |
 | `unabridged` | `"auto"`, `"all"`, `"none"`, a list of `sample`, `sample#haplotype` or `sample#haplotype#contig`, or `{"only": [...]}` with such a list | `"auto"` | Which haplotypes of a walk file the cut reads in full where a region is too large to read whole, the rest being [length only](data.md#length-only-haplotypes): as many as fit, every one, none, those listed and then as many others as fit, or those listed and no others |
@@ -245,7 +250,7 @@ Each entry of `DATA_SOURCES` is a view, as a link states one:
 
 ### A folder's `manifest.json`
 
-A server lists each subdirectory of `dataPath` that holds a `manifest.json` under **Discovered** in the Examples menu. The manifest takes a view's `name`, `region`, `tracks`, `bedFile`, `simplify`, `removeSequences`, `context`, `genes`, every one optional, and a `trackFile` or `bedFile` with no `/` in it names a file in that folder.
+A server lists each subdirectory of `dataPath` that holds a `manifest.json` under **Discovered** in the Examples menu. The manifest takes a view's `name`, `region`, `tracks`, `bedFile`, `simplify`, `removeSequences`, `context`, `genes`, `nodes`, every one optional, and a `trackFile` or `bedFile` with no `/` in it names a file in that folder.
 <!-- prettier-ignore-end -->
 <!-- end generated: config -->
 
@@ -273,6 +278,7 @@ Auto-generated from the link parameters' description table in [`src/schemaKeys.t
 | [`haplotypes`](urlparams.md#haplotypes) | The haplotypes a walk file's cut keeps beside the reference, `sample#haplotype` each, comma-separated |
 | [`unabridged`](urlparams.md#unabridged) | Which haplotypes of a walk file the cut reads in full: `auto`, `all`, `none`, names, comma-separated, or `only:` and names for those and no others |
 | [`genes`](urlparams.md#genes) | A gene file drawn under the map |
+| [`nodes`](urlparams.md#nodes) | A node table, whose columns can label the nodes |
 | `skipAutoLoad` | Not read from a link; the app strips it from the address with the rest of the view |
 | [`spec`](urlparams.md#spec-the-view-spec) | The [view spec](#view-spec) as JSON |
 <!-- prettier-ignore-end -->

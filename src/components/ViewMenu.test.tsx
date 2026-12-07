@@ -11,7 +11,11 @@ import {
 } from '../util/viewSpec.ts'
 import { ViewMenu } from './ViewMenu.tsx'
 
-async function openMenu(folded: boolean, threshold = 0) {
+async function openMenu(
+  folded: boolean,
+  threshold = 0,
+  nodeColumns: readonly string[] = [],
+) {
   const onSpecChange = vi.fn<(spec: ViewSpec) => void>()
   render(
     <ViewMenu
@@ -21,6 +25,7 @@ async function openMenu(folded: boolean, threshold = 0) {
       onSpecChange={onSpecChange}
       folded={folded}
       hasReads
+      nodeColumns={nodeColumns}
       panbandageViewTarget={undefined}
       trackFileBaseURI={undefined}
     />,
@@ -32,6 +37,30 @@ async function openMenu(folded: boolean, threshold = 0) {
 const item = (name: RegExp) => screen.getByRole('menuitem', { name })
 const checkbox = (name: RegExp) =>
   item(name).querySelector('input[type=checkbox]')
+
+describe('the View menu, node labels', () => {
+  const labelSelect = () =>
+    within(screen.getByTestId('nodeLabelsSelect')).getByRole('combobox')
+
+  it("offers a node's own fields, then the node table's columns", async () => {
+    await openMenu(false, 0, ['label', 'gene'])
+    expect(labelSelect()).toHaveTextContent('bases')
+    await userEvent.click(labelSelect())
+    expect(
+      screen.getAllByRole('option').map(option => option.textContent),
+    ).toEqual(['bases', 'id', 'length', 'label', 'gene'])
+  })
+
+  it('labels by the column picked', async () => {
+    const onChange = await openMenu(false, 0, ['label'])
+    await userEvent.click(labelSelect())
+    await userEvent.click(screen.getByRole('option', { name: 'label' }))
+
+    expect(onChange.mock.calls[0]![0].labels).toEqual({
+      nodes: { field: 'label' },
+    })
+  })
+})
 
 describe('the View menu, folding variants', () => {
   it('offers off and three thresholds, off by default', async () => {
@@ -112,6 +141,7 @@ describe('the Reads menu', () => {
         onSpecChange={() => {}}
         folded={false}
         hasReads={hasReads}
+        nodeColumns={[]}
         panbandageViewTarget={undefined}
         trackFileBaseURI={undefined}
       />,
@@ -156,6 +186,7 @@ describe('Ignore strand', () => {
         onSpecChange={() => {}}
         folded={false}
         hasReads={false}
+        nodeColumns={[]}
         panbandageViewTarget={undefined}
         trackFileBaseURI={undefined}
       />,

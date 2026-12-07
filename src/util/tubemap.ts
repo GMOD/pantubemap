@@ -46,6 +46,7 @@ import {
   type FoldView,
 } from './foldVariants.ts'
 import { CLUSTER_FILL, HOLLOW_FILL, HOLLOW_RIM } from './hollowMark.ts'
+import { tableValue, type NodeTable } from './nodeTable.ts'
 import { packRows } from './rows.ts'
 import { capitalize } from './scales.ts'
 import { FONT } from './svgLegend.ts'
@@ -194,6 +195,7 @@ interface CreateParams {
   // The fold the nodes and tracks came out of, when they are folded
   fold?: FoldView
   genes?: ReferenceGenes
+  nodeTable?: NodeTable
 }
 
 // How a node's width is set: a base to the character, by log or linear length,
@@ -224,6 +226,7 @@ let inputReads: InputTrack[] = []
 let inputRegion: InputRegion = []
 let foldView: FoldView | undefined
 let inputGenes: ReferenceGenes | undefined
+let inputNodeTable: NodeTable | undefined
 
 // --- the latest layout ---
 // One per facet, or the one unfaceted placement
@@ -357,6 +360,7 @@ export function create(params: CreateParams): void {
   inputRegion = params.region ?? []
   foldView = params.fold
   inputGenes = params.genes
+  inputNodeTable = params.nodeTable
   createTubeMap(sameDataset)
 }
 
@@ -797,7 +801,7 @@ function drawPanel(panel: FacetPanel, first: boolean): void {
   if (first && layout.trackForRuler !== undefined) drawRuler(layout, target)
   if (nodeSizing() === 'character') drawMismatches(layout, target)
   // Drawn last so the labels paint above ruler/mismatches/reads
-  if (nodeText === 'id') drawNodeLabels(dNodes, target)
+  if (nodeText !== 'sequence') drawNodeLabels(dNodes, target, nodeText)
   if (branchLabels !== undefined) drawBranchLabels(branchLabels, target)
 }
 
@@ -1182,7 +1186,9 @@ function attachZoom(
   // Selected at the first flush, which comes once the drawing is complete
   function selectZoomDependents() {
     return {
-      nodeLabels: drawing.selectAll<SVGGElement, Node>('.node-label-group'),
+      nodeLabels: drawing.selectAll<SVGGElement, LabelledNode>(
+        '.node-label-group',
+      ),
       facetLabels: drawing.selectAll<SVGGElement, FacetLabelAnchor>(
         '.facet-label-group',
       ),
@@ -1204,8 +1210,8 @@ function attachZoom(
       // Counter-scale node labels so they stay at constant visual size when zoomed out
       // Cap counter-scale so labels don't grow unboundedly when zoomed far out
       const labelScale = Math.min(1 / pendingK, 4)
-      zoomDependents.nodeLabels.attr('transform', d => {
-        const { cx, cy } = nodeLabelAnchor(d)
+      zoomDependents.nodeLabels.attr('transform', ({ node }) => {
+        const { cx, cy } = nodeLabelAnchor(node)
         return `translate(${cx},${cy}) scale(${labelScale})`
       })
       const facetLabelScale = Math.min(1 / pendingK, FACET_LABEL_MAX_SCALE)
@@ -1802,18 +1808,43 @@ function labelTextBox(
       }
 }
 
-function drawNodeLabels(dNodes: Node[], target: AnySelection): void {
+interface LabelledNode {
+  node: Node
+  label: string
+}
+
+// A node's label by a field other than its bases, or undefined where the
+// field gives it none
+function nodeLabel(node: Node, field: string) {
+  return field === 'node'
+    ? node.name
+    : field === 'length'
+      ? `${node.sequenceLength.toLocaleString('en-US')} bp`
+      : inputNodeTable && tableValue(inputNodeTable, node.name, field)
+}
+
+function drawNodeLabels(
+  dNodes: Node[],
+  target: AnySelection,
+  field: string,
+): void {
+  const labelled = dNodes.flatMap(node => {
+    const label = nodeLabel(node, field)
+    return label === undefined || label === ''
+      ? []
+      : [{ node, label } satisfies LabelledNode]
+  })
   const groups = target
     .append('g')
     .attr('class', 'node-labels')
     .selectAll('g')
-    .data(dNodes)
+    .data(labelled)
     .enter()
     .append('g')
     .attr('class', 'node-label-group')
     // Positioned at the label anchor; zoom handler applies counter-scale here
-    .attr('transform', d => {
-      const { cx, cy } = nodeLabelAnchor(d)
+    .attr('transform', ({ node }) => {
+      const { cx, cy } = nodeLabelAnchor(node)
       return `translate(${cx},${cy})`
     })
     .style('pointer-events', 'none')
@@ -1823,7 +1854,7 @@ function drawNodeLabels(dNodes: Node[], target: AnySelection): void {
 
   const texts = groups
     .append('text')
-    .text(d => d.name)
+    .text(({ label }) => label)
     .attr('x', 0)
     .attr('y', 0)
     .attr('text-anchor', 'middle')

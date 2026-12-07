@@ -100,9 +100,10 @@ export const VIEW_SPEC_PARTS: readonly PartDoc[] = [
     keys: [
       {
         path: 'labels.nodes.field',
-        takes: words(NODE_LABEL_FIELDS),
+        takes: `${words(NODE_LABEL_FIELDS)}, or a column of the node table`,
         unset: word(nodeLabelField(NONE)),
-        description: 'Label each node with its bases or its id',
+        description:
+          "Label each node with its bases, drawn where a node is a base to the character; its id; its length in bp; or its value in a column of the [node table](urlparams.md#nodes), where a node with no row and a column the table lacks name nothing. A merged chain of nodes takes its first node's id and value",
       },
     ],
   },
@@ -229,7 +230,7 @@ export const EVERY_KEY_SPEC: ViewSpec = {
       opacity: { value: 0.5 },
     },
   },
-  labels: { nodes: { field: 'id' } },
+  labels: { nodes: { field: 'node' } },
   tubes: { stat: 'band' },
   reads: {
     show: true,

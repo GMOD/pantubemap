@@ -112,10 +112,16 @@ const READS_BANDED_LOG = spec({
   reads: { stat: 'band' },
 })
 
-const TOXO_VIEW = spec({ transform: [], nodes: LOG_NODES })
+const BLOCK_LABELS = { nodes: { field: 'label' } }
+const TOXO_VIEW = spec({
+  transform: [],
+  nodes: LOG_NODES,
+  labels: BLOCK_LABELS,
+})
 const TOXO_FACETED = spec({
   transform: [],
   nodes: LOG_NODES,
+  labels: BLOCK_LABELS,
   facet: { field: 'read_group' },
 })
 // One view of the Toxoplasma mtDNA demo, over the circle `reference`
@@ -131,7 +137,7 @@ function toxo(
   const cut = context === undefined ? '' : `&context=${context}`
   return gallery(
     `toxo-mt/${out}.png`,
-    `?tracks=${tracks}&colors=%23000000/plainColors&region=${reference}:${region}${picked}${cut}&genes=${dir}/toxo-mt-paper-annotations.bed${reads ? TOXO_FACETED : TOXO_VIEW}`,
+    `?tracks=${tracks}&colors=%23000000/plainColors&region=${reference}:${region}${picked}${cut}&genes=${dir}/toxo-mt-paper-annotations.bed&nodes=${dir}/node-labels.tsv${reads ? TOXO_FACETED : TOXO_VIEW}`,
     `${drawn} && ${text('Genes on ')}`,
     width,
   )

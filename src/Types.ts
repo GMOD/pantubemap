@@ -71,6 +71,10 @@ export interface ViewTarget {
   // tabix-indexed or small enough to read whole. Read by the page, never the
   // backend.
   genes?: string
+  // A node table, a tab-separated file whose `node` column holds node ids and
+  // each other column a field of those nodes that labels can name. Read by
+  // the page, never the backend.
+  nodes?: string
 
   // Non-essential to server, used for examples.
   name?: string
@@ -187,6 +191,7 @@ export interface FolderManifest {
   removeSequences?: boolean
   context?: number
   genes?: string
+  nodes?: string
 }
 
 // Shape returned by APIInterface.getFilenames().

@@ -551,7 +551,7 @@ describe('tubemap.create — node labels', () => {
   })
 
   it('labels every node, each with a highlight rect sized to its text', () => {
-    setView(withNodeLabels(view, 'id'))
+    setView(withNodeLabels(view, 'node'))
     const { nodes, tracks } = dataForExample('1')
     const svg = render(nodes, tracks)
 
@@ -569,8 +569,39 @@ describe('tubemap.create — node labels', () => {
     }
   })
 
+  it('labels each node with its value in a node table column, and none without a row', () => {
+    setView(withNodeLabels(view, 'block'))
+    const { nodes, tracks } = dataForExample('1')
+    const [named, ...rest] = nodes
+    tubeMap.create({
+      svgID: '#tubemap',
+      nodes,
+      tracks,
+      nodeTable: {
+        columns: ['block'],
+        rows: new Map([[named!.name, ['A']]]),
+      },
+    })
+    const labels = [
+      ...document.querySelectorAll('#tubemap .node-label-group text'),
+    ].map(text => text.textContent)
+    expect(labels).toEqual(['A'])
+    expect(rest.length).toBeGreaterThan(0)
+  })
+
+  it('labels each node with its length', () => {
+    setView(withNodeLabels(view, 'length'))
+    const { nodes, tracks } = dataForExample('1')
+    const svg = render(nodes, tracks)
+    const labels = [...svg.querySelectorAll('.node-label-group text')].map(
+      text => text.textContent,
+    )
+    expect(labels).toHaveLength(nodes.length)
+    expect(labels.every(label => label.endsWith(' bp'))).toBe(true)
+  })
+
   it('counter-scales every label to the zoom after a zoom', async () => {
-    setView(withNodeLabels(view, 'id'))
+    setView(withNodeLabels(view, 'node'))
     const { nodes, tracks } = dataForExample('1')
     const svg = render(nodes, tracks)
     tubeMap.zoomBy(0.5)

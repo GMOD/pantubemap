@@ -43,6 +43,7 @@ Each file is a local path, resolved against the working directory, or a URL.
 | `--reads`           | a GAM read track, repeatable; a [`.gai` index](data.md#indexing-reads-for-region-queries) beside the GAM is picked up, so only the blocks the region touches are read |
 | `--haplotype-index` | a `.gbz.db`'s [companion index](data.md#pointing-a-track-at-a-companion-index), which holds the real names of its haplotypes; a walk file holds the names itself      |
 | `--genes`           | a GFF3, GTF or BED file of [genes](#genes) on the reference, drawn in a lane under the map                                                                            |
+| `--nodes`           | a [node table](urlparams.md#nodes), whose columns `labels.nodes.field` can label the nodes by                                                                         |
 | `--colors`          | each file's [palettes](urlparams.md#colors), as a link's `colors=` lists them: the graph's first, then each `--reads` file's                                          |
 
 The renderer reads only walk files, `.gbz.db` and GAM. Convert anything else
@@ -95,8 +96,8 @@ link. The flag lists one entry for each file, the graph's first and then each
 `--url` takes a link from the app's **Copy link** button, or the address bar
 itself, and draws the region, tracks, colors and View menu settings in it as the
 app would have shown them ([the parameters a link can set](urlparams.md)).
-`--region`, `--genes`, `--colors` and the view options below override the link's
-settings.
+`--region`, `--genes`, `--nodes`, `--colors` and the view options below override
+the link's settings.
 
 A link's graph has to be readable by the in-browser backend, which means a
 walk-file or `.gbz.db` graph; the CLI refuses a link to a `.vg`/`.xg`/`.gbz`

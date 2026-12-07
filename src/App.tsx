@@ -33,6 +33,7 @@ import {
   type FetchKey,
   type TubeMapData,
 } from './components/tubeMapData.ts'
+import { useNodeTable } from './components/useNodeTable.ts'
 import { useReferenceGenes } from './components/useReferenceGenes.ts'
 import { config } from './config-global.mjs'
 import { dataOriginTypes, type DataOrigin } from './enums.ts'
@@ -246,7 +247,11 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
     unfolded === undefined
       ? undefined
       : foldTubeMapData(unfolded, foldThreshold(spec))
-  const data = folded === undefined ? undefined : { ...folded, ...genes }
+  const nodeTable = useNodeTable(
+    dataOrigin === dataOriginTypes.API ? viewTarget.nodes : undefined,
+  )
+  const data =
+    folded === undefined ? undefined : { ...folded, ...genes, ...nodeTable }
 
   const apiModes: Record<APIMode, () => APIInterface> = {
     local: sharedLocalAPI,
@@ -406,6 +411,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
             folded={data?.fold !== undefined}
             compressedViewLocked={viewTarget.removeSequences}
             hasReads={hasReads}
+            nodeColumns={data?.nodeTable?.columns ?? []}
             panbandageViewTarget={
               dataOrigin === dataOriginTypes.API ? viewTarget : undefined
             }

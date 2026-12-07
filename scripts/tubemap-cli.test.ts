@@ -369,6 +369,59 @@ describe('tubemap-cli', () => {
     }, 60_000)
   })
 
+  describe('--nodes', () => {
+    const TOXO = 'exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz'
+    const NAMES = 'exampleData/toxo-mt-paper/node-labels.tsv'
+    const BY_LABEL = JSON.stringify({
+      transform: [],
+      labels: { nodes: { field: 'label' } },
+    })
+    const flags = ['--graph', TOXO, '--region', 'circle7:1-1959']
+    const labels = (svg: string) =>
+      [
+        ...svg.matchAll(
+          /class="node-label-group"[^>]*>(?:<rect[^>]*\/>)?<text[^>]*>([^<]*)</g,
+        ),
+      ].map(([, label]) => label)
+
+    it.concurrent("labels each node with its block from a node table, as a link's nodes= does", async () => {
+      const [flag, linked] = await Promise.all([
+        render('nodes-flag', [...flags, '--nodes', NAMES, '--spec', BY_LABEL]),
+        render('nodes-link', [
+          '--url',
+          `?tracks=graph:${TOXO}&region=circle7:1-1959&nodes=${NAMES}&spec=${encodeURIComponent(BY_LABEL)}`,
+        ]),
+      ])
+      expect(labels(flag)).toEqual(expect.arrayContaining(['J', 'E', 'A', 'T']))
+      expect(labels(flag)).not.toContain('11')
+      expect(linked === flag).toBe(true)
+    }, 60_000)
+
+    it.concurrent('warns and labels nothing by a column the table lacks', async () => {
+      const out = path.join(outDir, 'nodes-missing.svg')
+      const { stderr } = await run(
+        process.execPath,
+        [
+          '--experimental-strip-types',
+          path.join(REPO, 'scripts', 'tubemap-cli.ts'),
+          ...flags,
+          '--nodes',
+          NAMES,
+          '--spec',
+          JSON.stringify({ labels: { nodes: { field: 'block' } } }),
+          '--out',
+          out,
+        ],
+        { cwd: REPO },
+      )
+      expect(stderr).toContain(
+        `warning: nodes are not labelled: the node table`,
+      )
+      expect(stderr).toContain('has no column "block"; it has "label"')
+      expect(labels(await readFile(out, 'utf8'))).toEqual([])
+    }, 60_000)
+  })
+
   describe('--genes', () => {
     const CHRM = 'exampleData/hprc-chrM.GRCh38.walks.gz'
     const REGION = 'GRCh38#chrM:560-1700'

@@ -217,6 +217,12 @@ export const DATA_SOURCE_KEYS: Record<keyof DataSource, KeyDoc> = {
     description:
       'A GFF3, GTF or BED file of genes drawn under the map; see [Genes](views.md#genes)',
   },
+  nodes: {
+    takes: 'a path or URL',
+    unset: 'none',
+    description:
+      'A [node table](urlparams.md#nodes), whose columns `labels.nodes.field` can name',
+  },
   context: {
     takes: 'bp, a whole number from 0',
     unset: '`1000`',
@@ -283,6 +289,7 @@ export const MANIFEST_KEYS: Record<keyof FolderManifest, true> = {
   removeSequences: true,
   context: true,
   genes: true,
+  nodes: true,
 }
 
 export interface ParamDoc {
@@ -335,6 +342,10 @@ export const VIEW_PARAMS: Record<ViewParamKey, ParamDoc> = {
     section: 'unabridged',
   },
   genes: { description: 'A gene file drawn under the map', section: 'genes' },
+  nodes: {
+    description: 'A node table, whose columns can label the nodes',
+    section: 'nodes',
+  },
   skipAutoLoad: {
     description:
       'Not read from a link; the app strips it from the address with the rest of the view',

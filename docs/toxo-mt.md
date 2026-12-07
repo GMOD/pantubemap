@@ -84,6 +84,14 @@ its coxI nucleotide entry is a partial RT-PCR product. Three files hold them:
 The demos load `toxo-mt-paper-annotations.bed`, the whole genes and the blocks,
 so the lane under each map has a row of blocks and a row for the gene.
 
+`node-labels.tsv` names each node for its block, as the table above does, in a
+`label` column beside the node's id. It is a [node table](urlparams.md#nodes):
+the demos load it with `nodes=` and label each node by that column with
+`"labels":{"nodes":{"field":"label"}}` in the view spec, so the app's nodes
+carry the same letters as the R figures, which read the same file. **View →
+Label nodes by** switches between the block, the node's id and its length. Node
+4, the end C and H share, has an empty label and goes unlabelled.
+
 ## Whole circles in the app
 
 A walk file stores every node of every circle, but not the step from a circle's
@@ -96,14 +104,14 @@ the GFA's paths whole.
 
 ## cob
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz&colors=%23000000/plainColors&region=circle7:1-1959&haplotypes=circle8,circle5,circle4&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/cob.png" alt="circle7 runs J, E, A, T; circle8 shares cob; circle5 turns from A to P; circle4 starts at A"></a>
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz&colors=%23000000/plainColors&region=circle7:1-1959&haplotypes=circle8,circle5,circle4&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}}}"><img src="images/toxo-mt/cob.png" alt="circle7 runs J, E, A, T; circle8 shares cob; circle5 turns from A to P; circle4 starts at A"></a>
 
 circle7, in black, and circle8, in green, run J, E, A and T, and hold cob whole.
 circle5, in orange, leaves A for P, and circle4, in blue, joins at A.
 
 ## coxI
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle3.walks.gz&colors=%23000000/plainColors&region=circle3:1-1725&haplotypes=circle6&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/coxI.png" alt="circle3 runs Q, C, S and V backwards, which hold coxI; circle6 leaves after the end C and H share, through H, P, A, N, Fp and R"></a>
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle3.walks.gz&colors=%23000000/plainColors&region=circle3:1-1725&haplotypes=circle6&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}}}"><img src="images/toxo-mt/coxI.png" alt="circle3 runs Q, C, S and V backwards, which hold coxI; circle6 leaves after the end C and H share, through H, P, A, N, Fp and R"></a>
 
 circle3 holds coxI whole, read backwards from Q to V. circle6, in blue, shares Q
 and the 50 bp that end both C and H, then takes H in place of C and runs through
@@ -111,7 +119,7 @@ P, A, N, Fp and R before it rejoins at S and V.
 
 ## coxIII
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle9.walks.gz&colors=%23000000/plainColors&region=circle9:868-1602&haplotypes=circle2,circle1&context=0&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}"><img src="images/toxo-mt/coxIII.png" alt="coxIII's window of circle9: V, L, J, B, M; circle1 shares V and L, circle2 J, B and M"></a>
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle9.walks.gz&colors=%23000000/plainColors&region=circle9:868-1602&haplotypes=circle2,circle1&context=0&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}}}"><img src="images/toxo-mt/coxIII.png" alt="coxIII's window of circle9: V, L, J, B, M; circle1 shares V and L, circle2 J, B and M"></a>
 
 The view opens on coxIII alone (`region=circle9:868-1602&context=0`), since
 circle9 passes J and B twice. Here circle1, in blue, runs V and L, and circle2,
@@ -125,7 +133,7 @@ to Mp and M, so the lane draws coxIII twice: `coxIII (1/2) →` under V and L, a
 
 ## Reads by the genes they hold
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz,read:exampleData/toxo-mt-paper/toxo-mt-paper.sorted.gam&colors=%23000000/plainColors&region=circle7:1-1959&haplotypes=circle5,circle4&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22facet%22:{%22field%22:%22read_group%22}}"><img src="images/toxo-mt/reads-by-gene.png" alt="The SRR32985080 reads in one panel for each set of whole genes they hold, over circle7"></a>
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz,read:exampleData/toxo-mt-paper/toxo-mt-paper.sorted.gam&colors=%23000000/plainColors&region=circle7:1-1959&haplotypes=circle5,circle4&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}},%22facet%22:{%22field%22:%22read_group%22}}"><img src="images/toxo-mt/reads-by-gene.png" alt="The SRR32985080 reads in one panel for each set of whole genes they hold, over circle7"></a>
 
 Each read's read group names the whole genes it holds: a read holds a gene when
 its path through the graph runs through every block of the gene, end to end, in
@@ -257,4 +265,6 @@ Every file here comes from scripts in `scripts/toxo-mt/`:
 The scripts need `vg`, `gfa-to-tabix`, BLAST+, `minimap2`, `samtools`,
 sra-tools, `curl`, `unzip` and Python 3, and rebuild every file byte for byte.
 `pnpm screenshots toxo-mt` retakes the app screenshots, and the **Examples**
-menu has the nine circles, the gene views and the reads view.
+menu has the nine circles, the gene views and the reads view, each opening as
+its link on this page does, with the same node widths, block labels and read
+facet.

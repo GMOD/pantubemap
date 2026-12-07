@@ -29,7 +29,7 @@ const EVERYTHING: ViewSpec = {
   nodes: {
     encoding: { width: { scale: { type: 'identity' } }, opacity: { value: 0 } },
   },
-  labels: { nodes: { field: 'id' } },
+  labels: { nodes: { field: 'node' } },
   tubes: { stat: 'band' },
   reads: {
     show: false,
@@ -80,6 +80,22 @@ describe('readViewSpec', () => {
         message: 'is no key of nodes.encoding, which takes width, opacity',
       },
     ])
+  })
+
+  it('labels nodes by a field of their own or any column of a node table', () => {
+    for (const field of ['sequence', 'node', 'length', 'label']) {
+      expect(readViewSpec({ labels: { nodes: { field } } })).toEqual({
+        spec: { labels: { nodes: { field } } },
+      })
+    }
+    for (const field of ['', 7, null]) {
+      expect(problemsOf({ labels: { nodes: { field } } })).toEqual([
+        {
+          path: 'labels.nodes.field',
+          message: `is ${JSON.stringify(field)}, where it takes one of "sequence", "node", "length" or a column of the node table`,
+        },
+      ])
+    }
   })
 
   it('refuses a value outside its table, by its path', () => {

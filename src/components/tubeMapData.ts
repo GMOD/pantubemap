@@ -9,6 +9,7 @@ import * as tubeMap from '../util/tubemap.ts'
 import type { AbridgedCut, FetchTarget, Tracks } from '../Types.ts'
 import type { APIInterface, ChunkedDataResponse } from '../api/APIInterface.ts'
 import type { FoldView } from '../util/foldVariants.ts'
+import type { NodeTable } from '../util/nodeTable.ts'
 import type {
   InputNode,
   InputRegion,
@@ -75,6 +76,9 @@ export interface TubeMapData {
   // Set where the view names a gene file: its genes, or why none are drawn
   genes?: ReferenceGenes
   genesRefused?: string
+  // Set where the view names a node table: the table, or why it is not read
+  nodeTable?: NodeTable
+  nodeTableRefused?: string
 }
 
 const withHaplotype = <T extends { name?: string; freq?: number }>(track: T) =>

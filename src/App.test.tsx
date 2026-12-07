@@ -360,13 +360,16 @@ describe('remembered preferences', () => {
       expect(screen.queryByText('Color legend')).not.toBeInTheDocument()
     })
 
-    await userEvent.click(screen.getByRole('menuitem', { name: /node labels/ }))
+    await userEvent.click(
+      within(screen.getByTestId('nodeLabelsSelect')).getByRole('combobox'),
+    )
+    await userEvent.click(screen.getByRole('option', { name: 'id' }))
     expect(
       JSON.parse(localStorage.getItem('sequenceTubeMap.spec') ?? '{}'),
     ).toEqual({
       transform: [{ type: 'merge' }],
       nodes: { encoding: { width: { scale: { type: 'identity' } } } },
-      labels: { nodes: { field: 'id' } },
+      labels: { nodes: { field: 'node' } },
     })
   })
 
@@ -374,7 +377,7 @@ describe('remembered preferences', () => {
     localStorage.setItem('sequenceTubeMap.legendVisible', 'false')
     localStorage.setItem(
       'sequenceTubeMap.spec',
-      JSON.stringify({ labels: { nodes: { field: 'id' } } }),
+      JSON.stringify({ labels: { nodes: { field: 'node' } } }),
     )
     renderApp()
     await drawSyntheticExample()

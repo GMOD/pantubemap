@@ -66,7 +66,7 @@ export function fetchTargetFor(
   spec: ViewSpec,
   drawAnyway = false,
 ): FetchTarget {
-  const { genes: _readAfter, ...graphTarget } = viewTarget
+  const { genes: _genes, nodes: _nodes, ...graphTarget } = viewTarget
   const target = {
     ...graphTarget,
     tracks: viewTarget.tracks.map(

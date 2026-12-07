@@ -80,7 +80,7 @@ describe('TubeMap', () => {
         reads={example.reads}
         view={{
           ...view,
-          spec: withNodeLabels(view.spec, 'id'),
+          spec: withNodeLabels(view.spec, 'node'),
         }}
       />,
     )

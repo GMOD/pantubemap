@@ -262,6 +262,30 @@ Path or URL to a GFF3, GTF or BED file of genes on the reference assembly; see
 - It reads the file after the graph, so changing it fetches no new graph.
 - **File → Gene file…** sets it.
 
+### `nodes`
+
+Path or URL to a node table: a tab-separated file with a header row whose first
+column, `node`, holds the graph's node ids, and whose every other column is a
+field of those nodes. `nodes=exampleData/toxo-mt/node-labels.tsv`.
+
+```
+node	label
+1	C
+2	E
+```
+
+- The view spec's `labels.nodes.field` names a column to label each node with
+  its value there: `spec={"labels":{"nodes":{"field":"label"}}}`, or **View →
+  Label nodes by**, which lists the table's columns.
+- A node with no row is not labelled. A column the table lacks, or a column
+  named where the view loads no table, labels no node, and a notice above the
+  map says why.
+- A merged chain of nodes takes its first node's value.
+- The page reads the file itself, so it works with every data source, and
+  changing it fetches no new graph.
+- The graph grammar names the same file `data.nodes.url`, beside
+  `data.samples.url`.
+
 ---
 
 ## Examples

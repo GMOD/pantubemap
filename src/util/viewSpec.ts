@@ -33,7 +33,9 @@ export const READ_COLOR_FIELDS = ['strand', 'mapping_quality'] as const
 export type ReadColorField = (typeof READ_COLOR_FIELDS)[number] | 'read_set'
 
 export const NODE_WIDTH_SCALES = ['identity', 'log'] as const
-export const NODE_LABEL_FIELDS = ['sequence', 'id'] as const
+// A node's own fields a label can name; any other is a column of the view's
+// node table
+export const NODE_LABEL_FIELDS = ['sequence', 'node', 'length'] as const
 export const STATS = ['identity', 'band'] as const
 export const STEP_TYPES = ['fold', 'merge', 'unstrand'] as const
 export const MAPPING_QUALITY = ['mapping_quality'] as const
@@ -52,8 +54,9 @@ export interface ViewSpec {
       opacity?: { value: number }
     }
   }
-  // What a node is labelled with: its bases, or its id
-  labels?: { nodes?: { field: (typeof NODE_LABEL_FIELDS)[number] } }
+  // What a node is labelled with: its bases, its id, its length, or a column
+  // of the node table
+  labels?: { nodes?: { field: string } }
   // ggplot2's stat: each walk as it is, or one band per node-to-node edge,
   // drawn as thick as the walks taking it
   tubes?: { stat?: Stat }
@@ -223,10 +226,7 @@ export function withNodeEncoding(spec: ViewSpec, encoding: NodeEncoding) {
   }
 }
 
-export function withNodeLabels(
-  spec: ViewSpec,
-  field: (typeof NODE_LABEL_FIELDS)[number],
-) {
+export function withNodeLabels(spec: ViewSpec, field: string) {
   return { ...spec, labels: { nodes: { field } } }
 }
 
@@ -485,10 +485,15 @@ export function readViewSpec(
       fields?.nodes === undefined
         ? undefined
         : part(fields.nodes, 'labels.nodes', ['field'])
+    const stated = nodeLabels?.field
     const field =
       nodeLabels === undefined
         ? undefined
-        : oneOf(nodeLabels.field, 'labels.nodes.field', NODE_LABEL_FIELDS)
+        : accepted(
+            typeof stated === 'string' && stated !== '' ? stated : undefined,
+            'labels.nodes.field',
+            `is ${shown(stated)}, where it takes one of ${listed(NODE_LABEL_FIELDS)} or a column of the node table`,
+          )
     return fields === undefined
       ? undefined
       : field === undefined

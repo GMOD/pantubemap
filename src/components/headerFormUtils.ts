@@ -94,6 +94,7 @@ export function normalizeViewTarget(target: ViewTarget): ViewTarget {
       unabridged: target.unabridged,
     }),
     ...(target.genes !== undefined && { genes: target.genes }),
+    ...(target.nodes !== undefined && { nodes: target.nodes }),
     ...(target.skipAutoLoad !== undefined && {
       skipAutoLoad: target.skipAutoLoad,
     }),
@@ -206,6 +207,7 @@ export function discoverDataSources(
       removeSequences: manifest?.removeSequences,
       ...(manifest?.context !== undefined && { context: manifest.context }),
       ...(manifest?.genes !== undefined && { genes: manifest.genes }),
+      ...(manifest?.nodes !== undefined && { nodes: manifest.nodes }),
     })
   }
   out.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
@@ -260,7 +262,8 @@ export function viewTargetsEqual(
     JSON.stringify(a.haplotypes ?? []) === JSON.stringify(b.haplotypes ?? []) &&
     JSON.stringify(a.unabridged ?? 'auto') ===
       JSON.stringify(b.unabridged ?? 'auto') &&
-    a.genes === b.genes
+    a.genes === b.genes &&
+    a.nodes === b.nodes
   )
 }
 
@@ -268,8 +271,8 @@ export function viewTargetsEqual(
 // walks are read in full
 export function sameGraphView(a: ViewTarget, b: ViewTarget) {
   return viewTargetsEqual(
-    { ...a, genes: undefined, unabridged: undefined },
-    { ...b, genes: undefined, unabridged: undefined },
+    { ...a, genes: undefined, nodes: undefined, unabridged: undefined },
+    { ...b, genes: undefined, nodes: undefined, unabridged: undefined },
   )
 }
 

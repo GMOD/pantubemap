@@ -64,7 +64,7 @@ const shots = [
     query: view(COB_GRAPH, COB + THREE, {
       transform: [],
       nodes: LOG,
-      labels: { nodes: { field: 'id' } },
+      labels: { nodes: { field: 'node' } },
     }),
   },
   {

@@ -67,6 +67,7 @@ export const VIEW_PARAM_KEYS = [
   'haplotypes',
   'unabridged',
   'genes',
+  'nodes',
   'skipAutoLoad',
   'spec',
 ] as const
@@ -347,6 +348,7 @@ function parseViewFields(params: Map<string, string>) {
   const haplotypes = readList(params, 'haplotypes')?.filter(name => name !== '')
   const unabridged = readStatedUnabridged(readScalar(params, 'unabridged'))
   const genes = readScalar(params, 'genes')
+  const nodes = readScalar(params, 'nodes')
   return {
     ...(region !== undefined && { region }),
     ...(bedFile !== undefined && { bedFile }),
@@ -357,6 +359,7 @@ function parseViewFields(params: Map<string, string>) {
     ...(haplotypes !== undefined && haplotypes.length > 0 && { haplotypes }),
     ...(unabridged !== undefined && { unabridged }),
     ...(genes !== undefined && genes !== '' && { genes }),
+    ...(nodes !== undefined && nodes !== '' && { nodes }),
   }
 }
 
@@ -498,6 +501,7 @@ export function viewTargetToUrlParams(
       : [listParam('haplotypes', target.haplotypes)]),
     ...unabridgedParams(statedUnabridged(target.unabridged)),
     ...(target.genes === undefined ? [] : [scalarParam('genes', target.genes)]),
+    ...(target.nodes === undefined ? [] : [scalarParam('nodes', target.nodes)]),
     ...(spec === undefined ? [] : [specParam(spec)]),
   ].join('&')
 }

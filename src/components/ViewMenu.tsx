@@ -16,6 +16,7 @@ import {
   ignoresStrand,
   mappingQualityCutoff,
   mergesNodes,
+  NODE_LABEL_FIELDS,
   nodeLabelField,
   nodeOpacity,
   nodeWidthScale,
@@ -50,6 +51,12 @@ const MAPPING_QUALITY_VALUES = Array.from(
   { length: MAX_MAPPING_QUALITY + 1 },
   (_, i) => i,
 )
+
+const NODE_LABEL_NAMES: Partial<Record<string, string>> = {
+  sequence: 'bases',
+  node: 'id',
+  length: 'length',
+}
 
 const SELECT_PROPS = {
   variant: 'standard',
@@ -126,6 +133,8 @@ interface ViewMenuProps {
   // Whether a read track is loaded, without which the Reads menu has nothing
   // to act on
   hasReads: boolean
+  // The columns of the node table the view reads, which labels can name
+  nodeColumns: readonly string[]
   panbandageViewTarget: ViewTarget | undefined
   trackFileBaseURI: string | undefined
 }
@@ -138,6 +147,7 @@ export function ViewMenu({
   folded,
   compressedViewLocked,
   hasReads,
+  nodeColumns,
   panbandageViewTarget,
   trackFileBaseURI,
 }: ViewMenuProps) {
@@ -163,16 +173,29 @@ export function ViewMenu({
               }}
               testid="legendToggleMenuItem"
             />
-            <CheckboxMenuItem
-              label="Show node labels"
-              checked={label === 'id'}
-              onToggle={() => {
-                onSpecChange(
-                  withNodeLabels(spec, label === 'id' ? 'sequence' : 'id'),
-                )
-              }}
-              helpText="Displays the numeric node ID on each graph node."
-            />
+            <SelectMenuRow
+              label="Label nodes by"
+              labelId="nodeLabelsLabel"
+              helpText="Writes a label over each node: its bases, drawn where a node is a base to the character; its id; its length; or its value in a column of the node table a link names with nodes=, whose columns are listed here once it is read."
+            >
+              <Select
+                {...SELECT_PROPS}
+                labelId="nodeLabelsLabel"
+                value={label}
+                onChange={e => {
+                  onSpecChange(withNodeLabels(spec, e.target.value))
+                }}
+                data-testid="nodeLabelsSelect"
+              >
+                {[
+                  ...new Set([...NODE_LABEL_FIELDS, ...nodeColumns, label]),
+                ].map(field => (
+                  <MenuItem value={field} key={field}>
+                    {NODE_LABEL_NAMES[field] ?? field}
+                  </MenuItem>
+                ))}
+              </Select>
+            </SelectMenuRow>
             {compressedViewLocked ? null : (
               <CheckboxMenuItem
                 label="Compressed view"
