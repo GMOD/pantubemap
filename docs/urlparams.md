@@ -128,8 +128,8 @@ each file type takes.
 tracksJson=[{"trackType":"graph","encoding":{"color":{"field":"reference","scale":{"domain":[true,false],"range":["blues","reds"]}}}}]
 ```
 
-For a legacy hosted `.gbz.db` with its haplotype names in a separate index, the
-track names both files, which is the form the in-browser backend reads (see
+For a hosted `.gbz.db` with its haplotype names in a separate index, the track
+names both files, which is the form the in-browser backend reads (see
 [data.md](data.md#pointing-a-track-at-a-companion-index)):
 
 ```

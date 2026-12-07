@@ -41,7 +41,7 @@ replaces that fallback with:
   [`@gmod/gfa-tabix`](https://github.com/GMOD/gfa-tabix-js): one file per
   reference sample, every haplotype under its `sample#haplotype#contig` name
   with no companion index. This is the format the bundled examples use.
-- **Legacy `.gbz.db` read in pure TypeScript** via
+- **`.gbz.db` read in pure TypeScript** via
   [`@gmod/gbz-base`](https://github.com/GMOD/gbz-base-js), with no WASM, Rust
   toolchain or vendored binary. It walks the SQLite b-trees directly and touches
   only the pages a query needs.
@@ -179,9 +179,9 @@ Also upstream's:
 ## Trade-offs
 
 - In-browser mode reads a plain GFA up to 400 MB, gfa-to-tabix walk files and
-  legacy `.gbz.db`. A bigger graph needs a one-time `gfa-to-tabix --walks` (or
-  `vg` + `gbz-base construct`) conversion; upstream's server mode takes `.xg`
-  and `.vg` directly.
+  `.gbz.db`. A bigger graph needs a one-time `gfa-to-tabix --walks` (or `vg` +
+  `gbz-base construct`) conversion; upstream's server mode takes `.xg` and `.vg`
+  directly.
 - A hosted `.gam` with its `.gam.gai` beside it is read by range requests;
   without the index it is downloaded whole.
 - The fork is not a maintained superset of upstream, and the diff is not kept

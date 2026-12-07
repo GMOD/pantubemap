@@ -92,8 +92,8 @@ app fetches only the region it draws.
 ### gbz-base databases
 
 The app also reads a [gbz-base](https://github.com/jltsiren/gbz-base) database
-(`.gbz.db`), the older format. Only it gives node regions such as `node:42-55`,
-read counts per path, and a haplotype's sequence past the end of the reference:
+(`.gbz.db`). Only it gives node regions such as `node:42-55`, read counts per
+path, and a haplotype's sequence past the end of the reference:
 
 ```bash
 vg gbwt -G graph.gfa --gbz-format -g graph.gbz

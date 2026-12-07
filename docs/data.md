@@ -78,12 +78,12 @@ Everything runs in your browser, so files never leave your machine.
 
 **Accepted formats**
 
-| Track | Formats                                                            |
-| ----- | ------------------------------------------------------------------ |
-| Graph | `.gfa` or `.gfa.gz`, up to 400 MB uncompressed                     |
-| Graph | `.walks.gz` with its `.idx`                                        |
-| Graph | legacy: `.gbz.db` or `.db`, with an optional `.haplotype-index.db` |
-| Reads | `.gam` (unsorted) or `.sorted.gam` + `.sorted.gam.gai` (indexed)   |
+| Track | Formats                                                          |
+| ----- | ---------------------------------------------------------------- |
+| Graph | `.gfa` or `.gfa.gz`, up to 400 MB uncompressed                   |
+| Graph | `.walks.gz` with its `.idx`                                      |
+| Graph | `.gbz.db` or `.db`, with an optional `.haplotype-index.db`       |
+| Reads | `.gam` (unsorted) or `.sorted.gam` + `.sorted.gam.gai` (indexed) |
 
 The upload dialog pairs a graph with the companion files dropped in with it: a
 walk file with its `.idx`, and `graph.gbz.db` with `graph.haplotype-index.db`.
@@ -303,9 +303,9 @@ describes how a walk file stores such sequence.
 
 ### Converting a graph to `.gbz.db`
 
-The browser still reads the legacy `.gbz.db` format, through
-[`@gmod/gbz-base`](https://github.com/GMOD/gbz-base-js), but new graphs should
-be walk files. Only a `.gbz.db` gives you:
+The browser also reads a `.gbz.db`, through
+[`@gmod/gbz-base`](https://github.com/GMOD/gbz-base-js). Only a `.gbz.db` gives
+you:
 
 - a node region (`node:42-55`)
 - the Reads column of the paths panel, which counts an uploaded GAM's reads on
@@ -462,8 +462,8 @@ and CloudFront provide.
 - The browser reads the file by range requests, so a whole-pangenome graph works
   without downloading the whole file
 - The bundled **HPRC v2.1 whole genome** examples read a 1.6 GB walk file on
-  jbrowse.org and the legacy 10 GB `.gbz.db` on HPRC's S3, where a 500 bp window
-  takes 15 requests and a megabyte
+  jbrowse.org and the 10 GB `.gbz.db` on HPRC's S3, where a 500 bp window takes
+  15 requests and a megabyte
 - Bigger windows take proportionally more; the gbz-base reader's README has
   numbers for MHC- and LPA-scale queries
 
@@ -471,7 +471,7 @@ and CloudFront provide.
 
 The **Examples** menu groups its entries by backend. A `(gfa-to-tabix walks)` in
 the name marks a graph the browser reads itself, `(plain GFA)` a GFA it parses
-whole, and `(gbz-base)` the legacy `.gbz.db` copy of the same graph.
+whole, and `(gbz-base)` the `.gbz.db` copy of the same graph.
 
 ![The Examples menu, grouped by backend](images/examples-menu-grouped.png)
 

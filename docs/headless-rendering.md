@@ -38,7 +38,7 @@ Each file is a local path, resolved against the working directory, or a URL.
 
 | Flag                | Takes                                                                                                                                                                 |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--graph`           | a [plain GFA](data.md#opening-a-plain-gfa), a [gfa-to-tabix walk file](data.md#reading-gfa-to-tabix-walk-files) or a legacy `.gbz.db`                                 |
+| `--graph`           | a [plain GFA](data.md#opening-a-plain-gfa), a [gfa-to-tabix walk file](data.md#reading-gfa-to-tabix-walk-files) or a `.gbz.db`                                        |
 | `--region`          | the region to draw                                                                                                                                                    |
 | `--reads`           | a GAM read track, repeatable; a [`.gai` index](data.md#indexing-reads-for-region-queries) beside the GAM is picked up, so only the blocks the region touches are read |
 | `--haplotype-index` | a `.gbz.db`'s [companion index](data.md#pointing-a-track-at-a-companion-index), which holds the real names of its haplotypes; a walk file holds the names itself      |

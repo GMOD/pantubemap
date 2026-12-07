@@ -255,7 +255,7 @@ and pushes filename changes over a websocket.
 
 ```
 LocalAPI ──Comlink──> Worker ──> GBZBaseAPI ──┬──> @gmod/gfa-tabix ──> .walks.gz (+.idx)
-                                              ├──> @gmod/gbz-base ──> .gbz.db (legacy)
+                                              ├──> @gmod/gbz-base ──> .gbz.db
                                               │     (BlobFile | RemoteFile)
                                               └──> src/api/gam ──> .gam (+.gai)
 ```
@@ -283,7 +283,7 @@ the fetching and decoding:
     walks in full only where the first cut is past it. A folded map's cut has no
     bound of the app's. `src/util/abridgedCut.ts` holds every read of what the
     cut says it did.
-- **Legacy graphs** come from `@gmod/gbz-base`, which reads `.gbz.db` SQLite
+- **gbz-base graphs** come from `@gmod/gbz-base`, which reads `.gbz.db` SQLite
   b-trees directly. Node regions and the paths panel's read counts exist only on
   this path. An uploaded file is read from its `Blob`; a URL is read by HTTP
   range requests, so a hosted whole-chromosome database is queried without
