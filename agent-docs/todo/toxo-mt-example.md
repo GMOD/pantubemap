@@ -2,8 +2,9 @@
 name: toxo-mt-example
 description:
   The Toxoplasma mtDNA example is finished as data, scripts, docs and figures,
-  from public data alone; what is left are fixes in the app and the R packages
-  that its reviews found, and whole circles in walk files.
+  from public data alone; what is left are the walk facet waiting on a
+  tubemap-core release, fixes in the R packages that its reviews found, and
+  whole circles in walk files.
 metadata:
   category: ready
   area: rendering
@@ -92,9 +93,17 @@ overprinting past four rows, false introns across layout gaps, clipped labels)
 are fixed by a redesign recorded in
 [reference/gene-lane.md](../reference/gene-lane.md).
 
-- **Palette.** `plainColors` in `src/util/palettes.ts` has ten colours, so past
-  ten other paths the 11th takes the 1st's colour. The Toxo views have nine
-  circles now, so it no longer shows here.
+- **Facet by walk waits on tubemap-core.** The per-circle panels (one circle
+  lifted, the rest grey, a panel each) are built and tested on two pushed
+  branches: tubemap-core `facet-walk` (`b147673`, a `feat!`, so 5.0.0: `walks`
+  and `facet.field: "walk"` in `TubeMapSpec`, `facetWalks`, `liftedWalkNames`)
+  and pantubemap `facet-walk` (the app side, the `circles-lifted` figure and its
+  section on the Toxo page, still on the course circles' names). To land:
+  release core, bump `@jbrowse/tubemap-core` to 5.0.0 with its lockfile on the
+  app branch, rebase it onto main (moving its Toxo link and figure to circle7,
+  circle8, circle3 and circle9), rerun the tests and `pnpm screenshots toxo-mt`,
+  and fast-forward main. The app branch was pushed past its pre-push typecheck,
+  which cannot pass until core is released.
 
 ## Whole circles in walk files
 
@@ -120,7 +129,9 @@ Seen on the course graph's circles (names above).
   - setting `data = list(reference = …)` or `genes=` changes the force layout,
     so per-circle gene marks cannot share one map;
   - nodes cannot be labelled from a name table, so `figures.R` overlays
-    `geom_label` at node centres;
+    `geom_label` at node centres. The grammar has the spelling now, agreed with
+    the bandage-core session on 7 December: `data.nodes.url` names the table,
+    its columns are node fields, and `labels.nodes.field: "label"` names one;
   - the block rows and ribbons are drawn in `figures.R` (`block_rows`); a
     `block_rows()` in ggbandage would read a GFA, a blocks BED, a genes BED and
     `synteny-ribbons.tsv` and draw them.
@@ -152,3 +163,56 @@ Fixed in ggtubemap and redrawn here (`threaded-circles`, `cob-tubemap`,
   as Okabe-Ito or category10 runs out and repeats, the app's own fault; past
   about ten hues at one lightness some pair is always close, and dealing them
   out keeps that pair from being neighbours.
+
+## Decided: the app (7 December)
+
+The owner's three app calls (block letters, a spec on Examples entries,
+highlighting chosen haplotypes) and the palette fault, each decided here. All
+are on main but the walk facet, above.
+
+- **Palette repeats.** `plainColors` and `lightColors` hold twenty colours each:
+  category10's (and its light version) and ten more each, picked greedily as the
+  colour furthest by CIEDE2000 from every colour before it, black, white, the
+  greys and the other palette (the plain ones all at least 17 apart). The legend
+  names each path while no two drawn share a colour, for every palette, and
+  shows the palette in one row once they repeat, so the key and the map cannot
+  disagree; the categorical special case (`MAX_NAMED_PATHS`) is gone. Twenty is
+  as far as a categorical scale reads; past it no palette tells tubes apart, and
+  the one-row key says the colours cycle. Lightness steps of each hue
+  (Tableau 20) were rejected because the light half would clash with
+  `lightColors`, which draws beside `plainColors` in the HPRC entries. ggtubemap
+  deals its hues by the golden ratio instead, which never repeats exactly but
+  leaves no fixed colour to key each path by; the app keys every path, so a
+  fixed list suits it.
+- **A spec on Examples entries.** An entry takes `spec`, the view spec its docs
+  link states, read by the same reader as a link's `spec=`. Picking it from the
+  menu or opening `?name=` replaces the spec on screen, as opening a link does,
+  and leaves the stored preference alone; a `spec=` beside `name=` wins. An
+  entry without `spec` keeps the spec on screen, as a link without one does.
+  `src/config.test.ts` holds every entry a docs link shows to open as one of
+  those links does (colours, genes, node table, context and spec), so the two
+  cannot drift. Only the Toxo entries had links stating a spec.
+- **Block letters.** A node table, not a GFA tag: gfa-to-tabix walk files hold
+  numeric node ids (below 2^31) and no S-line tags, and gbz-base's reader gives
+  no segment names, so a tag would reach plain GFA alone. A table works with
+  every source, leaves the graph files alone and can hold several namings as
+  columns. The spelling is agreed with the bandage-core session: the grammar's
+  `data.nodes.url` (as `data.samples.url`), a header row whose first column is
+  `node`, each other column a node field any channel may name. pantubemap names
+  data sources outside the spec, so here it is `nodes=` in a link, `nodes` on an
+  entry or manifest and `--nodes` in the CLI. `labels.nodes.field` takes
+  `sequence` (pantubemap's own word), `node` (was `id`, renamed to the grammar's
+  field), `length`, or a column; a missing column or table labels nothing and a
+  notice says why. A merged chain takes its first node's value, as its id label
+  does, since tubemap-core keeps no member list to join.
+- **Highlighting chosen haplotypes.** The grammar's lift, `walks[].name`, as
+  bandage-core names the walks a view emphasises, by name or by a PanSN prefix
+  of one walk. Lifted haplotypes keep their colours and are drawn last; every
+  other one, the reference included, turns grey. One spelling then covers the
+  single view and the per-panel view: `facet.field: "walk"`, also bandage-core's
+  word, gives each lifted walk a panel (above, waiting on core). A colour
+  encoding listing haplotypes was rejected as a second spelling of the same
+  lift, and `facet.field: "haplotype"` because bandage-core refuses `haplotype`
+  as a facet and a panel per haplotype says nothing about emphasis. Folded tubes
+  and banded haplotypes stand for many walks, so the drawn spec drops the lift
+  there and the Lift column is hidden.
