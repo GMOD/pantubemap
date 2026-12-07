@@ -70,8 +70,9 @@ backend, that makes three ways to load data. See [data.md](data.md).
 
 ## Headless rendering
 
-`pnpm tubemap-cli` runs the same d3 layout under Node + jsdom and writes an SVG,
-with no browser involved. See [headless-rendering.md](headless-rendering.md).
+`pnpm tubemap-cli` runs the app's layout and d3 drawing under Node + jsdom and
+writes an SVG, with no browser involved. See
+[headless-rendering.md](headless-rendering.md).
 
 - The CLI writes through the same export the **Download Image** button uses, so
   a figure made headlessly and one saved from the app are the same file.
@@ -99,11 +100,13 @@ with no browser involved. See [headless-rendering.md](headless-rendering.md).
   forward reads blue since 2023, to match the UCSC Genome Browser.
 - **Ignore strand** — drops the reverse-strand palette (purple, for haplotype
   bands), and merges (+A→+B) with (−B→−A) into one Sankey band.
-- **Node labels** — node IDs on the graph, counter-scaled to stay readable at
-  any zoom.
-- **Named read groups** — each with a separate palette, built by right-clicking
-  a read ("show only this read", "add to group") or a node ("add the N reads
-  through this node"). Pending sets show as removable chips.
+- **Node labels** — **View → Label nodes by** writes each node's bases, id or
+  length over it, or a column of a node table that a link names with `nodes=`
+  (see [urlparams.md](urlparams.md#nodes)).
+- **Named read groups** — each with its own palette. Right-click a read to show
+  only it or add it to the read set, or a node to add the reads through it;
+  nodes gathered into a node set add the reads through all or any of them.
+  Pending sets show as removable chips.
 - **Legend** for the active color schemes, including per-group palettes, drawn
   into a saved figure as well as onto the screen.
 - **Facets** — **View → Facet by** draws one panel per read sample, read group,
@@ -114,7 +117,7 @@ with no browser involved. See [headless-rendering.md](headless-rendering.md).
   of settings. See [schema.md](schema.md).
 - **Open in panbandage** — opens the same window of a hosted walk file or
   `.gbz.db` in [panbandage](https://gmod.org/panbandage/), a force-directed
-  graph viewer.
+  graph viewer; a hosted plain GFA opens there whole.
 - **Level-of-detail rendering** — per-base sequence text and mismatch marks are
   skipped when zoomed out, and read counts are capped with a warning.
 
@@ -209,7 +212,7 @@ pileup.js view of the linear reference.
   under the map along the reference and in the fold labels.
 - **What it has that this fork lacks:** a genome-wide view to pick variants from
   (the Circos plot and the SV table), several distant intervals queued at once,
-  and bigBed annotation tracks.
+  and bigBed annotations such as repeats, drawn as grey paths.
 - **Upkeep:** since early 2022 its commits have been dependency and CI updates.
 
 The two share no code beyond what each took from upstream's `tubemap.js`.
