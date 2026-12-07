@@ -5,9 +5,18 @@ A tube map of haplotype walks, based on
 large GFA files through the [GFA tabix](https://github.com/GMOD/gfa-to-tabix/)
 file format. A gene file adds a lane of genes under the map, and each structural
 variant's label then names the genes it deletes, inverts or cuts.
+[ggtubemap](https://github.com/GMOD/ggtubemap) draws the same tube maps in R as
+ggplot2 figures.
 
 **[Live demo](https://cmdcolin.github.io/pantubemap/demo/)** ·
 [Website](https://cmdcolin.github.io/pantubemap/)
+
+![GRCh38 and three HPRC haplotypes through the amylase genes, each haplotype a tube of its own colour](docs/images/gallery-amy1.png)
+
+GRCh38, in grey, and three HPRC haplotypes through the amylase genes, whose copy
+number varies between people. All three skip the 94.2 kb that holds AMY1A and
+AMY1B in GRCh38; HG002#2 (orange) carries 94.1 kb further along, and HG02258#1
+(green) loops back through repeated copies.
 
 ## Gallery
 

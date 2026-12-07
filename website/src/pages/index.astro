@@ -8,7 +8,7 @@ const [firstGuide] = docs.filter(d => d.group === 'Guide' && d.slug !== 'gallery
 ---
 
 <Base
-  title="pantubemap — haplotype tube maps of pangenome graphs"
+  title="pantubemap — sequence tube maps of pangenome graphs"
   description="A tube map of haplotype walks, based on vgteam/sequenceTubeMap, reading large GFA files through the GFA tabix format."
 >
   <script is:inline>
@@ -21,20 +21,29 @@ const [firstGuide] = docs.filter(d => d.group === 'Guide' && d.slug !== 'gallery
       }
     })()
   </script>
+  <div class="home-grid">
   <section class="hero">
-    <img src={`${base}/favicon.svg`} alt="" width="56" height="56" />
-    <h1>pantubemap</h1>
-    <p class="tagline">Haplotype tube maps of pangenome graphs, in the browser</p>
+    <h1>
+      <img src={`${base}/favicon.svg`} alt="" width="44" height="44" />
+      <span><span class="pan">pan</span>tubemap</span>
+    </h1>
+    <p class="tagline">
+      Sequence tube maps of pangenome graphs, in a web app and in R
+    </p>
     <div class="actions">
-      <a class="button large" href={demo.href}>{demo.label}</a>
+      <a class="button" href={demo.href}>{demo.label}</a>
       {firstGuide && (
-        <a class="button large secondary" href={firstGuide.href}>
+        <a class="button secondary" href={firstGuide.href}>
           Load your own data
         </a>
       )}
+      <a class="button secondary" href="https://github.com/GMOD/ggtubemap">
+        ggtubemap for R
+      </a>
     </div>
   </section>
   <article class="prose home">
     <Content />
   </article>
+  </div>
 </Base>

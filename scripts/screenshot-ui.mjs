@@ -156,6 +156,11 @@ function toxo(
 }
 
 const allShots = [
+  hprcGallery('amy1', 'chr1:103560000-103760000', [
+    'HG00099#2',
+    'HG002#2',
+    'HG02258#1',
+  ]),
   hprcGallery('rhd', 'chr1:25260000-25345000', ['CHM13#0', 'HG00099#1']),
   hprcGallery('c4', 'chr6:31970000-32050000', [
     'HG01081#1',

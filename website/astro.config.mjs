@@ -140,20 +140,49 @@ function linkListCards(list) {
     : list
 }
 
+const isLoneImage = node =>
+  node?.type === 'paragraph' &&
+  node.children.length === 1 &&
+  node.children[0].type === 'image'
+
 // The home page is the README: the page's own header replaces its title and
-// demo link, and its lists of links read as cards
+// demo link, its screenshots link to the demo with the paragraph under each as
+// caption, the first beside the hero, and its lists of links read as cards
 function readmeHome() {
   return (tree, file) => {
     if (path.relative(repoRoot, file.path ?? '') === 'README.md') {
+      const demoUrl = `${BASE}/demo/`
       const isDemoLinks = n =>
         n.type === 'paragraph' &&
         n.children[0]?.type === 'strong' &&
-        n.children[0].children[0]?.url === `${BASE}/demo/`
-      tree.children = tree.children
-        .filter(
-          n => !(n.type === 'heading' && n.depth === 1) && !isDemoLinks(n),
-        )
-        .map(n => (n.type === 'list' ? linkListCards(n) : n))
+        n.children[0].children[0]?.url === demoUrl
+      const kept = tree.children.filter(
+        n => !(n.type === 'heading' && n.depth === 1) && !isDemoLinks(n),
+      )
+      const lead = kept.findIndex(isLoneImage)
+      tree.children = kept.flatMap((n, i) =>
+        isLoneImage(n)
+          ? [
+              mdNode(
+                'figure',
+                'figure',
+                'hero-figure',
+                [
+                  { type: 'link', url: demoUrl, children: n.children },
+                  mdNode(
+                    'figcaption',
+                    'figcaption',
+                    'hero-caption',
+                    kept[i + 1]?.children ?? [],
+                  ),
+                ],
+                i === lead ? { className: ['hero-figure', 'lead-figure'] } : {},
+              ),
+            ]
+          : isLoneImage(kept[i - 1])
+            ? []
+            : [n.type === 'list' ? linkListCards(n) : n],
+      )
     }
   }
 }
