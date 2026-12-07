@@ -88,9 +88,11 @@ so the lane under each map has a row of blocks and a row for the gene.
 `label` column beside the node's id. It is a [node table](urlparams.md#nodes):
 the demos load it with `nodes=` and label each node by that column with
 `"labels":{"nodes":{"field":"label"}}` in the view spec, so the app's nodes
-carry the same letters as the R figures, which read the same file. **View →
-Label nodes by** switches between the block, the node's id and its length. Node
-4, the end C and H share, has an empty label and goes unlabelled.
+carry the same letters as the R figures, which read the same file. The ggbandage
+figures name nodes the same way, from `data = list(nodes = <the table>)` and
+`labels = list(nodes = list(field = "label"))`. **View → Label nodes by**
+switches between the block, the node's id and its length. Node 4, the end C and
+H share, has an empty label and goes unlabelled.
 
 ## Whole circles in the app
 
@@ -175,9 +177,9 @@ Nine reads in ten hold no whole gene, and 109 hold two or three. The app draws
 
 [ggbandage](https://github.com/GMOD/ggbandage) draws a panel for each circle
 over the whole graph, the circle's own blocks coloured by the gene each helps
-build:
+build. Each circle is drawn closed, its last block linked back to J:
 
-![Nine panels, one per circle over the same graph, each circle's blocks coloured by gene: whole genes dark, pieces pale, the rest charcoal](images/toxo-mt/circles-bandage.png)
+![Nine panels, one per circle over the same graph, each node named for its block and each circle closed back to J, its blocks coloured by gene: whole genes dark, pieces pale, the rest charcoal](images/toxo-mt/circles-bandage.png)
 
 [ggtubemap](https://github.com/GMOD/ggtubemap) draws the gene views as ggplot2
 figures from the same walk files, with each node named for its block:
@@ -250,7 +252,9 @@ graph genome viewer: one row per haplotype on one scale of bases, and a ribbon
 for each node two adjacent rows share. Nine rows of 25 nodes show every kind of
 ribbon: straight, slanted, twisted, and a node one row passes twice and the next
 once. `exampleData/toxo-mt-paper/synteny-ribbons.tsv` lists what a drawing of
-them must join, and the figure above is the drawing:
+them must join. The figure above is ggbandage's `bandage_synteny_rows()`, which
+pairs the ribbons from the paths itself, and `figures.R` stops if they are not
+this table row for row:
 
 - one line per ribbon, `upper` and `lower` naming the two rows in the order
   drawn, `node` the graph node they share
@@ -273,10 +277,9 @@ Every file here comes from scripts in `scripts/toxo-mt/`:
   each circle stored from J, the block and gene BED files, the reads tagged by
   gene, a walk file with each circle as reference, and the synteny ribbons
 - `lib.sh`, `annotate.py` and `block_graph.py` hold its steps
-- `Rscript scripts/toxo-mt/figures.R` draws the ggbandage, ggtubemap and block
+- `Rscript scripts/toxo-mt/figures.R` draws the ggbandage, ggtubemap and synteny
   row figures into `docs/images/toxo-mt/`, and `pnpm figures` runs it when R and
-  the ggbandage and ggtubemap checkouts are there; `block_rows()` without
-  `ribbons` draws the rows alone
+  the ggbandage and ggtubemap checkouts are there
 - `explore.mjs` and `explore.R` draw the same data every way the app, ggbandage
   and ggtubemap offer, to compare them
 

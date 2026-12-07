@@ -22,15 +22,6 @@ genes_only <- file.path(data, "toxo-mt-paper-genes.bed")
 circles <- paste0("circle", 1:9)
 index <- data.frame(name = character(), varies = character())
 
-labelled <- function(layout, labels_tsv) {
-  labels <- read.delim(labels_tsv, colClasses = "character")
-  nodes <- layout$nodes[layout$nodes$mark == "node", ]
-  by <- intersect(c("panel", "name"), names(nodes))
-  nodes <- nodes[!is.na(nodes$name), ]
-  centres <- aggregate(nodes[c("x", "y")], nodes[by], mean)
-  merge(centres, labels, by.x = "name", by.y = "node")
-}
-
 save <- function(name, varies, plot, width, height) {
   ggsave(file.path(out, paste0(name, ".png")), plot, width = width, height = height,
          dpi = 100, bg = "white")
@@ -38,13 +29,14 @@ save <- function(name, varies, plot, width, height) {
   message(name)
 }
 
-bandage <- function(name, varies, layout, labels = file.path(data, "node-labels.tsv"),
-                    width = 10, height = 8) {
-  plot <- autoplot(layout) +
-    ggrepel::geom_text_repel(aes(x, y, label = label), data = labelled(layout, labels),
-                             size = 3, fontface = "bold", min.segment.length = 0.2,
-                             inherit.aes = FALSE)
-  save(name, varies, plot, width, height)
+bandage <- function(name, varies, layout, width = 10, height = 8) {
+  save(name, varies, autoplot(layout), width, height)
+}
+
+# A layout with each node named for its block, from node-labels.tsv
+named <- function(gfa, reference = NULL, ...) {
+  source <- list(nodes = list(url = file.path(data, "node-labels.tsv")), reference = reference)
+  bandage_layout(gfa, data = source[lengths(source) > 0], labels = list(nodes = list(field = "label")), ...)
 }
 
 progress <- function(names) {
@@ -52,29 +44,56 @@ progress <- function(names) {
 }
 
 bandage("bandage-force", "ggbandage: whole graph, force layout",
-        bandage_layout(gfa))
+        named(gfa))
 bandage("bandage-depth", "ggbandage: whole graph, nodes by depth (circles passing)",
-        bandage_layout(gfa, nodes = list(encoding = list(color = list(field = "depth")))))
+        named(gfa, nodes = list(encoding = list(color = list(field = "depth")))))
 bandage("bandage-stress", "ggbandage: stress engine",
-        bandage_layout(gfa, layout = list(mode = "force", engine = "stress")))
+        named(gfa, layout = list(mode = "force", engine = "stress")))
 bandage("bandage-cob-carriers", "ggbandage: circle7, circle5 and circle4 lifted together",
-        bandage_layout(gfa, walks = c("circle7", "circle5", "circle4")))
+        named(gfa, walks = c("circle7", "circle5", "circle4")))
 bandage("bandage-circles-progress", "ggbandage: a panel per circle, shaded start to end",
-        bandage_layout(gfa, walks = progress(circles), facet = "walk", ncol = 3,
-                       width = 1200, height = 1200),
+        named(gfa, walks = progress(circles), facet = "walk", ncol = 3,
+              width = 1200, height = 1200),
         width = 12, height = 12)
 bandage("bandage-circles-flat", "ggbandage: a panel per circle, one flat colour",
-        bandage_layout(gfa, walks = circles, facet = "walk", ncol = 3,
-                       width = 1200, height = 1200),
+        named(gfa, walks = circles, facet = "walk", ncol = 3, width = 1200, height = 1200),
         width = 12, height = 12)
 bandage("bandage-join-passes", "ggbandage: circle9 coloured by pass, as it steps J and B twice",
-        bandage_layout(gfa, walks = list(list(name = "circle9",
-                                              encoding = list(color = list(field = "pass"))))))
+        named(gfa, walks = list(list(name = "circle9", encoding = list(color = list(field = "pass"))))))
 bandage("bandage-me49-depth", "ggbandage: the ME49 read walks, nodes by depth of reads",
-        bandage_layout(me49, nodes = list(encoding = list(color = list(field = "depth")))))
+        named(me49, nodes = list(encoding = list(color = list(field = "depth")))))
 bandage("bandage-me49-stress", "ggbandage: the ME49 read walks, stress engine, by depth",
-        bandage_layout(me49, layout = list(mode = "force", engine = "stress"),
-                       nodes = list(encoding = list(color = list(field = "depth")))))
+        named(me49, layout = list(mode = "force", engine = "stress"),
+              nodes = list(encoding = list(color = list(field = "depth")))))
+
+# A panel per circle, each laid out along circle7 on its own reference with its
+# whole genes outlined, so the panels share one map
+holders <- unique(read.delim(genes_only, header = FALSE)[[1]])
+along <- lapply(circles, function(w) {
+  named(gfa, reference = w, walks = w, genes = if (w %in% holders) genes_only,
+        layout = list(mode = "force", along = "circle7"), width = 400, height = 280)
+})
+panels <- along[[1]]
+for (t in c("nodes", "edges", "arrows", "tips", "labels", "genes", "exons")) {
+  panels[[t]] <- do.call(rbind, lapply(seq_along(circles), function(i) {
+    d <- along[[i]][[t]]
+    d$panel <- factor(rep(circles[i], nrow(d)), circles)
+    d
+  }))
+}
+save("bandage-circles-along", "ggbandage: a panel per circle along circle7, each with its whole genes",
+     ggplot(panels) +
+       geom_bandage_edges(lifted = FALSE) +
+       geom_bandage_nodes(lifted = FALSE) +
+       geom_bandage_genes(key = NULL) +
+       geom_bandage_edges(lifted = TRUE) +
+       geom_bandage_nodes(lifted = TRUE) +
+       geom_bandage_labels() +
+       facet_wrap(vars(panel), ncol = 3) +
+       coord_fixed(clip = "off") +
+       theme_void() +
+       theme(strip.text = element_text(size = 12, face = "bold", hjust = 0)),
+     12, 11)
 
 tubemap <- function(name, varies, ref, length, haplotypes, genes = annotations, ...) {
   graph <- read_gfa(file.path(data, sprintf("toxo-mt-paper.%s.walks.gz", ref)),

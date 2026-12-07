@@ -18,70 +18,24 @@ out <- "docs/images/toxo-mt"
 dir.create(out, showWarnings = FALSE, recursive = TRUE)
 paper <- list(dir = "exampleData/toxo-mt-paper", prefix = "toxo-mt-paper")
 file_of <- function(g, suffix) file.path(g$dir, paste0(g$prefix, suffix))
+named <- function(g) list(nodes = list(url = file.path(g$dir, "node-labels.tsv")))
+naming <- list(nodes = list(field = "label"), lengths = list(show = FALSE), loops = list(show = FALSE))
 
 genes_whole <- c("cob", "coxI", "coxIII")
-classes <- c(genes_whole, paste(genes_whole, "piece"), "no gene")
-class_ink <- c(cob = "#D55E00", coxI = "#0072B2", coxIII = "#009E73",
-               "cob piece" = "#F2B999", "coxI piece" = "#9DC3E0", "coxIII piece" = "#99D8C7",
-               "no gene" = "#3a3a3a")
-class_names <- c("cob whole", "coxI whole", "coxIII whole", "piece of cob", "piece of coxI",
-                 "piece of coxIII", "no gene")
+class_ink <- c("cob whole" = "#D55E00", "coxI whole" = "#0072B2", "coxIII whole" = "#009E73",
+               "piece of cob" = "#EEBF99", "piece of coxI" = "#99C7E0",
+               "piece of coxIII" = "#99D8C7", "no gene" = "#3a3a3a")
 gene_ink <- c(cob = "#D55E00", coxI = "#0072B2", coxIII = "#009E73",
               "coxI + coxIII" = "#56B4E9", "no gene" = "#9a9a9a")
-OVERLAP <- 30
 
 save <- function(p, file, width, height) {
   ggsave(file.path(out, file), p, width = width, height = height, dpi = 100, bg = "white")
   message(file.path(out, file))
 }
 
-read_bed <- function(path) {
-  d <- read.delim(path, header = FALSE, quote = "",
-                  col.names = c("walk", "start", "end", "name", "score", "strand"))
-  unstranded <- d$strand == "."
-  d$strand[unstranded] <- ifelse(startsWith(d$name[unstranded], "-"), "-", "+")
-  d$name <- sub("^-", "", d$name)
-  d$whole <- d$name %in% genes_whole
-  d$family <- sub(" .*", "", d$name)
-  d
-}
-
-path_steps <- function(gfa) {
-  lines <- readLines(gfa)
-  segs <- strsplit(grep("^S\t", lines, value = TRUE), "\t")
-  len <- setNames(vapply(segs, function(x) nchar(x[3]), 1L), vapply(segs, `[`, "", 2))
-  paths <- strsplit(grep("^P\t", lines, value = TRUE), "\t")
-  do.call(rbind, lapply(paths, function(x) {
-    steps <- strsplit(x[3], ",")[[1]]
-    node <- sub("[+-]$", "", steps)
-    size <- len[node]
-    data.frame(walk = x[2], node = node, strand = substring(steps, nchar(steps)),
-               start = cumsum(c(0, head(size, -1))), end = cumsum(size))
-  }))
-}
-
-overlapping <- function(genes, walk, start, end) {
-  over <- genes[genes$walk == walk & genes$start < end & genes$end > start, ]
-  over[pmin(over$end, end) - pmax(over$start, start) >= OVERLAP, ]
-}
-
-span_class <- function(genes, walk, start, end) {
-  over <- overlapping(genes, walk, start, end)
-  if (any(over$whole)) over$family[over$whole][1]
-  else if (nrow(over)) paste(over$family[1], "piece")
-  else "no gene"
-}
-
-node_genes <- function(g) {
-  steps <- path_steps(file_of(g, ".gfa"))
-  genes <- read_bed(file_of(g, "-genes.bed"))
-  found <- lapply(split(steps, steps$node), function(s) {
-    families <- unlist(lapply(seq_len(nrow(s)), function(i)
-      overlapping(genes, s$walk[i], s$start[i], s$end[i])$family))
-    families <- genes_whole[genes_whole %in% families]
-    if (length(families)) paste(families, collapse = " + ") else "no gene"
-  })
-  unlist(found)
+read_genes <- function(g) {
+  read.delim(file_of(g, "-genes.bed"), header = FALSE, quote = "",
+             col.names = c("walk", "start", "end", "name", "score", "strand"))
 }
 
 node_labels <- function(g) {
@@ -89,10 +43,16 @@ node_labels <- function(g) {
   setNames(trimws(labels$label), labels$node)
 }
 
+# Each step of each circle, classed by the gene it helps build, whole or a
+# piece, as bandage_synteny_rows() classes a block
+step_classes <- function(g) {
+  bandage_synteny_rows(file_of(g, ".gfa"), genes = file_of(g, "-gene-parts.bed"))$blocks
+}
+
 # Where `part` meets the rest of `whole` inside the drawn row: its start or its
 # end, whichever is not an end of the row, its steps read round either way
 join_at <- function(g, whole, part) {
-  steps <- path_steps(file_of(g, ".gfa"))
+  steps <- bandage_walk_steps(file_of(g, ".gfa"))
   w <- steps[steps$walk == whole, ]
   p <- steps[steps$walk == part, ]
   key <- function(node, strand) paste0(node, strand)
@@ -109,114 +69,44 @@ join_at <- function(g, whole, part) {
   NA
 }
 
-# The ribbons of synteny-ribbons.tsv, which from-paper.sh pairs, between rows
-# at heights `y`; a ribbon twists where the rows read the node opposite ways
-node_ribbons <- function(pairs, y, half, steps = 24) {
-  t <- seq(0, 1, length.out = steps)
-  ease <- t * t * (3 - 2 * t)
-  do.call(rbind, lapply(seq_len(nrow(pairs)), function(i) {
-    r <- pairs[i, ]
-    same <- r$reading == "same"
-    to_left <- if (same) r$lower_start else r$lower_end
-    to_right <- if (same) r$lower_end else r$lower_start
-    top <- y[[r$upper]] - half
-    rows <- top + (y[[r$lower]] + half - top) * t
-    left <- r$upper_start + (to_left - r$upper_start) * ease
-    right <- r$upper_end + (to_right - r$upper_end) * ease
-    data.frame(id = i, x = c(left, rev(right)), y = c(rows, rev(rows)))
-  }))
-}
-
-# Every circle as a bar of block arrows from its start, coloured by the gene
-# each block builds, in the order of synteny-ribbons.tsv; with ribbons, also
-# the graph nodes adjacent rows share
-block_rows <- function(g, labels, file, joins = NULL, ribbons = FALSE,
-                       width = 14, height = 7) {
-  pairs <- read.delim(file.path(g$dir, "synteny-ribbons.tsv"), colClasses = c(node = "character"))
-  order <- unique(c(pairs$upper, pairs$lower))
-  blocks <- read_bed(file_of(g, "-blocks.bed"))
-  genes <- read_bed(file_of(g, "-gene-parts.bed"))
-  blocks$cls <- factor(mapply(span_class, list(genes), blocks$walk, blocks$start, blocks$end), classes)
-  b <- blocks
-  whole <- genes[genes$whole, ]
-  y <- setNames(rev(seq_along(order)), order)
-  b$y <- y[b$walk]
-  whole$y <- y[whole$walk]
-  half <- if (ribbons) 0.22 else 0.33
-  tip <- 22
-  arrows <- do.call(rbind, lapply(seq_len(nrow(b)), function(i) {
-    s <- b$start[i]
-    e <- b$end[i]
-    k <- min(tip, (e - s) / 2)
-    forward <- b$strand[i] == "+"
-    xs <- if (forward) c(s, e - k, e, e - k, s) else c(s, s + k, e, e, s + k)
-    ys <- b$y[i] + if (forward) c(-half, -half, 0, half, half) else c(0, -half, -half, half, half)
-    data.frame(id = i, x = xs, y = ys, cls = b$cls[i])
-  }))
-  marks <- if (is.null(joins)) list() else {
-    joins$y <- y[joins$walk]
-    list(
-      geom_segment(aes(x = at, xend = at, y = y - half - 0.12, yend = y + half + 0.12),
-                   data = joins, linewidth = 0.9, linetype = "22"),
-      geom_text(aes(at, y - half - 0.2, label = label), data = joins, size = 3.4, vjust = 1)
-    )
+# Every circle as a row of block arrows from its start, coloured by the gene
+# each block builds, in the order of synteny-ribbons.tsv, with ribbons joining
+# the graph nodes adjacent rows share. The ribbons bandage_synteny_rows()
+# finds in the paths must be the table from-paper.sh writes, row for row.
+synteny_rows <- function(g, labels, file, joins = NULL, width = 14, height = 7.5) {
+  expected <- read.delim(file.path(g$dir, "synteny-ribbons.tsv"), colClasses = c(node = "character"))
+  rows <- bandage_synteny_rows(file_of(g, ".gfa"), walks = unique(c(expected$upper, expected$lower)),
+                               blocks = file_of(g, "-blocks.bed"), genes = file_of(g, "-gene-parts.bed"),
+                               joins = joins)
+  found <- rows$ribbons[names(expected)]
+  if (!identical(do.call(paste, found), do.call(paste, expected))) {
+    stop("the ribbons of the paths differ from synteny-ribbons.tsv")
   }
-  shared <- if (ribbons) list(
-    geom_polygon(aes(x, y, group = id), data = node_ribbons(pairs, y, half),
-                 fill = "grey55", alpha = 0.35, colour = "white", linewidth = 0.4),
-    labs(caption = "A grey ribbon joins sequence on the same graph node in adjacent rows")
-  ) else list()
-  p <- ggplot() +
-    shared +
-    geom_polygon(aes(x, y, group = id, fill = cls), data = arrows, colour = "white", linewidth = 0.7) +
-    geom_text(aes((start + end) / 2, y, label = ifelse(end - start >= 55, name, "")),
-              data = b, size = 3.7, fontface = "bold",
-              colour = ifelse(b$cls %in% genes_whole, "white", "grey15")) +
-    geom_segment(aes(x = start, xend = end, y = y + half + 0.07, yend = y + half + 0.07, colour = name),
-                 data = whole, linewidth = 1.2, show.legend = FALSE) +
-    geom_label(aes((start + end) / 2, y + half + 0.07, label = name, colour = name),
-               data = whole[!duplicated(whole$walk), ], size = 3.8, fontface = "bold.italic",
-               linewidth = 0, label.padding = unit(0.1, "lines"), show.legend = FALSE) +
-    marks +
-    scale_colour_manual(values = class_ink) +
-    scale_fill_manual(NULL, values = replace(class_ink, "no gene", "#dcdcdc"), drop = FALSE,
-                      labels = class_names) +
-    guides(fill = guide_legend(nrow = 1)) +
-    scale_y_continuous(NULL, breaks = y, labels = labels[order], expand = expansion(add = c(0.5, 0.7))) +
-    scale_x_continuous("bp along each circle, read from block J, where the build starts every circle that has one",
-                       labels = scales::label_comma(), expand = expansion(mult = c(0.005, 0.02))) +
-    theme_minimal(base_size = 13) +
-    theme(panel.grid = element_blank(), legend.position = "top",
-          axis.text.y = element_text(face = "bold", size = 12, colour = "grey10"),
-          axis.ticks.x = element_line(), plot.caption = element_text(size = 12, hjust = 0))
+  rows$rows$label <- labels[rows$rows$walk]
+  axis <- scale_x_continuous("bp along each circle, read from block J, where the build starts every circle that has one",
+                             labels = scales::label_comma(), expand = expansion(mult = c(0.005, 0.02)))
+  p <- suppressMessages(autoplot(rows) + axis) +
+    labs(caption = "A grey ribbon joins sequence on the same graph node in adjacent rows") +
+    theme(axis.text.y = element_text(size = 12), axis.title.x = element_text(size = 13),
+          plot.caption = element_text(size = 12, hjust = 0))
   save(p, file, width, height)
 }
 
-centres <- function(layout, mark, labels) {
-  n <- layout$nodes[layout$nodes$mark == mark, ]
-  key <- paste(n$panel, n$name)
-  mid <- do.call(rbind, lapply(split(n, key), function(d) d[ceiling(nrow(d) / 2), ]))
-  mid$label <- labels[mid$name]
-  mid[!is.na(mid$label) & nzchar(mid$label), ]
-}
-
-# The whole graph, each node coloured by the gene it builds on some circle
+# The whole graph, each node named for its block and coloured by the gene it
+# builds on some circle
 gene_map <- function(g, gfa, file, title = NULL) {
-  genes_of <- node_genes(g)
-  labels <- node_labels(g)
-  gene_of <- function(name) factor(ifelse(is.na(genes_of[name]), "no gene", genes_of[name]), names(gene_ink))
-  layout <- bandage_layout(gfa, labels = list(lengths = list(show = FALSE)), width = 900, height = 720)
-  layout$nodes$gene <- gene_of(layout$nodes$name)
-  lab <- centres(layout, "node", labels)
-  lab$gene <- gene_of(lab$name)
+  steps <- step_classes(g)
+  whole <- steps[steps$whole, ]
+  built <- tapply(whole$gene, whole$name, function(x) paste(sort(unique(x)), collapse = " + "))
+  layout <- bandage_layout(gfa, data = named(g), labels = naming, width = 900, height = 720)
+  gene <- built[layout$nodes$name]
+  layout$nodes$gene <- factor(ifelse(is.na(gene), "no gene", gene), names(gene_ink))
   p <- ggplot(layout) +
     geom_bandage_edges(over_nodes = FALSE) +
     geom_bandage_nodes(aes(colour = gene)) +
     geom_bandage_edges(over_nodes = TRUE) +
     geom_bandage_arrows() +
-    geom_label(aes(x, y, label = label, colour = gene), data = lab, inherit.aes = FALSE,
-               size = 4.2, fontface = "bold", linewidth = 0, fill = alpha("white", 0.85),
-               label.padding = unit(0.1, "lines"), show.legend = FALSE) +
+    geom_bandage_labels() +
     scale_colour_manual(NULL, values = gene_ink, drop = FALSE) +
     coord_fixed(xlim = layout$pane$x, ylim = layout$pane$y, expand = FALSE) +
     labs(title = title) +
@@ -228,44 +118,33 @@ gene_map <- function(g, gfa, file, title = NULL) {
   save(p, file, 9, 7.6)
 }
 
-# A panel for each circle, its own lane coloured by the gene each block builds
-circle_grid <- function(g, order, file, ncol = 4) {
-  steps <- path_steps(file_of(g, ".gfa"))
-  genes <- read_bed(file_of(g, "-gene-parts.bed"))
-  labels <- node_labels(g)
-  visit <- function(walk, name) {
-    s <- steps[steps$walk == walk & steps$node == name, ]
-    found <- mapply(span_class, list(genes), s$walk, s$start, s$end)
-    found[which.min(match(found, classes))]
-  }
-  rows <- ceiling(length(order) / ncol)
-  layout <- bandage_layout(file_of(g, ".gfa"), walks = order, facet = "walk", ncol = ncol,
-                           labels = list(lengths = list(show = FALSE)),
-                           width = 400 * ncol, height = 280 * rows)
+# A panel for each circle over one map, its own lane coloured by the gene each
+# node helps build there
+circle_grid <- function(g, walks, file, ncol = 4) {
+  steps <- step_classes(g)
+  steps <- steps[order(steps$class), ]
+  best <- steps[!duplicated(paste(steps$walk, steps$name)), ]
+  rows <- ceiling(length(walks) / ncol)
+  layout <- bandage_layout(file_of(g, ".gfa"), walks = walks, facet = "walk", ncol = ncol,
+                           data = named(g), labels = naming, width = 400 * ncol, height = 280 * rows)
   lane <- layout$nodes$mark == "lane"
-  keys <- unique(layout$nodes[lane, c("walk", "name")])
-  keys$cls <- mapply(visit, keys$walk, keys$name)
-  key_of <- function(d) match(paste(d$walk, d$name), paste(keys$walk, keys$name))
-  layout$nodes$cls <- factor(keys$cls[key_of(layout$nodes)], classes)
+  found <- match(paste(layout$nodes$walk, layout$nodes$name), paste(best$walk, best$name))
+  layout$nodes$cls <- factor(as.character(best$class[found]), names(class_ink))
   layout$nodes$width[lane] <- layout$nodes$width[lane] * 1.7
-  lab <- centres(layout, "lane", labels)
-  whole <- genes[genes$whole, ]
-  on <- tapply(whole$name, whole$walk, paste, collapse = ", ")
-  title <- setNames(paste0(order, ifelse(is.na(on[order]), "", paste0(": ", on[order], " whole"))), order)
+  genes <- read_genes(g)
+  on <- tapply(genes$name, genes$walk, paste, collapse = ", ")
+  title <- setNames(paste0(walks, ifelse(is.na(on[walks]), "", paste0(": ", on[walks], " whole"))), walks)
   for (t in c("nodes", "edges", "arrows", "tips")) {
-    layout[[t]]$panel <- factor(as.character(layout[[t]]$panel), order)
+    layout[[t]]$panel <- factor(as.character(layout[[t]]$panel), walks)
   }
-  lab$panel <- factor(as.character(lab$panel), order)
   p <- ggplot(layout) +
     geom_bandage_edges(lifted = FALSE) +
     geom_bandage_nodes(lifted = FALSE) +
     geom_bandage_edges(aes(colour = I("#3a3a3a")), lifted = TRUE) +
     geom_bandage_nodes(aes(colour = cls), lanes = TRUE) +
     geom_bandage_arrows(aes(fill = I("white")), lifted = TRUE) +
-    geom_label(aes(x, y, label = label), data = lab, inherit.aes = FALSE,
-               size = 3.6, fontface = "bold", linewidth = 0, fill = alpha("white", 0.85),
-               label.padding = unit(0.08, "lines"), show.legend = FALSE) +
-    scale_colour_manual(NULL, values = class_ink, drop = FALSE, labels = class_names) +
+    geom_bandage_labels() +
+    scale_colour_manual(NULL, values = class_ink, drop = FALSE) +
     facet_wrap(vars(panel), ncol = ncol, labeller = as_labeller(title)) +
     coord_fixed(xlim = range(layout$nodes$x), ylim = range(layout$nodes$y), clip = "off") +
     theme_void() +
@@ -281,7 +160,8 @@ circle_grid <- function(g, order, file, ncol = 4) {
 gene_tubemap <- function(g, ref, haplotypes, file, region = NULL, context = NULL,
                          genes = "-genes.bed") {
   labels <- node_labels(g)
-  size <- max(path_steps(file_of(g, ".gfa"))$end[path_steps(file_of(g, ".gfa"))$walk == ref])
+  steps <- bandage_walk_steps(file_of(g, ".gfa"))
+  size <- max(steps$end[steps$walk == ref])
   graph <- read_gfa(file_of(g, sprintf(".%s.walks.gz", ref)),
                     region = sprintf("%s:%s", ref, region %||% sprintf("1-%d", size)),
                     haplotypes = haplotypes, context = context)
@@ -322,7 +202,7 @@ threaded <- function(g, reference, file, width_of = NULL) {
   tm <- tubemap_layout(list(nodes = nodes, tracks = tracks), transform = character(),
                        nodes = list(encoding = list(width = list(scale = list(type = "log")))),
                        tubes = list(encoding = list(strokeWidth = strokes)))
-  genes <- read_bed(file_of(g, "-genes.bed"))
+  genes <- read_genes(g)
   carried <- tapply(genes$name, genes$walk, function(x) paste(x, "whole"))
   carrier <- carried[as.character(tm$shapes$haplotype)]
   tm$shapes$carrier <- factor(ifelse(is.na(carrier), "no whole gene", carrier),
@@ -333,7 +213,7 @@ threaded <- function(g, reference, file, width_of = NULL) {
   letters <- data.frame(x = (n$left + n$right) / 2, y = n$y + n$content_height / 2,
                         label = labels[n$name])
   p <- autoplot(tm, tubes = aes(fill = carrier), ruler = FALSE, genes = FALSE) +
-    scale_fill_manual(NULL, values = c(setNames(class_ink[genes_whole], paste(genes_whole, "whole")),
+    scale_fill_manual(NULL, values = c(class_ink[paste(genes_whole, "whole")],
                                        "no whole gene" = "#cfcfcf"), drop = FALSE) +
     geom_label(aes(x, y, label = label), data = letters[!is.na(letters$label) & nzchar(letters$label), ],
                inherit.aes = FALSE, fontface = "bold", size = 3.6, linewidth = 0,
@@ -344,7 +224,7 @@ threaded <- function(g, reference, file, width_of = NULL) {
 }
 
 gene_span <- function(g, walk, gene) {
-  genes <- read_bed(file_of(g, "-genes.bed"))
+  genes <- read_genes(g)
   hit <- genes[genes$walk == walk & genes$name == gene, ][1, ]
   sprintf("%d-%d", hit$start + 1, hit$end)
 }
@@ -352,9 +232,9 @@ gene_span <- function(g, walk, gene) {
 circles <- read.delim(file.path(paper$dir, "circles.tsv"))
 reads_of <- setNames(sprintf("%s  %d read%s", circles$name, circles$reads,
                              ifelse(circles$reads == 1, "", "s")), circles$name)
-block_rows(paper, reads_of, "synteny-rows.png", height = 7.5, ribbons = TRUE,
-           joins = data.frame(walk = "circle9", at = join_at(paper, "circle9", "circle2"),
-                              label = "circle1 | circle2"))
+synteny_rows(paper, reads_of, "synteny-rows.png",
+             joins = data.frame(walk = "circle9", at = join_at(paper, "circle9", "circle2"),
+                                label = "circle1 | circle2"))
 gene_map(paper, file_of(paper, "-reads.gfa"), "gene-map-bandage.png",
          title = "Line width: corrected ME49 reads through each block")
 circle_grid(paper, c("circle7", "circle8", "circle3", "circle9", "circle1", "circle2",

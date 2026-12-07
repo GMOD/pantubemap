@@ -3,14 +3,14 @@ name: toxo-mt-example
 description:
   The Toxoplasma mtDNA example is finished as data, scripts, docs and figures,
   from public data alone; what is left are the walk facet waiting on a
-  tubemap-core release, fixes in the R packages that its reviews found, and
-  whole circles in walk files.
+  tubemap-core release, two ggbandage label faults, and whole circles in walk
+  files.
 metadata:
   category: ready
   area: rendering
   first_move:
-    'In ~/src/ggbandage, add block_rows() drawing synteny rows from a GFA, a
-    blocks BED, a genes BED and synteny-ribbons.tsv, and move figures.R onto it.'
+    'In ~/src/bandage-core, keep node-name chips apart so J and Kp are both read
+    in gene-map-bandage.png, then rerun figures.R.'
   order: 5
 ---
 
@@ -81,10 +81,12 @@ metadata:
 - **Synteny rows are a test case for train two** (7 December). `from-paper.sh`
   writes `synteny-ribbons.tsv` (`block_graph.py ribbons`): the rows in the order
   drawn and each ribbon's node, both passes' bases and whether it twists, with
-  each pass pairing once. `figures.R` draws the rows from it, so
-  `synteny-rows.png` is that table drawn; docs/toxo-mt.md states the columns and
-  the rule. It is a small fixture with every kind of ribbon, not one of train
-  two's human pages; the plugin's pairing can be checked against it.
+  each pass pairing once. `figures.R` draws the rows with ggbandage's
+  `bandage_synteny_rows()`, which pairs the ribbons from the paths itself, and
+  stops unless they equal the table row for row (36 of 36 on 7 December), so the
+  table stays the fixture and is not an override; docs/toxo-mt.md states the
+  columns and the rule. It is a small fixture with every kind of ribbon, not one
+  of train two's human pages; the plugin's pairing can be checked against it.
 
 ## The app
 
@@ -119,22 +121,27 @@ then, and drop the docs paragraph once the app draws circles whole.
 
 ## The R packages
 
-Seen on the course graph's circles (names above).
+`figures.R` is on ggbandage e11cb7c (bandage-core 27.2.0) since 7 December:
+synteny rows from `bandage_synteny_rows()`, node names from `node-labels.tsv` as
+`data.nodes` with `labels.nodes.field`, circles drawn closed, and node classes
+from the synteny rows' own rule. Left:
 
-- **ggbandage** (`~/src/ggbandage`) **and bandage-core** (`~/src/bandage-core`),
-  whose engine draws and lays out ggbandage's maps:
-  - a circle's closing step (last node back to first) is not drawn;
-  - `genes=` on a walk that passes a node twice places the gene on the first
-    pass alone (coxIII on circle9 covers 0.88);
-  - setting `data = list(reference = …)` or `genes=` changes the force layout,
-    so per-circle gene marks cannot share one map;
-  - nodes cannot be labelled from a name table, so `figures.R` overlays
-    `geom_label` at node centres. The grammar has the spelling now, agreed with
-    the bandage-core session on 7 December: `data.nodes.url` names the table,
-    its columns are node fields, and `labels.nodes.field: "label"` names one;
-  - the block rows and ribbons are drawn in `figures.R` (`block_rows`); a
-    `block_rows()` in ggbandage would read a GFA, a blocks BED, a genes BED and
-    `synteny-ribbons.tsv` and draw them.
+- **Node-name chips collide** (bandage-core). In `gene-map-bandage.png` the
+  middles of J (node 11) and Kp (node 12) fall within a pixel of each other, so
+  Kp's chip covers J's name. The `geom_label` overlays this replaced sat 20 px
+  apart and showed both. Names need keeping apart as gene leaders already are.
+- **A loop's length is written over a node's name** (bandage-core). With
+  `labels.nodes.field` and `lengths.show: false`, the loop labels still come
+  (`loops.show: false` stops them; `figures.R` sets it) and sit on the named
+  node's middle, hiding I's and T's names.
+- **`along` is not used for the per-circle panels.** A layout along circle7
+  draws C and M on one arc (circle3's coxI lane runs past M's name) and packs J,
+  Kp, O and D together; the plain force layout of `facet = "walk"` already gives
+  every panel one map. `explore.R`'s `bandage-circles-along` keeps the along
+  version, each circle on its own reference with its whole genes outlined:
+  circle9's coxIII covers 1 there, across both passes.
+- **ggtubemap has no node table**, so the four tube maps and
+  `threaded-circles.png` still overlay `geom_label` names at node middles.
 
 ## Decided: ggtubemap (7 December)
 
