@@ -38,7 +38,7 @@ Each file is a local path, resolved against the working directory, or a URL.
 
 | Flag                | Takes                                                                                                                                                                 |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--graph`           | a [gfa-to-tabix walk file](data.md#reading-gfa-to-tabix-walk-files) or a legacy `.gbz.db`                                                                             |
+| `--graph`           | a [plain GFA](data.md#opening-a-plain-gfa), a [gfa-to-tabix walk file](data.md#reading-gfa-to-tabix-walk-files) or a legacy `.gbz.db`                                 |
 | `--region`          | the region to draw                                                                                                                                                    |
 | `--reads`           | a GAM read track, repeatable; a [`.gai` index](data.md#indexing-reads-for-region-queries) beside the GAM is picked up, so only the blocks the region touches are read |
 | `--haplotype-index` | a `.gbz.db`'s [companion index](data.md#pointing-a-track-at-a-companion-index), which holds the real names of its haplotypes; a walk file holds the names itself      |
@@ -46,8 +46,8 @@ Each file is a local path, resolved against the working directory, or a URL.
 | `--nodes`           | a [node table](urlparams.md#nodes), whose columns `labels.nodes.field` can label the nodes by                                                                         |
 | `--colors`          | each file's [palettes](urlparams.md#colors), as a link's `colors=` lists them: the graph's first, then each `--reads` file's                                          |
 
-The renderer reads only walk files, `.gbz.db` and GAM. Convert anything else
-first:
+The renderer reads only a plain GFA, walk files, `.gbz.db` and GAM. Convert
+anything else first:
 
 - a `.vg`, `.xg` or `.gbz` graph
   [to a walk file](data.md#reading-gfa-to-tabix-walk-files)
