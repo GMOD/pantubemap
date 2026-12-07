@@ -112,6 +112,24 @@ const READS_BANDED_LOG = spec({
   reads: { stat: 'band' },
 })
 
+const TOXO = 'exampleData/toxo-mt'
+const TOXO_GENES = `&genes=${TOXO}/toxo-mt-annotations.bed`
+const TOXO_BLOCKS = spec({ transform: [], nodes: LOG_NODES })
+const TOXO_FACETED = spec({
+  transform: [],
+  nodes: LOG_NODES,
+  facet: { field: 'read_group' },
+})
+function toxo(out, reference, length, haplotypes, reads = false) {
+  const tracks = `graph:${TOXO}/toxo-mt.${reference}.walks.gz${reads ? `,read:${TOXO}/toxo-mt.sorted.gam` : ''}`
+  return gallery(
+    `toxo-mt/${out}.png`,
+    `?tracks=${tracks}&colors=%23000000/plainColors&region=${reference}:1-${length}&haplotypes=${haplotypes.join(',')}${TOXO_GENES}${reads ? TOXO_FACETED : TOXO_BLOCKS}`,
+    `${drawn} && ${text('Genes on ')}`,
+    1600,
+  )
+}
+
 const allShots = [
   hprcGallery('rhd', 'chr1:25260000-25345000', ['CHM13#0', 'HG00099#1']),
   hprcGallery('c4', 'chr6:31970000-32050000', [
@@ -130,6 +148,10 @@ const allShots = [
     'HG00099#1',
     'HG00320#2',
   ]),
+  toxo('cob', 'Circ7', 1959, ['Circ5', 'Circ10']),
+  toxo('coxI', 'Circ6', 1725, ['Circ4', 'Circ9']),
+  toxo('coxIII', 'Circ2_Circ3', 2241, ['Circ2', 'Circ3']),
+  toxo('reads-by-gene', 'Circ7', 1959, ['Circ5', 'Circ10'], true),
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },
   { out: 'example3.png', query: concept('inversion'), detail: '#svg' },

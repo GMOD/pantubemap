@@ -95,6 +95,8 @@ covers the details.
 - [Loading your own data](docs/data.md): the three ways to load a graph
 - [Visualization features](docs/views.md): reading a tube map, facets, folding
   and [genes](docs/views.md#genes)
+- [The Toxoplasma mitochondrial genome](docs/toxo-mt.md): a genome broken into
+  21 sequence blocks, with genes, read facets and R figures
 - [URL parameters](docs/urlparams.md): the view state a link holds
 - [Schema reference](docs/schema.md): every key of the view spec, a track and
   `config.json`

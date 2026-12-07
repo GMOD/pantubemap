@@ -267,13 +267,17 @@ describe('the bundled walk-file examples', () => {
       : []
   })
 
-  it('cover BRCA1, cactus, backward, chrM and MICB-KIR3DL1', () => {
+  it('cover BRCA1, cactus, backward, chrM, MICB-KIR3DL1 and the Toxoplasma mtDNA', () => {
     expect(bundled.map(b => b.file.replace(/^.*\//, ''))).toEqual([
       'snp1kg-BRCA1.17.walks.gz',
       'cactus.ref.walks.gz',
       'backward.fwd.walks.gz',
       'hprc-chrM.GRCh38.walks.gz',
       'micb-kir3dl1.GRCh38.walks.gz',
+      'toxo-mt.Circ7.walks.gz',
+      'toxo-mt.Circ6.walks.gz',
+      'toxo-mt.Circ2_Circ3.walks.gz',
+      'toxo-mt.Circ7.walks.gz',
     ])
   })
 

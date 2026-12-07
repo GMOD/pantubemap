@@ -58,6 +58,12 @@ export const docs = [
     'Reading a tube map, facets, folding and genes',
   ),
   doc(
+    'Guide',
+    'toxo-mt',
+    'The Toxoplasma mitochondrial genome',
+    'Decoding a genome broken into 21 sequence blocks',
+  ),
+  doc(
     'Reference',
     'urlparams',
     'URL parameters',

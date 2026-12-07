@@ -1,0 +1,26 @@
+Circ1	5	1109	cob	0	+
+Circ1	1148	1319	coxI aa 1-57	0	+
+Circ10	0	426	cob aa 227-368	0	+
+Circ10	465	873	coxI aa 1-132	0	+
+Circ11	5	881	cob aa 1-292	0	+
+Circ11	1835	2159	coxIII aa 16-132	0	-
+Circ11	2123	2519	coxI aa 5-132	0	+
+Circ2	730	1015	coxIII aa 166-257	0	-
+Circ2_Circ3	730	1426	coxIII	0	-
+Circ2_Circ3	1390	1549	coxI aa 5-57	0	+
+Circ3	456	780	coxIII aa 16-132	0	-
+Circ3	744	903	coxI aa 5-57	0	+
+Circ4	139	364	cob aa 218-292	0	+
+Circ4	872	1055	coxI aa 448-496	0	+
+Circ4	1118	1340	coxIII aa 16-90	0	-
+Circ4	1304	1700	coxI aa 5-132	0	+
+Circ5	0	198	cob aa 227-292	0	+
+Circ5	1205	1883	cob aa 1-226	0	+
+Circ6	2	1478	coxI	0	+
+Circ6	1541	1724	coxIII aa 29-90	0	-
+Circ7	5	1109	cob	0	+
+Circ7	1148	1556	coxI aa 1-132	0	+
+Circ8	0	198	cob aa 227-292	0	+
+Circ8	1113	1614	coxIII aa 82-257	0	+
+Circ9	161	557	coxI aa 5-132	0	+
+Circ9	840	1065	cob aa 218-292	0	+
