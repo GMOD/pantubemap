@@ -51,6 +51,10 @@ body {
   text-decoration: none;
 }
 
+.site-header .brand .pan {
+  color: var(--logo-red);
+}
+
 .site-header nav {
   display: flex;
   gap: 18px;

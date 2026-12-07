@@ -58,7 +58,7 @@ export function HeaderFormAppBar({
             height: 32,
             // A phone only has room for the mark at the logo's left edge. A
             // fixed width keeps the menus still while the logo loads.
-            width: { xs: 36, sm: 179 },
+            width: { xs: 36, sm: 180 },
             objectFit: 'cover',
             objectPosition: 'left',
             mr: 1,
