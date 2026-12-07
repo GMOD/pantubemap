@@ -19,7 +19,7 @@ function syncDir(src, dest) {
     }
   }
   for (const file of files) {
-    fs.copyFileSync(path.join(src, file), path.join(dest, file))
+    fs.cpSync(path.join(src, file), path.join(dest, file), { recursive: true })
   }
 }
 
