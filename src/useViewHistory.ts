@@ -113,7 +113,7 @@ export function useViewHistory({
       onRestore(
         urlParamsToViewTarget(window.location, config.DATA_SOURCES) ??
           EMPTY_VIEW_TARGET,
-        urlParamsToViewSpec(window.location),
+        urlParamsToViewSpec(window.location, config.DATA_SOURCES),
         modeFrom(event.state),
       )
     }

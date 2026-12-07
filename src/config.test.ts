@@ -1,9 +1,15 @@
 // @vitest-environment node
 
-import { readFileSync } from 'fs'
+import './config-client.js'
+import { readdirSync, readFileSync } from 'fs'
 
+import { config as app } from './config-global.mjs'
 import config from './config.json' with { type: 'json' }
-import { CONFIG_KEYS, TRACK_KEYS, VIEW_TARGET_KEYS } from './schemaKeys.ts'
+import { CONFIG_KEYS, DATA_SOURCE_KEYS, TRACK_KEYS } from './schemaKeys.ts'
+import { urlParamsToViewSpec, urlParamsToViewTarget } from './urlViewTarget.ts'
+import { readViewSpec, statedViewSpec } from './util/viewSpec.ts'
+
+import type { ViewTarget } from './Types.ts'
 
 const HPRC_F8_WALKS =
   'https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz'
@@ -38,10 +44,82 @@ describe('schemaKeys.ts', () => {
   })
 
   it.each([...sourceKeys])('documents data source key %s', key => {
-    expect(Object.keys(VIEW_TARGET_KEYS)).toContain(key)
+    expect(Object.keys(DATA_SOURCE_KEYS)).toContain(key)
   })
 
   it.each([...trackKeys])('documents track key %s', key => {
     expect(Object.keys(TRACK_KEYS)).toContain(key)
+  })
+})
+
+describe('an Examples entry', () => {
+  it.each(
+    config.DATA_SOURCES.flatMap(source =>
+      'spec' in source ? [[source.name, source.spec] as const] : [],
+    ),
+  )('%s states a spec the reader takes', (_name, spec) => {
+    expect(readViewSpec(spec)).toHaveProperty('spec')
+  })
+})
+
+// The demo links in the docs, each as the view and spec it opens
+const docLinks = readdirSync('docs')
+  .filter(file => file.endsWith('.md'))
+  .flatMap(file =>
+    [
+      ...readFileSync(`docs/${file}`, 'utf-8').matchAll(
+        /(https:\/\/cmdcolin\.github\.io\/pantubemap\/demo\/\?[^"\s)]+)/g,
+      ),
+    ].map(([, query]) => ({
+      view: urlParamsToViewTarget(query!),
+      spec: urlParamsToViewSpec(query!),
+    })),
+  )
+
+const sameView = (a: ViewTarget, b: ViewTarget) =>
+  a.region === b.region &&
+  JSON.stringify(a.tracks.map(t => t.trackFile)) ===
+    JSON.stringify(b.tracks.map(t => t.trackFile)) &&
+  JSON.stringify(a.haplotypes ?? []) === JSON.stringify(b.haplotypes ?? [])
+
+// What a view opens beside its tracks, region and haplotypes
+const opened = (
+  view: ViewTarget,
+  spec: ReturnType<typeof urlParamsToViewSpec>,
+) => ({
+  colors: view.tracks.map(track => track.encoding),
+  genes: view.genes,
+  context: view.context,
+  spec:
+    spec !== undefined && 'spec' in spec
+      ? statedViewSpec(spec.spec)
+      : undefined,
+})
+
+describe('an Examples entry with a link in the docs', () => {
+  const linked = app.DATA_SOURCES.flatMap(source =>
+    docLinks.flatMap(({ view, spec }) =>
+      view !== null && sameView(view, source)
+        ? [[source.name, source, opened(view, spec)] as const]
+        : [],
+    ),
+  )
+
+  it('is one the Toxoplasma page links', () => {
+    expect(linked.map(([name]) => name)).toContain(
+      'Toxoplasma mtDNA: cob on circle7 (gfa-to-tabix walks)',
+    )
+  })
+
+  it.each(linked)('%s opens as the link does', (name, source, link) => {
+    expect(
+      opened(
+        source,
+        urlParamsToViewSpec(
+          `https://x/?name=${encodeURIComponent(name ?? '')}`,
+          app.DATA_SOURCES,
+        ),
+      ),
+    ).toEqual(link)
   })
 })

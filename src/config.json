@@ -230,7 +230,11 @@
       "region": "circle7:1-1959",
       "haplotypes": ["circle8", "circle5", "circle4"],
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
-      "dataType": "built-in"
+      "dataType": "built-in",
+      "spec": {
+        "transform": [],
+        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } }
+      }
     },
     {
       "name": "Toxoplasma mtDNA: coxI on circle3 (gfa-to-tabix walks)",
@@ -252,7 +256,11 @@
       "region": "circle3:1-1725",
       "haplotypes": ["circle6"],
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
-      "dataType": "built-in"
+      "dataType": "built-in",
+      "spec": {
+        "transform": [],
+        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } }
+      }
     },
     {
       "name": "Toxoplasma mtDNA: coxIII on circle9 (gfa-to-tabix walks)",
@@ -275,7 +283,11 @@
       "haplotypes": ["circle2", "circle1"],
       "context": 0,
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
-      "dataType": "built-in"
+      "dataType": "built-in",
+      "spec": {
+        "transform": [],
+        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } }
+      }
     },
     {
       "name": "Toxoplasma mtDNA: reads on circle7 (gfa-to-tabix walks)",
@@ -301,7 +313,12 @@
       "region": "circle7:1-1959",
       "haplotypes": ["circle5", "circle4"],
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
-      "dataType": "built-in"
+      "dataType": "built-in",
+      "spec": {
+        "transform": [],
+        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } },
+        "facet": { "field": "read_group" }
+      }
     },
     {
       "name": "Toxoplasma mtDNA: nine circles over circle7 (gfa-to-tabix walks)",
@@ -322,7 +339,11 @@
       ],
       "region": "circle7:1-1959",
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
-      "dataType": "built-in"
+      "dataType": "built-in",
+      "spec": {
+        "transform": [],
+        "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } }
+      }
     },
     {
       "name": "HPRC v2.1 whole genome (gfa-to-tabix walks, URL-hosted)",

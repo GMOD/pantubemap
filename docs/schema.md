@@ -241,6 +241,7 @@ Each entry of `DATA_SOURCES` is a view, as a link states one:
 | `dataType` | `built-in`, `mounted files`, `examples` | `built-in` | How the view was built, which sets the mode of the form above the map; picking an entry from the menu sets `built-in` |
 | `skipAutoLoad` | `true`, `false` | `false` | Wait for **Go** when the entry is picked, for a region slow to draw |
 | `allHaplotypes` | `true`, `false` | `false` | The app's own: it keeps every haplotype where `facet.field` is `sample`; a config entry leaves it out |
+| `spec` | a [view spec](#view-spec) | the view spec on screen | The view spec the entry opens with, as a link's `spec=` states it; a `spec=` beside `name=` in a link wins |
 
 ### A folder's `manifest.json`
 

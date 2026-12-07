@@ -1,10 +1,10 @@
 import {
+  type DataSource,
   DEFAULT_AVAILABLE_COLORS,
   type FolderManifest,
   type Track,
   type TrackColor,
   type TubeMapConfig,
-  type ViewTarget,
 } from './Types.ts'
 import { TRACK_TYPES, type ViewParamKey } from './urlViewTarget.ts'
 // What each key of a track, a view and config.json takes and does, and what
@@ -188,7 +188,7 @@ export const CONFIG_KEYS: Record<keyof TubeMapConfig, KeyDoc> = {
   },
 }
 
-export const VIEW_TARGET_KEYS: Record<keyof ViewTarget, KeyDoc> = {
+export const DATA_SOURCE_KEYS: Record<keyof DataSource, KeyDoc> = {
   name: {
     takes: 'text',
     unset: 'none',
@@ -265,6 +265,12 @@ export const VIEW_TARGET_KEYS: Record<keyof ViewTarget, KeyDoc> = {
     unset: '`false`',
     description:
       "The app's own: it keeps every haplotype where `facet.field` is `sample`; a config entry leaves it out",
+  },
+  spec: {
+    takes: 'a [view spec](#view-spec)',
+    unset: 'the view spec on screen',
+    description:
+      "The view spec the entry opens with, as a link's `spec=` states it; a `spec=` beside `name=` in a link wins",
   },
 }
 

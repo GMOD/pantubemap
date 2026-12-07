@@ -116,8 +116,9 @@ const urlViewTarget = urlParamsToViewTarget(
   config.DATA_SOURCES,
 )
 
-// The spec a link states, or what is wrong with it
-const urlViewSpec = urlParamsToViewSpec(document.location)
+// The spec a link states, or the one the data source it names opens with, or
+// what is wrong with it
+const urlViewSpec = urlParamsToViewSpec(document.location, config.DATA_SOURCES)
 
 const defaultViewTarget: ViewTarget = urlViewTarget
   ? normalizeViewTarget(urlViewTarget)
@@ -283,7 +284,12 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
     },
   })
 
-  const setCurrentViewTarget = (newTarget: ViewTarget) => {
+  // `opensWith` is the spec an Examples entry opens with, which replaces the
+  // one on screen as a link's does, and is not kept as the preference
+  const setCurrentViewTarget = (
+    newTarget: ViewTarget,
+    opensWith?: ViewSpec,
+  ) => {
     // The form states no `unabridged`, so the walks loaded in full hold for
     // every region of the graph file they were loaded on
     const newViewTarget = normalizeViewTarget(
@@ -310,6 +316,10 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
       }
       setViewTarget(newViewTarget)
       setDataOrigin(dataOriginTypes.API)
+    }
+    if (opensWith !== undefined) {
+      setSpec(opensWith)
+      setLinkSpecProblems([])
     }
   }
 

@@ -126,6 +126,27 @@ it("loads a picked data source with its own flags, not the last view's", async (
 
   expect(setCurrentViewTarget).toHaveBeenLastCalledWith(
     expect.objectContaining({ simplify: false, removeSequences: false }),
+    undefined,
+  )
+})
+
+it('opens a picked data source with the spec it states', async () => {
+  const { setCurrentViewTarget } = renderForm()
+
+  await userEvent.click(screen.getByTestId('examplesMenuButton'))
+  await userEvent.click(
+    screen.getByRole('menuitem', {
+      name: 'Toxoplasma mtDNA: reads on circle7 (gfa-to-tabix walks)',
+    }),
+  )
+
+  expect(setCurrentViewTarget).toHaveBeenLastCalledWith(
+    expect.objectContaining({ region: 'circle7:1-1959' }),
+    {
+      transform: [],
+      nodes: { encoding: { width: { scale: { type: 'log' } } } },
+      facet: { field: 'read_group' },
+    },
   )
 })
 

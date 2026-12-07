@@ -9,7 +9,7 @@ import {
   TRACK_COLOR_KEYS,
   TRACK_KEYS,
   VIEW_PARAMS,
-  VIEW_TARGET_KEYS,
+  DATA_SOURCE_KEYS,
 } from '../../src/schemaKeys.ts'
 import { TRACK_TYPES } from '../../src/urlViewTarget.ts'
 import { COLOR_DOMAINS, paletteType } from '../../src/util/trackColor.ts'
@@ -134,7 +134,7 @@ function configJson() {
     ),
     '### A view in `DATA_SOURCES`',
     'Each entry of `DATA_SOURCES` is a view, as a link states one:',
-    keyTable(Object.entries(VIEW_TARGET_KEYS)),
+    keyTable(Object.entries(DATA_SOURCE_KEYS)),
     "### A folder's `manifest.json`",
     `A server lists each subdirectory of \`dataPath\` that holds a \`manifest.json\` under **Discovered** in the Examples menu. The manifest takes a view's ${Object.keys(MANIFEST_KEYS).map(code).join(', ')}, every one optional, and a \`trackFile\` or \`bedFile\` with no \`/\` in it names a file in that folder.`,
   ].join('\n\n')

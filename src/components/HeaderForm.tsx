@@ -19,6 +19,7 @@ import {
 import { config } from '../config-global.mjs'
 import { syntheticExampleOrigin, type DataOrigin } from '../enums.ts'
 import { isWalksTrack } from '../fileNames.ts'
+import { openingSpec } from '../urlViewTarget.ts'
 import { errorMessage, toError } from '../util/error.ts'
 import { truncateMiddle } from '../util/text.ts'
 import * as tubeMap from '../util/tubemap.ts'
@@ -62,6 +63,7 @@ import type {
   ViewTarget,
 } from '../Types.ts'
 import type { APIInterface, APIMode } from '../api/APIInterface.ts'
+import type { ViewSpec } from '../util/viewSpec.ts'
 import type { ReactNode } from 'react'
 
 const DATA_SOURCES = config.DATA_SOURCES
@@ -73,7 +75,7 @@ interface HeaderFormProps {
   // The tracks a saved figure's color key describes, or undefined when the
   // legend is hidden.
   legendTracks: Tracks | undefined
-  setCurrentViewTarget: (viewTarget: ViewTarget) => void
+  setCurrentViewTarget: (viewTarget: ViewTarget, opensWith?: ViewSpec) => void
   // New colors for the committed view's own tracks, applied without Go:
   // nothing needs loading, and it is no new view for Back to return from
   recolorView: (tracks: Tracks) => void
@@ -171,6 +173,8 @@ function HeaderForm({
   const [context, setContext] = useState(currentViewTarget.context)
   const [haplotypes, setHaplotypes] = useState(currentViewTarget.haplotypes)
   const [genes, setGenes] = useState(currentViewTarget.genes)
+  // The spec of the Examples entry picked, until the view it seeds is loaded
+  const [entrySpec, setEntrySpec] = useState<ViewSpec>()
   // Filenames of files uploaded via the "Open custom files" dialog. Shown as a
   // success banner so the user gets confirmation. Cleared when the user
   // navigates away or commits a view target.
@@ -442,7 +446,8 @@ function HeaderForm({
       next.tracks.length > 0 &&
       !viewTargetsEqual(currentViewTarget, next)
     ) {
-      setCurrentViewTarget(next)
+      setCurrentViewTarget(next, entrySpec)
+      setEntrySpec(undefined)
       setRecentlyUploaded([])
     }
   }
@@ -459,6 +464,7 @@ function HeaderForm({
     setContext(target.context)
     setHaplotypes(target.haplotypes)
     setGenes(target.genes)
+    setEntrySpec(undefined)
     setManualError(null)
     setRecentlyUploaded([])
   }
@@ -588,6 +594,7 @@ function HeaderForm({
     setName(undefined)
     setContext(undefined)
     setGenes(undefined)
+    setEntrySpec(undefined)
     setTracks(uploadedTracks)
     setDataType(dataTypes.CUSTOM_FILES)
     setManualError(null)
@@ -615,7 +622,8 @@ function HeaderForm({
         seedFormFrom({ ...ds, dataType: dataTypes.BUILT_IN })
         // Auto-commit so the tube map clears and loads the new source immediately.
         // Skipped when skipAutoLoad is set (for data sources with large default
-        // regions) or when the region still has to come from the BED file.
+        // regions) or when the region still has to come from the BED file,
+        // and then the entry's spec waits for the view's first load.
         if (
           !ds.skipAutoLoad &&
           isValidRegion(ds.region) &&
@@ -635,7 +643,10 @@ function HeaderForm({
               unabridged: ds.unabridged,
               genes: ds.genes,
             }),
+            openingSpec(ds),
           )
+        } else {
+          setEntrySpec(openingSpec(ds))
         }
       }
     }

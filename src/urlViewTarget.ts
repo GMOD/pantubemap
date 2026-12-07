@@ -1,4 +1,5 @@
 import {
+  type DataSource,
   DEFAULT_AVAILABLE_COLORS,
   type FileType,
   type Palette,
@@ -11,6 +12,7 @@ import { isRecord } from './util/isRecord.ts'
 import { colorDomain, trackColor } from './util/trackColor.ts'
 import { readStatedUnabridged, statedUnabridged } from './util/unabridged.ts'
 import {
+  readViewSpec,
   readViewSpecText,
   statedViewSpec,
   type ViewSpec,
@@ -358,6 +360,27 @@ function parseViewFields(params: Map<string, string>) {
   }
 }
 
+// The view a data source opens, without the spec it opens it with
+function viewOf({ spec: _opensWith, ...view }: DataSource) {
+  return view
+}
+
+// The spec a data source opens with, when it states one the reader takes
+export function openingSpec({ spec }: DataSource) {
+  const read = spec === undefined ? undefined : readViewSpec(spec)
+  return read !== undefined && 'spec' in read ? read.spec : undefined
+}
+
+function namedDataSource(
+  params: Map<string, string>,
+  dataSources: readonly DataSource[],
+) {
+  const name = readScalar(params, 'name')
+  return parseTracks(params) === undefined
+    ? dataSources.find(source => source.name === name)
+    : undefined
+}
+
 // Parse a ViewTarget from the URL's params. Returns null when the URL carries
 // something other than a saved view (e.g. analytics params) -- callers
 // default-fill rather than getting a half-populated target.
@@ -375,18 +398,15 @@ function parseViewFields(params: Map<string, string>) {
 // than silently rendering someone else's data under the requested name.
 export function urlParamsToViewTarget(
   url: string | Location,
-  dataSources: readonly ViewTarget[] = [],
+  dataSources: readonly DataSource[] = [],
 ): ViewTarget | null {
   const params = parseUrlParams(url)
   const tracks = parseTracks(params)
   const fields = parseViewFields(params)
   const name = readScalar(params, 'name')
-  const named =
-    tracks === undefined
-      ? dataSources.find(source => source.name === name)
-      : undefined
+  const named = namedDataSource(params, dataSources)
   return named !== undefined
-    ? { ...named, ...fields }
+    ? { ...viewOf(named), ...fields }
     : tracks !== undefined &&
         fields.region !== undefined &&
         fields.region !== ''
@@ -394,11 +414,20 @@ export function urlParamsToViewTarget(
       : null
 }
 
-// The view spec a link states in `spec=`, what is wrong with it, or undefined
-// when the link states none
-export function urlParamsToViewSpec(url: string | Location) {
-  const text = readScalar(parseUrlParams(url), 'spec')
-  return text === undefined ? undefined : readViewSpecText(text)
+// The view spec a link states in `spec=`, else the one the data source it
+// names opens with; what is wrong with it; or undefined when neither states one
+export function urlParamsToViewSpec(
+  url: string | Location,
+  dataSources: readonly DataSource[] = [],
+) {
+  const params = parseUrlParams(url)
+  const text = readScalar(params, 'spec')
+  const named = namedDataSource(params, dataSources)
+  return text !== undefined
+    ? readViewSpecText(text)
+    : named?.spec === undefined
+      ? undefined
+      : readViewSpec(named.spec)
 }
 
 // The short `tracks=`/`colors=` form cannot say everything a Track can: a

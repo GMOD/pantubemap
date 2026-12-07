@@ -22,7 +22,7 @@ import {
   type ViewSpec,
 } from './util/viewSpec.ts'
 
-import type { Track, Unabridged, ViewTarget } from './Types.ts'
+import type { DataSource, Track, Unabridged, ViewTarget } from './Types.ts'
 
 const roundTrip = (target: ViewTarget) =>
   urlParamsToViewTarget(`http://localhost/?${viewTargetToUrlParams(target)}`)
@@ -691,6 +691,29 @@ describe('name resolution against configured data sources', () => {
     expect(
       urlParamsToViewTarget('http://localhost/?name=nonesuch', dataSources),
     ).toBe(null)
+  })
+
+  const opensLogWidths: DataSource = {
+    ...dataSources[0]!,
+    spec: { nodes: { encoding: { width: { scale: { type: 'log' } } } } },
+  }
+
+  it('opens a named source with the spec it states, and keeps it off the view', () => {
+    const link = 'http://localhost/?name=snp1kg-BRCA1'
+    expect(urlParamsToViewSpec(link, [opensLogWidths])).toEqual({
+      spec: { nodes: { encoding: { width: { scale: { type: 'log' } } } } },
+    })
+    expect(urlParamsToViewTarget(link, [opensLogWidths])).toEqual(
+      dataSources[0],
+    )
+  })
+
+  it("prefers a link's spec over the named source's", () => {
+    expect(
+      urlParamsToViewSpec('http://localhost/?name=snp1kg-BRCA1&spec={}', [
+        opensLogWidths,
+      ]),
+    ).toEqual({ spec: {} })
   })
 
   it('prefers the tracks a link spells out over the configured source', () => {

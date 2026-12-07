@@ -83,6 +83,12 @@ export interface ViewTarget {
   skipAutoLoad?: boolean
 }
 
+// An entry of the Examples menu: a view, and the view spec it opens with,
+// stated as a link's `spec=` states it
+export interface DataSource extends ViewTarget {
+  spec?: unknown
+}
+
 // A view as a backend is asked for it. `visitLimit` is the most node visits
 // the view draws without asking, which a walk file's cut keeps to by reading
 // fewer walks in full where reading as many as fit would pass it.
@@ -194,7 +200,7 @@ export interface FilenamesResponse {
 
 export interface TubeMapConfig {
   BACKEND_URL: string | false
-  DATA_SOURCES: ViewTarget[]
+  DATA_SOURCES: DataSource[]
   vgPath: string[]
   chunkixPath: string[]
   dataPath: string
