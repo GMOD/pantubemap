@@ -201,8 +201,8 @@ The giraffe alignments split by gene much as the MemPanG26 ones do:
 | coxIII              | 352   |
 | cob                 | 201   |
 | coxI                | 179   |
-| coxI + coxIII       | 44    |
 | coxI + cob          | 44    |
+| coxI + coxIII       | 44    |
 | coxIII + cob        | 17    |
 | coxI + coxIII + cob | 4     |
 

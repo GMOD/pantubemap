@@ -8,8 +8,8 @@ metadata:
   area: rendering
   first_move:
     "In src/genes/geneLane.ts placeGeneLane, reserve a feature's row over all
-    its boxes, not only its first run, and check the coxIII view at
-    Circ2_Circ3:1-2241."
+    its boxes, not only its first run, and check Circ2_Circ3:1-2241 with
+    toxo-mt-gene-parts.bed as the genes."
   order: 5
 ---
 
@@ -44,7 +44,10 @@ and the fixes are untested.
 - **Gene lane, overlaps.** `src/genes/geneLane.ts` `placeGeneLane` reserves a
   feature's row only over its first unbroken run of boxes, so where the
   reference loops back a later run draws over another feature (coxIII over
-  `coxI 5′ part` at `Circ2_Circ3:1-2241`).
+  `coxI 5′ part` at `Circ2_Circ3:1-2241`). The parts are only in
+  `exampleData/toxo-mt/toxo-mt-gene-parts.bed`, not in the demos' gene file, and
+  the coxIII entry opens on `868-1602`, so load that file and widen the region
+  to see it.
 - **Gene lane, overprinting.** Past `GENE_MAX_ROWS` (4, `src/util/tubemap.ts`)
   `packRows` (`src/util/rows.ts`) puts the rest in the last row on top of each
   other. Grow the rows or drop the rest with a "+N more".
@@ -55,8 +58,16 @@ and the fixes are untested.
   Circ9's detour.
 - **Gene lane labels** are clipped at the map's edges; ggtubemap keeps them in
   with `label_x`.
-- **Palette.** `src/util/palettes.ts` repeats from the 11th path, so two of the
-  twelve circles share a colour in the all-circles view.
+- **Palette.** `plainColors` in `src/util/palettes.ts` has ten colours, so with
+  the reference in black the 11th other path takes the 1st's colour in the
+  all-circles view. The legend now names each path of a categorical palette up
+  to 20 (`pathScale` in `src/util/scales.ts`), so the repeat shows in the key,
+  but the map still draws two circles alike.
+
+- **Unsteady reads screenshots.** `pnpm screenshots toxo-mt` redraws
+  `reads-by-gene.png` and `paper-reads-by-gene.png` differently on each run from
+  the same data (7 December), so the reads are placed in an order that varies;
+  the other Toxo shots come out the same.
 
 ## The R packages
 
@@ -68,7 +79,8 @@ and the fixes are untested.
     order; draw a segment per stretch;
   - the default haplotype palette runs in name order, so Circ2, Circ2_Circ3 and
     Circ3 come out near the same olive.
-- **ggbandage / bandage-core** (`~/src/ggbandage`):
+- **ggbandage** (`~/src/ggbandage`) **and bandage-core** (`~/src/bandage-core`),
+  whose engine draws and lays out ggbandage's maps:
   - a circle's closing step (last node back to first) is not drawn;
   - `genes=` on a walk that passes a node twice places the gene on the first
     pass alone (coxIII on Circ2_Circ3 covers 0.88);

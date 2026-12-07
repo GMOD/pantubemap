@@ -98,6 +98,25 @@ describe('legendSections', () => {
     ])
   })
 
+  it('names each path of a categorical palette past its length, repeated colors and all', () => {
+    const plain = paletteColors('plainColors')
+    const paths = Array.from({ length: 12 }, (_, i) => path(i + 1))
+    expect(
+      rowsFor(GRAPH, [reference, ...paths], {
+        trackColors: [trackColor('graph', ['greys', 'plainColors'])],
+      })[0]!.slice(-3),
+    ).toEqual([`alt10=${plain[9]}`, `alt11=${plain[0]}`, `alt12=${plain[1]}`])
+  })
+
+  it('shows a categorical palette once there are more paths than the panel can name', () => {
+    const paths = Array.from({ length: 21 }, (_, i) => path(i + 1))
+    expect(
+      rowsFor(GRAPH, [reference, ...paths], {
+        trackColors: [trackColor('graph', ['greys', 'plainColors'])],
+      }),
+    ).toEqual([['Reference path 17=#d9d9d9', '21 other paths=plainColors']])
+  })
+
   it('files the haplotype paths under the haplotype track they came from', () => {
     expect(
       rowsFor(GRAPH_AND_HAPLOTYPES, [reference, path(1, 1, 'thread_1')], {

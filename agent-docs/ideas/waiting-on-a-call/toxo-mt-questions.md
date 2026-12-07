@@ -23,22 +23,30 @@ none blocks it.
   would likely find them, at the cost of evidence one copy weaker. Keep the
   strict rule?
 - **Synteny rows beyond this example.** The rows with ribbons follow
-  gfa-to-tabix's train two (`agent-docs/todo/train-two-regions-and-synteny.md`
-  there): same-node ribbons, each pass pairs once, no event words. Here a block
-  is a graph node; on a human pangenome it would be a fold route or region,
-  which waits on train two's A2-or-C region call. Should this example become the
+  gfa-to-tabix's train two
+  (`~/src/gfa-to-tabix/agent-docs/todo/train-two-regions-and-synteny.md`):
+  same-node ribbons, each pass pairs once, no event words. Here a block is a
+  graph node; on a human pangenome it would be a fold route or region, which
+  waits on train two's A2-or-C region call. Should this example become the
   BEFORE/AFTER test case for the plugin's synteny rows, and should the rows move
   from `figures.R` into ggbandage as a function?
 - **Block letters in the app.** `labels.nodes.field` takes `sequence` or `id`. A
   field read from a node-name table (or a GFA segment tag) would let the app
-  name nodes A–V as the R figures do. Worth a spec key?
+  name nodes A–V as the R figures do. The table exists:
+  `exampleData/toxo-mt/node-labels.tsv`, written by `annotate.py node-labels`
+  and read by `figures.R`, so only the spec key is missing. Worth one?
 - **A spec on Examples entries.** A `DATA_SOURCES` entry cannot carry a view
   spec, so the Toxo entries open at one base per pixel, wider than the screen;
-  the docs' links state `log` widths. Let entries carry `spec`?
+  the docs' links state `log` widths. The two reads entries also lose the links'
+  `facet.field: "read_group"`, so from the menu their reads draw in one panel.
+  Let entries carry `spec`?
 - **Highlighting chosen haplotypes in the app.** The thread review's best app
   view (one circle dark, the rest grey, per panel) was faked by recolouring the
   SVG. A `tubes.encoding.color` list of haplotypes to emphasise, or
-  `facet.field: "haplotype"`, would make it real.
+  `facet.field: "haplotype"`, would make it real. `facet.field` takes
+  `read_group`, `sample_name` or `sample` today (`FACET_FIELDS` in
+  tubemap-core's `src/layout.ts`), so a `haplotype` value is a core change and
+  release.
 - **Circular paths in walk files.** A circle that leaves the reference and comes
   back only by wrapping past its own start loses that stretch in a walk-file
   cut. The Toxo data avoids it by storing every circle from J; a general fix

@@ -306,7 +306,7 @@ def tag_reads(gfa, genes_bed):
         alignment["read_group"] = group
         counts[group] += 1
         print(json.dumps(alignment))
-    for group, n in counts.most_common():
+    for group, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
         print(f"{n}\t{group}", file=sys.stderr)
 
 

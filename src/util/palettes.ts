@@ -135,6 +135,9 @@ export const PALETTES: readonly PaletteInfo[] = [
   },
 ]
 
+export const paletteKind = (name: string) =>
+  PALETTES.find(entry => entry.name === name)?.kind
+
 // A palette by name, or a single custom color given as a bare hex
 export function paletteColors(name: string | undefined): readonly string[] {
   if (name?.startsWith('#')) {
