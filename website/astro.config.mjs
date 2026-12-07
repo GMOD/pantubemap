@@ -101,6 +101,18 @@ const mdNode = (type, hName, className, children, props = {}) => ({
   children,
 })
 
+// A card is itself a link, and a link inside a link ends the outer one, so a
+// link in a card's text keeps only its text
+function unlinked(nodes) {
+  return nodes.flatMap(node =>
+    node.type === 'link'
+      ? unlinked(node.children)
+      : node.children
+        ? [{ ...node, children: unlinked(node.children) }]
+        : [node],
+  )
+}
+
 // A list whose every item is "[link](url): what it is" becomes a grid of cards
 function linkListCards(list) {
   const items = list.children.map(item => {
@@ -131,7 +143,7 @@ function linkListCards(list) {
             'card',
             [
               mdNode('cardTitle', 'span', 'card-title', link.children),
-              mdNode('cardBody', 'span', 'card-body', rest),
+              mdNode('cardBody', 'span', 'card-body', unlinked(rest)),
             ],
             { href: link.url },
           ),
