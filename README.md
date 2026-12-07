@@ -1,9 +1,9 @@
 # <img src="public/favicon.svg" alt="" height="32"> pantubemap
 
 A tube map of haplotype walks, based on
-[vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap). It reads
-large GFA files through the [GFA tabix](https://github.com/GMOD/gfa-to-tabix/)
-file format. A gene file adds a lane of genes under the map, and each structural
+[vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap). It reads a
+plain GFA up to 400 MB whole, and larger ones through the
+[GFA tabix](https://github.com/GMOD/gfa-to-tabix/) file format. A gene file adds a lane of genes under the map, and each structural
 variant's label then names the genes it deletes, inverts or cuts.
 [ggtubemap](https://github.com/GMOD/ggtubemap) draws the same tube maps in R as
 ggplot2 figures.
