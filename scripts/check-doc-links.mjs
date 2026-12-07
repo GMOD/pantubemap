@@ -23,18 +23,33 @@ for (const doc of docs) {
   }
 }
 
+// git check-ignore exits 1 when it ignores none of the paths, which is an
+// answer, not a failure
+function gitIgnored(paths) {
+  try {
+    return execFileSync('git', ['check-ignore', '--stdin'], {
+      input: paths.join('\n'),
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    })
+      .split('\n')
+      .filter(Boolean)
+  } catch (error) {
+    if (error.status === 1) {
+      return []
+    } else {
+      throw error
+    }
+  }
+}
+
 // A gitignored path (local sample data, build output) is legitimately absent
 // from a fresh checkout, so it is not a stale citation.
 const candidates = [...cited.values()]
 const ignored = new Set()
 if (candidates.length > 0) {
   const paths = [...new Set(candidates.map(c => c.path))]
-  const matched = execFileSync('git', ['check-ignore', '--stdin'], {
-    input: paths.join('\n'),
-    encoding: 'utf8',
-    stdio: ['pipe', 'pipe', 'ignore'],
-  })
-  for (const p of matched.split('\n').filter(Boolean)) {
+  for (const p of gitIgnored(paths)) {
     ignored.add(p)
   }
 }

@@ -45,8 +45,8 @@ none blocks it.
   SVG. A `tubes.encoding.color` list of haplotypes to emphasise, or
   `facet.field: "haplotype"`, would make it real. `facet.field` takes
   `read_group`, `sample_name` or `sample` today (`FACET_FIELDS` in
-  tubemap-core's `src/layout.ts`), so a `haplotype` value is a core change and
-  release.
+  `~/src/gmod/tubemap-core/src/layout.ts`), so a `haplotype` value is a core
+  change and release.
 - **Circular paths in walk files.** A circle that leaves the reference and comes
   back only by wrapping past its own start loses that stretch in a walk-file
   cut. The Toxo data avoids it by storing every circle from J; a general fix
