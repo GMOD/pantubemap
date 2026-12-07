@@ -16,11 +16,6 @@ Nanopore MinION reads of strain ME49 (study PRJNA1241696).
 [Building the graph from the paper](#building-the-graph-from-the-paper) makes
 the same graph, nine of its twelve circles included, from public data alone.
 
-![Every circle threaded through the graph from block J, each node named for its block: Circ1 and Circ7 in orange hold cob whole, Circ6 in blue holds coxI, Circ2_Circ3 in green holds coxIII, and the other eight are grey](images/toxo-mt/threaded-circles.png)
-
-Each circle above is one thread, read from block J. The four that hold a whole
-gene are coloured by it, and the eight that hold only pieces of genes are grey.
-
 ## Reading the circles
 
 Block by block, coloured by the gene each block helps build, the circles are:
@@ -36,9 +31,14 @@ Block by block, coloured by the gene each block helps build, the circles are:
   whole, across the place where its Circ3 half meets its Circ2 half (the dashed
   line): Circ3 holds the gene's 5′ part, and Circ2 its 3′ part.
 
-Every circle that has a J is stored starting at J, read forwards, so the threads
-start together and none wraps round its own start. Circ10 has no J and starts at
-A.
+Every circle that has a J is stored starting at J, read forwards, so the rows
+and threads start together and none wraps round its own start. Circ10 has no J
+and starts at A.
+
+Through the graph, each circle is one thread from J. The four that hold a whole
+gene are coloured by it, and the eight that hold only pieces of genes are grey:
+
+![Every circle threaded through the graph from block J, each node named for its block: Circ1 and Circ7 in orange hold cob whole, Circ6 in blue holds coxI, Circ2_Circ3 in green holds coxIII, and the other eight are grey](images/toxo-mt/threaded-circles.png)
 
 ## Blocks and nodes
 
