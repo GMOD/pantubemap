@@ -7,7 +7,6 @@ import {
   haplotypeShareColor,
   haplotypeShareRamp,
   paletteColors,
-  paletteKind,
 } from './palettes.ts'
 import { formatTrackDisplayName } from './trackName.ts'
 
@@ -139,26 +138,18 @@ export function referenceScale(palettes: Palettes): ColorScale {
   }
 }
 
-// A categorical palette's paths are told apart by name, so each keeps its own
-// row past the palette's length, where a repeated color shows in the key, up
-// to as many rows as the panel can hold
-const MAX_NAMED_PATHS = 20
-
 // The paths beside the reference, which leave the reference's color to it.
-// Each gets its own row while the palette can tell them apart, or a
-// categorical one can name them; past that one row shows the palette they
-// cycle through.
+// Each gets its own row while no two drawn take the same color; once colors
+// repeat, one row shows the palette they cycle through.
 export function pathScale(palettes: Palettes): ColorScale {
   const palette = paletteFor(palettes, false)
   const colors = paletteColors(palette)
-  const named =
-    paletteKind(palette) === 'categorical' ? MAX_NAMED_PATHS : colors.length
   const color = (track: DrawnTrack) =>
     colors[(track.id - 1 + colors.length) % colors.length]!
   return {
     map: color,
     rows: (noun, drawn) =>
-      drawn.length <= named
+      new Set(drawn.map(color)).size === drawn.length
         ? [...drawn]
             .toSorted((a, b) => a.id - b.id)
             .map(track => ({ label: trackLabel(track), palette: color(track) }))

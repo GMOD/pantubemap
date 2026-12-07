@@ -65,18 +65,17 @@ function PaletteSwatch({ palette }: { palette: string }) {
     return (
       <div
         title={`${palette} (categorical)`}
-        style={{ display: 'flex', gap: 1 }}
+        style={{
+          display: 'flex',
+          width: 80,
+          height: 14,
+          borderRadius: 2,
+          border: '1px solid #ccc',
+          overflow: 'hidden',
+        }}
       >
         {resolved.info.colors.map((c, i) => (
-          <div
-            key={`${palette}-${i}`}
-            style={{
-              width: 8,
-              height: 14,
-              border: '1px solid #ccc',
-              background: c,
-            }}
-          />
+          <div key={`${palette}-${i}`} style={{ flex: 1, background: c }} />
         ))}
       </div>
     )

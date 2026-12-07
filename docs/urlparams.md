@@ -94,7 +94,10 @@ colors=greys/ygreys,lightColors,reds/blues
 
 Each entry is a track's palettes with `/` between them. A palette is one of
 `greys` `ygreys` `blues` `reds` `plainColors` `lightColors`, or a hex code
-written `%23ff0000`.
+written `%23ff0000`. The two categorical palettes, `plainColors` and
+`lightColors`, hold twenty colors each, so up to twenty paths each take a color
+of their own. The legend names each path while no two share a color; once colors
+repeat, it shows the palette in one row.
 
 | Track type | Palettes                                |
 | ---------- | --------------------------------------- |

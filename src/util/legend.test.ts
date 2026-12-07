@@ -98,23 +98,34 @@ describe('legendSections', () => {
     ])
   })
 
-  it('names each path of a categorical palette past its length, repeated colors and all', () => {
+  it('gives twenty paths of a categorical palette twenty colors, each named', () => {
     const plain = paletteColors('plainColors')
-    const paths = Array.from({ length: 12 }, (_, i) => path(i + 1))
-    expect(
-      rowsFor(GRAPH, [reference, ...paths], {
-        trackColors: [trackColor('graph', ['greys', 'plainColors'])],
-      })[0]!.slice(-3),
-    ).toEqual([`alt10=${plain[9]}`, `alt11=${plain[0]}`, `alt12=${plain[1]}`])
+    const paths = Array.from({ length: 20 }, (_, i) => path(i + 1))
+    const rows = rowsFor(GRAPH, [reference, ...paths], {
+      trackColors: [trackColor('graph', ['greys', 'plainColors'])],
+    })[0]!
+    expect(new Set(plain).size).toBe(20)
+    expect(rows.slice(-3)).toEqual([
+      `alt18=${plain[17]}`,
+      `alt19=${plain[18]}`,
+      `alt20=${plain[19]}`,
+    ])
   })
 
-  it('shows a categorical palette once there are more paths than the panel can name', () => {
+  it('shows the palette once two drawn paths would share a color', () => {
     const paths = Array.from({ length: 21 }, (_, i) => path(i + 1))
     expect(
       rowsFor(GRAPH, [reference, ...paths], {
         trackColors: [trackColor('graph', ['greys', 'plainColors'])],
       }),
     ).toEqual([['Reference path 17=#d9d9d9', '21 other paths=plainColors']])
+  })
+
+  it('shows the palette once two paths share a color, however few are drawn', () => {
+    const ygreys = paletteColors('ygreys')
+    expect(
+      rowsFor(GRAPH, [reference, path(1), path(1 + ygreys.length)]),
+    ).toEqual([['Reference path 17=#d9d9d9', '2 other paths=ygreys']])
   })
 
   it('files the haplotype paths under the haplotype track they came from', () => {

@@ -29,7 +29,10 @@ const ygreys: readonly ColorHex[] = [
   '#000000',
 ]
 
-// d3 category10, with grey replaced by teal (grey is indistinct from read backgrounds)
+// d3 category10, with grey replaced by teal (grey is indistinct from read
+// backgrounds), then ten more, each picked as the color furthest by CIEDE2000
+// from every color before it and from black, white, the greys and
+// lightColors, so twenty paths take twenty colors
 const plainColors: readonly ColorHex[] = [
   '#1f77b4',
   '#ff7f0e',
@@ -41,9 +44,20 @@ const plainColors: readonly ColorHex[] = [
   '#1a9e77',
   '#bcbd22',
   '#17becf',
+  '#907000',
+  '#006028',
+  '#a00068',
+  '#4030f0',
+  '#007070',
+  '#f00070',
+  '#8088f8',
+  '#585828',
+  '#f8b000',
+  '#808858',
 ]
 
-// d3 category10, lighter, with grey replaced by light teal
+// d3 category10, lighter, with grey replaced by light teal, then ten more
+// picked as plainColors' are, among pale colors
 const lightColors: readonly ColorHex[] = [
   '#ABCCE3',
   '#FFCFA5',
@@ -55,6 +69,16 @@ const lightColors: readonly ColorHex[] = [
   '#A0D4C0',
   '#E6E6AC',
   '#A8E7ED',
+  '#C8B068',
+  '#28C8C8',
+  '#B0B0F0',
+  '#E898D0',
+  '#40C0E8',
+  '#A8C070',
+  '#E8A080',
+  '#70F0E0',
+  '#78B8F8',
+  '#E0B0F8',
 ]
 
 // Where a coarsened haplotype band's share sits on its ramp: from one
@@ -134,9 +158,6 @@ export const PALETTES: readonly PaletteInfo[] = [
     colors: lightColors,
   },
 ]
-
-export const paletteKind = (name: string) =>
-  PALETTES.find(entry => entry.name === name)?.kind
 
 // A palette by name, or a single custom color given as a bare hex
 export function paletteColors(name: string | undefined): readonly string[] {
