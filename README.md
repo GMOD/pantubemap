@@ -74,7 +74,9 @@ whole-genome pangenome, goes through gfa-to-tabix first.
 ### GFA tabix walk files
 
 For a graph of any size, [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix)
-writes one walk file per reference sample, with an index beside it:
+writes one walk file per reference sample, with an index beside it. It takes a
+GFA with integer node ids and W or P lines, as `vg convert -f` writes from a
+GBZ:
 
 ```bash
 cargo install gfa-to-tabix
