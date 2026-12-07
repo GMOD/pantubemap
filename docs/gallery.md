@@ -1,14 +1,35 @@
 # Gallery
 
 Click a figure to open its view in the
-[live demo](https://gmod.org/pantubemap/demo/). Each draws GRCh38 and a few
+[live demo](https://gmod.org/pantubemap/demo/). Most draw GRCh38 and a few
 haplotypes that show the variant, one tube each, which the link's `haplotypes=`
-names; [Facets](views.md#facets) shows reads by sample.
+names. UGT2B17 and FLNA / EMD name none, so they draw every haplotype in the
+graph, those that take the same route in one tube, and the legend counts each
+tube's haplotypes. [Facets](views.md#facets) shows reads by sample.
 
 Each link's `genes=` loads GRCh38's NCBI RefSeq protein-coding genes and named
 lncRNAs. They are drawn in the lane under each map, and the label under a
 variant names the genes it touches; [Genes](views.md#genes) says how to load
 your own.
+
+## UGT2B17 deletion
+
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:10000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr4:68440000-68640000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz"><img src="images/gallery-ugt2b17.png" alt="All 464 HPRC haplotypes at UGT2B17: 229 skip the 117 kb that hold the gene, and 234 run through it as GRCh38 does"></a>
+
+UGT2B17 is deleted whole on about half of the haplotypes in the pangenome. Men
+with no copy excrete almost no testosterone glucuronide in their urine, the form
+that doping tests measure
+([Jakobsson et al. 2006](https://doi.org/10.1210/jc.2005-1643)).
+
+- The link names no haplotypes, so the map draws all 464 in two tubes: 229, in
+  orange, skip 117 kb, and 234, in blue, run through it as GRCh38 does.
+- Folding every variant under 10 kb into the reference leaves the one deletion,
+  in three nodes for the 200 kb window's 14,126.
+- The RefSeq gene lane draws UGT2B17 on the reverse strand inside the skipped
+  node, and TMPRSS11E to its left.
+- The deletion's label reads `deletes UGT2B17`.
+
+[Folding small variants](views.md#folding-small-variants)
 
 ## Amylase genes
 
@@ -87,37 +108,42 @@ red gene OPN1LW and three green ones, OPN1MW, OPN1MW2 and OPN1MW3.
 
 ## FLNA / EMD inversion
 
-<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chrX:154320000-154420000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%232"><img src="images/gallery-flna.png" alt="GRCh38, CHM13 and HG00099#2 at FLNA / EMD: HG00099#2 loops back through the 37.6 kb block, its arrows against the reference"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:10000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chrX:154320000-154420000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz"><img src="images/gallery-flna.png" alt="Every X chromosome in the HPRC graph at FLNA / EMD: 190 loop back through the 37.6 kb block, their arrows against the reference, and 157 run it forward"></a>
 
 On Xq28 the 37.6 kb block holding FLNA and EMD sits between two inverted
 repeats, and many X chromosomes have it inverted
-([Small et al. 1997](https://doi.org/10.1038/ng0597-96)). HG00099#2, in orange,
-is one of the 190 that do. CHM13, in blue, runs it forward as GRCh38 does.
+([Small et al. 1997](https://doi.org/10.1038/ng0597-96)). The link names no
+haplotypes, so the map draws every X chromosome in the graph: 190, in orange,
+carry the inversion, and 157, in blue, run the block forward as GRCh38 does.
 
 - The inverted tube passes under the block, turns, runs back through it with its
   arrows pointing against the reference, and turns again.
+- Folding every variant under 10 kb into the reference leaves three nodes for
+  the 100 kb window's 3,125.
 - The RefSeq gene lane draws FLNA, on the reverse strand, and EMD under the
   block, with TKTL1 to its left and RPL10, DNASE1L1 and TAFAZZIN to its right.
 - The inversion's label reads `inverts FLNA, EMD`.
 
 [Tutorial: inversions at FLNA / EMD](https://jbrowse.org/jb2/docs/tutorials/pangenome_hprc_haplotypes/#inversions)
 
-## CYP2D6 deletion
+## CYP2D6 copy number
 
-<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr22:42120000-42160000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%231,HG00320%232"><img src="images/gallery-cyp2d6.png" alt="CYP2D6 in four haplotypes: HG00099#1 skips the 12.2 kb that hold the gene, and HG00320#2 takes a 12.2 kb insertion beside it"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr22:42120000-42160000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=HG00099%231,HG00320%232,HG00597%231"><img src="images/gallery-cyp2d6.png" alt="CYP2D6 in four haplotypes: HG00099#1 skips the 12.2 kb that hold the gene, HG00320#2 takes a 12.2 kb insertion beside it, and HG00597#1 takes that insertion and a 27.4 kb one"></a>
 
 CYP2D6 encodes an enzyme that metabolizes many common drugs, and the gene is
 deleted or duplicated on many chromosomes
-([Nofziger et al. 2020](https://doi.org/10.1002/cpt.1643)).
+([Nofziger et al. 2020](https://doi.org/10.1002/cpt.1643)). The three haplotypes
+here carry from 12.2 kb less than GRCh38 to about 41 kb more.
 
-- HG00099#1, in orange, skips the 12.2 kb that hold CYP2D6. Over all 464
+- HG00099#1, in blue, skips the 12.2 kb that hold CYP2D6. Over all 464
   haplotypes, 21 delete the gene.
-- HG00320#2, in green, takes an insertion of about the same length left of the
-  gene. 59 haplotypes carry one.
-- CHM13, in blue, runs the window as GRCh38 does.
+- HG00320#2, in orange, takes an insertion of the same length left of the gene.
+  59 haplotypes carry one.
+- HG00597#1, in green, takes that insertion, one of 1.6 kb and one of 27.4 kb
+  between them. 12 haplotypes carry an insertion of 13.7 to 27.4 kb there.
 - The RefSeq gene lane draws CYP2D6 on the reverse strand, and the end of TCF20
   at the right edge.
-- The deletion's label reads `deletes CYP2D6`. The insertion's label has no
-  second line, since it lies between genes.
+- The deletion's label reads `deletes CYP2D6`. The insertions' labels have no
+  second line, since they lie between genes.
 
 [Folding small variants](views.md#folding-small-variants)

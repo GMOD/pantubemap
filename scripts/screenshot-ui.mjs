@@ -58,10 +58,15 @@ function gallery(out, query, until = drawn, width = GALLERY_WIDTH) {
   }
 }
 
-function hprcGallery(name, region, haplotypes, width) {
+// A gallery view of the HPRC graph: the haplotypes named, one tube each, or
+// with none named every haplotype, those that share a route in one tube
+function hprcGallery(name, region, haplotypes, width, folded = FOLDED) {
+  const picked = haplotypes.length
+    ? `&haplotypes=${haplotypes.map(encodeURIComponent).join(',')}`
+    : ''
   return gallery(
     `gallery-${name}.png`,
-    `${V21_WALKS}&region=GRCh38%23${region}&haplotypes=${haplotypes.map(encodeURIComponent).join(',')}${FOLDED}${REFSEQ}`,
+    `${V21_WALKS}&region=GRCh38%23${region}${picked}${folded}${REFSEQ}`,
     geneLabelled,
     width,
   )
@@ -97,6 +102,10 @@ const LOG_NODES = { encoding: { width: { scale: { type: 'log' } } } }
 const BASE_NODES = { encoding: { width: { scale: { type: 'identity' } } } }
 const FOLDED = spec({
   transform: [{ type: 'fold', threshold: 1000 }, MERGE],
+  nodes: BASE_NODES,
+})
+const FOLDED_10KB = spec({
+  transform: [{ type: 'fold', threshold: 10000 }, MERGE],
   nodes: BASE_NODES,
 })
 
@@ -156,6 +165,7 @@ function toxo(
 }
 
 const allShots = [
+  hprcGallery('ugt2b17', 'chr4:68440000-68640000', [], undefined, FOLDED_10KB),
   hprcGallery('amy1', 'chr1:103560000-103760000', [
     'HG00099#2',
     'HG002#2',
@@ -172,11 +182,11 @@ const allShots = [
     'HG00133#2',
     'HG03195#2',
   ]),
-  hprcGallery('flna', 'chrX:154320000-154420000', ['CHM13#0', 'HG00099#2']),
+  hprcGallery('flna', 'chrX:154320000-154420000', [], undefined, FOLDED_10KB),
   hprcGallery('cyp2d6', 'chr22:42120000-42160000', [
-    'CHM13#0',
     'HG00099#1',
     'HG00320#2',
+    'HG00597#1',
   ]),
   toxo('all-circles', 'circle7', '1-1959', { width: 2400 }),
   toxo('cob', 'circle7', '1-1959', {
