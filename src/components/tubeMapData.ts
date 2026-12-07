@@ -17,7 +17,6 @@ import type {
   VgJson,
   VgRead,
 } from '../util/tubemap.ts'
-import type { Folded } from '@jbrowse/graph-fold'
 import type { SWRConfiguration } from 'swr'
 
 // demo-data.js types are inferred from JS literals; keep this loose so the
@@ -86,15 +85,6 @@ const withHaplotype = <T extends { name?: string; freq?: number }>(track: T) =>
     ? { ...track, haplotype: track.name.split('#', 2).join('#') }
     : track
 
-function branchesRead({ nodes, branches }: Pick<Folded, 'nodes' | 'branches'>) {
-  const lengthOnly = new Set(
-    nodes.flatMap(node => (node.lengthOnly === true ? [node.name] : [])),
-  )
-  return branches.filter(
-    branch => !branch.nodes.some(name => lengthOnly.has(name)),
-  )
-}
-
 // Merges every variant under `threshold` bp into the reference, which is the
 // first track, and every allele of a site that carries sequence into one
 // branch. Reads map to the nodes the fold merges away, and the layout throws
@@ -131,7 +121,9 @@ export function foldTubeMapData(
             nodes: fold.nodes,
             tracks: fold.tracks,
             members: fold.members,
-            branches: branchesRead(fold),
+            branches: fold.branches.filter(
+              branch => branch.form !== 'length-only',
+            ),
           },
         }
       : { ...data, foldRefused: fold.reason }

@@ -1,6 +1,7 @@
 import {
   bpLabel,
   type Branch,
+  type BranchForm,
   type ClusterInfo,
   type FoldedNode,
   type FoldedTrackFields,
@@ -42,16 +43,21 @@ export function plural(count: number, noun: string) {
   return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`
 }
 
-// graph-fold names an other branch by its data: a repeat has copies, and a
-// replacement, which inserts and deletes, is named by its sizes alone
-function kindName({ kind, copies, insertedBp, deletedBp }: Branch) {
-  return kind !== 'other'
-    ? kind
-    : copies !== undefined
-      ? 'repeat'
-      : insertedBp > 0 && deletedBp > 0
-        ? ''
-        : 'other'
+// A replacement, kind other with both sizes, is named by its sizes alone
+const FORM_NAMES: Record<BranchForm, string> = {
+  detour: '',
+  departure: '',
+  'walk-end': 'walk end',
+  repeat: 'repeat',
+  'out-of-order': 'out-of-order',
+  inversion: 'inversion',
+  overhang: 'overhang',
+  junction: 'junction',
+  'length-only': 'length only',
+}
+
+function kindName({ kind, form }: Branch) {
+  return kind === 'other' ? FORM_NAMES[form] : kind
 }
 
 function clusterRange({ minLength, maxLength }: ClusterInfo) {

@@ -67,8 +67,17 @@ Folded at 1 kb, the whole window is 9 nodes:
 
 - **Variants:** an insertion is a box off the reference, a deletion is a tube
   that skips ahead and an inversion is a tube that runs backward.
-- **Labels** under the map give each variant's kind, size and haplotype count. A
-  variant drawn with no box or jump is listed at the foot of the map.
+- **Labels** under the map give each variant's kind, size and haplotype count.
+  Besides `insertion`, `deletion` and `inversion`, the kind can be `repeat`,
+  reference a haplotype passes more than once; `out-of-order`, reference it
+  takes out of order; `overhang`, its own sequence before its first reference
+  node or after its last; or `junction`, its own sequence between two stretches
+  of reference it takes apart. A replacement is named by its sizes,
+  `15.7 kb in place of 6.3 kb`. A variant drawn with no box or jump, such as a
+  `walk end` where a haplotype starts or ends inside the window, is listed at
+  the foot of the map. Stretches whose sequence was not read are drawn as
+  length-only boxes and get no label, and a haplotype with one in place of a
+  deleted stretch is not counted in that deletion.
 - **A dashed box** holds all the insertion alleles at one site. It is drawn at
   the most common size, and its label gives the size range and allele count.
 - **Tubes** are wider the more haplotypes they hold, on a log scale. Those

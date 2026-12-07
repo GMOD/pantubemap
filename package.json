@@ -11,7 +11,7 @@
     "@gmod/gbz-base": "^7.4.1",
     "@gmod/gfa-tabix": "^13.2.4",
     "@gmod/tabix": "^3.13.1",
-    "@jbrowse/graph-fold": "^2.2.0",
+    "@jbrowse/graph-fold": "^3.0.0",
     "@jbrowse/tubemap-core": "5.0.0",
     "@mui/material": "^9.6.0",
     "comlink": "^4.4.2",

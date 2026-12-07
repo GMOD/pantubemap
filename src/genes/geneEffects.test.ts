@@ -12,6 +12,7 @@ const gene = (
 
 const branch = (fields: Partial<Branch>): Branch => ({
   kind: 'deletion',
+  form: 'detour',
   insertedBp: 0,
   deletedBp: 0,
   refStart: 0,
@@ -40,10 +41,15 @@ describe('geneEffects', () => {
 
   it('says an inversion inverts the genes it holds and breaks the one a breakpoint falls in', () => {
     expect(
-      geneEffects(branch({ kind: 'inversion', refStart: 100, refEnd: 500 }), [
-        gene('A', 150, 300),
-        gene('B', 450, 900),
-      ]),
+      geneEffects(
+        branch({
+          kind: 'inversion',
+          form: 'inversion',
+          refStart: 100,
+          refEnd: 500,
+        }),
+        [gene('A', 150, 300), gene('B', 450, 900)],
+      ),
     ).toBe('inverts A · breaks B')
   })
 
@@ -83,9 +89,9 @@ describe('geneEffects', () => {
         inside,
       ),
     ).toBe('replaces A')
-    expect(geneEffects(branch({ kind: 'other', ...span }), inside)).toBe(
-      'spans A',
-    )
+    expect(
+      geneEffects(branch({ kind: 'other', form: 'repeat', ...span }), inside),
+    ).toBe('spans A')
   })
 
   it("claims only the genes a cluster's alleles reach, not those between them", () => {

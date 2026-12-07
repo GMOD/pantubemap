@@ -52,6 +52,7 @@ describe('memberNames', () => {
 describe('branchSummary', () => {
   const branch = {
     kind: 'insertion',
+    form: 'detour',
     insertedBp: 2000,
     deletedBp: 0,
     refStart: 4001,
@@ -101,17 +102,55 @@ describe('branchSummary', () => {
     )
   })
 
-  it('sizes an inversion by the reference it spans, and gives no size where there is none', () => {
+  it('sizes an inversion by the reference it spans', () => {
     expect(
       branchSummary({
         ...branch,
         kind: 'inversion',
+        form: 'inversion',
         insertedBp: 0,
         refEnd: 16_001,
       }),
     ).toBe('inversion 12 kb, 4 haplotypes')
-    expect(branchSummary({ ...branch, kind: 'other', insertedBp: 0 })).toBe(
-      'other, 4 haplotypes',
+  })
+
+  it('names a branch of kind other by its form', () => {
+    expect(
+      branchSummary({
+        ...branch,
+        kind: 'other',
+        form: 'repeat',
+        insertedBp: 0,
+        refEnd: 33_401,
+        copies: [],
+      }),
+    ).toBe('repeat 29.4 kb, 4 haplotypes')
+    expect(
+      branchSummary({
+        ...branch,
+        kind: 'other',
+        form: 'out-of-order',
+        insertedBp: 0,
+        refEnd: 9001,
+      }),
+    ).toBe('out-of-order 5 kb, 4 haplotypes')
+    expect(branchSummary({ ...branch, kind: 'other', form: 'overhang' })).toBe(
+      'overhang 2 kb, 4 haplotypes',
     )
+    expect(branchSummary({ ...branch, kind: 'other', form: 'junction' })).toBe(
+      'junction 2 kb, 4 haplotypes',
+    )
+  })
+
+  it('gives no size to a walk end, which has none', () => {
+    expect(
+      branchSummary({
+        ...branch,
+        kind: 'other',
+        form: 'walk-end',
+        insertedBp: 0,
+        anchored: false,
+      }),
+    ).toBe('walk end, 4 haplotypes')
   })
 })

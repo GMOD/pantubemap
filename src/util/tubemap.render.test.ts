@@ -1844,6 +1844,9 @@ describe('tubemap.create — folded variants', () => {
     )
   }
 
+  const clusterNode = () =>
+    foldedExample().fold!.branches.find(branch => branch.cluster)!.nodes[0]
+
   function renderFolded(data = foldedExample()) {
     tubeMap.create({
       svgID: '#tubemap',
@@ -1885,14 +1888,14 @@ describe('tubemap.create — folded variants', () => {
       ...svg.querySelectorAll<SVGElement>('g.node path[data-node]'),
     ].filter(node => node.style.strokeDasharray !== '')
 
-    expect(dashed.map(node => node.dataset.node)).toEqual(['ins:c:2000'])
+    expect(dashed.map(node => node.dataset.node)).toEqual([clusterNode()])
   })
 
   it('fills the box of a cluster amber, apart from the pale grey of sequence not read', () => {
     const svg = renderFolded()
 
     expect(
-      svg.querySelector<SVGElement>('g.node path[data-node="ins:c:2000"]')
+      svg.querySelector<SVGElement>(`g.node path[data-node="${clusterNode()}"]`)
         ?.style.fill,
     ).toBe('rgb(251, 227, 176)')
   })
@@ -2121,6 +2124,7 @@ describe('tubemap.create — folded variants', () => {
           ...data.fold!.branches,
           {
             kind: 'other',
+            form: 'walk-end',
             insertedBp: 0,
             deletedBp: 0,
             refStart: 1441,
@@ -2135,7 +2139,7 @@ describe('tubemap.create — folded variants', () => {
     })
 
     expect(labelsOf(svg, '.fold-footnote')).toEqual([
-      ['no box or jump of its own at 1,441: other, 2 haplotypes'],
+      ['no box or jump of its own at 1,441: walk end, 2 haplotypes'],
     ])
   })
 
@@ -2144,7 +2148,7 @@ describe('tubemap.create — folded variants', () => {
     tubeMap.setInfoCallback(onInfo)
     const svg = renderFolded()
     svg
-      .querySelector('g.node path[data-node="ins:c:2000"]')!
+      .querySelector(`g.node path[data-node="${clusterNode()}"]`)!
       .dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
     expect(
