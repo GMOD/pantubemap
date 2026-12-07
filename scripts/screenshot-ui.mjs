@@ -72,6 +72,16 @@ function hprcGallery(name, region, haplotypes, width, folded = FOLDED) {
   )
 }
 
+const AMYLASE = 'chr1:103560000-103760000'
+
+// One haplotype through the amylase genes, for docs/amylase.md
+function amylase(haplotype) {
+  return {
+    ...hprcGallery('', AMYLASE, [haplotype]),
+    out: `amylase/${haplotype.replace('#', '-')}.png`,
+  }
+}
+
 const TABIX_INDEX = [
   { trackFile: 'exampleData/tabix/hprc-chrM.pos.bed.gz', trackType: 'graph' },
   { trackFile: 'exampleData/tabix/hprc-chrM.nodes.tsv.gz', trackType: 'node' },
@@ -166,11 +176,11 @@ function toxo(
 
 const allShots = [
   hprcGallery('ugt2b17', 'chr4:68440000-68640000', [], undefined, FOLDED_10KB),
-  hprcGallery('amy1', 'chr1:103560000-103760000', [
-    'HG00099#2',
-    'HG002#2',
-    'HG02258#1',
-  ]),
+  amylase('HG00099#2'),
+  amylase('HG002#2'),
+  amylase('HG02258#1'),
+  amylase('CHM13#0'),
+  hprcGallery('amy1', AMYLASE, ['HG00099#2', 'HG002#2', 'HG02258#1']),
   hprcGallery('rhd', 'chr1:25260000-25345000', ['CHM13#0', 'HG00099#1']),
   hprcGallery('c4', 'chr6:31970000-32050000', [
     'HG01081#1',

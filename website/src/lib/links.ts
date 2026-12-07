@@ -59,6 +59,12 @@ export const docs = [
   ),
   doc(
     'Guide',
+    'amylase',
+    'The amylase genes',
+    'Haplotypes that differ by 94 kb steps, one at a time',
+  ),
+  doc(
+    'Guide',
     'toxo-mt',
     'The Toxoplasma mitochondrial genome',
     'Decoding a genome broken into 21 sequence blocks',

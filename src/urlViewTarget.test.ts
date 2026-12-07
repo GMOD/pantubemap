@@ -320,7 +320,7 @@ describe('urlViewTarget view spec', () => {
 // which the Pages build serves from exampleData/, so moving or renaming a file
 // there fails a test rather than quietly breaking a link.
 describe('gallery links', () => {
-  const pages = ['README.md', 'docs/gallery.md'].map(path =>
+  const pages = ['README.md', 'docs/gallery.md', 'docs/amylase.md'].map(path =>
     readFileSync(path, 'utf8'),
   )
   const linkedImages = pages.flatMap(page => [

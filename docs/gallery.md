@@ -40,6 +40,9 @@ the 94.2 kb that holds AMY1A and AMY1B in GRCh38; HG002#2, in orange, carries
 94.1 kb further along, and HG02258#1, in green, loops back through repeated
 copies.
 
+[The amylase genes](amylase.md) takes the haplotypes one at a time, with CHM13,
+which carries 188 kb more than GRCh38 here.
+
 ## RHD deletion
 
 <a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:25260000-25345000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%231"><img src="images/gallery-rhd.png" alt="GRCh38, CHM13 and HG00099#1 at RHD: HG00099#1 skips the 70.3 kb that hold the gene"></a>
