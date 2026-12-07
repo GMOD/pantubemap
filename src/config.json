@@ -211,100 +211,7 @@
       "dataType": "built-in"
     },
     {
-      "name": "Toxoplasma mtDNA: cob on Circ7 (gfa-to-tabix walks)",
-      "tracks": [
-        {
-          "trackFile": "exampleData/toxo-mt/toxo-mt.Circ7.walks.gz",
-          "trackType": "graph",
-          "encoding": {
-            "color": {
-              "field": "reference",
-              "scale": {
-                "domain": [true, false],
-                "range": ["#000000", "plainColors"]
-              }
-            }
-          }
-        }
-      ],
-      "region": "Circ7:1-1959",
-      "haplotypes": ["Circ1", "Circ5", "Circ10", "Circ11"],
-      "genes": "exampleData/toxo-mt/toxo-mt-annotations.bed",
-      "dataType": "built-in"
-    },
-    {
-      "name": "Toxoplasma mtDNA: coxI on Circ6 (gfa-to-tabix walks)",
-      "tracks": [
-        {
-          "trackFile": "exampleData/toxo-mt/toxo-mt.Circ6.walks.gz",
-          "trackType": "graph",
-          "encoding": {
-            "color": {
-              "field": "reference",
-              "scale": {
-                "domain": [true, false],
-                "range": ["#000000", "plainColors"]
-              }
-            }
-          }
-        }
-      ],
-      "region": "Circ6:1-1725",
-      "haplotypes": ["Circ4", "Circ9"],
-      "genes": "exampleData/toxo-mt/toxo-mt-annotations.bed",
-      "dataType": "built-in"
-    },
-    {
-      "name": "Toxoplasma mtDNA: coxIII on Circ2_Circ3 (gfa-to-tabix walks)",
-      "tracks": [
-        {
-          "trackFile": "exampleData/toxo-mt/toxo-mt.Circ2_Circ3.walks.gz",
-          "trackType": "graph",
-          "encoding": {
-            "color": {
-              "field": "reference",
-              "scale": {
-                "domain": [true, false],
-                "range": ["#000000", "plainColors"]
-              }
-            }
-          }
-        }
-      ],
-      "region": "Circ2_Circ3:868-1602",
-      "haplotypes": ["Circ2", "Circ3"],
-      "context": 0,
-      "genes": "exampleData/toxo-mt/toxo-mt-annotations.bed",
-      "dataType": "built-in"
-    },
-    {
-      "name": "Toxoplasma mtDNA: reads on Circ7 (gfa-to-tabix walks)",
-      "tracks": [
-        {
-          "trackFile": "exampleData/toxo-mt/toxo-mt.Circ7.walks.gz",
-          "trackType": "graph",
-          "encoding": {
-            "color": {
-              "field": "reference",
-              "scale": {
-                "domain": [true, false],
-                "range": ["#000000", "plainColors"]
-              }
-            }
-          }
-        },
-        {
-          "trackFile": "exampleData/toxo-mt/toxo-mt.sorted.gam",
-          "trackType": "read"
-        }
-      ],
-      "region": "Circ7:1-1959",
-      "haplotypes": ["Circ5", "Circ10"],
-      "genes": "exampleData/toxo-mt/toxo-mt-annotations.bed",
-      "dataType": "built-in"
-    },
-    {
-      "name": "Toxoplasma mtDNA rebuilt from the paper: nine circles (gfa-to-tabix walks)",
+      "name": "Toxoplasma mtDNA: cob on circle7 (gfa-to-tabix walks)",
       "tracks": [
         {
           "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz",
@@ -321,11 +228,57 @@
         }
       ],
       "region": "circle7:1-1959",
+      "haplotypes": ["circle8", "circle5", "circle4"],
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
       "dataType": "built-in"
     },
     {
-      "name": "Toxoplasma mtDNA rebuilt from the paper: reads on circle7 (gfa-to-tabix walks)",
+      "name": "Toxoplasma mtDNA: coxI on circle3 (gfa-to-tabix walks)",
+      "tracks": [
+        {
+          "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.circle3.walks.gz",
+          "trackType": "graph",
+          "encoding": {
+            "color": {
+              "field": "reference",
+              "scale": {
+                "domain": [true, false],
+                "range": ["#000000", "plainColors"]
+              }
+            }
+          }
+        }
+      ],
+      "region": "circle3:1-1725",
+      "haplotypes": ["circle6"],
+      "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "dataType": "built-in"
+    },
+    {
+      "name": "Toxoplasma mtDNA: coxIII on circle9 (gfa-to-tabix walks)",
+      "tracks": [
+        {
+          "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.circle9.walks.gz",
+          "trackType": "graph",
+          "encoding": {
+            "color": {
+              "field": "reference",
+              "scale": {
+                "domain": [true, false],
+                "range": ["#000000", "plainColors"]
+              }
+            }
+          }
+        }
+      ],
+      "region": "circle9:868-1602",
+      "haplotypes": ["circle2", "circle1"],
+      "context": 0,
+      "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "dataType": "built-in"
+    },
+    {
+      "name": "Toxoplasma mtDNA: reads on circle7 (gfa-to-tabix walks)",
       "tracks": [
         {
           "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz",
@@ -346,7 +299,28 @@
         }
       ],
       "region": "circle7:1-1959",
-      "haplotypes": ["circle7"],
+      "haplotypes": ["circle5", "circle4"],
+      "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
+      "dataType": "built-in"
+    },
+    {
+      "name": "Toxoplasma mtDNA: nine circles over circle7 (gfa-to-tabix walks)",
+      "tracks": [
+        {
+          "trackFile": "exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz",
+          "trackType": "graph",
+          "encoding": {
+            "color": {
+              "field": "reference",
+              "scale": {
+                "domain": [true, false],
+                "range": ["#000000", "plainColors"]
+              }
+            }
+          }
+        }
+      ],
+      "region": "circle7:1-1959",
       "genes": "exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed",
       "dataType": "built-in"
     },

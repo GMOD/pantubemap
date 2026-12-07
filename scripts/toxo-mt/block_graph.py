@@ -8,6 +8,7 @@ corrected Nanopore reads of Namasivayam et al. 2021 (Genome Research 31:852).
   block_graph.py doubled GRAPH.gfa > doubled.fa
   block_graph.py rotate GRAPH.gfa DOUBLED_HITS.tsv > turned.gfa
   block_graph.py compare A.gfa B.gfa
+  block_graph.py ribbons GRAPH.gfa ROW,ROW,... > ribbons.tsv
 
 segments cuts each block wherever part of it is also part of another, as the
 partial forms Fp, Kp and Mp are, and as C and H end in the same 50 bp, and
@@ -28,7 +29,12 @@ at the hub where that cuts no whole gene found on the path's sequence doubled
 (DOUBLED_HITS.tsv, from lib.sh's gene_hits). A path without the hub, or whose
 every start at the hub cuts a whole gene, starts where it cuts the fewest
 bases of one. compare names
-the paths of two graphs that are the same circle, base for base. The tables
+the paths of two graphs that are the same circle, base for base. ribbons
+pairs the paths drawn as synteny rows in the order given: for each pair of
+adjacent rows, each pass of the upper row through a node joins the first pass
+of the lower row through the same node not yet joined, so each pass pairs
+once; it gives both passes' bases along their circles and whether the rows
+read the node the same way or opposite ways. The tables
 are -outfmt "6 qseqid sseqid pident length qstart qend
 qlen sstart send evalue bitscore".
 """
@@ -333,7 +339,35 @@ def compare(gfa_a, gfa_b):
         print(",".join(found.get(gfa_a, ["-"])), ",".join(found.get(gfa_b, ["-"])), sep="\t")
 
 
+def spans(steps, seqs):
+    at = 0
+    for node, rev in steps:
+        yield node, rev, at, at + len(seqs[node])
+        at += len(seqs[node])
+
+
+def ribbons(gfa, rows):
+    seqs, _lines, paths = read_gfa(gfa)
+    order = rows.split(",")
+    print("upper\tlower\tnode\tupper_start\tupper_end\tlower_start\tlower_end\treading")
+    for upper, lower in zip(order, order[1:]):
+        below = list(spans(paths[lower], seqs))
+        joined = [False] * len(below)
+        pairs = 0
+        for node, rev, start, end in spans(paths[upper], seqs):
+            j = next((j for j, b in enumerate(below) if b[0] == node and not joined[j]), None)
+            if j is not None:
+                joined[j] = True
+                pairs += 1
+                _n, lower_rev, lower_start, lower_end = below[j]
+                reading = "same" if rev == lower_rev else "opposite"
+                print(upper, lower, node, start, end, lower_start, lower_end, reading, sep="\t")
+        if not pairs:
+            sys.exit(f"{upper} and {lower} share no node, so no ribbon joins them")
+
+
 if __name__ == "__main__":
     command, *args = sys.argv[1:]
     {"segments": segments, "gfa": gfa, "circles": circles, "doubled": doubled,
-     "circle-gfa": circle_gfa, "rotate": rotate, "compare": compare}[command](*args)
+     "circle-gfa": circle_gfa, "rotate": rotate, "compare": compare,
+     "ribbons": ribbons}[command](*args)

@@ -1,6 +1,6 @@
 # Figures of the Toxoplasma gondii mtDNA demo, drawn with ggbandage, ggtubemap
-# and ggplot2 from exampleData/toxo-mt and exampleData/toxo-mt-paper, which
-# scripts/toxo-mt/build.sh and from-paper.sh write.
+# and ggplot2 from exampleData/toxo-mt-paper, which scripts/toxo-mt/from-paper.sh
+# writes.
 #
 # Usage: Rscript scripts/toxo-mt/figures.R [ggbandage source] [ggtubemap source]
 # Loads both packages from source with pkgload; the defaults are the GMOD
@@ -16,7 +16,6 @@ suppressMessages({
 
 out <- "docs/images/toxo-mt"
 dir.create(out, showWarnings = FALSE, recursive = TRUE)
-mempang <- list(dir = "exampleData/toxo-mt", prefix = "toxo-mt")
 paper <- list(dir = "exampleData/toxo-mt-paper", prefix = "toxo-mt-paper")
 file_of <- function(g, suffix) file.path(g$dir, paste0(g$prefix, suffix))
 
@@ -110,42 +109,31 @@ join_at <- function(g, whole, part) {
   NA
 }
 
-# A ribbon between adjacent rows for each graph node both rows pass, joining
-# the two passes; each pass pairs once, and a ribbon twists where the rows read
-# the node in opposite directions
-node_ribbons <- function(g, order, y, half, steps = 24) {
-  st <- path_steps(file_of(g, ".gfa"))
+# The ribbons of synteny-ribbons.tsv, which from-paper.sh pairs, between rows
+# at heights `y`; a ribbon twists where the rows read the node opposite ways
+node_ribbons <- function(pairs, y, half, steps = 24) {
   t <- seq(0, 1, length.out = steps)
   ease <- t * t * (3 - 2 * t)
-  ribbons <- list()
-  for (k in seq_len(length(order) - 1)) {
-    a <- st[st$walk == order[k], ]
-    b <- st[st$walk == order[k + 1], ]
-    used <- rep(FALSE, nrow(b))
-    top <- y[[order[k]]] - half
-    bottom <- y[[order[k + 1]]] + half
-    for (i in seq_len(nrow(a))) {
-      j <- which(b$node == a$node[i] & !used)[1]
-      if (!is.na(j)) {
-        used[j] <- TRUE
-        same <- a$strand[i] == b$strand[j]
-        to_left <- if (same) b$start[j] else b$end[j]
-        to_right <- if (same) b$end[j] else b$start[j]
-        left <- a$start[i] + (to_left - a$start[i]) * ease
-        right <- a$end[i] + (to_right - a$end[i]) * ease
-        rows <- top + (bottom - top) * t
-        ribbons[[length(ribbons) + 1]] <- data.frame(
-          id = length(ribbons) + 1, x = c(left, rev(right)), y = c(rows, rev(rows)))
-      }
-    }
-  }
-  do.call(rbind, ribbons)
+  do.call(rbind, lapply(seq_len(nrow(pairs)), function(i) {
+    r <- pairs[i, ]
+    same <- r$reading == "same"
+    to_left <- if (same) r$lower_start else r$lower_end
+    to_right <- if (same) r$lower_end else r$lower_start
+    top <- y[[r$upper]] - half
+    rows <- top + (y[[r$lower]] + half - top) * t
+    left <- r$upper_start + (to_left - r$upper_start) * ease
+    right <- r$upper_end + (to_right - r$upper_end) * ease
+    data.frame(id = i, x = c(left, rev(right)), y = c(rows, rev(rows)))
+  }))
 }
 
 # Every circle as a bar of block arrows from its start, coloured by the gene
-# each block builds; with ribbons, also the graph nodes adjacent rows share
-block_rows <- function(g, order, labels, file, joins = NULL, ribbons = FALSE,
+# each block builds, in the order of synteny-ribbons.tsv; with ribbons, also
+# the graph nodes adjacent rows share
+block_rows <- function(g, labels, file, joins = NULL, ribbons = FALSE,
                        width = 14, height = 7) {
+  pairs <- read.delim(file.path(g$dir, "synteny-ribbons.tsv"), colClasses = c(node = "character"))
+  order <- unique(c(pairs$upper, pairs$lower))
   blocks <- read_bed(file_of(g, "-blocks.bed"))
   genes <- read_bed(file_of(g, "-gene-parts.bed"))
   blocks$cls <- factor(mapply(span_class, list(genes), blocks$walk, blocks$start, blocks$end), classes)
@@ -174,7 +162,7 @@ block_rows <- function(g, order, labels, file, joins = NULL, ribbons = FALSE,
     )
   }
   shared <- if (ribbons) list(
-    geom_polygon(aes(x, y, group = id), data = node_ribbons(g, order, y, half),
+    geom_polygon(aes(x, y, group = id), data = node_ribbons(pairs, y, half),
                  fill = "grey55", alpha = 0.35, colour = "white", linewidth = 0.4),
     labs(caption = "A grey ribbon joins sequence on the same graph node in adjacent rows")
   ) else list()
@@ -302,7 +290,7 @@ gene_tubemap <- function(g, ref, haplotypes, file, region = NULL, context = NULL
   letters <- data.frame(x = (n$left + n$right) / 2, y = n$y + n$content_height / 2,
                         label = labels[n$name])
   p <- autoplot(tm) +
-    geom_label(aes(x, y, label = label), data = letters[!is.na(letters$label), ],
+    geom_label(aes(x, y, label = label), data = letters[!is.na(letters$label) & nzchar(letters$label), ],
                inherit.aes = FALSE, fontface = "bold", size = 4, linewidth = 0,
                fill = alpha("white", 0.85))
   dims <- tubemap_size(tm, legend = 1)
@@ -346,7 +334,7 @@ threaded <- function(g, reference, file, width_of = NULL) {
   p <- autoplot(tm, tubes = aes(fill = carrier), ruler = FALSE, genes = FALSE) +
     scale_fill_manual(NULL, values = c(setNames(class_ink[genes_whole], paste(genes_whole, "whole")),
                                        "no whole gene" = "#cfcfcf"), drop = FALSE) +
-    geom_label(aes(x, y, label = label), data = letters[!is.na(letters$label), ],
+    geom_label(aes(x, y, label = label), data = letters[!is.na(letters$label) & nzchar(letters$label), ],
                inherit.aes = FALSE, fontface = "bold", size = 3.6, linewidth = 0,
                fill = alpha("white", 0.85)) +
     theme(legend.text = element_text(size = 13))
@@ -360,30 +348,18 @@ gene_span <- function(g, walk, gene) {
   sprintf("%d-%d", hit$start + 1, hit$end)
 }
 
-mempang_order <- c("Circ7", "Circ1", "Circ11", "Circ5", "Circ8", "Circ9", "Circ4", "Circ10",
-                   "Circ6", "Circ2_Circ3", "Circ2", "Circ3")
-block_rows(mempang, mempang_order, setNames(mempang_order, mempang_order), "synteny-rows.png",
-           joins = data.frame(walk = "Circ2_Circ3", at = join_at(mempang, "Circ2_Circ3", "Circ2"),
-                              label = "Circ3 | Circ2"),
-           ribbons = TRUE, height = 9)
-gene_map(mempang, file_of(mempang, ".gfa"), "gene-map-bandage.png")
-circle_grid(mempang, c("Circ1", "Circ7", "Circ6", "Circ2_Circ3", "Circ2", "Circ3",
-                       "Circ4", "Circ5", "Circ8", "Circ9", "Circ10", "Circ11"), "circles-bandage.png")
-threaded(mempang, "Circ7", "threaded-circles.png")
-gene_tubemap(mempang, "Circ7", c("Circ5", "Circ10"), "cob-tubemap.png")
-gene_tubemap(mempang, "Circ6", c("Circ4", "Circ9"), "coxI-tubemap.png")
-gene_tubemap(mempang, "Circ2_Circ3", c("Circ2", "Circ3"), "coxIII-tubemap.png",
-             region = gene_span(mempang, "Circ2_Circ3", "coxIII"), context = 0)
-
 circles <- read.delim(file.path(paper$dir, "circles.tsv"))
-paper_labels <- setNames(sprintf("%s  %d read%s", circles$name, circles$reads,
-                                 ifelse(circles$reads == 1, "", "s")), circles$name)
-block_rows(paper, c("circle7", "circle8", "circle5", "circle6", "circle4", "circle3",
-                    "circle9", "circle2", "circle1"),
-           paper_labels, "paper-synteny-rows.png", height = 7.5, ribbons = TRUE,
+reads_of <- setNames(sprintf("%s  %d read%s", circles$name, circles$reads,
+                             ifelse(circles$reads == 1, "", "s")), circles$name)
+block_rows(paper, reads_of, "synteny-rows.png", height = 7.5, ribbons = TRUE,
            joins = data.frame(walk = "circle9", at = join_at(paper, "circle9", "circle2"),
                               label = "circle1 | circle2"))
-threaded(paper, "circle7", "paper-threaded-circles.png",
-         width_of = setNames(circles$reads, circles$name))
-gene_map(paper, file_of(paper, "-reads.gfa"), "paper-bandage.png",
+gene_map(paper, file_of(paper, "-reads.gfa"), "gene-map-bandage.png",
          title = "Line width: corrected ME49 reads through each block")
+circle_grid(paper, c("circle7", "circle8", "circle3", "circle9", "circle1", "circle2",
+                     "circle4", "circle5", "circle6"), "circles-bandage.png", ncol = 3)
+threaded(paper, "circle7", "threaded-circles.png")
+gene_tubemap(paper, "circle7", c("circle5", "circle4"), "cob-tubemap.png")
+gene_tubemap(paper, "circle3", "circle6", "coxI-tubemap.png")
+gene_tubemap(paper, "circle9", c("circle2", "circle1"), "coxIII-tubemap.png",
+             region = gene_span(paper, "circle9", "coxIII"), context = 0)

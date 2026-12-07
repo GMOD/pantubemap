@@ -13,10 +13,10 @@ no generator, so edit it when an entry changes.
 
 ## Ready to take
 
-| Item                                                              | Area      | First move                                                                                                                                     |
-| ----------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Wide pangenome windows](todo/wide-pangenome-windows.md)          | rendering | Select a haplotype set through gbz-base's subgraphInInterval({ keep }) or gfa-tabix's keep.                                                    |
-| [The layout engine](todo/layout-engine-cleanup.md)                | layout    | In tubemap-core, choose a deliberate draw order to replace the non-transitive compareTrackByInitialOrdering and review the 60 changed goldens. |
-| [Encodings as a grammar of graphics](todo/encodings-as-layers.md) | encodings | Turn src/util/tubemap.ts's module-level state into an instance, so per-region facets can draw several layouts under one zoom.                  |
-| [The docs' figures](todo/doc-figures.md)                          | docs      | Extend scripts/check-doc-links.mjs to fail on an image no figure script writes or no doc uses.                                                 |
-| [The Toxoplasma mtDNA example](todo/toxo-mt-example.md)           | rendering | In src/util/palettes.ts, give the all-circles view eleven distinct colours besides the reference's black, so no two circles are drawn alike.   |
+| Item                                                              | Area      | First move                                                                                                                                           |
+| ----------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Wide pangenome windows](todo/wide-pangenome-windows.md)          | rendering | Select a haplotype set through gbz-base's subgraphInInterval({ keep }) or gfa-tabix's keep.                                                          |
+| [The layout engine](todo/layout-engine-cleanup.md)                | layout    | In tubemap-core, choose a deliberate draw order to replace the non-transitive compareTrackByInitialOrdering and review the 60 changed goldens.       |
+| [Encodings as a grammar of graphics](todo/encodings-as-layers.md) | encodings | Turn src/util/tubemap.ts's module-level state into an instance, so per-region facets can draw several layouts under one zoom.                        |
+| [The docs' figures](todo/doc-figures.md)                          | docs      | Extend scripts/check-doc-links.mjs to fail on an image no figure script writes or no doc uses.                                                       |
+| [The Toxoplasma mtDNA example](todo/toxo-mt-example.md)           | rendering | In ~/src/ggbandage, add block_rows() drawing synteny rows from a GFA, a blocks BED, a genes BED and synteny-ribbons.tsv, and move figures.R onto it. |

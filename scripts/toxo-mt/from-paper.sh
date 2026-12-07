@@ -9,6 +9,8 @@
 #   - SRR32985080's reads that hit the blocks are aligned with vg giraffe
 #   - wherever an alignment runs the same steps twice in a row, those steps
 #     are one whole circle: the circles are the paths of toxo-mt-paper.gfa
+#   - the circles as synteny rows, in the order of `rows` below, and the ribbons
+#     joining each pair of adjacent rows, in synteny-ribbons.tsv
 #
 # Usage: scripts/toxo-mt/from-paper.sh [work dir, default tmp/toxo-mt-work]
 # Needs vg, gfa-to-tabix, blastn, tblastn, minimap2, samtools, prefetch and
@@ -19,6 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib.sh"
 work=$(mkdir -p "${1:-$here/../../tmp/toxo-mt-work}" && cd "${1:-$here/../../tmp/toxo-mt-work}" && pwd)
 out=$here/../../exampleData/toxo-mt-paper
+rows=circle7,circle8,circle5,circle6,circle4,circle3,circle9,circle2,circle1
 threads=${THREADS:-16}
 mkdir -p "$out"
 "$here/paper-data.sh" "$work"
@@ -60,4 +63,5 @@ turn_circles "$work/circles.gfa" "$out/toxo-mt-paper.gfa" "$work"
 annotate "$out/toxo-mt-paper.gfa" "$out/toxo-mt-paper" "$work"
 tag_reads "$work/mito.gam" "$out/toxo-mt-paper.gfa" "$out/toxo-mt-paper-genes.bed" "$out/toxo-mt-paper"
 walk_files "$out/toxo-mt-paper.gfa" "$out/toxo-mt-paper" "$(awk '$1 == "P" { print $2 }' "$out/toxo-mt-paper.gfa" | paste -sd,)"
+python3 -I "$here/block_graph.py" ribbons "$out/toxo-mt-paper.gfa" "$rows" > "$out/synteny-ribbons.tsv"
 cat "$out/circles.tsv" "$out/toxo-mt-paper.read-groups.tsv"

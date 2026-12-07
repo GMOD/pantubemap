@@ -1,0 +1,30 @@
+[
+  {
+    "gene": "coxI 3′ part circle6:86-271 (−)",
+    "label": "coxI 3′ part",
+    "x0": 122.3,
+    "x1": 367.3,
+    "row": 0
+  },
+  {
+    "gene": "cob middle part circle6:781-977 (−)",
+    "label": "cob middle part",
+    "x0": 543.5,
+    "x1": 662.4,
+    "row": 0
+  },
+  {
+    "gene": "coxI 5′ part circle6:1,288-1,680 (−)",
+    "label": "coxI 5′ part",
+    "x0": 950.2,
+    "x1": 1190.2,
+    "row": 0
+  },
+  {
+    "gene": "coxIII 5′ part circle6:1,615-1,844 (+)",
+    "label": "coxIII 5′ part",
+    "x0": 1164.8,
+    "x1": 1307.7,
+    "row": 1
+  }
+]

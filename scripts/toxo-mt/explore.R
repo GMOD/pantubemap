@@ -14,12 +14,12 @@ suppressMessages({
 })
 dir.create(out, showWarnings = FALSE, recursive = TRUE)
 
-data <- "exampleData/toxo-mt"
-gfa <- file.path(data, "toxo-mt.gfa")
-paper <- "exampleData/toxo-mt-paper/toxo-mt-paper-reads.gfa"
-annotations <- file.path(data, "toxo-mt-annotations.bed")
-genes_only <- file.path(data, "toxo-mt-genes.bed")
-circles <- c(paste0("Circ", 1:11), "Circ2_Circ3")
+data <- "exampleData/toxo-mt-paper"
+gfa <- file.path(data, "toxo-mt-paper.gfa")
+me49 <- file.path(data, "toxo-mt-paper-reads.gfa")
+annotations <- file.path(data, "toxo-mt-paper-annotations.bed")
+genes_only <- file.path(data, "toxo-mt-paper-genes.bed")
+circles <- paste0("circle", 1:9)
 index <- data.frame(name = character(), varies = character())
 
 labelled <- function(layout, labels_tsv) {
@@ -57,29 +57,27 @@ bandage("bandage-depth", "ggbandage: whole graph, nodes by depth (circles passin
         bandage_layout(gfa, nodes = list(encoding = list(color = list(field = "depth")))))
 bandage("bandage-stress", "ggbandage: stress engine",
         bandage_layout(gfa, layout = list(mode = "force", engine = "stress")))
-bandage("bandage-cob-carriers", "ggbandage: Circ7, Circ5 and Circ10 lifted together",
-        bandage_layout(gfa, walks = c("Circ7", "Circ5", "Circ10")))
+bandage("bandage-cob-carriers", "ggbandage: circle7, circle5 and circle4 lifted together",
+        bandage_layout(gfa, walks = c("circle7", "circle5", "circle4")))
 bandage("bandage-circles-progress", "ggbandage: a panel per circle, shaded start to end",
-        bandage_layout(gfa, walks = progress(circles), facet = "walk", ncol = 4,
-                       width = 1600, height = 1200),
-        width = 16, height = 12)
+        bandage_layout(gfa, walks = progress(circles), facet = "walk", ncol = 3,
+                       width = 1200, height = 1200),
+        width = 12, height = 12)
 bandage("bandage-circles-flat", "ggbandage: a panel per circle, one flat colour",
-        bandage_layout(gfa, walks = circles, facet = "walk", ncol = 4,
-                       width = 1600, height = 1200),
-        width = 16, height = 12)
-bandage("bandage-join-passes", "ggbandage: Circ2_Circ3 coloured by pass, as it steps J and B twice",
-        bandage_layout(gfa, walks = list(list(name = "Circ2_Circ3",
+        bandage_layout(gfa, walks = circles, facet = "walk", ncol = 3,
+                       width = 1200, height = 1200),
+        width = 12, height = 12)
+bandage("bandage-join-passes", "ggbandage: circle9 coloured by pass, as it steps J and B twice",
+        bandage_layout(gfa, walks = list(list(name = "circle9",
                                               encoding = list(color = list(field = "pass"))))))
-bandage("bandage-paper-depth", "ggbandage: graph rebuilt from the paper, nodes by depth of ME49 reads",
-        bandage_layout(paper, nodes = list(encoding = list(color = list(field = "depth")))),
-        labels = "exampleData/toxo-mt-paper/node-labels.tsv")
-bandage("bandage-paper-stress", "ggbandage: rebuilt graph, stress engine, by depth",
-        bandage_layout(paper, layout = list(mode = "force", engine = "stress"),
-                       nodes = list(encoding = list(color = list(field = "depth")))),
-        labels = "exampleData/toxo-mt-paper/node-labels.tsv")
+bandage("bandage-me49-depth", "ggbandage: the ME49 read walks, nodes by depth of reads",
+        bandage_layout(me49, nodes = list(encoding = list(color = list(field = "depth")))))
+bandage("bandage-me49-stress", "ggbandage: the ME49 read walks, stress engine, by depth",
+        bandage_layout(me49, layout = list(mode = "force", engine = "stress"),
+                       nodes = list(encoding = list(color = list(field = "depth")))))
 
 tubemap <- function(name, varies, ref, length, haplotypes, genes = annotations, ...) {
-  graph <- read_gfa(file.path(data, sprintf("toxo-mt.%s.walks.gz", ref)),
+  graph <- read_gfa(file.path(data, sprintf("toxo-mt-paper.%s.walks.gz", ref)),
                     region = sprintf("%s:1-%d", ref, length), haplotypes = haplotypes)
   tm <- tubemap_layout(graph, genes = genes, ...)
   size <- tubemap_size(tm, legend = 1.5)
@@ -87,25 +85,25 @@ tubemap <- function(name, varies, ref, length, haplotypes, genes = annotations, 
 }
 LOG <- list(encoding = list(width = list(scale = list(type = "log"))))
 tubemap("tubemap-cob-log", "ggtubemap: cob, log widths, no merge",
-        "Circ7", 1959, c("Circ5", "Circ10"), transform = character(), nodes = LOG)
+        "circle7", 1959, c("circle5", "circle4"), transform = character(), nodes = LOG)
 tubemap("tubemap-cob-merged", "ggtubemap: cob, log widths, merged",
-        "Circ7", 1959, c("Circ5", "Circ10"), nodes = LOG)
+        "circle7", 1959, c("circle5", "circle4"), nodes = LOG)
 tubemap("tubemap-cob-identity", "ggtubemap: cob, a base per character",
-        "Circ7", 1959, c("Circ5", "Circ10"), transform = character())
+        "circle7", 1959, c("circle5", "circle4"), transform = character())
 tubemap("tubemap-cob-genes-only", "ggtubemap: cob, gene lane without blocks",
-        "Circ7", 1959, c("Circ5", "Circ10"), genes = genes_only,
+        "circle7", 1959, c("circle5", "circle4"), genes = genes_only,
         transform = character(), nodes = LOG)
 tubemap("tubemap-cob-all-banded", "ggtubemap: cob, every circle banded",
-        "Circ7", 1959, NULL, transform = character(), nodes = LOG,
+        "circle7", 1959, NULL, transform = character(), nodes = LOG,
         tubes = list(stat = "band"))
 tubemap("tubemap-cob-thin", "ggtubemap: cob, tubes 6 px wide",
-        "Circ7", 1959, c("Circ5", "Circ10"), transform = character(), nodes = LOG,
+        "circle7", 1959, c("circle5", "circle4"), transform = character(), nodes = LOG,
         tubes = list(encoding = list(strokeWidth = list(value = 6))))
-tubemap("tubemap-coxIII-join", "ggtubemap: coxIII across the Circ2 + Circ3 join",
-        "Circ2_Circ3", 2241, c("Circ2", "Circ3"), transform = character(), nodes = LOG)
+tubemap("tubemap-coxIII-join", "ggtubemap: coxIII across the circle1 + circle2 join",
+        "circle9", 2241, c("circle2", "circle1"), transform = character(), nodes = LOG)
 
 # One panel per circle, that circle dark and drawn over the rest in grey
-each <- tubemap_layout(read_gfa(file.path(data, "toxo-mt.Circ7.walks.gz"), region = "Circ7:1-1959"),
+each <- tubemap_layout(read_gfa(file.path(data, "toxo-mt-paper.circle7.walks.gz"), region = "circle7:1-1959"),
                        transform = character(), nodes = LOG,
                        tubes = list(encoding = list(strokeWidth = list(value = 6))))
 focused <- do.call(rbind, lapply(levels(each$shapes$haplotype), function(circle) {

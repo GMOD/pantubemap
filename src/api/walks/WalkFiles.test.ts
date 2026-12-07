@@ -274,10 +274,9 @@ describe('the bundled walk-file examples', () => {
       'backward.fwd.walks.gz',
       'hprc-chrM.GRCh38.walks.gz',
       'micb-kir3dl1.GRCh38.walks.gz',
-      'toxo-mt.Circ7.walks.gz',
-      'toxo-mt.Circ6.walks.gz',
-      'toxo-mt.Circ2_Circ3.walks.gz',
-      'toxo-mt.Circ7.walks.gz',
+      'toxo-mt-paper.circle7.walks.gz',
+      'toxo-mt-paper.circle3.walks.gz',
+      'toxo-mt-paper.circle9.walks.gz',
       'toxo-mt-paper.circle7.walks.gz',
       'toxo-mt-paper.circle7.walks.gz',
     ])

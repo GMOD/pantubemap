@@ -17,7 +17,7 @@ import { JSDOM } from 'jsdom'
 const run = promisify(execFile)
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
-const TOXO = 'exampleData/toxo-mt'
+const TOXO = 'exampleData/toxo-mt-paper'
 const LOG_WIDTH = JSON.stringify({
   transform: [],
   nodes: { encoding: { width: { scale: { type: 'log' } } } },
@@ -31,7 +31,7 @@ const toxo = (
   genes: string,
 ) => [
   '--graph',
-  `${TOXO}/toxo-mt.${circle}.walks.gz`,
+  `${TOXO}/toxo-mt-paper.${circle}.walks.gz`,
   '--region',
   `${circle}:1-${end}`,
   '--haplotypes',
@@ -44,29 +44,29 @@ const toxo = (
 
 const VIEWS: Record<string, string[]> = {
   'coxIII-parts': toxo(
-    'Circ2_Circ3',
+    'circle9',
     2241,
-    ['Circ2', 'Circ3'],
-    'toxo-mt-gene-parts.bed',
+    ['circle2', 'circle1'],
+    'toxo-mt-paper-gene-parts.bed',
   ),
   'coxIII-annotations': toxo(
-    'Circ2_Circ3',
+    'circle9',
     2241,
-    ['Circ2', 'Circ3'],
-    'toxo-mt-annotations.bed',
+    ['circle2', 'circle1'],
+    'toxo-mt-paper-annotations.bed',
   ),
-  coxI: toxo('Circ6', 1725, ['Circ4', 'Circ9'], 'toxo-mt-annotations.bed'),
+  coxI: toxo('circle3', 1725, ['circle6'], 'toxo-mt-paper-annotations.bed'),
   cob: toxo(
-    'Circ7',
+    'circle7',
     1959,
-    ['Circ1', 'Circ5', 'Circ10', 'Circ11'],
-    'toxo-mt-annotations.bed',
+    ['circle8', 'circle5', 'circle4'],
+    'toxo-mt-paper-annotations.bed',
   ),
-  'Circ11-parts': toxo(
-    'Circ11',
-    2922,
-    ['Circ1', 'Circ7'],
-    'toxo-mt-gene-parts.bed',
+  'circle6-parts': toxo(
+    'circle6',
+    1844,
+    ['circle3', 'circle7'],
+    'toxo-mt-paper-gene-parts.bed',
   ),
   chrM: [
     '--graph',

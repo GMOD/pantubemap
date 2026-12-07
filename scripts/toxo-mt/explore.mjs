@@ -11,12 +11,14 @@ import { launch } from 'puppeteer'
 
 const app = `http://localhost:${process.env.APP_PORT ?? 5191}`
 const out = process.argv[2] ?? 'tmp/toxo-mt-explore/app'
-const T = 'exampleData/toxo-mt'
 const P = 'exampleData/toxo-mt-paper'
-const COB = `region=Circ7:1-1959&genes=${T}/toxo-mt-annotations.bed`
-const COB_GRAPH = `graph:${T}/toxo-mt.Circ7.walks.gz`
-const READS = `read:${T}/toxo-mt.sorted.gam`
-const THREE = '&haplotypes=Circ5,Circ10'
+const COB = `region=circle7:1-1959&genes=${P}/toxo-mt-paper-annotations.bed`
+const COB_GRAPH = `graph:${P}/toxo-mt-paper.circle7.walks.gz`
+const READS = `read:${P}/toxo-mt-paper.sorted.gam`
+const THREE = '&haplotypes=circle5,circle4'
+const COXIII = `graph:${P}/toxo-mt-paper.circle9.walks.gz`
+const COXIII_VIEW =
+  'region=circle9:868-1602&context=0&haplotypes=circle2,circle1'
 const BLACK = '&colors=%23000000/plainColors'
 const LOG = { encoding: { width: { scale: { type: 'log' } } } }
 const IDENTITY = { encoding: { width: { scale: { type: 'identity' } } } }
@@ -126,39 +128,20 @@ const shots = [
   },
   {
     name: 'coxIII-join',
-    varies: 'coxIII window on Circ2_Circ3 beside Circ2 and Circ3',
+    varies: 'coxIII window on circle9 beside circle2 and circle1',
     query: view(
-      `graph:${T}/toxo-mt.Circ2_Circ3.walks.gz`,
-      `region=Circ2_Circ3:868-1602&context=0&genes=${T}/toxo-mt-annotations.bed&haplotypes=Circ2,Circ3`,
+      COXIII,
+      `${COXIII_VIEW}&genes=${P}/toxo-mt-paper-annotations.bed`,
       { transform: [], nodes: LOG },
     ),
   },
   {
     name: 'coxIII-genes-only',
     varies: 'coxIII view with the gene file alone, no block lane',
-    query: view(
-      `graph:${T}/toxo-mt.Circ2_Circ3.walks.gz`,
-      `region=Circ2_Circ3:868-1602&context=0&genes=${T}/toxo-mt-genes.bed&haplotypes=Circ2,Circ3`,
-      { transform: [], nodes: LOG },
-    ),
-  },
-  {
-    name: 'paper-me49-banded',
-    varies: 'rebuilt graph: the nine circles banded over circle7',
-    query: view(
-      `graph:${P}/toxo-mt-paper.circle7.walks.gz`,
-      `region=circle7:1-1959&genes=${P}/toxo-mt-paper-genes.bed`,
-      { transform: [], nodes: LOG, tubes: { stat: 'band' } },
-    ),
-  },
-  {
-    name: 'paper-reads-by-gene',
-    varies: 'rebuilt graph: SRR32985080 reads faceted by gene',
-    query: view(
-      `graph:${P}/toxo-mt-paper.circle7.walks.gz,read:${P}/toxo-mt-paper.sorted.gam`,
-      `region=circle7:1-1959&genes=${P}/toxo-mt-paper-annotations.bed&haplotypes=circle7`,
-      { transform: [], nodes: LOG, facet: { field: 'read_group' } },
-    ),
+    query: view(COXIII, `${COXIII_VIEW}&genes=${P}/toxo-mt-paper-genes.bed`, {
+      transform: [],
+      nodes: LOG,
+    }),
   },
 ]
 

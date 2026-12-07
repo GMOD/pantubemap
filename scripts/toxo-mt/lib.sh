@@ -1,4 +1,4 @@
-# Steps both build scripts share; source it after setting `here`.
+# Steps of from-paper.sh; source it after setting `here`.
 FMT="6 qseqid sseqid pident length qstart qend qlen sstart send evalue bitscore"
 
 # The paper's cob and coxIII coding sequences by blastn, and its coxI protein
