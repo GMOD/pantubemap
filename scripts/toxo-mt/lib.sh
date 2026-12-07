@@ -45,13 +45,15 @@ annotate() {
 }
 
 # Tags each read of GAM with the whole genes it holds, drops the reads that
-# did not align, and sorts and indexes the rest as OUT.sorted.gam
+# did not align, and sorts and indexes the rest as OUT.sorted.gam; the records
+# are put in one order first, since gamsort keeps its input's order for ties
+# and giraffe's threads write reads in no fixed order
 tag_reads() {
   local gam=$1 gfa=$2 genes=$3 out=$4 tmp
   tmp=$(mktemp -d)
   vg view -a "$gam" |
     python3 -I "$here/annotate.py" tag-reads "$gfa" "$genes" 2> "$out.read-groups.tsv" |
-    vg view -JaG - > "$tmp/tagged.gam"
+    LC_ALL=C sort | vg view -JaG - > "$tmp/tagged.gam"
   vg gamsort -i "$out.sorted.gam.gai" "$tmp/tagged.gam" > "$out.sorted.gam"
   rm -r "$tmp"
 }
