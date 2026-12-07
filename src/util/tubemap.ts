@@ -27,8 +27,9 @@ import { defaultTrackColor } from '../common.ts'
 import { geneEffects } from '../genes/geneEffects.ts'
 import {
   baseXs,
-  namePositions,
   placeGeneLane,
+  type Extent,
+  type GenePass,
   type LaneGene,
   type ReferenceVisit,
 } from '../genes/geneLane.ts'
@@ -2065,6 +2066,7 @@ function drawBranchLabels(
 
 interface GeneLaneDrawing {
   title: string
+  unplaced: string[]
   fileContig: string
   genes: LaneGene[]
   titleX: number
@@ -2078,9 +2080,11 @@ const GENE_TITLE_HEIGHT = 18
 const GENE_NAME_HEIGHT = 14
 const GENE_EXON_HEIGHT = 10
 const GENE_ROW_HEIGHT = GENE_NAME_HEIGHT + GENE_EXON_HEIGHT + 8
-const GENE_MAX_ROWS = 4
+const GENE_MAX_ROWS = 12
 const GENE_STRAND_PX = 6
+const GENE_STUB_PX = 10
 const GENE_NAME_EVERY_PX = 800
+const GENE_GAP_DASH = '2 3'
 const EXON_COLOR = '#daa520'
 const GENE_INK = '#555'
 
@@ -2088,12 +2092,12 @@ const GENE_INK = '#555'
 // each node's bases spread evenly over its width
 function visitsOf(ruler: Track, nodes: Node[]): ReferenceVisit[] {
   const steps = ruler.indexSequence
+  const reversed = ruler.isCompletelyReverse === true
   let bp = ruler.indexOfFirstBase ?? 0
   return steps.map((_, i) => {
-    const step = ruler.isCompletelyReverse ? steps.length - 1 - i : i
+    const step = reversed ? steps.length - 1 - i : i
     const node = nodes[Math.abs(steps[step]!)]!
-    const backward =
-      isReverse(ruler.sequence[step]!) !== ruler.isCompletelyReverse
+    const backward = isReverse(ruler.sequence[step]!) !== reversed
     const left = node.x
     const right = node.x + node.pixelWidth
     const visit = {
@@ -2112,17 +2116,6 @@ function referenceVisits(layout: TubeMapLayout) {
   return ruler === undefined ? [] : visitsOf(ruler, layout.nodes)
 }
 
-// What a placed gene covers: its pieces, its name centred over its run, and
-// its strand mark
-function laneGeneExtent({ label, pieces, run }: LaneGene): [number, number] {
-  const cx = (run.x0 + run.x1) / 2
-  const half = (label.length * BRANCH_LABEL_CHAR_WIDTH) / 2
-  return [
-    Math.min(cx - half, run.x0 - GENE_STRAND_PX, ...pieces.map(p => p.x0)),
-    Math.max(cx + half, run.x1 + GENE_STRAND_PX, ...pieces.map(p => p.x1)),
-  ]
-}
-
 // A lane of genes under the drawing, placed along the reference the ruler
 // reads, so a view whose ruler is some other path, as when the reference is
 // hidden, draws none
@@ -2130,95 +2123,132 @@ function placeGenes(
   layout: TubeMapLayout,
   bounds: ImageBounds,
 ): GeneLaneDrawing | undefined {
-  const genes =
+  const lane =
     inputGenes !== undefined && layout.trackForRuler === inputGenes.refName
       ? placeGeneLane(
           referenceVisits(layout),
           inputGenes.genes,
           name => name.length * BRANCH_LABEL_CHAR_WIDTH,
-          { maxRows: GENE_MAX_ROWS, gap: BRANCH_LABEL_GAP },
+          {
+            within: { x0: bounds.minX, x1: bounds.maxX },
+            maxRows: GENE_MAX_ROWS,
+            gap: BRANCH_LABEL_GAP,
+            head: GENE_STRAND_PX,
+            stub: GENE_STUB_PX,
+            nameEvery: GENE_NAME_EVERY_PX,
+          },
         )
-      : []
+      : { genes: [], unplaced: [] }
+  const passes = lane.genes.flatMap(placed => placed.passes)
   const top = bounds.maxY + BRANCH_LABEL_GAP * 2
-  const rows = Math.max(0, ...genes.map(lane => lane.row + 1))
-  return genes.length === 0 || inputGenes === undefined
+  const rows = Math.max(0, ...passes.map(pass => pass.row + 1))
+  return passes.length === 0 || inputGenes === undefined
     ? undefined
     : {
         title: `Genes on ${inputGenes.refName}`,
+        unplaced: lane.unplaced.map(gene => gene.name),
         fileContig: inputGenes.fileContig,
-        genes,
+        genes: lane.genes,
         titleX: bounds.minX,
         top,
-        minX: Math.min(...genes.map(lane => laneGeneExtent(lane)[0])),
-        maxX: Math.max(...genes.map(lane => laneGeneExtent(lane)[1])),
+        minX: Math.min(...passes.map(pass => pass.extent.x0)),
+        maxX: Math.max(...passes.map(pass => pass.extent.x1)),
         maxY: top + GENE_TITLE_HEIGHT + rows * GENE_ROW_HEIGHT,
       }
 }
 
 // The strand as a filled arrowhead past the 3' end, so it reads apart from
 // the open chevrons a tube's direction is drawn with
-function strandHead({ gene, run, threePrime }: LaneGene, y: number) {
+function strandHead({ x0, x1 }: Extent, y: number) {
   const half = GENE_EXON_HEIGHT / 2
-  return !threePrime
-    ? undefined
-    : gene.strand > 0
-      ? `M${run.x1} ${y - half} L${run.x1 + GENE_STRAND_PX} ${y} L${run.x1} ${y + half} Z`
-      : gene.strand < 0
-        ? `M${run.x0} ${y - half} L${run.x0 - GENE_STRAND_PX} ${y} L${run.x0} ${y + half} Z`
-        : undefined
+  return `M${x0} ${y - half} L${x1} ${y} L${x0} ${y + half} Z`
+}
+
+function geneLine(
+  g: AnySelection,
+  { x0, x1 }: Extent,
+  y: number,
+  dash?: string,
+): void {
+  g.append('line')
+    .attr('x1', x0)
+    .attr('x2', x1)
+    .attr('y1', y)
+    .attr('y2', y)
+    .attr('stroke', GENE_INK)
+    .attr('stroke-width', 1.5)
+    .attr('stroke-dasharray', dash ?? null)
+}
+
+function laneText(target: AnySelection, text: string, x: number, y: number) {
+  return target
+    .append<Element>('text')
+    .text(text)
+    .attr('x', x)
+    .attr('y', y)
+    .attr('font-family', FONT)
+    .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
+}
+
+// Each pass of the reference over a gene: the gene's line within each node
+// and its exons as boxes, a dotted line where the pass crosses drawing with
+// no reference sequence in it and past an end where the gene goes on, its
+// arrowhead, and its name
+function drawGenePass(
+  target: AnySelection,
+  pass: GenePass,
+  rowsTop: number,
+): void {
+  const g = target.append<Element>('g').attr('class', 'gene-pass')
+  const rowTop = rowsTop + pass.row * GENE_ROW_HEIGHT
+  const y = rowTop + GENE_NAME_HEIGHT + GENE_EXON_HEIGHT / 2
+  for (const piece of pass.pieces) {
+    geneLine(g, piece, y)
+  }
+  for (const gap of [...pass.gaps, ...pass.stubs]) {
+    geneLine(g, gap, y, GENE_GAP_DASH)
+  }
+  for (const { x0, x1 } of pass.exons) {
+    g.append('rect')
+      .attr('x', x0)
+      .attr('y', y - GENE_EXON_HEIGHT / 2)
+      .attr('width', Math.max(1, x1 - x0))
+      .attr('height', GENE_EXON_HEIGHT)
+      .attr('fill', EXON_COLOR)
+  }
+  if (pass.head !== undefined) {
+    g.append('path').attr('d', strandHead(pass.head, y)).attr('fill', GENE_INK)
+  }
+  for (const x of pass.names) {
+    laneText(g, pass.label, x, rowTop + NODE_LABEL_FONT_SIZE)
+      .attr('text-anchor', 'middle')
+      .attr('font-style', 'italic')
+      .attr('fill', 'black')
+  }
 }
 
 function drawGeneLane(lane: GeneLaneDrawing, target: AnySelection): void {
   const group = target.append<Element>('g').attr('class', 'gene-lane')
-  group
-    .append('text')
-    .text(lane.title)
-    .attr('x', lane.titleX)
-    .attr('y', lane.top + NODE_LABEL_FONT_SIZE)
-    .attr('font-family', FONT)
-    .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
-    .attr('fill', GENE_INK)
+  const title = laneText(
+    group,
+    lane.unplaced.length === 0
+      ? lane.title
+      : `${lane.title} · ${plural(lane.unplaced.length, 'more gene')}, no room to draw them`,
+    lane.titleX,
+    lane.top + NODE_LABEL_FONT_SIZE,
+  ).attr('fill', GENE_INK)
+  if (lane.unplaced.length > 0) {
+    title.append('title').text(lane.unplaced.join(', '))
+  }
   const rowsTop = lane.top + GENE_TITLE_HEIGHT
-  for (const placed of lane.genes) {
-    const { gene, pieces, links, exons, run, row } = placed
-    const rowTop = rowsTop + row * GENE_ROW_HEIGHT
-    const y = rowTop + GENE_NAME_HEIGHT + GENE_EXON_HEIGHT / 2
+  for (const { gene, passes } of lane.genes) {
     const strand = gene.strand > 0 ? '+' : gene.strand < 0 ? '−' : '.'
-    const g = group.append('g').attr('class', 'gene')
+    const g = group.append<Element>('g').attr('class', 'gene')
     g.append('title').text(
       `${gene.name} ${lane.fileContig}:${(gene.start + 1).toLocaleString('en-US')}-${gene.end.toLocaleString('en-US')} (${strand})`,
     )
-    for (const { x0, x1 } of [...pieces, ...links]) {
-      g.append('line')
-        .attr('x1', x0)
-        .attr('x2', x1)
-        .attr('y1', y)
-        .attr('y2', y)
-        .attr('stroke', GENE_INK)
-        .attr('stroke-width', 1.5)
-    }
-    for (const { x0, x1 } of exons) {
-      g.append('rect')
-        .attr('x', x0)
-        .attr('y', y - GENE_EXON_HEIGHT / 2)
-        .attr('width', Math.max(1, x1 - x0))
-        .attr('height', GENE_EXON_HEIGHT)
-        .attr('fill', EXON_COLOR)
-    }
-    const head = strandHead(placed, y)
-    if (head !== undefined) {
-      g.append('path').attr('d', head).attr('fill', GENE_INK)
-    }
-    for (const x of namePositions(run, GENE_NAME_EVERY_PX)) {
-      g.append('text')
-        .text(placed.label)
-        .attr('x', x)
-        .attr('y', rowTop + NODE_LABEL_FONT_SIZE)
-        .attr('text-anchor', 'middle')
-        .attr('font-family', FONT)
-        .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)
-        .attr('font-style', 'italic')
-        .attr('fill', 'black')
+    for (const pass of passes) {
+      drawGenePass(g, pass, rowsTop)
     }
   }
 }

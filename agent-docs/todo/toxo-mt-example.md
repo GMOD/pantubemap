@@ -7,9 +7,8 @@ metadata:
   category: ready
   area: rendering
   first_move:
-    "In src/genes/geneLane.ts placeGeneLane, reserve a feature's row over all
-    its boxes, not only its first run, and check Circ2_Circ3:1-2241 with
-    toxo-mt-gene-parts.bed as the genes."
+    "In src/util/palettes.ts, give the all-circles view eleven distinct colours
+    besides the reference's black, so no two circles are drawn alike."
   order: 5
 ---
 
@@ -37,27 +36,13 @@ metadata:
 
 Three reviews (6 December: ggbandage, the gene lane, threads against bands)
 found the faults below. Each was seen in a rendered prototype. The three in
-ggtubemap are fixed (7 December, under "Decided" below); the rest are open.
+ggtubemap are fixed (7 December, under "Decided" below), and the gene lane's
+four (overlaps on a revisit, overprinting past four rows, false introns across
+layout gaps, clipped labels) by a redesign recorded in
+[reference/gene-lane.md](../reference/gene-lane.md); the rest are open.
 
 ## The app
 
-- **Gene lane, overlaps.** `src/genes/geneLane.ts` `placeGeneLane` reserves a
-  feature's row only over its first unbroken run of boxes, so where the
-  reference loops back a later run draws over another feature (coxIII over
-  `coxI 5′ part` at `Circ2_Circ3:1-2241`). The parts are only in
-  `exampleData/toxo-mt/toxo-mt-gene-parts.bed`, not in the demos' gene file, and
-  the coxIII entry opens on `868-1602`, so load that file and widen the region
-  to see it.
-- **Gene lane, overprinting.** Past `GENE_MAX_ROWS` (4, `src/util/tubemap.ts`)
-  `packRows` (`src/util/rows.ts`) puts the rest in the last row on top of each
-  other. Grow the rows or drop the rest with a "+N more".
-- **Gene lane, false introns.** A feature that spans nodes laid out apart is
-  drawn as boxes joined by a thin line, as a spliced gene is. Draw the line
-  across a layout gap differently (dashed) from a gap between BED12 blocks.
-  Visible in the coxI view, where coxI's boxes are joined across Circ4's and
-  Circ9's detour. ggtubemap now dashes it (below), the model to match.
-- **Gene lane labels** are clipped at the map's edges; ggtubemap keeps them in
-  with `label_x`.
 - **Palette.** `plainColors` in `src/util/palettes.ts` has ten colours, so with
   the reference in black the 11th other path takes the 1st's colour in the
   all-circles view. The legend now names each path of a categorical palette up

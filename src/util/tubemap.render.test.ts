@@ -1942,6 +1942,53 @@ describe('tubemap.create — folded variants', () => {
     expect(svg.querySelector('.gene-lane')).toBeNull()
   })
 
+  it('dots the lane across an insertion the reference does not carry, and says how many genes found no row rather than drawing them over others', () => {
+    const data = foldedExample()
+    const gene = (name: string, start: number, end: number) => ({
+      name,
+      refName: 'ref',
+      start,
+      end,
+      strand: 1,
+      exons: [{ start, end }],
+    })
+    tubeMap.create({
+      svgID: '#tubemap',
+      nodes: data.nodes,
+      tracks: data.tracks,
+      fold: data.fold,
+      genes: {
+        refName: 'ref',
+        fileContig: 'ref',
+        genes: [
+          gene('OverIns', 3600, 4200),
+          ...Array.from({ length: 14 }, (_, i) => gene(`G${i}`, 100, 300)),
+        ],
+      },
+    })
+    const svg = document.querySelector<SVGSVGElement>('#tubemap')!
+    const overIns = [...svg.querySelectorAll('.gene-lane .gene')].find(g =>
+      g.querySelector('title')?.textContent.startsWith('OverIns'),
+    )!
+    expect(
+      [...overIns.querySelectorAll('line')].map(line =>
+        line.getAttribute('stroke-dasharray'),
+      ),
+    ).toEqual([null, null, '2 3'])
+    expect(svg.querySelectorAll('.gene-lane .gene')).toHaveLength(13)
+    const title = svg.querySelector('.gene-lane > text')!
+    expect(title.firstChild?.textContent).toBe(
+      'Genes on ref · 2 more genes, no room to draw them',
+    )
+    expect(title.querySelector('title')?.textContent).toBe('G12, G13')
+    const rows = new Set(
+      [...svg.querySelectorAll('.gene-lane .gene rect')].map(rect =>
+        rect.getAttribute('y'),
+      ),
+    )
+    expect(rows.size).toBe(12)
+  })
+
   it('draws a labelled line at each rule the ruler passes, and none for one it does not', () => {
     const data = foldedExample()
     const unruled = view

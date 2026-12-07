@@ -102,6 +102,11 @@ Circ2_Circ3 passes J and B twice. Here Circ3, in orange, runs V and L, and
 Circ2, in blue, J, B and M: the gene needs both halves. Circ3 reaches J and B
 too, but only round its own start, which the window leaves out.
 
+Over the whole of Circ2_Circ3 (`region=Circ2_Circ3:1-2241`), the reference reads
+V and L, loops back over the top of the map, reads J and B a second time and
+goes on to M, so the lane draws coxIII twice: `coxIII (1/2) →` under V and L,
+and `coxIII (2/2)` under J, B and M, with its arrowhead at the end of M.
+
 ## Reads by the genes they hold
 
 <a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt/toxo-mt.Circ7.walks.gz,read:exampleData/toxo-mt/toxo-mt.sorted.gam&colors=%23000000/plainColors&region=Circ7:1-1959&haplotypes=Circ5,Circ10&genes=exampleData/toxo-mt/toxo-mt-annotations.bed&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22facet%22:{%22field%22:%22read_group%22}}"><img src="images/toxo-mt/reads-by-gene.png" alt="The reads in one panel for each set of whole genes they hold, over Circ7"></a>

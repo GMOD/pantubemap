@@ -124,11 +124,26 @@ since the app places each gene by its coordinates on that path.
 
 ### The gene lane
 
-- **Each gene** has its name, a box on each exon and an arrowhead at its end for
-  its strand on the reference.
-- **A gene whose end the window cuts off**, as it does GSTM5's above, has an
-  arrow beside its name for the strand instead.
-- **A gene wider than the screen** has its name repeated along it.
+The lane draws each gene under the nodes the reference carries it through.
+
+- **Each gene** has its name, a box on each exon, a solid line through each
+  intron and an arrowhead at its 3′ end, pointing the way the gene reads on the
+  map.
+- **A dotted line** joins the gene across space between the reference's nodes,
+  where the map draws no reference sequence, such as round an insertion other
+  haplotypes carry. A short dotted end marks where the gene goes on past the
+  window, as GSTM5 does above; there the strand is an arrow beside the name.
+- **Where the reference passes the drawing more than once**, as a circle does
+  when it loops back to nodes the map drew already, the gene is drawn and named
+  on each pass, `coxIII (1/2)` and `coxIII (2/2)`, in the order the reference
+  reads them, and no other gene is drawn under any of its passes.
+- **Where the reference runs through nodes backward**, the gene's pass runs
+  right to left, and its arrowhead points left for a gene on the plus strand.
+- **Genes that overlap** take rows of their own, up to 12. Past that the lane's
+  title says how many more genes there was no room for, and names them on hover;
+  narrow the region to see them.
+- **Names** stay inside the map at its edges, and a gene wider than the screen
+  has its name repeated along it.
 - **On an inversion**, the inverted haplotypes have the gene on the opposite
   strand.
 

@@ -1,4 +1,4 @@
-import { packRows } from '../util/rows.ts'
+import { packGroups, packRows } from '../util/rows.ts'
 
 import type { GeneModel } from './geneFiles.ts'
 
@@ -11,141 +11,250 @@ export interface ReferenceVisit {
   x1: number
 }
 
-interface Extent {
+export interface Extent {
   x0: number
   x1: number
 }
 
+// A stretch of a gene the reference reads in one sweep across the drawing:
+// through consecutive nodes, each further along in one direction. The
+// reference starts another where it loops back to a node it drew earlier or
+// turns to run the other way
+export interface GenePass {
+  // the gene within each node, which the intron line spans
+  pieces: Extent[]
+  exons: Extent[]
+  // between the pass's nodes, where the reference carries no sequence
+  gaps: Extent[]
+  // past an end of the pass where the gene goes on, on another pass or
+  // outside the window
+  stubs: Extent[]
+  // the arrowhead on the gene's 3' end, from its base to its tip
+  head: Extent | undefined
+  label: string
+  // where the label is centred, kept within the map
+  names: number[]
+  // everything the pass draws, its label included
+  extent: Extent
+  row: number
+}
+
 export interface LaneGene {
   gene: GeneModel
-  // the gene within each node the reference carries it through, and the
-  // gaps between consecutive ones, which the intron line crosses
-  pieces: Extent[]
-  links: Extent[]
-  exons: Extent[]
-  // the first forward run of pieces, which carries the name and strand mark
-  run: Extent
-  // whether the drawing holds the gene's 3' end, where its arrowhead goes;
-  // where it does not, the label carries the strand
-  threePrime: boolean
-  label: string
-  row: number
+  passes: GenePass[]
+}
+
+interface LaneOptions {
+  // the map's own x range, which labels stay within
+  within: Extent
+  maxRows: number
+  gap: number
+  head: number
+  stub: number
+  nameEvery: number
 }
 
 function xAt({ bp0, bp1, x0, x1 }: ReferenceVisit, bp: number) {
   return bp1 === bp0 ? x0 : x0 + ((bp - bp0) / (bp1 - bp0)) * (x1 - x0)
 }
 
+const extentOf = (a: number, b: number) => ({
+  x0: Math.min(a, b),
+  x1: Math.max(a, b),
+})
+
 function within(visit: ReferenceVisit, start: number, end: number) {
   const from = Math.max(start, visit.bp0)
   const to = Math.min(end, visit.bp1)
-  const a = xAt(visit, from)
-  const b = xAt(visit, to)
-  return to <= from ? undefined : { x0: Math.min(a, b), x1: Math.max(a, b) }
+  return to <= from ? undefined : extentOf(xAt(visit, from), xAt(visit, to))
 }
 
+const direction = ({ x0, x1 }: ReferenceVisit) => (x1 < x0 ? -1 : 1)
+
+// The gene within one visit: where the reference enters it and leaves it
 interface Hit {
-  i: number
   visit: ReferenceVisit
-  piece: Extent
+  from: number
+  to: number
 }
 
-// Pieces from consecutive visits that carry on rightward are linked, and the
-// first unbroken chain of them is the gene's run
-function chain(hits: Hit[], first: Hit) {
-  const links: Extent[] = []
-  let run = first.piece
-  let last = first
-  let running = true
-  hits.forEach((hit, k) => {
-    const prev = k === 0 ? undefined : hits[k - 1]
-    const onward =
-      prev !== undefined &&
-      hit.i === prev.i + 1 &&
-      hit.piece.x0 >= prev.piece.x1
-    if (onward) {
-      links.push({ x0: prev.piece.x1, x1: hit.piece.x0 })
-    }
-    running = running && (k === 0 || onward)
-    if (running) {
-      run = { x0: run.x0, x1: hit.piece.x1 }
-      last = hit
-    }
+function hitsOf(visits: readonly ReferenceVisit[], gene: GeneModel) {
+  return visits.flatMap(visit => {
+    const from = Math.max(gene.start, visit.bp0)
+    const to = Math.min(gene.end, visit.bp1)
+    return to <= from
+      ? []
+      : [{ visit, from: xAt(visit, from), to: xAt(visit, to) }]
   })
-  return { links, run, last }
 }
 
-const forwardVisit = ({ x0, x1 }: ReferenceVisit) => x0 <= x1
+const carriesOn = (prev: Hit, next: Hit) =>
+  direction(prev.visit) === direction(next.visit) &&
+  (next.from - prev.to) * direction(prev.visit) >= 0
 
-// Whether the run's own end holds the gene's 3' end, read left to right, so an
-// arrowhead there points the gene's way: a gene cut off by the window, or one
-// whose 3' end the reference reaches only after an inversion or a revisit,
-// has none
-function threePrimeAtRunEnd(gene: GeneModel, first: Hit, last: Hit) {
-  return gene.strand > 0
-    ? forwardVisit(last.visit) &&
-        last.visit.bp0 < gene.end &&
-        gene.end <= last.visit.bp1
-    : gene.strand < 0 &&
-        forwardVisit(first.visit) &&
-        first.visit.bp0 <= gene.start &&
-        gene.start < first.visit.bp1
+// The gene's hits, split where the reference stops carrying on across the
+// drawing
+function chain(hits: readonly Hit[]) {
+  return hits.reduce<Hit[][]>((passes, hit) => {
+    const current = passes.at(-1)
+    const prev = current?.at(-1)
+    return current !== undefined && prev !== undefined && carriesOn(prev, hit)
+      ? [...passes.slice(0, -1), [...current, hit]]
+      : [...passes, [hit]]
+  }, [])
 }
 
-function laneGene(visits: readonly ReferenceVisit[], gene: GeneModel) {
-  const hits = visits.flatMap((visit, i) => {
-    const piece = within(visit, gene.start, gene.end)
-    return piece === undefined ? [] : [{ i, visit, piece }]
-  })
-  const first = hits[0]
-  return first === undefined ? undefined : placedGene(gene, hits, first)
+const strandArrow = (sign: number) => (sign > 0 ? ' →' : sign < 0 ? '← ' : '')
+
+function laneLabel(
+  gene: GeneModel,
+  part: string,
+  hasHead: boolean,
+  sign: number,
+) {
+  const arrow = hasHead || gene.strand === 0 ? '' : strandArrow(sign)
+  const name = `${gene.name}${part}`
+  return sign < 0 ? `${arrow}${name}` : `${name}${arrow}`
 }
 
-function placedGene(gene: GeneModel, hits: Hit[], first: Hit) {
-  const { links, run, last } = chain(hits, first)
-  const threePrime = threePrimeAtRunEnd(gene, first, last)
-  const strandMark =
-    threePrime || gene.strand === 0 ? '' : gene.strand > 0 ? ' →' : '← '
+// One pass drawn: its pieces and what joins them, the stubs where the gene
+// carries on past it, its arrowhead if it holds the gene's 3' end, pointing
+// the way the gene reads on screen, and its label
+function passOf(
+  gene: GeneModel,
+  hits: Hit[],
+  part: string,
+  nameWidth: (name: string) => number,
+  options: LaneOptions,
+) {
+  const first = hits[0]!
+  const last = hits.at(-1)!
+  const sign = direction(first.visit)
+  const start = Math.max(gene.start, first.visit.bp0)
+  const end = Math.min(gene.end, last.visit.bp1)
+  const stubs = [
+    ...(start > gene.start
+      ? [extentOf(first.from, first.from - sign * options.stub)]
+      : []),
+    ...(end < gene.end
+      ? [extentOf(last.to, last.to + sign * options.stub)]
+      : []),
+  ]
+  const head =
+    gene.strand > 0 && end === gene.end
+      ? { x0: last.to, x1: last.to + sign * options.head }
+      : gene.strand < 0 && start === gene.start
+        ? { x0: first.from, x1: first.from - sign * options.head }
+        : undefined
+  const pieces = hits.map(hit => extentOf(hit.from, hit.to))
+  const label = laneLabel(gene, part, head !== undefined, gene.strand * sign)
+  const half = nameWidth(label) / 2
+  const names = namePositions(
+    extentOf(
+      Math.min(...pieces.map(p => p.x0)),
+      Math.max(...pieces.map(p => p.x1)),
+    ),
+    options.nameEvery,
+  ).map(x =>
+    Math.max(options.within.x0 + half, Math.min(x, options.within.x1 - half)),
+  )
+  const drawn = [
+    ...pieces,
+    ...stubs,
+    ...(head === undefined ? [] : [extentOf(head.x0, head.x1)]),
+    ...names.map(x => ({ x0: x - half, x1: x + half })),
+  ]
   return {
-    gene,
-    threePrime,
-    label:
-      gene.strand < 0
-        ? `${strandMark}${gene.name}`
-        : `${gene.name}${strandMark}`,
-    pieces: hits.map(hit => hit.piece),
-    links,
-    run,
+    pieces,
     exons: hits.flatMap(({ visit }) =>
       gene.exons.flatMap(exon => within(visit, exon.start, exon.end) ?? []),
     ),
+    gaps: hits
+      .slice(1)
+      .map((hit, k) => extentOf(hits[k]!.to, hit.from))
+      .filter(gap => gap.x1 > gap.x0),
+    stubs,
+    head,
+    label,
+    names,
+    extent: {
+      x0: Math.min(...drawn.map(e => e.x0)),
+      x1: Math.max(...drawn.map(e => e.x1)),
+    },
   }
 }
 
-// The genes along the reference's visits, each in the first row where neither
-// it nor its name, centred over its first run, meets another's
+// The genes along the reference's visits. Each pass of the reference over a
+// gene is drawn under the nodes it passes and named, and a gene takes the
+// first row where every pass and name clears every other gene's. Passes of
+// one gene that would meet, as where the reference runs through a node twice
+// within the gene, take rows of their own. A gene with no row left within
+// `maxRows` is not drawn, and is returned as unplaced
 export function placeGeneLane(
   visits: readonly ReferenceVisit[],
   genes: readonly GeneModel[],
   nameWidth: (name: string) => number,
-  { maxRows, gap }: { maxRows: number; gap: number },
-): LaneGene[] {
-  const placed = genes
+  options: LaneOptions,
+) {
+  const drawn = genes
     .toSorted((a, b) => a.start - b.start)
-    .flatMap(gene => laneGene(visits, gene) ?? [])
-    .toSorted((a, b) => a.run.x0 - b.run.x0)
-  const rows = packRows(
-    placed.map(({ label, run }) => {
-      const half = nameWidth(label) / 2
-      const cx = (run.x0 + run.x1) / 2
-      return [
-        Math.min(run.x0, cx - half) - gap,
-        Math.max(run.x1, cx + half) + gap,
-      ] as const
-    }),
-    maxRows,
+    .flatMap(gene => {
+      const passes = chain(hitsOf(visits, gene))
+      return passes.length === 0
+        ? []
+        : [
+            {
+              gene,
+              passes: passes.map((hits, k) =>
+                passOf(
+                  gene,
+                  hits,
+                  passes.length > 1 ? ` (${k + 1}/${passes.length})` : '',
+                  nameWidth,
+                  options,
+                ),
+              ),
+            },
+          ]
+    })
+    .map(lane => {
+      const spans = lane.passes.map(
+        ({ extent }) =>
+          [extent.x0 - options.gap, extent.x1 + options.gap] as const,
+      )
+      return { ...lane, spans, groups: packRows(spans) }
+    })
+    .toSorted(
+      (a, b) =>
+        Math.min(...a.spans.map(s => s[0])) -
+        Math.min(...b.spans.map(s => s[0])),
+    )
+  const rows = packGroups(
+    drawn.map(({ spans, groups }) =>
+      Array.from({ length: Math.max(...groups) + 1 }, (_, g) => g).map(g =>
+        spans.filter((_, k) => groups[k] === g),
+      ),
+    ),
+    options.maxRows,
   )
-  return placed.map((lane, i) => ({ ...lane, row: rows[i]! }))
+  const placed: LaneGene[] = drawn.flatMap(({ gene, passes, groups }, i) => {
+    const groupRows = rows[i]
+    return groupRows === undefined
+      ? []
+      : [
+          {
+            gene,
+            passes: passes.map((pass, k) => ({
+              ...pass,
+              row: groupRows[groups[k]!]!,
+            })),
+          },
+        ]
+  })
+  return {
+    genes: placed,
+    unplaced: drawn.filter((_, i) => rows[i] === undefined).map(d => d.gene),
+  }
 }
 
 // Where a run's name goes: its middle, or once every `every` px along a run

@@ -1,0 +1,30 @@
+[
+  {
+    "gene": "coxIII Circ2_Circ3:868-1,602 (+)",
+    "label": "coxIII (1/2) →",
+    "x0": 580,
+    "x1": 718.4,
+    "row": 0
+  },
+  {
+    "gene": "coxIII Circ2_Circ3:868-1,602 (+)",
+    "label": "coxIII (2/2)",
+    "x0": 10,
+    "x1": 274.9,
+    "row": 0
+  },
+  {
+    "gene": "coxIII middle part Circ2_Circ3:1-229 (+)",
+    "label": "coxIII middle part",
+    "x0": 20,
+    "x1": 180,
+    "row": 1
+  },
+  {
+    "gene": "coxI 5′ part Circ2_Circ3:778-933 (−)",
+    "label": "coxI 5′ part",
+    "x0": 530.8,
+    "x1": 620.1,
+    "row": 1
+  }
+]
