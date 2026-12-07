@@ -112,7 +112,6 @@ covers the details.
 ## Thanks
 
 Big thanks to the [MemPanG26](https://pangenome.github.io/MemPanG26/) organizers
-and group, and to the original sequenceTubeMap developers! Originally from
-MemPanG26 Hackathon Team 2 — [Colin Diesh](https://github.com/cmdcolin) &
-[Rafeed Rahman Turjya](https://scholar.google.com/citations?user=Vb6tJA0AAAAJ&hl=en)
-et al.
+and group, and to the original sequenceTubeMap developers! This is a fork of
+vgteam/sequenceTubeMap but left the fork network. Originally started at
+MemPanG26
