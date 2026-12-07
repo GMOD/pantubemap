@@ -648,6 +648,45 @@ describe('tubemap.create — lifted walks', () => {
   })
 })
 
+describe('tubemap.create — a walk facet', () => {
+  beforeEach(() => {
+    setupSvg()
+  })
+
+  afterEach(() => {
+    setView(withFacet(withLifted(view, []), null))
+  })
+
+  it('gives each lifted walk a panel, drawn in its color over the rest in grey', () => {
+    const { nodes, tracks } = dataForExample('1')
+    const names = tracks.slice(0, 2).map(track => track.name!)
+    setView(withFacet(withLifted(view, names), 'walk'))
+    const svg = render(nodes, tracks)
+    const panels = [...svg.querySelectorAll('.facet')]
+    expect(
+      panels.map(panel => panel.querySelector('.facet-label')?.textContent),
+    ).toEqual(names.map(name => `${name}, lifted`))
+    const grey = 'rgb(200, 200, 200)'
+    const colored = panels.map(panel =>
+      [
+        ...new Set(
+          [...panel.querySelectorAll<SVGElement>('.track > *')].map(
+            shape => shape.style.fill,
+          ),
+        ),
+      ].filter(fill => fill !== grey),
+    )
+    expect(colored.map(fills => fills.length)).toEqual([1, 1])
+    expect(colored[0]).not.toEqual(colored[1])
+  })
+
+  it('draws one panel where fewer than two walks are lifted', () => {
+    const { nodes, tracks } = dataForExample('1')
+    setView(withFacet(withLifted(view, [tracks[0]!.name!]), 'walk'))
+    expect(render(nodes, tracks).querySelectorAll('.facet')).toHaveLength(0)
+  })
+})
+
 describe('tubemap.create — track visibility', () => {
   beforeEach(() => {
     setupSvg()

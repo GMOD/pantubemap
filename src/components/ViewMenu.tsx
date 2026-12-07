@@ -280,7 +280,7 @@ export function ViewMenu({
               <SelectMenuRow
                 label="Facet by"
                 labelId="facetByLabel"
-                helpText="Draws the graph once per group, stacked top to bottom under one zoom. A read group or read sample panel holds every haplotype and that group's reads. A haplotype sample panel holds the reference and the haplotypes whose PanSN name (sample#haplotype#contig) names that sample, with any other haplotypes in a last panel and the reads in one of their own below. Every panel shares node positions, so the same node lines up down the stack."
+                helpText="Draws the graph once per group, stacked top to bottom under one zoom. A read group or read sample panel holds every haplotype and that group's reads. A haplotype sample panel holds the reference and the haplotypes whose PanSN name (sample#haplotype#contig) names that sample, with any other haplotypes in a last panel and the reads in one of their own below. A lifted walk panel holds every haplotype and draws one walk lifted over the rest in grey: one panel for each walk lifted in Path visibility, once two or more are, with the reads in a last panel; fewer draw one panel. Every panel shares node positions, so the same node lines up down the stack."
               >
                 <Select
                   {...SELECT_PROPS}
@@ -305,6 +305,9 @@ export function ViewMenu({
                     <MenuItem value="sample_name">read sample</MenuItem>
                   ) : null}
                   <MenuItem value="sample">haplotype sample</MenuItem>
+                  {haplotypesBanded ? null : (
+                    <MenuItem value="walk">lifted walk</MenuItem>
+                  )}
                 </Select>
               </SelectMenuRow>
             )}

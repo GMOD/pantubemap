@@ -163,25 +163,33 @@ export function pathScale(palettes: Palettes): ColorScale {
 export const UNLIFTED_COLOR = '#c8c8c8'
 
 // Under a lift, a haplotype no lifted walk names turns grey. The key keeps the
-// lifted haplotypes' rows and gives the rest one grey row.
+// lifted haplotypes' rows and gives the rest one grey row; under a walk facet
+// a haplotype is lifted in its own panel and grey in the others, and the row
+// says so.
 export function liftScale(base: ColorScale): ColorScale {
   return {
     map: track => (track.lifted === false ? UNLIFTED_COLOR : base.map(track)),
     rows: (noun, drawn) => {
-      const lifted = drawn.filter(track => track.lifted !== false)
-      const rest = drawn.filter(track => track.lifted === false)
+      const lifted = onceEach(drawn.filter(track => track.lifted !== false))
+      const liftedIds = new Set(lifted.map(track => track.id))
+      const rest = onceEach(drawn.filter(track => track.lifted === false))
       const named = rest.length === 1 ? base.rows(noun, rest)[0] : undefined
-      const restLabel =
-        named?.label ?? `${rest.length.toLocaleString()} ${noun}`
+      const restLabel = rest.some(track => liftedIds.has(track.id))
+        ? `${capitalize(noun)} where not lifted`
+        : `${named?.label ?? `${rest.length.toLocaleString()} ${noun}`}, not lifted`
       return [
         ...(lifted.length === 0 ? [] : base.rows(noun, lifted)),
         ...(rest.length === 0
           ? []
-          : [{ label: `${restLabel}, not lifted`, palette: UNLIFTED_COLOR }]),
+          : [{ label: restLabel, palette: UNLIFTED_COLOR }]),
       ]
     },
   }
 }
+
+const onceEach = (tracks: readonly DrawnTrack[]) => [
+  ...new Map(tracks.map(track => [track.id, track])).values(),
+]
 
 // A coarsened haplotype band, shaded by its share of the banded haplotypes
 export function shareScale(ignoreStrand: boolean): ColorScale {

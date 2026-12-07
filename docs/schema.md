@@ -101,7 +101,7 @@ The lifted walks, bandage-core's word: each listed haplotype keeps its color and
 | Key | Takes | Unset | What it does |
 | --- | --- | --- | --- |
 | `walks` | a list of walks | none lifted, every haplotype in its color | The walks to lift |
-| `walks[].name` | a walk's name | required | The walk lifted, by its name in full or by the start of one walk's PanSN name up to a `#`, as `HG00097#1`; a name that begins several walks, or none, lifts nothing, and a notice above the map says so |
+| `walks[].name` | a walk's name | required | The walk lifted, by its name or a piece's, which lifts every piece of it (odgi's `:start-end`, vg's `[start-end]` and a fourth PanSN field mark a piece), or by the start of one walk's PanSN name up to a `#`, as `HG00097#1`. Names resolve against the haplotypes shown, so a hidden one lifts nothing; a name that begins several walks, or none, lifts nothing, and a notice above the map says so |
 
 ### `reads`
 
@@ -120,11 +120,11 @@ The read alignments, stacked under the haplotypes whatever their `stat`. While t
 
 ### `facet`
 
-The panels, stacked under one zoom. `read_group` and `sample_name` are read fields: every panel holds every haplotype and the reads with that value. `sample` is the sample in each haplotype's PanSN name: a panel holds the reference and that sample's haplotypes, and the reads go in a last panel of their own. The View menu's **Facet by** sets it.
+The panels, stacked under one zoom. `read_group` and `sample_name` are read fields: every panel holds every haplotype and the reads with that value. `sample` is the sample in each haplotype's PanSN name: a panel holds the reference and that sample's haplotypes, and the reads go in a last panel of their own. `walk` gives each lifted walk a panel of every haplotype with that walk lifted over the rest, and the reads a last panel of their own, once `walks` lifts two or more; fewer draw one panel, as panbandage's figure does. Banded haplotypes have no walk to lift, so they draw one panel. The View menu's **Facet by** sets it.
 
 | Key | Takes | Unset | What it does |
 | --- | --- | --- | --- |
-| `facet.field` | `read_group`, `sample_name`, `sample` | one panel | One panel per value of this field |
+| `facet.field` | `read_group`, `sample_name`, `sample`, `walk` | one panel | One panel per value of this field |
 
 ### `encoding`
 
@@ -255,7 +255,7 @@ Each entry of `DATA_SOURCES` is a view, as a link states one:
 | `removeSequences` | `true`, `false` | `false` | Strip node sequences server-side, which locks the compressed view |
 | `dataType` | `built-in`, `mounted files`, `examples` | `built-in` | How the view was built, which sets the mode of the form above the map; picking an entry from the menu sets `built-in` |
 | `skipAutoLoad` | `true`, `false` | `false` | Wait for **Go** when the entry is picked, for a region slow to draw |
-| `allHaplotypes` | `true`, `false` | `false` | The app's own: it keeps every haplotype where `facet.field` is `sample`; a config entry leaves it out |
+| `allHaplotypes` | `true`, `false` | `false` | The app's own: it keeps every haplotype where `facet.field` is `sample` or `walk`; a config entry leaves it out |
 | `spec` | a [view spec](#view-spec) | the view spec on screen | The view spec the entry opens with, as a link's `spec=` states it; a `spec=` beside `name=` in a link wins |
 
 ### A folder's `manifest.json`

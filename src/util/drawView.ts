@@ -57,8 +57,8 @@ export function graphRenderLimit(spec: ViewSpec) {
 
 // What to fetch for a view. Colors are drawn, not fetched, and genes are read
 // by the page after the graph, so a view that differs only in them shares its
-// data. A haplotype facet needs every haplotype under its own name, where the
-// default collapses identical walks into one. An unfolded map of a walk file
+// data. A facet by haplotype sample or by walk needs every haplotype under its
+// own name, where the default collapses identical walks into one. An unfolded map of a walk file
 // states its draw limit, for the cut to read in full only what the map then
 // draws, unless it is to be drawn anyway.
 export function fetchTargetFor(
@@ -78,7 +78,7 @@ export function fetchTargetFor(
       !drawAnyway &&
       foldThreshold(spec) === 0 && { visitLimit: graphRenderLimit(spec) }),
   }
-  return spec.facet?.field === 'sample'
+  return spec.facet?.field === 'sample' || spec.facet?.field === 'walk'
     ? { ...target, allHaplotypes: true }
     : target
 }

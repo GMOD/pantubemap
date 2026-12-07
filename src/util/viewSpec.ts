@@ -263,8 +263,9 @@ export function withFacet(spec: ViewSpec, field: FacetField | null) {
 // What a folded graph draws: a folded tube stands for many haplotypes, so no
 // facet holds it, nothing bands it and no lift names it, and the reads went
 // with the nodes the fold merged away. Banded haplotypes have no walk of their
-// own to lift either.
+// own to lift, nor a panel of a walk facet.
 export function drawnViewSpec(spec: ViewSpec, folded: boolean) {
+  const byWalk = spec.facet?.field === 'walk'
   return folded
     ? withLifted(
         withFacet(
@@ -273,8 +274,8 @@ export function drawnViewSpec(spec: ViewSpec, folded: boolean) {
         ),
         [],
       )
-    : tubeStat(spec) === 'band' && spec.walks !== undefined
-      ? withLifted(spec, [])
+    : tubeStat(spec) === 'band' && (spec.walks !== undefined || byWalk)
+      ? withLifted(byWalk ? withFacet(spec, null) : spec, [])
       : spec
 }
 

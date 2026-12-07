@@ -34,8 +34,11 @@ one node in both directions.
 ## Facets
 
 **View → Facet by** draws one panel per read sample, read group or haplotype
-sample (taken from PanSN names). Node positions line up across panels. In a
-link's [view spec](schema.md#facet), `"facet":{"field":"sample_name"}`.
+sample (taken from PanSN names), or per lifted walk, each panel drawing its walk
+in color over the others in grey. Node positions line up across panels. In a
+link's [view spec](schema.md#facet), `"facet":{"field":"sample_name"}`; the
+[Toxoplasma page](toxo-mt.md#each-circle-against-the-rest) has one faceted by
+walk.
 
 ![Reads faceted by sample over the HPRC chrM graph](images/facets-by-sample-app.png)
 

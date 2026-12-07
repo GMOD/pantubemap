@@ -169,9 +169,10 @@ describe('readViewSpec', () => {
 
   it('reports every problem at once', () => {
     expect(
-      problemsOf({ tubes: { stat: 'route' }, facet: { field: 'walk' } }).map(
-        problem => problem.path,
-      ),
+      problemsOf({
+        tubes: { stat: 'route' },
+        facet: { field: 'haplotype' },
+      }).map(problem => problem.path),
     ).toEqual(['tubes.stat', 'facet.field'])
   })
 

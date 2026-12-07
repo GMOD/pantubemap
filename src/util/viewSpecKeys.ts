@@ -136,7 +136,7 @@ export const VIEW_SPEC_PARTS: readonly PartDoc[] = [
         takes: "a walk's name",
         unset: 'required',
         description:
-          "The walk lifted, by its name in full or by the start of one walk's PanSN name up to a `#`, as `HG00097#1`; a name that begins several walks, or none, lifts nothing, and a notice above the map says so",
+          "The walk lifted, by its name or a piece's, which lifts every piece of it (odgi's `:start-end`, vg's `[start-end]` and a fourth PanSN field mark a piece), or by the start of one walk's PanSN name up to a `#`, as `HG00097#1`. Names resolve against the haplotypes shown, so a hidden one lifts nothing; a name that begins several walks, or none, lifts nothing, and a notice above the map says so",
       },
     ],
   },
@@ -199,7 +199,7 @@ export const VIEW_SPEC_PARTS: readonly PartDoc[] = [
   {
     name: 'facet',
     description:
-      "The panels, stacked under one zoom. `read_group` and `sample_name` are read fields: every panel holds every haplotype and the reads with that value. `sample` is the sample in each haplotype's PanSN name: a panel holds the reference and that sample's haplotypes, and the reads go in a last panel of their own. The View menu's **Facet by** sets it.",
+      "The panels, stacked under one zoom. `read_group` and `sample_name` are read fields: every panel holds every haplotype and the reads with that value. `sample` is the sample in each haplotype's PanSN name: a panel holds the reference and that sample's haplotypes, and the reads go in a last panel of their own. `walk` gives each lifted walk a panel of every haplotype with that walk lifted over the rest, and the reads a last panel of their own, once `walks` lifts two or more; fewer draw one panel, as panbandage's figure does. Banded haplotypes have no walk to lift, so they draw one panel. The View menu's **Facet by** sets it.",
     keys: [
       {
         path: 'facet.field',

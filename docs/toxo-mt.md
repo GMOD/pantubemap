@@ -138,6 +138,17 @@ L, loops back over the top of the map, reads J and B a second time and goes on
 to Mp and M, so the lane draws coxIII twice: `coxIII (1/2) →` under V and L, and
 `coxIII (2/2)` under J, B, Mp and M, with its arrowhead at the end of M.
 
+## Each circle against the rest
+
+**View → Facet by → lifted walk** draws one panel per lifted circle, each with
+that circle in its color over the other eight in grey. Here the four circles
+that hold a whole gene are lifted (`"walks"` names them and
+`"facet":{"field":"walk"}` gives each a panel): circle7 and circle8 hold cob,
+circle3 coxI and circle9 coxIII. With fewer than two walks lifted, the facet
+draws one panel, as panbandage's figure does.
+
+<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz&colors=%23000000/plainColors&region=circle7:1-1959&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}},%22walks%22:[{%22name%22:%22circle7%22},{%22name%22:%22circle8%22},{%22name%22:%22circle3%22},{%22name%22:%22circle9%22}],%22facet%22:{%22field%22:%22walk%22}}"><img src="images/toxo-mt/circles-lifted.png" alt="Four panels over circle7, each with one of circle7, circle8, circle3 and circle9 in its color over the other eight circles in grey"></a>
+
 ## Reads by the genes they hold
 
 <a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz,read:exampleData/toxo-mt-paper/toxo-mt-paper.sorted.gam&colors=%23000000/plainColors&region=circle7:1-1959&haplotypes=circle5,circle4&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}},%22facet%22:{%22field%22:%22read_group%22}}"><img src="images/toxo-mt/reads-by-gene.png" alt="The SRR32985080 reads in one panel for each set of whole genes they hold, over circle7"></a>

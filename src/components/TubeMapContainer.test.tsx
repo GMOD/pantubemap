@@ -6,6 +6,7 @@ import { abridgedCut, abridgedWalk } from '../testUtils.ts'
 import { subsampleReads } from '../util/array.ts'
 import {
   STARTING_VIEW_SPEC,
+  withLifted,
   withMappingQualityCutoff,
   withTubeStat,
   type ViewSpec,
@@ -57,6 +58,7 @@ const mocks = vi.hoisted(() => {
     menus,
     hollow,
     coloring: { trackColors: [], drawn: [] },
+    visibility: [] as { id: number; hidden: boolean }[],
     drawnReads: [] as (InputTrack[] | null | undefined)[],
     drawnViews: [] as unknown[],
   }
@@ -99,6 +101,8 @@ vi.mock('../util/tubemap.ts', () => ({
   getReadNamesThroughNodes: () => ['read1', 'read2'],
   subscribeRenderedColoring: () => () => {},
   getRenderedColoringSnapshot: () => mocks.coloring,
+  subscribeTrackVisibility: () => () => {},
+  getTrackVisibilitySnapshot: () => mocks.visibility,
 }))
 
 const BANDED: ViewSpec = withTubeStat(STARTING_VIEW_SPEC, 'band')
@@ -1227,5 +1231,42 @@ describe('a link spec that does not read', () => {
     renderContainer()
 
     expect(screen.queryByTestId('specRefused')).not.toBeInTheDocument()
+  })
+})
+
+describe('lifted walks that lift nothing', () => {
+  const circles = ['Circ1', 'Circ10', 'HG1#1#ctg#0', 'HG1#1#ctg#5000'].map(
+    (name, id) => ({ ...makeWalk(id, 1), name }),
+  )
+
+  afterEach(() => {
+    mocks.visibility = []
+  })
+
+  it('names each name that lifts no one haplotype shown, a hidden one among them', () => {
+    mocks.visibility = circles.map(({ id }) => ({ id, hidden: id === 1 }))
+    renderContainer({
+      data: makeData(0, circles),
+      spec: withLifted(STARTING_VIEW_SPEC, [
+        'Circ1',
+        'Circ10',
+        'Circ',
+        'HG1#1',
+        'HG1#1#ctg#5000',
+      ]),
+    })
+
+    expect(screen.getByTestId('unlifted')).toHaveTextContent(
+      'Nothing lifted for "Circ10", "Circ", which names no one haplotype shown.',
+    )
+  })
+
+  it('says nothing where every name lifts a haplotype shown', () => {
+    renderContainer({
+      data: makeData(0, circles),
+      spec: withLifted(STARTING_VIEW_SPEC, ['Circ1', 'HG1#1#ctg']),
+    })
+
+    expect(screen.queryByTestId('unlifted')).not.toBeInTheDocument()
   })
 })

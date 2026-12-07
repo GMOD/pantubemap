@@ -5,6 +5,7 @@ import {
   loadingText,
 } from '@gmod/gfa-tabix/text'
 import { bpLabel } from '@jbrowse/graph-fold'
+import { liftedWalkNames } from '@jbrowse/tubemap-core'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -35,7 +36,6 @@ import {
   graphRenderLimit,
 } from '../util/drawView.ts'
 import { errorMessage } from '../util/error.ts'
-import { liftedNames } from '../util/lift.ts'
 import { tableFieldRefusal } from '../util/nodeTable.ts'
 import * as tubeMap from '../util/tubemap.ts'
 import {
@@ -428,8 +428,8 @@ interface TubeMapContainerProps {
   onDrawAnyway: () => void
 }
 
-// The lifted walks' names that lift nothing, each naming no one haplotype in
-// view
+// The lifted walks' names that lift nothing among the haplotypes shown, the
+// ones the map lays out, lifts and gives a walk facet's panels
 function UnliftedNotice({
   spec,
   tracks,
@@ -437,17 +437,24 @@ function UnliftedNotice({
   spec: ViewSpec
   tracks: InputTrack[] | undefined
 }) {
-  const { unmatched } = liftedNames(
+  const visibility = useSyncExternalStore(
+    tubeMap.subscribeTrackVisibility,
+    tubeMap.getTrackVisibilitySnapshot,
+  )
+  const hidden = new Set(
+    visibility.flatMap(item => (item.hidden ? [item.id] : [])),
+  )
+  const { unmatched } = liftedWalkNames(
     liftedWalks(spec),
     (tracks ?? []).flatMap(track =>
-      track.name === undefined ? [] : [track.name],
+      track.name === undefined || hidden.has(track.id) ? [] : [track.name],
     ),
   )
   return unmatched.length > 0 ? (
     <Alert severity="warning" sx={NOTICE_SX} data-testid="unlifted">
       <strong>Nothing lifted</strong> for{' '}
       {unmatched.map(name => JSON.stringify(name)).join(', ')}, which names no
-      one haplotype in view.
+      one haplotype shown.
     </Alert>
   ) : null
 }

@@ -10,6 +10,7 @@ import {
   FACET_GAP,
   FACET_LABEL_HEIGHT,
   facetHoldsRead,
+  liftedWalkNames,
   layoutTopology,
   nodeOutlinePath,
   nodePixelCoordinatesInX,
@@ -47,7 +48,6 @@ import {
   type FoldView,
 } from './foldVariants.ts'
 import { CLUSTER_FILL, HOLLOW_FILL, HOLLOW_RIM } from './hollowMark.ts'
-import { liftedNames } from './lift.ts'
 import { tableValue, type NodeTable } from './nodeTable.ts'
 import { packRows } from './rows.ts'
 import { capitalize } from './scales.ts'
@@ -721,21 +721,23 @@ function createTubeMap(preserveViewport = true): void {
       rules?.maxY ??
       faceted.bounds.maxY,
   }
-  const lifted = liftedTrackNames()
-  drawn = tracks.map(track => datumOf(track, lifted))
-  raised = new Set(
-    drawn.flatMap(datum => (datum.lifted === true ? [datum.id] : [])),
-  )
-  const coloring = currentColoring()
-  paints = new Map(
-    tracks.map((track, i) => [track.id, paintOf(track, drawn[i]!, coloring)]),
-  )
+  // Each panel's tracks as the scales read them: a walk facet's panel lifts
+  // its own walk. The key is trained on every panel's, each once.
+  const panelDrawn = panels.map(panel => {
+    const lifted = liftedTrackNames(panel)
+    return tracks.map(track => datumOf(track, lifted))
+  })
+  drawn = [
+    ...new Map(
+      panelDrawn.flat().map(datum => [`${datum.id}:${datum.lifted}`, datum]),
+    ).values(),
+  ]
   drawnColors = new Map()
   // A haplotype band is shaded by its share, so it says nothing about the
   // palettes its file's paths took
   for (const [i, track] of tracks.entries()) {
     if (
-      drawn[i]!.mark !== 'haplotypeBand' &&
+      panelDrawn[0]![i]!.mark !== 'haplotypeBand' &&
       !drawnColors.has(track.sourceTrackID)
     ) {
       drawnColors.set(track.sourceTrackID, trackColorFor(track))
@@ -744,7 +746,18 @@ function createTubeMap(preserveViewport = true): void {
   emitRenderedColoring()
   const applyInitialTransform = alignSVG(preserveViewport)
   defineHoverPattern()
+  const coloring = currentColoring()
   panels.forEach((panel, i) => {
+    const ofPanel = panelDrawn[i]!
+    paints = new Map(
+      tracks.map((track, j) => [
+        track.id,
+        paintOf(track, ofPanel[j]!, coloring),
+      ]),
+    )
+    raised = new Set(
+      ofPanel.flatMap(datum => (datum.lifted === true ? [datum.id] : [])),
+    )
     drawPanel(panel, i === 0)
   })
   if (rules !== undefined) {
@@ -825,6 +838,11 @@ const READ_FACET_NOUNS: Record<ReadFacetField, string> = {
 }
 
 function facetLabel(facet: Facet, panel: FacetPanel): string {
+  if (facet.field === 'walk') {
+    return 'reads' in facet
+      ? `Reads · ${plural(panel.readCount, 'read')}`
+      : `${formatTrackDisplayName(facet.key)}, lifted`
+  }
   if (facet.field === 'sample') {
     if ('reads' in facet) {
       return `Reads · ${plural(panel.readCount, 'read')}`
@@ -991,6 +1009,7 @@ function tubeMapSpec(width: NodeWidth) {
       filter: view.reads?.filter ?? [],
     },
     ...(view.facet === undefined ? {} : { facet: view.facet }),
+    ...(view.walks === undefined ? {} : { walks: view.walks }),
   } satisfies TubeMapSpec
 }
 
@@ -1086,7 +1105,10 @@ function layOutAt(
   const placementHost = { focusReadNames: config.focusReadNames }
   placementCache = cached(
     placementCache,
-    [topology, JSON.stringify([spec.reads, spec.facet, placementHost])],
+    [
+      topology,
+      JSON.stringify([spec.reads, spec.facet, spec.walks, placementHost]),
+    ],
     () => topology && placeFacets(topology, spec, placementHost),
   )
   return placementCache.value
@@ -1469,16 +1491,25 @@ function datumOf(
   )
 }
 
-// The names of the haplotypes the view lifts, or undefined where it lifts none
-function liftedTrackNames(): ReadonlySet<string> | undefined {
-  const names = liftedWalks(config.view)
+// The names of the haplotypes a panel lifts, or undefined where it lifts none:
+// a walk facet's panel its own walk, its reads panel none, and any other panel
+// the walks the view lifts
+function liftedTrackNames(panel: FacetPanel): ReadonlySet<string> | undefined {
+  const names =
+    panel.facet?.field === 'walk'
+      ? 'key' in panel.facet
+        ? [panel.facet.key]
+        : []
+      : liftedWalks(config.view)
   const walks = tracks.flatMap(track => {
     const mark = markOf(track, inputTracks[0]?.id)
     return (mark === 'reference' || mark === 'path') && track.name !== undefined
       ? [track.name]
       : []
   })
-  return names.length === 0 ? undefined : liftedNames(names, walks).lifted
+  return names.length === 0
+    ? undefined
+    : new Set(liftedWalkNames(names, walks).lifted)
 }
 
 function paintOf(

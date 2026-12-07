@@ -270,7 +270,7 @@ export const DATA_SOURCE_KEYS: Record<keyof DataSource, KeyDoc> = {
     takes: '`true`, `false`',
     unset: '`false`',
     description:
-      "The app's own: it keeps every haplotype where `facet.field` is `sample`; a config entry leaves it out",
+      "The app's own: it keeps every haplotype where `facet.field` is `sample` or `walk`; a config entry leaves it out",
   },
   spec: {
     takes: 'a [view spec](#view-spec)',

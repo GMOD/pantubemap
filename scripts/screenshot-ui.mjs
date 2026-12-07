@@ -129,7 +129,7 @@ function toxo(
   out,
   reference,
   region,
-  { haplotypes, reads = false, context, walks, width = 1600 } = {},
+  { haplotypes, reads = false, context, walks, facet, width = 1600 } = {},
 ) {
   const dir = 'exampleData/toxo-mt-paper'
   const tracks = `graph:${dir}/toxo-mt-paper.${reference}.walks.gz${reads ? `,read:${dir}/toxo-mt-paper.sorted.gam` : ''}`
@@ -146,6 +146,7 @@ function toxo(
               nodes: LOG_NODES,
               labels: BLOCK_LABELS,
               walks: walks.map(name => ({ name })),
+              ...(facet ? { facet: { field: 'walk' } } : {}),
             })
           : TOXO_VIEW
     }`,
@@ -178,6 +179,11 @@ const allShots = [
   }),
   toxo('cob-lifted', 'circle7', '1-1959', {
     walks: ['circle7', 'circle8'],
+    width: 2400,
+  }),
+  toxo('circles-lifted', 'circle7', '1-1959', {
+    walks: ['circle7', 'circle8', 'circle3', 'circle9'],
+    facet: true,
     width: 2400,
   }),
   toxo('coxI', 'circle3', '1-1725', { haplotypes: ['circle6'], width: 2000 }),

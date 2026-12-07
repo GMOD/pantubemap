@@ -142,6 +142,22 @@ describe('legendSections', () => {
     )
   })
 
+  it('keys a walk facet: each path in its color, and grey where its panel lifts another', () => {
+    const ygreys = paletteColors('ygreys')
+    const inEachPanel = [1, 2].flatMap(id => [
+      { ...path(id), lifted: true },
+      { ...path(id), lifted: false },
+    ])
+    expect(rowsFor(GRAPH, [reference, ...inEachPanel])).toEqual([
+      [
+        'Reference path 17=#d9d9d9',
+        `alt1=${ygreys[0]}`,
+        `alt2=${ygreys[1]}`,
+        'Other paths where not lifted=#c8c8c8',
+      ],
+    ])
+  })
+
   it('names a lone path not lifted', () => {
     expect(
       rowsFor(GRAPH, [
