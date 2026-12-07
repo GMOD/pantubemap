@@ -2,9 +2,10 @@
 
 A tube map of haplotype walks, based on
 [vgteam/sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap). It reads a
-plain GFA up to 400 MB whole, and larger ones through the
-[GFA tabix](https://github.com/GMOD/gfa-to-tabix/) file format. A gene file adds a lane of genes under the map, and each structural
-variant's label then names the genes it deletes, inverts or cuts.
+plain GFA of up to 400 MB whole, and a larger graph through the
+[GFA tabix](https://github.com/GMOD/gfa-to-tabix/) file format. A gene file adds
+a lane of genes under the map, and each structural variant's label then names
+the genes it deletes, inverts or cuts.
 [ggtubemap](https://github.com/GMOD/ggtubemap) draws the same tube maps in R as
 ggplot2 figures.
 
@@ -65,9 +66,10 @@ reads, the vgteam upload server and running your own server.
 
 ### GFA
 
-Open a `.gfa` or `.gfa.gz` in the app with **File → Open…**. The browser reads
-it whole, up to 400 MB, and reads a region along any of its P or W lines. A
-bigger graph, such as a whole-genome pangenome, goes through gfa-to-tabix first.
+Open a `.gfa` or `.gfa.gz` in the app with **File → Open…**, or give the URL of
+a hosted one as a track. The browser reads it whole, up to 400 MB uncompressed,
+and reads a region along any of its P or W lines. A bigger graph, such as a
+whole-genome pangenome, goes through gfa-to-tabix first.
 
 ### GFA tabix walk files
 
@@ -126,6 +128,6 @@ covers the details.
 ## Thanks
 
 Big thanks to the [MemPanG26](https://pangenome.github.io/MemPanG26/) organizers
-and group, and to the original sequenceTubeMap developers! This is a fork of
-vgteam/sequenceTubeMap but left the fork network. Originally started at
-MemPanG26
+and group, and to the original sequenceTubeMap developers! The project started
+at MemPanG26 as a fork of vgteam/sequenceTubeMap, and has since left GitHub's
+fork network.
