@@ -383,5 +383,7 @@ block_rows(paper, c("circle7", "circle8", "circle5", "circle6", "circle4", "circ
            paper_labels, "paper-synteny-rows.png", height = 7.5, ribbons = TRUE,
            joins = data.frame(walk = "circle9", at = join_at(paper, "circle9", "circle2"),
                               label = "circle1 | circle2"))
+threaded(paper, "circle7", "paper-threaded-circles.png",
+         width_of = setNames(circles$reads, circles$name))
 gene_map(paper, file_of(paper, "-reads.gfa"), "paper-bandage.png",
          title = "Line width: corrected ME49 reads through each block")

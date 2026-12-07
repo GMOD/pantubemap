@@ -36,8 +36,8 @@ metadata:
   alone (`context=0`).
 
 Three reviews (6 December: ggbandage, the gene lane, threads against bands)
-found the faults below. None is fixed; each was seen in a rendered prototype,
-and the fixes are untested.
+found the faults below. Each was seen in a rendered prototype. The three in
+ggtubemap are fixed (7 December, under "Decided" below); the rest are open.
 
 ## The app
 
@@ -55,7 +55,7 @@ and the fixes are untested.
   drawn as boxes joined by a thin line, as a spliced gene is. Draw the line
   across a layout gap differently (dashed) from a gap between BED12 blocks.
   Visible in the coxI view, where coxI's boxes are joined across Circ4's and
-  Circ9's detour.
+  Circ9's detour. ggtubemap now dashes it (below), the model to match.
 - **Gene lane labels** are clipped at the map's edges; ggtubemap keeps them in
   with `label_x`.
 - **Palette.** `plainColors` in `src/util/palettes.ts` has ten colours, so with
@@ -71,14 +71,6 @@ and the fixes are untested.
 
 ## The R packages
 
-- **ggtubemap** (`~/src/gmod/ggtubemap`):
-  - `R/geoms.R` and `R/plot.R` ignore the order of `shapes` rows when stacking
-    tubes, so a highlighted thread cannot be raised over the grey ones;
-  - `R/genes.R` `place_genes` draws one line from a gene's first box to its last
-    and puts the arrowhead on the wrong end when the gene's boxes are out of
-    order; draw a segment per stretch;
-  - the default haplotype palette runs in name order, so Circ2, Circ2_Circ3 and
-    Circ3 come out near the same olive.
 - **ggbandage** (`~/src/ggbandage`) **and bandage-core** (`~/src/bandage-core`),
   whose engine draws and lays out ggbandage's maps:
   - a circle's closing step (last node back to first) is not drawn;
@@ -88,3 +80,34 @@ and the fixes are untested.
     so per-circle gene marks cannot share one map;
   - nodes cannot be labelled from a name table, so `figures.R` overlays
     `geom_label` at node centres.
+
+## Decided: ggtubemap (7 December)
+
+Fixed in ggtubemap and redrawn here (`threaded-circles`,
+`paper-threaded-circles`, `cob-tubemap`, `coxI-tubemap`, `coxIII-tubemap`).
+
+- **Raising a thread.** Tubes, bands and reads stack in the order of the
+  layout's `shapes` rows, so `tm$shapes[order(highlighted), ]` raises the
+  highlighted ones. Row order is how base R and ggplot2's points already say
+  "draw this last", `figures.R`'s `threaded()` had written exactly that and it
+  now works, and it needs no new argument. ggplot2 had stacked polygons by group
+  id, which tubemap-core numbers in its own order.
+- **A gene's line and arrowhead.** The line is drawn per node visit of the
+  reference, joined only to the next visit where the reference carries on the
+  same way, so where it turns back (Circ2_Circ3's second pass through J and B)
+  the gene is two lines in one row, named over the longer. The arrowhead sits
+  where the 3' end is drawn and points the way the gene reads there, which a
+  reverse visit turns round; a gene the map cuts off carries the way it reads at
+  its last drawn base beside its name. This is the app's model (pieces, links
+  between consecutive onward pieces, runs) with every run drawn, not the first
+  alone, and the row reserved over all of them. The line is dashed across the
+  space between two nodes, so only an intron reads as a solid line between
+  boxes: the app's "false introns" fault, fixed the way that item asks.
+- **Palette.** The default stays Dark 3's colours, one hue each at one
+  lightness, so no haplotype looks weightier, but they are dealt out by the
+  golden ratio: from five haplotypes up each is at least 100 degrees of hue from
+  the one before, where they ran round the wheel in name order and neighbours
+  (Circ2, Circ2_Circ3, Circ3) came out nearly the same olive. A fixed list such
+  as Okabe-Ito or category10 runs out and repeats, the app's own fault; past
+  about ten hues at one lightness some pair is always close, and dealing them
+  out keeps that pair from being neighbours.

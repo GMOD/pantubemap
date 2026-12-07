@@ -104,4 +104,26 @@ tubemap("tubemap-cob-thin", "ggtubemap: cob, tubes 6 px wide",
 tubemap("tubemap-coxIII-join", "ggtubemap: coxIII across the Circ2 + Circ3 join",
         "Circ2_Circ3", 2241, c("Circ2", "Circ3"), transform = character(), nodes = LOG)
 
+# One panel per circle, that circle dark and drawn over the rest in grey
+each <- tubemap_layout(read_gfa(file.path(data, "toxo-mt.Circ7.walks.gz"), region = "Circ7:1-1959"),
+                       transform = character(), nodes = LOG,
+                       tubes = list(encoding = list(strokeWidth = list(value = 6))))
+focused <- do.call(rbind, lapply(levels(each$shapes$haplotype), function(circle) {
+  s <- each$shapes[each$shapes$part == "tubes", ]
+  s$focus <- factor(circle, levels(each$shapes$haplotype))
+  s$shown <- s$haplotype == circle
+  s[order(s$shown), ]
+}))
+size <- tubemap_size(each)
+save("tubemap-highlight-each", "ggtubemap: a panel per circle, raised in black over the rest in grey",
+     ggplot(each) +
+       geom_tubemap_tubes(aes(fill = shown), data = focused) +
+       geom_tubemap_nodes() +
+       scale_fill_manual(values = c("grey82", "grey10"), guide = "none") +
+       facet_wrap(vars(focus), ncol = 3) +
+       coord_tubemap(each) +
+       theme_tubemap() +
+       theme(strip.text = element_text(size = 12, face = "bold", hjust = 0)),
+     size[["width"]] * 3 / 2, size[["height"]] * 4 / 2 + 1)
+
 write.table(index, file.path(out, "index.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)

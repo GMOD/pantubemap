@@ -46,7 +46,10 @@ none blocks it.
   `facet.field: "haplotype"`, would make it real. `facet.field` takes
   `read_group`, `sample_name` or `sample` today (`FACET_FIELDS` in
   `~/src/gmod/tubemap-core/src/layout.ts`), so a `haplotype` value is a core
-  change and release.
+  change and release. ggtubemap draws the view for real (7 December): it stacks
+  tubes in the order of the `shapes` rows, and `scripts/toxo-mt/explore.R`'s
+  `tubemap-highlight-each` draws a panel per circle, that circle black and
+  raised over the rest in grey, as a reference for the app.
 - **Circular paths in walk files.** A circle that leaves the reference and comes
   back only by wrapping past its own start loses that stretch in a walk-file
   cut. The Toxo data avoids it by storing every circle from J; a general fix
