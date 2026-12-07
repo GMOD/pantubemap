@@ -1,9 +1,9 @@
 # Gallery
 
 Click a figure to open its view in the
-[live demo](https://cmdcolin.github.io/pantubemap/demo/). Each draws GRCh38 and
-a few haplotypes that show the variant, one tube each, which the link's
-`haplotypes=` names; [Facets](views.md#facets) shows reads by sample.
+[live demo](https://gmod.org/pantubemap/demo/). Each draws GRCh38 and a few
+haplotypes that show the variant, one tube each, which the link's `haplotypes=`
+names; [Facets](views.md#facets) shows reads by sample.
 
 Each link's `genes=` loads GRCh38's NCBI RefSeq protein-coding genes and named
 lncRNAs. They are drawn in the lane under each map, and the label under a
@@ -12,7 +12,7 @@ your own.
 
 ## RHD deletion
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:25260000-25345000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%231"><img src="images/gallery-rhd.png" alt="GRCh38, CHM13 and HG00099#1 at RHD: HG00099#1 skips the 70.3 kb that hold the gene"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:25260000-25345000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%231"><img src="images/gallery-rhd.png" alt="GRCh38, CHM13 and HG00099#1 at RHD: HG00099#1 skips the 70.3 kb that hold the gene"></a>
 
 HG00099#1, in orange, skips the 70.3 kb that hold RHD. The deletion is the usual
 cause of the RhD-negative blood type in people of European descent
@@ -33,7 +33,7 @@ runs through the gene as GRCh38 does.
 
 ## C4A / C4B copy number
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr6:31970000-32050000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=HG01081%231,HG00146%232,HG00133%231"><img src="images/gallery-c4.png" alt="C4 in four haplotypes: HG01081#1 takes a 32.7 kb detour through a third copy, HG00146#2 skips one copy, and HG00133#1 skips the 6.4 kb HERV of C4B"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr6:31970000-32050000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=HG01081%231,HG00146%232,HG00133%231"><img src="images/gallery-c4.png" alt="C4 in four haplotypes: HG01081#1 takes a 32.7 kb detour through a third copy, HG00146#2 skips one copy, and HG00133#1 skips the 6.4 kb HERV of C4B"></a>
 
 C4A and C4B are two copies of a 32.7 kb tandem repeat, and haplotypes differ in
 how many copies they carry. The number of C4A and C4B copies is associated with
@@ -56,7 +56,7 @@ schizophrenia risk ([Sekar et al. 2016](https://doi.org/10.1038/nature16549)).
 
 ## Red and green opsin genes
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chrX:154140000-154300000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00133%232,HG03195%232"><img src="images/gallery-opsin.png" alt="The opsin array in four haplotypes: CHM13 skips one 37.1 kb repeat, HG00133#2 skips two, and HG03195#2 takes two more"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chrX:154140000-154300000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00133%232,HG03195%232"><img src="images/gallery-opsin.png" alt="The opsin array in four haplotypes: CHM13 skips one 37.1 kb repeat, HG00133#2 skips two, and HG03195#2 takes two more"></a>
 
 The red and green cone opsin genes lie in a tandem array on Xq28 whose 37.1 kb
 repeat varies in number between X chromosomes
@@ -78,7 +78,7 @@ red gene OPN1LW and three green ones, OPN1MW, OPN1MW2 and OPN1MW3.
 
 ## FLNA / EMD inversion
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chrX:154320000-154420000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%232"><img src="images/gallery-flna.png" alt="GRCh38, CHM13 and HG00099#2 at FLNA / EMD: HG00099#2 loops back through the 37.6 kb block, its arrows against the reference"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chrX:154320000-154420000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%232"><img src="images/gallery-flna.png" alt="GRCh38, CHM13 and HG00099#2 at FLNA / EMD: HG00099#2 loops back through the 37.6 kb block, its arrows against the reference"></a>
 
 On Xq28 the 37.6 kb block holding FLNA and EMD sits between two inverted
 repeats, and many X chromosomes have it inverted
@@ -95,7 +95,7 @@ is one of the 190 that do. CHM13, in blue, runs it forward as GRCh38 does.
 
 ## CYP2D6 deletion
 
-<a href="https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr22:42120000-42160000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%231,HG00320%232"><img src="images/gallery-cyp2d6.png" alt="CYP2D6 in four haplotypes: HG00099#1 skips the 12.2 kb that hold the gene, and HG00320#2 takes a 12.2 kb insertion beside it"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr22:42120000-42160000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=CHM13%230,HG00099%231,HG00320%232"><img src="images/gallery-cyp2d6.png" alt="CYP2D6 in four haplotypes: HG00099#1 skips the 12.2 kb that hold the gene, and HG00320#2 takes a 12.2 kb insertion beside it"></a>
 
 CYP2D6 encodes an enzyme that metabolizes many common drugs, and the gene is
 deleted or duplicated on many chromosomes

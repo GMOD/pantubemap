@@ -11,7 +11,7 @@ export const Footer = () => (
     }}
   >
     <a
-      href="https://github.com/cmdcolin/pantubemap"
+      href="https://github.com/GMOD/pantubemap"
       target="_blank"
       rel="noopener noreferrer"
     >

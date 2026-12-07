@@ -325,7 +325,7 @@ describe('gallery links', () => {
   )
   const linkedImages = pages.flatMap(page => [
     ...page.matchAll(
-      /<a href="(https:\/\/cmdcolin\.github\.io\/[^"]+)"><img src="(?:docs\/)?images\/([^"]+)"/g,
+      /<a href="(https:\/\/gmod\.org\/pantubemap\/[^"]+)"><img src="(?:docs\/)?images\/([^"]+)"/g,
     ),
   ])
   const linksByImage = new Map(

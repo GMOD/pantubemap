@@ -6,8 +6,8 @@ import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark'
 import { defineConfig } from 'astro/config'
 
 const BASE = '/pantubemap'
-const LIVE = 'https://cmdcolin.github.io/pantubemap/'
-const REPO = 'https://github.com/cmdcolin/pantubemap'
+const LIVE = 'https://gmod.org/pantubemap/'
+const REPO = 'https://github.com/GMOD/pantubemap'
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -214,7 +214,7 @@ function headingAnchors() {
 }
 
 export default defineConfig({
-  site: 'https://cmdcolin.github.io',
+  site: 'https://gmod.org',
   base: BASE,
   trailingSlash: 'ignore',
   // The default minifier drops whitespace-only text between inline elements

@@ -25,7 +25,7 @@ pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr2
                  --region 'GRCh38#chr20:48000640-48000720' --out chr20.svg
 
 # whatever a link from the app describes, with its palettes and view options
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/internal/snp1kg-BRCA1.17.walks.gz&region=17:1-1000&spec={%22transform%22:[{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}' \
+pnpm tubemap-cli --url 'https://gmod.org/pantubemap/demo/?tracks=graph:exampleData/internal/snp1kg-BRCA1.17.walks.gz&region=17:1-1000&spec={%22transform%22:[{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}}}' \
                  --out brca1.svg
 ```
 
@@ -454,7 +454,7 @@ The RHD deletion on 86 HPRC v2.1 haplotypes, variants under 1 kb folded into the
 reference:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:25260000-25345000' \
+pnpm tubemap-cli --url 'https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr1:25260000-25345000' \
   --legend --out rhd.svg
 ```
 
@@ -463,7 +463,7 @@ pnpm tubemap-cli --url 'https://cmdcolin.github.io/pantubemap/demo/?tracks=graph
 The FLNA / EMD inversion on Xq28, which 190 haplotypes have:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chrX:154320000-154420000' \
+pnpm tubemap-cli --url 'https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chrX:154320000-154420000' \
   --legend --out flna.svg
 ```
 
@@ -472,7 +472,7 @@ pnpm tubemap-cli --url 'https://cmdcolin.github.io/pantubemap/demo/?tracks=graph
 Three samples' chrM reads, one panel each, reads and haplotypes banded:
 
 ```bash
-pnpm tubemap-cli --url 'https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&spec={%22transform%22:[{%22type%22:%22merge%22},{%22type%22:%22unstrand%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}},%22tubes%22:{%22stat%22:%22band%22},%22reads%22:{%22stat%22:%22band%22},%22facet%22:{%22field%22:%22sample_name%22}}' \
+pnpm tubemap-cli --url 'https://gmod.org/pantubemap/demo/?tracks=graph:exampleData/hprc-chrM.GRCh38.walks.gz,read:exampleData/hprc-chrM-3samples.sorted.gam&region=GRCh38%23chrM:145-195&context=0&spec={%22transform%22:[{%22type%22:%22merge%22},{%22type%22:%22unstrand%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}},%22tubes%22:{%22stat%22:%22band%22},%22reads%22:{%22stat%22:%22band%22},%22facet%22:{%22field%22:%22sample_name%22}}' \
   --legend --out facets.svg
 ```
 

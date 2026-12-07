@@ -16,7 +16,7 @@ const descriptions: Record<APIMode, ReactNode> = {
     <>
       Files stay on your machine and are read in the browser.{' '}
       <a
-        href="https://cmdcolin.github.io/pantubemap/data"
+        href="https://gmod.org/pantubemap/data"
         target="_blank"
         rel="noreferrer"
       >

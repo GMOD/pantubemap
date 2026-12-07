@@ -68,7 +68,7 @@ const docLinks = readdirSync('docs')
   .flatMap(file =>
     [
       ...readFileSync(`docs/${file}`, 'utf-8').matchAll(
-        /(https:\/\/cmdcolin\.github\.io\/pantubemap\/demo\/\?[^"\s)]+)/g,
+        /(https:\/\/gmod\.org\/pantubemap\/demo\/\?[^"\s)]+)/g,
       ),
     ].map(([, query]) => ({
       view: urlParamsToViewTarget(query!),

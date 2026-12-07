@@ -10,7 +10,7 @@ import type { Track, ViewTarget } from '../Types.ts'
 const HPRC =
   'https://s3-us-west-2.amazonaws.com/human-pangenomics/hprc-v2.1-mc-grch38.gbz.db'
 const HPRC_INDEX = 'https://jbrowse.org/demos/hprc/hprc.haplotype-index.db'
-const PAGE = 'https://cmdcolin.github.io/pantubemap/'
+const PAGE = 'https://gmod.org/pantubemap/'
 
 function view(region: string, graph: Partial<Track> = {}): ViewTarget {
   return {

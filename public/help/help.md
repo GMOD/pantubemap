@@ -12,7 +12,7 @@ Pangenome graph viewer. Runs in-browser — no server needed, nothing uploaded.
 removes and recolors tracks. File → Gene file… draws genes from a GFF3, GTF or
 BED URL.
 
-[How to prepare your own files →](https://cmdcolin.github.io/pantubemap/data/#option-2--in-browser)
+[How to prepare your own files →](https://gmod.org/pantubemap/data/#option-2--in-browser)
 
 ---
 
@@ -58,5 +58,5 @@ Shortcuts are ignored while you are typing in a text field.
 
 ---
 
-[Docs & source →](https://github.com/cmdcolin/pantubemap) ·
-[URL parameters →](https://github.com/cmdcolin/pantubemap/blob/main/docs/urlparams.md)
+[Docs & source →](https://github.com/GMOD/pantubemap) ·
+[URL parameters →](https://github.com/GMOD/pantubemap/blob/main/docs/urlparams.md)

@@ -201,12 +201,12 @@ as BED, and any other file as GFF3 or GTF.
 
 Two hosted files of GRCh38's NCBI RefSeq genes, each opening the GSTM1 window:
 
-- [BED12](https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec=%7B%22transform%22:%5B%7B%22type%22:%22fold%22,%22threshold%22:1000%7D,%7B%22type%22:%22merge%22%7D%5D,%22nodes%22:%7B%22encoding%22:%7B%22width%22:%7B%22scale%22:%7B%22type%22:%22identity%22%7D%7D%7D%7D%7D&region=GRCh38%23chr1:109670000-109715000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz):
+- [BED12](https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec=%7B%22transform%22:%5B%7B%22type%22:%22fold%22,%22threshold%22:1000%7D,%7B%22type%22:%22merge%22%7D%5D,%22nodes%22:%7B%22encoding%22:%7B%22width%22:%7B%22scale%22:%7B%22type%22:%22identity%22%7D%7D%7D%7D%7D&region=GRCh38%23chr1:109670000-109715000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz):
   `https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz`, the file
   the examples load. It has the protein-coding genes and named lncRNAs, one row
   per gene. [`scripts/make-refseq-genes.sh`](../scripts/make-refseq-genes.sh)
   builds it, leaving out `LOC` placeholders, small RNAs and pseudogenes.
-- [GFF3](https://cmdcolin.github.io/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec=%7B%22transform%22:%5B%7B%22type%22:%22fold%22,%22threshold%22:1000%7D,%7B%22type%22:%22merge%22%7D%5D,%22nodes%22:%7B%22encoding%22:%7B%22width%22:%7B%22scale%22:%7B%22type%22:%22identity%22%7D%7D%7D%7D%7D&region=GRCh38%23chr1:109670000-109715000&genes=https%3A%2F%2Fjbrowse.org%2Fucsc%2Fhg38%2FncbiRefSeq.gff.gz):
+- [GFF3](https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec=%7B%22transform%22:%5B%7B%22type%22:%22fold%22,%22threshold%22:1000%7D,%7B%22type%22:%22merge%22%7D%5D,%22nodes%22:%7B%22encoding%22:%7B%22width%22:%7B%22scale%22:%7B%22type%22:%22identity%22%7D%7D%7D%7D%7D&region=GRCh38%23chr1:109670000-109715000&genes=https%3A%2F%2Fjbrowse.org%2Fucsc%2Fhg38%2FncbiRefSeq.gff.gz):
   `https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz`, UCSC's whole RefSeq track,
   read through its `.csi` index. With this file the lane also has the `LOC`
   placeholders, small RNAs and pseudogenes, so a busy window has more rows of
