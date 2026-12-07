@@ -128,7 +128,7 @@ Seen on the course graph's circles (names above).
 ## Decided: ggtubemap (7 December)
 
 Fixed in ggtubemap and redrawn here (`threaded-circles`, `cob-tubemap`,
-`coxI-tubemap`, `coxIII-tubemap`).
+`coxI-tubemap`, `coxIII-tubemap`, and the new `coxIII-loop-tubemap`).
 
 - **Raising a thread.** Tubes, bands and reads stack in the order of the
   layout's `shapes` rows, so `tm$shapes[order(highlighted), ]` raises the
@@ -136,17 +136,14 @@ Fixed in ggtubemap and redrawn here (`threaded-circles`, `cob-tubemap`,
   "draw this last", `figures.R`'s `threaded()` had written exactly that and it
   now works, and it needs no new argument. ggplot2 had stacked polygons by group
   id, which tubemap-core numbers in its own order.
-- **A gene's line and arrowhead.** The line is drawn per node visit of the
-  reference, joined only to the next visit where the reference carries on the
-  same way, so where it turns back (Circ2_Circ3's second pass through J and B)
-  the gene is two lines in one row, named over the longer. The arrowhead sits
-  where the 3' end is drawn and points the way the gene reads there, which a
-  reverse visit turns round; a gene the map cuts off carries the way it reads at
-  its last drawn base beside its name. This is the app's model (pieces, links
-  between consecutive onward pieces, runs) with every run drawn, not the first
-  alone, and the row reserved over all of them. The line is dashed across the
-  space between two nodes, so only an intron reads as a solid line between
-  boxes: the app's "false introns" fault, fixed the way that item asks.
+- **A gene's line and arrowhead.** ggtubemap places genes by the app's model in
+  [gene-lane.md](../reference/gene-lane.md): a line per pass, each named with
+  `(k/n)` in reading order and its strand by the name where it holds no 3' end,
+  a dotted stub where the gene goes on, dotted gaps between nodes, the arrowhead
+  only where the 3' end is drawn, passes that would meet in rows of their own,
+  and 12 rows at most. A first version drew every run in one row but named only
+  the longest, so the other read as nobody's. `coxIII-loop-tubemap.png` shows
+  circle9's two passes over coxIII.
 - **Palette.** The default stays Dark 3's colours, one hue each at one
   lightness, so no haplotype looks weightier, but they are dealt out by the
   golden ratio: from five haplotypes up each is at least 100 degrees of hue from

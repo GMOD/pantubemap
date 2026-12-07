@@ -277,14 +277,15 @@ circle_grid <- function(g, order, file, ncol = 4) {
 }
 
 # A tube map of one circle beside others, each node named for its block, over
-# a lane of the whole genes
-gene_tubemap <- function(g, ref, haplotypes, file, region = NULL, context = NULL) {
+# a lane of the whole genes, or of `genes`, a gene file's suffix
+gene_tubemap <- function(g, ref, haplotypes, file, region = NULL, context = NULL,
+                         genes = "-genes.bed") {
   labels <- node_labels(g)
   size <- max(path_steps(file_of(g, ".gfa"))$end[path_steps(file_of(g, ".gfa"))$walk == ref])
   graph <- read_gfa(file_of(g, sprintf(".%s.walks.gz", ref)),
                     region = sprintf("%s:%s", ref, region %||% sprintf("1-%d", size)),
                     haplotypes = haplotypes, context = context)
-  tm <- tubemap_layout(graph, transform = character(), genes = file_of(g, "-genes.bed"),
+  tm <- tubemap_layout(graph, transform = character(), genes = file_of(g, genes),
                        nodes = list(encoding = list(width = list(scale = list(type = "log")))))
   n <- tm$nodes
   letters <- data.frame(x = (n$left + n$right) / 2, y = n$y + n$content_height / 2,
@@ -363,3 +364,5 @@ gene_tubemap(paper, "circle7", c("circle5", "circle4"), "cob-tubemap.png")
 gene_tubemap(paper, "circle3", "circle6", "coxI-tubemap.png")
 gene_tubemap(paper, "circle9", c("circle2", "circle1"), "coxIII-tubemap.png",
              region = gene_span(paper, "circle9", "coxIII"), context = 0)
+gene_tubemap(paper, "circle9", c("circle2", "circle1"), "coxIII-loop-tubemap.png",
+             genes = "-gene-parts.bed")

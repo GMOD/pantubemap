@@ -119,3 +119,18 @@ node is drawn zero pixels wide and its x says nothing about direction; reading
 it from x split backward passes at every SNP. `visitsOf` and `drawRuler` read
 `isCompletelyReverse` as a boolean, an unset one being forward (they compared
 `false` against `undefined` and read every visit of such a track as backward).
+
+## ggtubemap
+
+ggtubemap's `place_genes` (`~/src/gmod/ggtubemap/R/genes.R`) follows this model
+pass for pass: the same `chain` rule, `(k/n)` labels, stubs, dotted gaps, the 3′
+arrowhead, groups of passes packed whole into at most 12 rows, and a name every
+800 px. It differs where R does:
+
+- the genes left out are counted and named, up to five, in `autoplot()`'s
+  caption, as `2 more genes, no room to draw them: G13, G14`, since a static
+  figure has no hover; the layout lists them all in `unplaced_genes`;
+- the gap, stub and arrowhead scale with the lane's text, which grows with the
+  map's width on a folded graph, where the app's are fixed pixels;
+- the layout returns the lane as tables (`genes` a row per pass, `gene_lines` of
+  `kind` node, gap or stub, `gene_labels`, `exons`) for ggplot2 layers.

@@ -162,6 +162,13 @@ figures from the same walk files, with each node named for its block:
 
 ![coxIII's window of circle9 beside circle2 and circle1, each node named for its block](images/toxo-mt/coxIII-tubemap.png)
 
+Over the whole of circle9, with the gene parts as the genes, coxIII is two
+passes across the map: circle9 reads the gene's start at the right, returns to J
+and reads its 3′ end at the left. Each pass is a line of its own, named in the
+order the circle reads them, with a dotted stub where the gene goes on:
+
+![The whole of circle9 beside circle2 and circle1 over the gene parts: coxIII (1/2) at the right, and coxIII (2/2) with its arrowhead at the left](images/toxo-mt/coxIII-loop-tubemap.png)
+
 ## Building the graph
 
 The paper's supplementary data holds everything needed to build this graph from
