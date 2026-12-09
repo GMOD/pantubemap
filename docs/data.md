@@ -1014,7 +1014,7 @@ The dark band rejoins near 109,702,400:
 
 ![End of the GSTM1 deletion](images/hprc-v2.1-gstm1-deletion-end.png)
 
-The whole window lays out 93,753 by 244 units even with compressed node widths,
+The whole window lays out 93,811 by 345 units even with compressed node widths,
 so each figure is a 400 bp window around one breakpoint.
 
 The cap resets with each new region, and `pnpm tubemap-cli` ignores it.

@@ -279,6 +279,9 @@ band's share is a fraction of that panel's haplotypes, not of the whole cohort.
   homozygous one.
 - When the panels band different totals, the legend labels the band ramp as a
   share of each panel's haplotypes.
+- A band is as wide in a panel as in the unfaceted view, since its width is
+  scaled to the busiest edge among all the haplotypes, so a sample's two draw
+  thin and the shade carries the share.
 
 The three figures below draw real HPRC haplotypes from the bundled graphs, and
 `scripts/make-facet-figures.sh` regenerates them. A stack of one panel per
@@ -387,7 +390,7 @@ The region has 464 haplotypes on 240 distinct walks.
   page, and its 464 lanes blur into solid color.
 - `tubes.stat: 'band'` ([View options](#view-options)) merges every haplotype
   but the reference into one band per node-to-node edge, each shaded by its
-  share of the haplotypes, and the figure comes out 11784 by 373.
+  share of the haplotypes, and the figure comes out 11811 by 373.
 
 Narrowed to the 80 bp of the repeat, with `--context 0` and a log node width,
 the whole figure fits a page:
