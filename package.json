@@ -12,7 +12,7 @@
     "@gmod/gfa-tabix": "^13.2.4",
     "@gmod/tabix": "^3.13.1",
     "@jbrowse/graph-fold": "^4.0.0",
-    "@jbrowse/tubemap-core": "6.1.0",
+    "@jbrowse/tubemap-core": "6.2.0",
     "@mui/material": "^9.6.0",
     "comlink": "^4.4.2",
     "compression": "^1.8.2",

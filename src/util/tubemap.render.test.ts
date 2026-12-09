@@ -3,7 +3,11 @@
 // pure functions (cigar_string, coverage, axisIntervals).
 
 import '../config-client.js'
-import { layoutTopology, placeFacets } from '@jbrowse/tubemap-core'
+import {
+  layoutTopology,
+  layoutTubeMap,
+  placeFacets,
+} from '@jbrowse/tubemap-core'
 import * as d3 from 'd3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -1291,15 +1295,17 @@ describe('tubemap.create — banded haplotypes', () => {
     const svg = render(nodes, tracks)
     const widest = svg.querySelector('rect[trackName^="3 haplotypes"]')
     expect(Number(widest?.getAttribute('height'))).toBeCloseTo(59)
-    const band = svg.querySelector('[trackName^="1 haplotype"]')!
     const curve = svg.querySelector('path[trackName^="1 haplotype"]')!
     const numbers = curve
       .getAttribute('d')!
       .match(/-?[\d.]+/g)!
       .map(Number)
-    expect(numbers.at(-1)! - numbers[1]!).toBeCloseTo(
-      Number(band.getAttribute('height')),
-    )
+    const lane = layoutTubeMap(nodes, tracks, [], {
+      tubes: { stat: 'band' },
+    })!.shapes.curves.find(
+      c => c.name === curve.getAttribute('trackName'),
+    )!.width
+    expect(numbers.at(-1)! - numbers[1]!).toBeCloseTo(lane - 1)
   })
 
   // A mapping-quality cutoff (or a focus-name filter) can filter every read
