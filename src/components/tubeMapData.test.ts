@@ -122,7 +122,6 @@ describe('foldTubeMapData', () => {
       501, 3000, 500,
     ])
     expect(folded.tracks.map(track => track.count)).toEqual([1, 2, 5])
-    expect(folded.tracks.some(track => 'freq' in track)).toBe(false)
     expect(folded.tracks.map(track => track.sequence.length)).toEqual([3, 3, 2])
     expect(folded.fold?.unfoldedNodes).toBe(5)
     expect(folded.fold?.branches).toMatchObject([

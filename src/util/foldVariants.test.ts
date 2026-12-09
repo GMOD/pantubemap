@@ -29,7 +29,7 @@ describe('memberNames', () => {
     name: 'w0',
     label: '7 haplotypes',
     sequence: [],
-    freq: 7,
+    count: 7,
     sourceTrackID: 0,
     variation: {
       foldedAwayBp: { min: 0, median: 0, max: 0 },

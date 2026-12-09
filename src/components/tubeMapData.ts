@@ -80,13 +80,12 @@ export interface TubeMapData {
   nodeTableRefused?: string
 }
 
-// A track as graph-fold takes one, which spells the haplotypes it stands for
-// `freq`
-const foldInput = ({ count, ...track }: InputTrack) => ({
+const foldInput = (track: InputTrack) => ({
   ...track,
-  ...(count !== undefined && { freq: count }),
   ...(track.name !== undefined &&
-    (count ?? 1) === 1 && { haplotype: track.name.split('#', 2).join('#') }),
+    (track.count ?? 1) === 1 && {
+      haplotype: track.name.split('#', 2).join('#'),
+    }),
 })
 
 // Merges every variant under `threshold` bp into the reference, which is the
@@ -112,7 +111,7 @@ export function foldTubeMapData(
       ? {
           ...data,
           nodes: fold.nodes,
-          tracks: fold.tracks.map(({ freq: _folded, ...track }) => ({
+          tracks: fold.tracks.map(track => ({
             ...track,
             count: track.haplotypes,
           })),
