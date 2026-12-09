@@ -3,7 +3,7 @@
 // Golden gene lanes: each pass of each gene the CLI draws for the Toxoplasma
 // mtDNA views and the chrM genes, with its label, row and extent, pinned in
 // gene-lane-golden/. Every view must also keep each row's passes clear of
-// each other. `pnpm vitest run -u scripts/gene-lane.golden.test.ts` rewrites
+// each other. `pnpm vitest run scripts/gene-lane.golden.test.ts -u` rewrites
 // the files after an intended change.
 
 import { execFile } from 'node:child_process'

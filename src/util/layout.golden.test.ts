@@ -2,7 +2,7 @@
 // demo examples and a BRCA1 window, under each option that picks a different
 // layout path. tubemap.render.test.ts checks what a render must never do; this
 // pins what it does, so a refactor of the layout shows up as a diff here.
-// `pnpm vitest run -u src/util/layout.golden.test.ts` rewrites the files after
+// `pnpm vitest run src/util/layout.golden.test.ts -u` rewrites the files after
 // an intended change.
 
 import '../config-client.js'

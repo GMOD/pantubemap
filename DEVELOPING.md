@@ -199,7 +199,7 @@ pnpm unlink @jbrowse/tubemap-core
 A layout change ships in two steps. Release it from tubemap-core, where pushing
 a `v<version>` tag publishes to npm. Then bump the range in `package.json`, run
 `pnpm install`, rewrite any golden it changes with
-`pnpm vitest run -u src/util/layout.golden.test.ts`, and commit them together.
+`pnpm vitest run src/util/layout.golden.test.ts -u`, and commit them together.
 `pnpm-workspace.yaml` lists `@jbrowse/tubemap-core` under
 `minimumReleaseAgeExclude`, so a release installs as soon as npm lists it.
 
@@ -442,7 +442,7 @@ Two golden tests check the exact output of a render.
 reverse-strand reads, under each option that takes a different layout path, in
 `src/util/layout-golden/`. A refactor that is meant to change nothing leaves
 both unchanged; an intended change rewrites the layout files with
-`pnpm vitest run -u src/util/layout.golden.test.ts`, and the diff lists the
+`pnpm vitest run src/util/layout.golden.test.ts -u`, and the diff lists the
 shapes that moved.
 
 ### Traps
