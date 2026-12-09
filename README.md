@@ -73,12 +73,11 @@ whole-genome pangenome, goes through gfa-to-tabix first.
 
 ### GFA tabix walk files
 
-Walk files are the preferred source of graphs for the app. For a graph of any
-size, [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) writes one walk file
-per reference sample, with an index beside it, for a static web host to serve,
-and [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js) reads a region of it
-by URL. gfa-to-tabix takes a GFA with integer node ids and W or P lines, as
-`vg convert -f` writes from a GBZ:
+For a graph of any size, [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix)
+writes one walk file per reference sample, with an index beside it, for a static
+web host to serve, and [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js)
+reads a region of it by URL. gfa-to-tabix takes a GFA with integer node ids and
+W or P lines, as `vg convert -f` writes from a GBZ:
 
 ```bash
 cargo install gfa-to-tabix
@@ -93,11 +92,9 @@ app fetches only the region it draws.
 
 ### gbz-base databases
 
-A [gbz-base](https://github.com/jltsiren/gbz-base) database (`.gbz.db`) is an
-older source of these graphs, and a walk file is preferred for a new one. The
-app still reads a `.gbz.db`, which alone gives node regions such as
-`node:42-55`, read counts per path, and a haplotype's sequence past the end of
-the reference.
+The app also reads a [gbz-base](https://github.com/jltsiren/gbz-base) database
+(`.gbz.db`). Only it gives node regions such as `node:42-55`, read counts per
+path, and a haplotype's sequence past the end of the reference.
 [Converting a graph to `.gbz.db`](docs/data.md#converting-a-graph-to-gbzdb) has
 the `vg` and `gbz-base` commands.
 
@@ -126,8 +123,8 @@ the `vg` and `gbz-base` commands.
 - [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): GFA to walk files
 - [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js): reads a region of a
   walk file by URL
-- [gbz-base](https://github.com/jltsiren/gbz-base): an older source of these
-  graphs
+- [gbz-base](https://github.com/jltsiren/gbz-base): `.gbz.db` databases, which
+  the app also reads
 
 ## Thanks
 
