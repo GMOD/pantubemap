@@ -841,6 +841,24 @@ describe('tubemap.create — reads', () => {
     expect(document.body.lastElementChild?.textContent).toBe('Read0 (read)')
   })
 
+  it('draws only the reads a predicate on their read group keeps', () => {
+    const { nodes, tracks, reads } = dataForExample('7')
+    const grouped = reads.map((read, i) => ({
+      ...read,
+      read_group: i % 2 === 0 ? 'tumor' : 'normal',
+    }))
+    setView(
+      withReads(view, { filter: [{ field: 'read_group', equal: 'tumor' }] }),
+    )
+    const svg = render(nodes, tracks, grouped)
+    setView(withReads(view, { filter: [] }))
+    const drawn = grouped.filter(
+      read => svg.querySelector(`[trackID="${read.id}"]`) !== null,
+    )
+    expect(drawn.length).toBeGreaterThan(0)
+    expect(drawn).toEqual(grouped.filter(read => read.read_group === 'tumor'))
+  })
+
   it('hatches every shape of a hovered track and only those, until mouseout', () => {
     const { nodes, tracks, reads } = dataForExample('7')
     const svg = render(nodes, tracks, reads)

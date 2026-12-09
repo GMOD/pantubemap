@@ -9,12 +9,12 @@ import {
   FACET_FIELDS,
   type FacetField,
   type ReadPredicate,
+  readTubeMapSpec,
   type Stat,
 } from '@jbrowse/tubemap-core'
 
 import { FOLD_THRESHOLDS } from './foldVariants.ts'
 import { isRecord } from './isRecord.ts'
-import { MAX_MAPPING_QUALITY } from './mappingQuality.ts'
 
 // A step over the graph before layout. `fold` merges every variant under
 // `threshold` bp into the reference; `merge` merges chains of nodes with no
@@ -66,7 +66,8 @@ export interface ViewSpec {
   reads?: {
     show?: boolean
     stat?: Stat
-    filter?: ReadPredicate[]
+    // Vega-Lite's field predicates, as tubemap-core's reader takes them
+    filter?: readonly ReadPredicate[]
     softclips?: { show: boolean }
     encoding?: {
       color?: { field: ReadColorField }
@@ -110,6 +111,17 @@ export function foldThreshold(spec: ViewSpec) {
   )
 }
 
+// A list of read predicates as tubemap-core's reader takes it, by the layout's
+// own rules, or its problems, each at its path from the spec
+function readFilter(filter: unknown) {
+  const read = readTubeMapSpec({ reads: { filter } })
+  return {
+    filter: read.spec?.reads?.filter,
+    problems: read.problems ?? [],
+  }
+}
+
+// The mapping quality a read must reach, which the View menu shows
 export function mappingQualityCutoff(spec: ViewSpec) {
   return (spec.reads?.filter ?? []).reduce(
     (cutoff, predicate) =>
@@ -203,9 +215,21 @@ export function withReads(
   return { ...spec, reads: { ...spec.reads, ...reads } }
 }
 
+// Nothing, where `gte` was all a predicate on mapping quality stated
+function withoutCutoff(predicate: ReadPredicate) {
+  if (predicate.field === 'mapping_quality') {
+    const { gte: _replaced, ...rest } = predicate
+    return readFilter([rest]).filter ?? []
+  } else {
+    return [predicate]
+  }
+}
+
 export function withMappingQualityCutoff(spec: ViewSpec, cutoff: number) {
+  const least: ReadPredicate[] =
+    cutoff > 0 ? [{ field: 'mapping_quality', gte: cutoff }] : []
   return withReads(spec, {
-    filter: cutoff > 0 ? [{ field: 'mapping_quality', gte: cutoff }] : [],
+    filter: [...least, ...(spec.reads?.filter ?? []).flatMap(withoutCutoff)],
   })
 }
 
@@ -550,27 +574,10 @@ export function readViewSpec(
     return name === undefined ? undefined : { name }
   }
 
-  function predicate(raw: unknown, path: string): ReadPredicate | undefined {
-    const fields = part(raw, path, ['field', 'gte'])
-    const field =
-      fields === undefined
-        ? undefined
-        : oneOf(fields.field, at(path, 'field'), MAPPING_QUALITY)
-    const stated = fields?.gte
-    const gte =
-      fields === undefined
-        ? undefined
-        : accepted(
-            typeof stated === 'number' &&
-              Number.isInteger(stated) &&
-              stated >= 0 &&
-              stated <= MAX_MAPPING_QUALITY
-              ? stated
-              : undefined,
-            at(path, 'gte'),
-            `is ${shown(stated)}, where it takes a whole number from 0 to ${MAX_MAPPING_QUALITY}`,
-          )
-    return field === undefined || gte === undefined ? undefined : { field, gte }
+  function predicates(raw: unknown) {
+    const read = readFilter(raw)
+    problems.push(...read.problems)
+    return read.filter
   }
 
   function reads(raw: unknown) {
@@ -588,9 +595,7 @@ export function readViewSpec(
         ? undefined
         : oneOf(fields.stat, 'reads.stat', STATS)
     const filter =
-      fields?.filter === undefined
-        ? undefined
-        : list(fields.filter, 'reads.filter', predicate)
+      fields?.filter === undefined ? undefined : predicates(fields.filter)
     const softclips =
       fields?.softclips === undefined
         ? undefined

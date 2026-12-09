@@ -172,7 +172,7 @@ The app refuses a key the spec does not have, or a value outside what its key
 takes, rather than reading it as unset:
 
 - A notice above the map names each by its path, such as
-  `reads.filter[0].gte is 99, where it takes a whole number from 0 to 60`.
+  `reads.filter[0].gte takes a number, not "high"`.
 - The map is drawn with the view the browser had.
 
 A setting from an older link, `transform=fold:1000,merge` or

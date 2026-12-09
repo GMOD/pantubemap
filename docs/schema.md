@@ -51,7 +51,7 @@ A spec stating every key:
   "labels": {"nodes":{"field":"node"}},
   "tubes": {"stat":"band"},
   "walks": [{"name":"HG00097#1"}],
-  "reads": {"show":true,"stat":"band","filter":[{"field":"mapping_quality","gte":20}],"softclips":{"show":false},"encoding":{"color":{"field":"mapping_quality"},"opacity":{"field":"mapping_quality"}}},
+  "reads": {"show":true,"stat":"band","filter":[{"field":"mapping_quality","gte":20,"lt":60},{"field":"score","gt":0,"lte":500},{"field":"read_group","oneOf":["tumor","normal"]},{"field":"is_reverse","equal":false}],"softclips":{"show":false},"encoding":{"color":{"field":"mapping_quality"},"opacity":{"field":"mapping_quality"}}},
   "facet": {"field":"sample_name"},
   "encoding": {"x":{"rules":[{"value":146},{"value":152,"label":"C"}]}}
 }
@@ -111,9 +111,14 @@ The read alignments, stacked under the haplotypes whatever their `stat`. While t
 | --- | --- | --- | --- |
 | `reads.show` | `true`, `false` | `true` | Draw the reads |
 | `reads.stat` | `identity`, `band` | `identity` | One tube per read, or one band per edge as thick as the reads taking it |
-| `reads.filter` | a list of predicates | none | Draw only the reads that meet every predicate |
-| `reads.filter[].field` | `mapping_quality` | required | The read field the predicate tests |
-| `reads.filter[].gte` | a whole number from 0 to 60 | required | The least mapping quality a read is drawn at |
+| `reads.filter` | a list of predicates | none | Draw only the reads that meet every predicate. A predicate is Vega-Lite's field predicate. One or more of `gte`, `gt`, `lte`, `lt` bound a number, `mapping_quality`, `score`, where a read that states none counts as 0. `equal` or `oneOf` tests `read_group`, `sample_name`, `name`, where a read that states none is `null`, and `is_reverse`, where it is `false`. The View menu's **Mapping quality cutoff** sets the `gte` of `mapping_quality` and keeps every other predicate. |
+| `reads.filter[].field` | `mapping_quality`, `score`, `read_group`, `sample_name`, `name`, `is_reverse` | required | The read field the predicate tests |
+| `reads.filter[].gte` | a number | no such bound | The least the number may be |
+| `reads.filter[].gt` | a number | no such bound | What the number must be above |
+| `reads.filter[].lte` | a number | no such bound | The most the number may be |
+| `reads.filter[].lt` | a number | no such bound | What the number must be below |
+| `reads.filter[].equal` | text or `null`, and `true` or `false` on `is_reverse` | the predicate states `oneOf` | The one value the field may hold |
+| `reads.filter[].oneOf` | a list of such values | the predicate states `equal` | The values the field may hold, any one of them |
 | `reads.softclips.show` | `true`, `false` | `true` | Draw the soft-clipped ends of reads |
 | `reads.encoding.color.field` | `strand`, `mapping_quality` | `strand` | What colors a read |
 | `reads.encoding.opacity.field` | `mapping_quality` | no fade | What fades a read |

@@ -3,9 +3,13 @@
 // by, and the defaults from the getters the app draws with, so the page
 // changes with them; viewSpec.test.ts fails when the reader takes a key that
 // has no row here.
-import { FACET_FIELDS } from '@jbrowse/tubemap-core'
+import {
+  FACET_FIELDS,
+  READ_FILTER_FIELDS,
+  READ_FLAG_FIELDS,
+  READ_PREDICATE_RULE,
+} from '@jbrowse/tubemap-core'
 
-import { MAX_MAPPING_QUALITY } from './mappingQuality.ts'
 import {
   FOLD_THRESHOLDS_BP,
   MAPPING_QUALITY,
@@ -162,19 +166,49 @@ export const VIEW_SPEC_PARTS: readonly PartDoc[] = [
         path: 'reads.filter',
         takes: 'a list of predicates',
         unset: 'none',
-        description: 'Draw only the reads that meet every predicate',
+        description: `Draw only the reads that meet every predicate. ${READ_PREDICATE_RULE} The View menu's **Mapping quality cutoff** sets the \`gte\` of \`mapping_quality\` and keeps every other predicate.`,
       },
       {
         path: 'reads.filter[].field',
-        takes: words(MAPPING_QUALITY),
+        takes: words(READ_FILTER_FIELDS),
         unset: 'required',
         description: 'The read field the predicate tests',
       },
       {
         path: 'reads.filter[].gte',
-        takes: `a whole number from 0 to ${MAX_MAPPING_QUALITY}`,
-        unset: 'required',
-        description: 'The least mapping quality a read is drawn at',
+        takes: 'a number',
+        unset: 'no such bound',
+        description: 'The least the number may be',
+      },
+      {
+        path: 'reads.filter[].gt',
+        takes: 'a number',
+        unset: 'no such bound',
+        description: 'What the number must be above',
+      },
+      {
+        path: 'reads.filter[].lte',
+        takes: 'a number',
+        unset: 'no such bound',
+        description: 'The most the number may be',
+      },
+      {
+        path: 'reads.filter[].lt',
+        takes: 'a number',
+        unset: 'no such bound',
+        description: 'What the number must be below',
+      },
+      {
+        path: 'reads.filter[].equal',
+        takes: `text or \`null\`, and \`true\` or \`false\` on ${words(READ_FLAG_FIELDS)}`,
+        unset: 'the predicate states `oneOf`',
+        description: 'The one value the field may hold',
+      },
+      {
+        path: 'reads.filter[].oneOf',
+        takes: 'a list of such values',
+        unset: 'the predicate states `equal`',
+        description: 'The values the field may hold, any one of them',
       },
       {
         path: 'reads.softclips.show',
@@ -256,7 +290,12 @@ export const EVERY_KEY_SPEC: ViewSpec = {
   reads: {
     show: true,
     stat: 'band',
-    filter: [{ field: 'mapping_quality', gte: 20 }],
+    filter: [
+      { field: 'mapping_quality', gte: 20, lt: 60 },
+      { field: 'score', gt: 0, lte: 500 },
+      { field: 'read_group', oneOf: ['tumor', 'normal'] },
+      { field: 'is_reverse', equal: false },
+    ],
     softclips: { show: false },
     encoding: {
       color: { field: 'mapping_quality' },

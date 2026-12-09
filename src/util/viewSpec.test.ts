@@ -6,6 +6,7 @@ import { isRecord } from './isRecord.ts'
 import {
   drawnViewSpec,
   foldThreshold,
+  mappingQualityCutoff,
   problemText,
   readViewSpec,
   readViewSpecText,
@@ -115,12 +116,17 @@ describe('readViewSpec', () => {
       ],
       [{ nodes: { encoding: { width: {} } } }, 'nodes.encoding.width.scale'],
       [
-        { reads: { filter: [{ field: 'mapping_quality', gte: 61 }] } },
+        { reads: { filter: [{ field: 'mapping_quality', gte: '20' }] } },
         'reads.filter[0].gte',
       ],
       [
-        { reads: { filter: [{ field: 'mapping_quality', gte: 2.5 }] } },
-        'reads.filter[0].gte',
+        { reads: { filter: [{ field: 'strand', equal: '+' }] } },
+        'reads.filter[0].field',
+      ],
+      [{ reads: { filter: [{ field: 'score' }] } }, 'reads.filter[0]'],
+      [
+        { reads: { filter: { field: 'mapping_quality', gte: 20 } } },
+        'reads.filter',
       ],
       [
         { reads: { encoding: { color: { field: 'read_set' } } } },
@@ -150,6 +156,42 @@ describe('readViewSpec', () => {
     ])
     expect(problemsOf(null).map(problemText)).toEqual([
       'The spec is null, where it takes an object',
+    ])
+  })
+
+  it('reads every predicate the layout takes, as tubemap-core reads them', () => {
+    const spec: ViewSpec = {
+      reads: {
+        filter: [
+          { field: 'mapping_quality', gte: 20, lt: 500 },
+          { field: 'score', gt: 0, lte: 99.5 },
+          { field: 'read_group', oneOf: ['tumor', null] },
+          { field: 'sample_name', equal: null },
+          { field: 'name', equal: 'read1' },
+          { field: 'is_reverse', equal: false },
+        ],
+      },
+    }
+    expect(readViewSpec(spec)).toEqual({ spec })
+    expect(statedViewSpec(spec)).toEqual(spec)
+  })
+
+  it('refuses a predicate the layout would, in its words', () => {
+    expect(
+      problemsOf({
+        reads: {
+          filter: [
+            { field: 'read_group', gte: 1 },
+            { field: 'is_reverse', equal: 'yes' },
+            { field: 'mapping_quality', gte: 20, least: 1 },
+          ],
+        },
+      }).map(problemText),
+    ).toEqual([
+      'reads.filter[0].gte is no key here: a predicate on text takes field, equal, oneOf',
+      'reads.filter[0] takes equal or oneOf, one of them',
+      'reads.filter[1].equal takes true or false, not "yes"',
+      'reads.filter[2].least is no key here: a predicate on a number takes field, gte, gt, lte, lt',
     ])
   })
 
@@ -255,6 +297,43 @@ describe('spec setters', () => {
     ).toEqual({})
   })
 
+  it("reads the cutoff off mapping_quality's gte alone", () => {
+    expect(
+      mappingQualityCutoff({
+        reads: {
+          filter: [
+            { field: 'score', gte: 90 },
+            { field: 'mapping_quality', gte: 20, lt: 50 },
+            { field: 'mapping_quality', gt: 40 },
+            { field: 'is_reverse', equal: true },
+          ],
+        },
+      }),
+    ).toBe(20)
+    expect(mappingQualityCutoff({})).toBe(0)
+  })
+
+  it("moves the cutoff and keeps the filter's other predicates and bounds", () => {
+    const linked: ViewSpec = {
+      reads: {
+        filter: [
+          { field: 'mapping_quality', gte: 20, lt: 50 },
+          { field: 'mapping_quality', gte: 10 },
+          { field: 'read_group', equal: 'tumor' },
+        ],
+      },
+    }
+    expect(withMappingQualityCutoff(linked, 30).reads.filter).toEqual([
+      { field: 'mapping_quality', gte: 30 },
+      { field: 'mapping_quality', lt: 50 },
+      { field: 'read_group', equal: 'tumor' },
+    ])
+    expect(withMappingQualityCutoff(linked, 0).reads.filter).toEqual([
+      { field: 'mapping_quality', lt: 50 },
+      { field: 'read_group', equal: 'tumor' },
+    ])
+  })
+
   it('sets and clears the read channels apart', () => {
     const faded = withReadOpacity(withReadColor({}, 'mapping_quality'), {
       field: 'mapping_quality',
@@ -320,7 +399,8 @@ describe('walks', () => {
 })
 
 // The key paths readViewSpec takes, found by asking it: a part refuses a key
-// it lacks by naming the keys it takes, and a list refuses an object
+// it lacks by naming the keys it takes, and a list refuses an object, in the
+// app's words or, for a read predicate, tubemap-core's
 function placed(path: readonly string[], value: unknown): unknown {
   const [head, ...rest] = path
   return head === undefined
@@ -343,12 +423,12 @@ function acceptedPaths(path: readonly string[] = []): string[] {
   const problems = 'problems' in read ? read.problems : []
   const keys = problems
     .find(problem => problem.path === readerPath([...path, 'probe']))
-    ?.message.match(/which takes (.*)$/)?.[1]
+    ?.message.match(/ takes (.*)$/)?.[1]
     ?.split(', ')
   const isList = problems.some(
     problem =>
       problem.path === readerPath(path) &&
-      problem.message.endsWith('where it takes a list'),
+      /takes a list\b/.test(problem.message),
   )
   return keys !== undefined
     ? keys.flatMap(key => acceptedPaths([...path, key]))
@@ -357,8 +437,9 @@ function acceptedPaths(path: readonly string[] = []): string[] {
       : [path.join('.').replaceAll('.[]', '[]')]
 }
 
+// A list of plain values is one key's value
 function keyPaths(value: unknown, path = ''): string[] {
-  return Array.isArray(value)
+  return Array.isArray(value) && value.some(isRecord)
     ? value.flatMap(item => keyPaths(item, `${path}[]`))
     : isRecord(value)
       ? Object.entries(value).flatMap(([key, entry]) =>
@@ -378,6 +459,7 @@ describe('VIEW_SPEC_PARTS', () => {
 
   it('finds the keys the reader takes', () => {
     expect(accepted).toContain('reads.filter[].gte')
+    expect(accepted).toContain('reads.filter[].oneOf')
     expect(accepted).toContain('encoding.x.rules[].label')
   })
 

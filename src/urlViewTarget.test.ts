@@ -293,13 +293,13 @@ describe('urlViewTarget view spec', () => {
   it('reports a spec that does not read, rather than reading it as unset', () => {
     expect(
       specOf(
-        `spec=${encodeURIComponent('{"reads":{"filter":[{"field":"mapping_quality","gte":99}]}}')}`,
+        `spec=${encodeURIComponent('{"reads":{"filter":[{"field":"mapping_quality","gte":"high"}]}}')}`,
       ),
     ).toEqual({
       problems: [
         {
           path: 'reads.filter[0].gte',
-          message: 'is 99, where it takes a whole number from 0 to 60',
+          message: 'takes a number, not "high"',
         },
       ],
     })

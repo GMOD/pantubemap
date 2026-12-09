@@ -174,6 +174,29 @@ describe('the Reads menu', () => {
     // The cutoff drops reads before they band, so it still applies
     expect(screen.getByText('Mapping quality cutoff')).toBeInTheDocument()
   })
+
+  it("lists a link's cutoff past the ones it offers, and shows it", async () => {
+    renderMenus(true, {
+      reads: {
+        filter: [
+          { field: 'mapping_quality', gte: 500 },
+          { field: 'is_reverse', equal: false },
+        ],
+      },
+    })
+    await userEvent.click(screen.getByTestId('readsMenuButton'))
+    const select = within(
+      screen.getByTestId('mappingQualityCutoffSelect'),
+    ).getByRole('combobox')
+    expect(select).toHaveTextContent('500')
+    await userEvent.click(select)
+    expect(
+      screen
+        .getAllByRole('option')
+        .slice(-2)
+        .map(option => option.textContent),
+    ).toEqual(['60', '500'])
+  })
 })
 
 describe('Ignore strand', () => {

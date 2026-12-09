@@ -54,6 +54,13 @@ const MAPPING_QUALITY_VALUES = Array.from(
   (_, i) => i,
 )
 
+// A link may state a cutoff the menu does not offer, which it then lists
+function cutoffChoices(cutoff: number) {
+  return MAPPING_QUALITY_VALUES.includes(cutoff)
+    ? MAPPING_QUALITY_VALUES
+    : [...MAPPING_QUALITY_VALUES, cutoff].toSorted((a, b) => a - b)
+}
+
 const NODE_LABEL_NAMES: Partial<Record<string, string>> = {
   sequence: 'bases',
   node: 'id',
@@ -413,13 +420,14 @@ export function ViewMenu({
                     {...SELECT_PROPS}
                     labelId="mappingQualityCutoffLabel"
                     value={mappingQualityCutoff(spec)}
+                    data-testid="mappingQualityCutoffSelect"
                     onChange={e => {
                       onSpecChange(
                         withMappingQualityCutoff(spec, Number(e.target.value)),
                       )
                     }}
                   >
-                    {MAPPING_QUALITY_VALUES.map(value => (
+                    {cutoffChoices(mappingQualityCutoff(spec)).map(value => (
                       <MenuItem value={value} key={value}>
                         {value}
                       </MenuItem>
