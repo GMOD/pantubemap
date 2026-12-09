@@ -74,7 +74,7 @@ function foldable(): TubeMapData {
         id: 0,
         name: 'ref',
         sequence: ['a', 'snp', 'b', 'c'],
-        freq: 1,
+        count: 1,
         sourceTrackID: 3,
         indexOfFirstBase: 1000,
       },
@@ -82,14 +82,14 @@ function foldable(): TubeMapData {
         id: 1,
         name: 'hap1',
         sequence: ['a', 'alt', 'b', 'c'],
-        freq: 2,
+        count: 2,
         sourceTrackID: 3,
       },
       {
         id: 2,
         name: 'hap2',
         sequence: ['a', 'snp', 'c'],
-        freq: 5,
+        count: 5,
         sourceTrackID: 3,
       },
     ],
@@ -121,7 +121,8 @@ describe('foldTubeMapData', () => {
     expect(folded.nodes.map(node => node.sequenceLength)).toEqual([
       501, 3000, 500,
     ])
-    expect(folded.tracks.map(track => track.freq)).toEqual([1, 2, 5])
+    expect(folded.tracks.map(track => track.count)).toEqual([1, 2, 5])
+    expect(folded.tracks.some(track => 'freq' in track)).toBe(false)
     expect(folded.tracks.map(track => track.sequence.length)).toEqual([3, 3, 2])
     expect(folded.fold?.unfoldedNodes).toBe(5)
     expect(folded.fold?.branches).toMatchObject([
@@ -149,14 +150,14 @@ describe('foldTubeMapData', () => {
           id: 3,
           name: 'hap3',
           sequence: ['a', 'hole', 'b', 'c'],
-          freq: 1,
+          count: 1,
           sourceTrackID: 3,
         },
         {
           id: 4,
           name: 'hap4',
           sequence: ['a', 'hole2', 'b', 'c'],
-          freq: 1,
+          count: 1,
           sourceTrackID: 3,
         },
       ],
@@ -171,7 +172,7 @@ describe('foldTubeMapData', () => {
       ],
     )
     expect(folded.nodes.some(node => 'cluster' in node)).toBe(false)
-    expect(folded.tracks.map(track => track.freq)).toEqual([1, 2, 5, 1, 1])
+    expect(folded.tracks.map(track => track.count)).toEqual([1, 2, 5, 1, 1])
     expect(
       folded.tracks.slice(3).map(track => track.sequence.includes('hole')),
     ).toEqual([true, false])
@@ -183,16 +184,16 @@ describe('foldTubeMapData', () => {
     const data = foldable()
     data.tracks = [
       { ...data.tracks[0]!, name: 'GRCh38#0#chr1' },
-      { ...data.tracks[2]!, name: 'HG1#1#contigA', freq: 1, id: 1 },
-      { ...data.tracks[2]!, name: 'HG1#1#contigB', freq: 1, id: 2 },
-      { ...data.tracks[2]!, name: 'HG2#1#contig', freq: 4, id: 3 },
+      { ...data.tracks[2]!, name: 'HG1#1#contigA', count: 1, id: 1 },
+      { ...data.tracks[2]!, name: 'HG1#1#contigB', count: 1, id: 2 },
+      { ...data.tracks[2]!, name: 'HG2#1#contig', count: 4, id: 3 },
     ]
     const folded = foldTubeMapData(data, 1000)
 
     expect(folded.fold?.branches).toMatchObject([
       { kind: 'deletion', haplotypes: 5 },
     ])
-    expect(folded.tracks.map(track => track.freq)).toEqual([1, 5])
+    expect(folded.tracks.map(track => track.count)).toEqual([1, 5])
   })
 
   it("keeps each track on its file's colors and the reference on its coordinates", () => {

@@ -13,7 +13,7 @@ const placed = (start: number, name = 'ref'): TubeMapData => ({
       id: 0,
       name,
       sequence: ['1'],
-      freq: 1,
+      count: 1,
       sourceTrackID: 0,
       indexOfFirstBase: start,
     },

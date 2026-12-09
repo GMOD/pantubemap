@@ -314,8 +314,8 @@ describe('an HPRC slice with a companion haplotype index', () => {
     expect(names.some(n => /^(HG|NA)\d+#\d#/.test(n))).toBe(true)
     expect(names.every(n => !n.startsWith('unknown#'))).toBe(true)
     // --distinct collapses identical walks and reports how many haplotypes
-    // share each one; convertSchema copies that into `freq` for track width.
-    expect(paths.every(p => typeof p.freq === 'number' && p.freq >= 1)).toBe(
+    // share each one; convertSchema copies that into `count` for track width.
+    expect(paths.every(p => typeof p.count === 'number' && p.count >= 1)).toBe(
       true,
     )
     for (const path of paths) {
@@ -336,7 +336,7 @@ describe('an HPRC slice with a companion haplotype index', () => {
     const distinct = await pathsFor(viewTarget)
     const all = await pathsFor({ ...viewTarget, allHaplotypes: true })
     expect(all.length).toBe(
-      distinct.reduce((sum, path) => sum + (path.freq ?? 1), 0),
+      distinct.reduce((sum, path) => sum + (path.count ?? 1), 0),
     )
     expect(all.length).toBeGreaterThan(distinct.length)
     const names = all.map(p => p.name!)

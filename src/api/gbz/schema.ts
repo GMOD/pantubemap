@@ -50,7 +50,7 @@ export function convertSchema(inGraph: SubgraphJson): ConvertedGraph {
   // server's normalization (server.mjs:1759-1782): strip the suffix and lift
   // <start> into indexOfFirstBase so tubemap.ts draws the bp ruler.
   const subpathRe = /^(.*)\[(\d+)-\d+\]$/
-  // `visits` and `weight` are the GBZ spellings of `mapping` and `freq`, so
+  // `visits` and `weight` are the GBZ spellings of `mapping` and `count`, so
   // they are destructured out rather than spread through: keeping them would
   // send every path twice across the worker's structured-clone boundary.
   const path: VgPath[] = inGraph.paths.map(
@@ -59,7 +59,7 @@ export function convertSchema(inGraph: SubgraphJson): ConvertedGraph {
       return {
         ...rest,
         ...(match ? { name: match[1], indexOfFirstBase: match[2] } : {}),
-        ...(weight !== undefined ? { freq: weight } : {}),
+        ...(weight !== undefined ? { count: weight } : {}),
         mapping: visits.map(visit => {
           const length = nodeLength.get(visit.id)
           if (length === undefined) {

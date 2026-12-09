@@ -91,7 +91,7 @@ describe('GfaGraph', () => {
       ),
     )
     const { graph: vg } = cut(graph, 'chr1', 0, 30, true)
-    expect(vg.path.map(p => [p.name, p.freq])).toEqual([
+    expect(vg.path.map(p => [p.name, p.count])).toEqual([
       ['ref#0#chr1', 2],
       ['b#1#chr1', 1],
     ])
@@ -144,7 +144,7 @@ describe('GfaGraph', () => {
     expect(vg.path[0]).toMatchObject({
       name: 'ref',
       indexOfFirstBase: 30,
-      freq: 3,
+      count: 3,
     })
   })
 
@@ -217,6 +217,6 @@ describe('GfaGraph', () => {
     })
     expect(vg.path[0]?.name).toBe('GRCh38#0#chr6')
     expect(vg.node).toHaveLength(144)
-    expect(vg.path.reduce((sum, p) => sum + (p.freq ?? 1), 0)).toBe(91)
+    expect(vg.path.reduce((sum, p) => sum + (p.count ?? 1), 0)).toBe(91)
   })
 })

@@ -80,8 +80,8 @@ export class WalkFiles {
    * The graph under `start`-`end` of reference sequence `anchor`, cut by
    * gfa-tabix's browser preset as every reader cuts it: the nodes the cut
    * keeps and each walk through them, packed for the tube map.
-   * `distinct` merges walks that take the same steps into one whose `freq`
-   * counts them. A run off the reference the cut did not load is one
+   * `distinct` merges walks that take the same steps into one whose `count`
+   * is how many took them. A run off the reference the cut did not load is one
    * node of its walk alone, flagged `lengthOnly`, and `abridged` is
    * gfa-tabix's account of each abridged walk, a failed read's error as its
    * message so it crosses a worker or the network. `unabridged` says
@@ -253,7 +253,7 @@ function drawnNodes(
 interface StepsOfWalk extends Run {
   name: string
   start: number
-  freq: number
+  count: number
 }
 
 function stepsOf({ name, start, runs }: DrawnWalk): StepsOfWalk {
@@ -266,7 +266,7 @@ function stepsOf({ name, start, runs }: DrawnWalk): StepsOfWalk {
     reversed.set(run.reversed, at)
     at += run.steps.length
   }
-  return { name, start, freq: 1, steps, reversed }
+  return { name, start, count: 1, steps, reversed }
 }
 
 function hashOf({ steps, reversed }: Run) {
@@ -289,7 +289,7 @@ function sameSteps(a: Run, b: Run) {
   )
 }
 
-// One walk for each run of steps, in the order first met, its `freq` the
+// One walk for each run of steps, in the order first met, its `count` the
 // walks that take them
 function distinctWalks(walks: StepsOfWalk[]) {
   const byHash = new Map<number, StepsOfWalk[]>()
@@ -302,7 +302,7 @@ function distinctWalks(walks: StepsOfWalk[]) {
       byHash.set(hash, [...sharing, walk])
       distinct.push(walk)
     } else {
-      first.freq++
+      first.count++
     }
   }
   return distinct
@@ -324,7 +324,7 @@ function packedWalks(drawn: DrawnWalk[], distinct: boolean): PackedWalks {
   return {
     names: walks.map(walk => walk.name),
     starts: walks.map(walk => walk.start),
-    ...(distinct && { freqs: walks.map(walk => walk.freq) }),
+    ...(distinct && { counts: walks.map(walk => walk.count) }),
     offsets,
     steps,
     reversed,

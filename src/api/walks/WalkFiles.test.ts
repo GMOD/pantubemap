@@ -85,8 +85,8 @@ function cutWithFillBudget(
   })
 }
 
-const total = (paths: { freq?: number }[]) =>
-  paths.reduce((sum, p) => sum + (p.freq ?? 1), 0)
+const total = (paths: { count?: number }[]) =>
+  paths.reduce((sum, p) => sum + (p.count ?? 1), 0)
 
 describe('isLocalGraphFilename', () => {
   it('tells a graph from its companion haplotype index', () => {
@@ -456,7 +456,7 @@ describe('a walk file that abridges two walks, IAI39 and Sakai', () => {
     const paths = pathsOf(graph)
     expect(total(paths)).toBe(5)
     expect(
-      paths.filter(p => p.name?.startsWith('IAI39')).map(p => p.freq),
+      paths.filter(p => p.name?.startsWith('IAI39')).map(p => p.count),
     ).toEqual([1])
   })
 

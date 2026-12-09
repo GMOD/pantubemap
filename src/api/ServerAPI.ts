@@ -9,6 +9,7 @@ import type {
   Track,
   FetchTarget,
 } from '../Types.ts'
+import type { VgNode, VgPath } from '../util/tubemap.ts'
 import type { APIInterface, ChunkedDataResponse } from './APIInterface.ts'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
@@ -20,6 +21,16 @@ function stringField(body: unknown, key: string): string | undefined {
     return body[key]
   }
   return undefined
+}
+
+// A chunk as a tube map server answers, this repo's or vgteam's: a path's
+// haplotype count is its `freq`, text as vg's annotate.txt holds it
+interface ServerPath extends Omit<VgPath, 'count'> {
+  freq?: number | string
+}
+
+interface ServerChunk extends Omit<ChunkedDataResponse, 'graph'> {
+  graph?: { node: VgNode[]; path: ServerPath[] }
 }
 
 /**
@@ -61,11 +72,23 @@ export class ServerAPI implements APIInterface {
     viewTarget: FetchTarget,
     cancelSignal?: AbortSignal,
   ): Promise<ChunkedDataResponse> {
-    return await this.postJSON<ChunkedDataResponse>(
+    const { graph, ...chunk } = await this.postJSON<ServerChunk>(
       'getChunkedData',
       viewTarget,
       cancelSignal,
     )
+    return {
+      ...chunk,
+      ...(graph && {
+        graph: {
+          ...graph,
+          path: graph.path.map(({ freq, ...path }) => ({
+            ...path,
+            ...(freq !== undefined && { count: Number(freq) }),
+          })),
+        },
+      }),
+    }
   }
 
   async getFilenames(cancelSignal?: AbortSignal): Promise<FilenamesResponse> {

@@ -90,7 +90,7 @@ function PathVisibilityPanel({ lift }: PathVisibilityPanelProps) {
                 />
               </TableCell>
               <TableCell title={item.name}>
-                {formatTrackDisplayName(item.name, item.freq)}
+                {formatTrackDisplayName(item.name, item.count)}
               </TableCell>
               <TableCell padding="checkbox">
                 <Checkbox

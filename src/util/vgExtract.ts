@@ -26,7 +26,7 @@ export interface VgMapping {
 export interface VgPath {
   mapping: VgMapping[]
   name?: string
-  freq?: number
+  count?: number
   indexOfFirstBase?: number | string
 }
 
@@ -79,7 +79,7 @@ interface ExtractedVgTrack {
   id: number
   sequence: string[]
   isCompletelyReverse: boolean
-  freq?: number
+  count?: number
   sourceTrackID: number
   name?: string
   indexOfFirstBase?: number
@@ -91,7 +91,7 @@ interface ExtractedVgTrack {
 export interface PackedWalks {
   names: string[]
   starts: number[]
-  freqs?: number[]
+  counts?: number[]
   offsets: Int32Array
   steps: Int32Array
   reversed: Uint8Array
@@ -106,7 +106,7 @@ interface WalkSequence {
   sequence: string[]
   isCompletelyReverse: boolean
   name?: string
-  freq?: number
+  count?: number
   indexOfFirstBase?: number | string
 }
 
@@ -124,7 +124,7 @@ function pathSequences(vg: VgJson): WalkSequence[] {
         : steps.map(step => (step.reversed ? reverse(step.node) : step.node)),
       isCompletelyReverse,
       name: path.name,
-      freq: path.freq,
+      count: path.count,
       indexOfFirstBase: path.indexOfFirstBase,
     }
   })
@@ -147,7 +147,7 @@ function packedSequences({ node, walks }: PackedGraph): WalkSequence[] {
           ),
       isCompletelyReverse,
       name,
-      freq: walks.freqs?.[p],
+      count: walks.counts?.[p],
       indexOfFirstBase: walks.starts[p],
     }
   })
@@ -169,11 +169,11 @@ export function vgExtractTracks(
         ? haplotypeSourceTrackID
         : pathSourceTrackId,
     }
-    // vg gives even non-haplotype paths a freq, which keeps them a normal
-    // width; without one the layout uses the default width. See
+    // vg lists a frequency for non-haplotype paths too, which keeps them a
+    // normal width; without a count the layout uses the default width. See
     // <https://github.com/vgteam/vg/blob/6b34cd50e851eb9a91be3a605e040c9be1d4b78e/src/haplotype_extracter.cpp#L52-L55>.
-    if (walk.freq !== undefined) {
-      track.freq = walk.freq
+    if (walk.count !== undefined) {
+      track.count = walk.count
     }
     if (walk.name !== undefined) {
       track.name = walk.name
@@ -236,7 +236,7 @@ interface ExtractedVgRead {
   sequence: string[]
   sequenceNew: ReadSequenceEntry[]
   type: 'read'
-  freq?: number
+  count?: number
   name?: string
   firstNodeOffset: number
   finalNodeCoverLength: number
@@ -352,8 +352,8 @@ export function vgExtractReads(
           cigar_string: cigar_string(path),
           score: read.score ?? 0,
         }
-        if (path.freq !== undefined) {
-          track.freq = path.freq
+        if (path.count !== undefined) {
+          track.count = path.count
         }
         if (read.name !== undefined) {
           track.name = read.name

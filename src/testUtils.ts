@@ -32,7 +32,7 @@ export function pathsOf(graph: VgJson | PackedGraph | undefined): VgPath[] {
           return {
             name,
             indexOfFirstBase: graph.walks.starts[p],
-            ...(graph.walks.freqs && { freq: graph.walks.freqs[p] }),
+            ...(graph.walks.counts && { count: graph.walks.counts[p] }),
             mapping: Array.from(
               graph.walks.steps.subarray(from, to),
               (i, s) => ({

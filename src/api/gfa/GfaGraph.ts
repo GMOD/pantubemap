@@ -319,7 +319,7 @@ export class GfaGraph {
     }))
     const edges = new Map<string, VgEdge>()
     const path: VgPath[] = []
-    const groups = new Map<string, VgPath & { freq: number }>()
+    const groups = new Map<string, VgPath & { count: number }>()
     for (const { path: p, from, to, start } of fragments) {
       const steps = [...p.steps.subarray(from, to + 1)]
       const reversed = [...p.reversed.subarray(from, to + 1)].map(r => r === 1)
@@ -347,9 +347,9 @@ export class GfaGraph {
         const key = steps.map((i, s) => `${i}${reversed[s] ? '-' : '+'}`).join()
         const group = groups.get(key)
         if (group) {
-          group.freq++
+          group.count++
         } else {
-          groups.set(key, { ...walk, freq: 1 })
+          groups.set(key, { ...walk, count: 1 })
         }
       } else {
         path.push(walk)

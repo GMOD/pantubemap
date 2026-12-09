@@ -80,10 +80,14 @@ export interface TubeMapData {
   nodeTableRefused?: string
 }
 
-const withHaplotype = <T extends { name?: string; freq?: number }>(track: T) =>
-  track.name !== undefined && (track.freq ?? 1) === 1
-    ? { ...track, haplotype: track.name.split('#', 2).join('#') }
-    : track
+// A track as graph-fold takes one, which spells the haplotypes it stands for
+// `freq`
+const foldInput = ({ count, ...track }: InputTrack) => ({
+  ...track,
+  ...(count !== undefined && { freq: count }),
+  ...(track.name !== undefined &&
+    (count ?? 1) === 1 && { haplotype: track.name.split('#', 2).join('#') }),
+})
 
 // Merges every variant under `threshold` bp into the reference, which is the
 // first track, and every allele of a site that carries sequence into one
@@ -96,7 +100,7 @@ export function foldTubeMapData(
 ): TubeMapData {
   const fold =
     threshold > 0
-      ? foldGraph(data.nodes, data.tracks.map(withHaplotype), {
+      ? foldGraph(data.nodes, data.tracks.map(foldInput), {
           threshold,
           cluster: true,
           referenceRevisits: data.referenceRevisits,
@@ -108,9 +112,9 @@ export function foldTubeMapData(
       ? {
           ...data,
           nodes: fold.nodes,
-          tracks: fold.tracks.map(track => ({
+          tracks: fold.tracks.map(({ freq: _folded, ...track }) => ({
             ...track,
-            freq: track.haplotypes,
+            count: track.haplotypes,
           })),
           reads: [],
           hiddenReads: data.reads.length,

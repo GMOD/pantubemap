@@ -16,13 +16,13 @@ const vg: VgJson = {
     {
       name: 'A#1#c',
       indexOfFirstBase: 5,
-      freq: 3,
+      count: 3,
       mapping: [step('7'), step('8', true), step('9')],
     },
     {
       name: 'B#1#c',
       indexOfFirstBase: 0,
-      freq: 1,
+      count: 1,
       mapping: [step('9', true), step('7', true)],
     },
   ],
@@ -42,7 +42,7 @@ const packed: PackedGraph = {
 describe('vgExtractTracks', () => {
   it('lays out packed walks as it does the same walks in vg JSON', () => {
     const fromVg = vgExtractTracks(
-      { ...vg, path: vg.path.map(({ freq: _, ...path }) => path) },
+      { ...vg, path: vg.path.map(({ count: _, ...path }) => path) },
       0,
       1,
     )
@@ -60,14 +60,14 @@ describe('vgExtractTracks', () => {
   })
 
   it('keeps how many walks each packed walk stands for', () => {
-    const freqs = [1, 3, 1]
+    const counts = [1, 3, 1]
     expect(
-      vgExtractTracks({ ...packed, walks: { ...packed.walks, freqs } }, 0, 1),
+      vgExtractTracks({ ...packed, walks: { ...packed.walks, counts } }, 0, 1),
     ).toEqual(
       vgExtractTracks(
         {
           ...vg,
-          path: vg.path.map((path, p) => ({ ...path, freq: freqs[p] })),
+          path: vg.path.map((path, p) => ({ ...path, count: counts[p] })),
         },
         0,
         1,

@@ -1189,14 +1189,19 @@ describe('tubemap.create — banded haplotypes', () => {
     expect(names).not.toContain('alt3')
   })
 
-  it('weighs a deduplicated walk by its freq, including copies of the reference', () => {
+  it('weighs a deduplicated walk by its count, including copies of the reference', () => {
     const [ref, alt1, alt2, alt3] = tracks as [
       InputTrack,
       InputTrack,
       InputTrack,
       InputTrack,
     ]
-    const deduplicated = [{ ...ref, freq: 3 }, alt1, alt2, { ...alt3, freq: 5 }]
+    const deduplicated = [
+      { ...ref, count: 3 },
+      alt1,
+      alt2,
+      { ...alt3, count: 5 },
+    ]
     expect(
       trackNames(deduplicated)
         .filter(name => name.includes('→'))
@@ -1802,7 +1807,7 @@ describe('tubemap.create — folded variants', () => {
             id: 0,
             name: 'ref',
             sequence: ['a', 'b', 'c', 'd'],
-            freq: 1,
+            count: 1,
             sourceTrackID: 0,
             indexOfFirstBase: 1,
           },
@@ -1810,21 +1815,21 @@ describe('tubemap.create — folded variants', () => {
             id: 1,
             name: 'del',
             sequence: ['a', 'c', 'd'],
-            freq: 5,
+            count: 5,
             sourceTrackID: 0,
           },
           {
             id: 2,
             name: 'insA',
             sequence: ['a', 'b', 'c', 'ins1', 'd'],
-            freq: 3,
+            count: 3,
             sourceTrackID: 0,
           },
           {
             id: 3,
             name: 'insB',
             sequence: ['a', 'b', 'c', 'ins2', 'd'],
-            freq: 1,
+            count: 1,
             sourceTrackID: 0,
           },
         ],
@@ -2193,7 +2198,7 @@ describe('tubemap.create — folded variants', () => {
     expect(
       tubeMap
         .getTrackVisibilitySnapshot()
-        .map(({ name, freq }) => [name, freq]),
+        .map(({ name, count }) => [name, count]),
     ).toEqual([
       ['ref', 1],
       ['5 haplotypes', undefined],
@@ -2215,7 +2220,7 @@ describe('tubemap.create — folded variants', () => {
             id: 0,
             name: 'ref',
             sequence: ['a', 'b', 'c'],
-            freq: 1,
+            count: 1,
             sourceTrackID: 0,
             isCompletelyReverse: false,
           },
@@ -2223,7 +2228,7 @@ describe('tubemap.create — folded variants', () => {
             id: 1,
             name: 'inv',
             sequence: ['a', '-b', 'c'],
-            freq: 9,
+            count: 9,
             sourceTrackID: 0,
             isCompletelyReverse: false,
           },

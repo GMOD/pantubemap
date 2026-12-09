@@ -7,14 +7,14 @@
 //   * Anonymized cluster: `unknown#N#contig`    — vg gbwt strips real sample
 //     names from non-reference haplotypes; render as "contig haplotype #N"
 //     and append the cluster weight when known (with --distinct, identical
-//     traversals are collapsed and gbz-base reports their count as freq).
+//     traversals are collapsed and gbz-base reports how many as weight).
 //   * vg-internal threads: `thread_N`           — render as "thread N"
 //
-// `freq` is the haplotype-cluster weight from --distinct (or vg's per-path
+// `count` is the haplotype-cluster weight from --distinct (or vg's per-path
 // frequency). Surfaced as "×N" so the user can see relative abundance.
 export function formatTrackDisplayName(
   name: string | undefined,
-  freq?: number,
+  count?: number,
 ): string {
   if (name === undefined) return '(unnamed)'
   const ref = /^_gbwt_ref#\d+#(.+)$/.exec(name)
@@ -24,12 +24,12 @@ export function formatTrackDisplayName(
   const anon = /^unknown#(\d+)#(.+)$/.exec(name)
   if (anon) {
     const base = `${anon[2]} haplotype #${anon[1]}`
-    return freq !== undefined && freq > 1 ? `${base} ×${freq}` : base
+    return count !== undefined && count > 1 ? `${base} ×${count}` : base
   }
   const thread = /^thread_(\d+)$/.exec(name)
   if (thread) {
     const base = `thread ${thread[1]}`
-    return freq !== undefined && freq > 1 ? `${base} ×${freq}` : base
+    return count !== undefined && count > 1 ? `${base} ×${count}` : base
   }
-  return freq !== undefined && freq > 1 ? `${name} ×${freq}` : name
+  return count !== undefined && count > 1 ? `${name} ×${count}` : name
 }

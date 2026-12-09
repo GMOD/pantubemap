@@ -1106,7 +1106,7 @@ function foldableData(): TubeMapData {
     ],
     tracks: [
       { id: 0, name: 'ref', sequence: ['1', '2', '3'], sourceTrackID: 0 },
-      { id: 1, name: 'hap', sequence: ['1', '3'], freq: 4, sourceTrackID: 0 },
+      { id: 1, name: 'hap', sequence: ['1', '3'], count: 4, sourceTrackID: 0 },
     ],
   }
 }

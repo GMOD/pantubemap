@@ -112,7 +112,10 @@ export function foldThreshold(spec: ViewSpec) {
 
 export function mappingQualityCutoff(spec: ViewSpec) {
   return (spec.reads?.filter ?? []).reduce(
-    (cutoff, predicate) => Math.max(cutoff, predicate.gte),
+    (cutoff, predicate) =>
+      predicate.field === 'mapping_quality'
+        ? Math.max(cutoff, predicate.gte ?? 0)
+        : cutoff,
     0,
   )
 }

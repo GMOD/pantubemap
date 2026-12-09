@@ -243,3 +243,37 @@ describe('ServerAPI.getPathInfo', () => {
     fetchSpy.mockRestore()
   })
 })
+
+describe('ServerAPI.getChunkedData', () => {
+  it("reads a path's freq, text from vg's annotate.txt, as its count", async () => {
+    const mapping = [{ position: { node_id: '1' }, edit: [] }]
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        graph: {
+          node: [{ id: '1', sequence: 'ACGT' }],
+          path: [
+            { name: 'ref', freq: '1', mapping },
+            { name: 'thread_0', freq: '12', mapping },
+            { name: 'unannotated', mapping },
+          ],
+        },
+        region: [1, 4],
+      }),
+    )
+    const api = new ServerAPI('http://example.test/api/v0')
+    await expect(
+      api.getChunkedData({ region: 'ref:1-4', tracks: [] }),
+    ).resolves.toEqual({
+      graph: {
+        node: [{ id: '1', sequence: 'ACGT' }],
+        path: [
+          { name: 'ref', count: 1, mapping },
+          { name: 'thread_0', count: 12, mapping },
+          { name: 'unannotated', mapping },
+        ],
+      },
+      region: [1, 4],
+    })
+    fetchSpy.mockRestore()
+  })
+})

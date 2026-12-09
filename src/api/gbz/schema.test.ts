@@ -33,7 +33,7 @@ describe('convertSchema subpath normalization', () => {
       edges: [],
       paths: [{ name: 'x', path: [{ id: '1', is_reverse: false }], weight: 3 }],
     })
-    expect(out.path[0]!.freq).toBe(3)
+    expect(out.path[0]!.count).toBe(3)
     expect(out.path[0]).not.toHaveProperty('path')
     expect(out.path[0]).not.toHaveProperty('weight')
   })

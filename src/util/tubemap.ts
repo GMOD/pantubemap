@@ -4,6 +4,7 @@ import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
 import {
   clampedXCoordinateOfBaseWithinNode,
   curvePaths,
+  DEFAULT_CHAR_WIDTH,
   forward,
   isBandId,
   isReverse,
@@ -12,6 +13,7 @@ import {
   facetHoldsRead,
   liftedWalkNames,
   layoutTopology,
+  LINEAR_BASES_PER_CHARACTER,
   nodeOutlinePath,
   nodePixelCoordinatesInX,
   placeFacets,
@@ -405,7 +407,7 @@ interface TrackVisibilityItem {
   // Haplotype-cluster weight from gbz-base --distinct (collapsed traversals).
   // Used by the formatter to render "name ×N" so the user can see relative
   // abundance for anonymized clusters.
-  freq?: number
+  count?: number
 }
 const visibilitySubscribers = new Set<() => void>()
 let visibilitySnapshot: TrackVisibilityItem[] = []
@@ -432,8 +434,8 @@ function emitTrackVisibility(): void {
         name: foldedTube(t.id)?.label ?? t.name ?? String(t.id),
         color: paintOf(t, datumOf(t)).color,
         hidden: t.hidden === true,
-        ...(t.freq !== undefined && foldedTube(t.id) === undefined
-          ? { freq: t.freq }
+        ...(t.count !== undefined && foldedTube(t.id) === undefined
+          ? { count: t.count }
           : {}),
       })
     }
@@ -961,8 +963,9 @@ function lengthDrawnAsWide(px: number, width: NodeWidth, charWidth: number) {
     ? undefined
     : width.scale?.type === 'linear'
       ? Math.round(
-          ((px + LAYOUT_CHAR_WIDTH) * width.scale.domain[1]) /
-            width.scale.range[1],
+          ((px + LAYOUT_CHAR_WIDTH) *
+            (width.scale.domain ?? [0, LINEAR_BASES_PER_CHARACTER])[1]) /
+            (width.scale.range ?? [0, DEFAULT_CHAR_WIDTH])[1],
         )
       : width.scale?.type === 'identity'
         ? Math.round(px / charWidth) + 1
@@ -3067,7 +3070,7 @@ function ensureHoverTooltip(): HTMLDivElement {
 function trackTooltipText(trackID: number): string {
   const t = getTrackByID(trackID)
   if (!t) return String(trackID)
-  const display = formatTrackDisplayName(t.name, t.freq)
+  const display = formatTrackDisplayName(t.name, t.count)
   const kind = t.type === 'read' ? 'read' : 'haplotype'
   const tube = foldedTube(trackID)
   return tube === undefined
