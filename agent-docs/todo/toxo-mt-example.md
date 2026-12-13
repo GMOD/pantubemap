@@ -2,15 +2,14 @@
 name: toxo-mt-example
 description:
   The Toxoplasma mtDNA example is finished as data, scripts, docs and figures,
-  from public data alone; what is left are the walk facet waiting on a
-  tubemap-core release, two ggbandage label faults, and whole circles in walk
-  files.
+  from public data alone; what is left are whole circles in walk files and a
+  node table for ggtubemap.
 metadata:
   category: ready
   area: rendering
   first_move:
-    'In ~/src/bandage-core, keep node-name chips apart so J and Kp are both read
-    in gene-map-bandage.png, then rerun figures.R.'
+    'In ~/src/gmod/ggtubemap, read node names from a node table, so the four
+    tube maps and threaded-circles.png drop their geom_label overlays.'
   order: 5
 ---
 
@@ -95,18 +94,6 @@ overprinting past four rows, false introns across layout gaps, clipped labels)
 are fixed by a redesign recorded in
 [reference/gene-lane.md](../reference/gene-lane.md).
 
-- **Facet by walk waits on tubemap-core.** The per-circle panels (one circle
-  lifted, the rest grey, a panel each) are built and tested on two pushed
-  branches: tubemap-core `facet-walk` (`b147673`, a `feat!`, so 5.0.0: `walks`
-  and `facet.field: "walk"` in `TubeMapSpec`, `facetWalks`, `liftedWalkNames`)
-  and pantubemap `facet-walk` (the app side, the `circles-lifted` figure and its
-  section on the Toxo page, still on the course circles' names). To land:
-  release core, bump `@jbrowse/tubemap-core` to 5.0.0 with its lockfile on the
-  app branch, rebase it onto main (moving its Toxo link and figure to circle7,
-  circle8, circle3 and circle9), rerun the tests and `pnpm screenshots toxo-mt`,
-  and fast-forward main. The app branch was pushed past its pre-push typecheck,
-  which cannot pass until core is released.
-
 ## Whole circles in walk files
 
 A walk file stores every node of every circle but not the step from its last
@@ -126,14 +113,6 @@ synteny rows from `bandage_synteny_rows()`, node names from `node-labels.tsv` as
 `data.nodes` with `labels.nodes.field`, circles drawn closed, and node classes
 from the synteny rows' own rule. Left:
 
-- **Node-name chips collide** (bandage-core). In `gene-map-bandage.png` the
-  middles of J (node 11) and Kp (node 12) fall within a pixel of each other, so
-  Kp's chip covers J's name. The `geom_label` overlays this replaced sat 20 px
-  apart and showed both. Names need keeping apart as gene leaders already are.
-- **A loop's length is written over a node's name** (bandage-core). With
-  `labels.nodes.field` and `lengths.show: false`, the loop labels still come
-  (`loops.show: false` stops them; `figures.R` sets it) and sit on the named
-  node's middle, hiding I's and T's names.
 - **`along` is not used for the per-circle panels.** A layout along circle7
   draws C and M on one arc (circle3's coxI lane runs past M's name) and packs J,
   Kp, O and D together; the plain force layout of `facet = "walk"` already gives
@@ -175,7 +154,7 @@ Fixed in ggtubemap and redrawn here (`threaded-circles`, `cob-tubemap`,
 
 The owner's three app calls (block letters, a spec on Examples entries,
 highlighting chosen haplotypes) and the palette fault, each decided here. All
-are on main but the walk facet, above.
+are on main.
 
 - **Palette repeats.** `plainColors` and `lightColors` hold twenty colours each:
   category10's (and its light version) and ten more each, picked greedily as the
@@ -217,7 +196,7 @@ are on main but the walk facet, above.
   of one walk. Lifted haplotypes keep their colours and are drawn last; every
   other one, the reference included, turns grey. One spelling then covers the
   single view and the per-panel view: `facet.field: "walk"`, also bandage-core's
-  word, gives each lifted walk a panel (above, waiting on core). A colour
+  word, gives each lifted walk a panel. A colour
   encoding listing haplotypes was rejected as a second spelling of the same
   lift, and `facet.field: "haplotype"` because bandage-core refuses `haplotype`
   as a facet and a panel per haplotype says nothing about emphasis. Folded tubes

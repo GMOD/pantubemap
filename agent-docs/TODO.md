@@ -15,8 +15,7 @@ no generator, so edit it when an entry changes.
 
 | Item                                                              | Area      | First move                                                                                                                                     |
 | ----------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Wide pangenome windows](todo/wide-pangenome-windows.md)          | rendering | Select a haplotype set through gbz-base's subgraphInInterval({ keep }) or gfa-tabix's keep.                                                    |
 | [The layout engine](todo/layout-engine-cleanup.md)                | layout    | In tubemap-core, choose a deliberate draw order to replace the non-transitive compareTrackByInitialOrdering and review the 60 changed goldens. |
 | [Encodings as a grammar of graphics](todo/encodings-as-layers.md) | encodings | Turn src/util/tubemap.ts's module-level state into an instance, so per-region facets can draw several layouts under one zoom.                  |
 | [The docs' figures](todo/doc-figures.md)                          | docs      | Extend scripts/check-doc-links.mjs to fail on an image no figure script writes or no doc uses.                                                 |
-| [The Toxoplasma mtDNA example](todo/toxo-mt-example.md)           | rendering | In ~/src/bandage-core, keep node-name chips apart so J and Kp are both read in gene-map-bandage.png, then rerun figures.R.                     |
+| [The Toxoplasma mtDNA example](todo/toxo-mt-example.md)           | rendering | In ~/src/gmod/ggtubemap, read node names from a node table, so the four tube maps and threaded-circles.png drop their geom_label overlays.     |

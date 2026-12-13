@@ -60,11 +60,9 @@ Order of work:
    turn `src/util/tubemap.ts` state (about 20 module-level `let`s, `config`,
    hover state, subscriber stores, one `svgID` and one zoom) into an instance,
    so several layouts can draw under one zoom. Each panel costs another
-   placement pass, so this ties to
-   [wide-pangenome-windows](wide-pangenome-windows.md).
+   placement pass.
 2. **A sample subset.** Choose which samples a haplotype facet draws, through
-   the haplotype selection the wide-windows work brings, rather than one panel
-   per sample in the window.
+   the `haplotypes` key, rather than one panel per sample in the window.
 
 Per-region facets come next because the single-topology facets (reads and
 haplotypes) now cover what one placement stack can show; anything else needs
