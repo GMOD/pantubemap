@@ -4,11 +4,11 @@ import { forward } from '@jbrowse/tubemap-core'
 import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 import { contigOf, readGenes, type ReferenceGenes } from '../genes/readGenes.ts'
 import { errorMessage, isAbortError } from '../util/error.ts'
+import { labelledBranches, type FoldView } from '../util/foldVariants.ts'
 import * as tubeMap from '../util/tubemap.ts'
 
 import type { AbridgedCut, FetchTarget, Tracks } from '../Types.ts'
 import type { APIInterface, ChunkedDataResponse } from '../api/APIInterface.ts'
-import type { FoldView } from '../util/foldVariants.ts'
 import type { NodeTable } from '../util/nodeTable.ts'
 import type {
   InputNode,
@@ -97,9 +97,10 @@ export function foldTubeMapData(
   data: TubeMapData,
   threshold: number,
 ): TubeMapData {
+  const input = data.tracks.map(foldInput)
   const fold =
     threshold > 0
-      ? foldGraph(data.nodes, data.tracks.map(foldInput), {
+      ? foldGraph(data.nodes, input, {
           threshold,
           cluster: true,
           referenceRevisits: data.referenceRevisits,
@@ -124,9 +125,7 @@ export function foldTubeMapData(
             nodes: fold.nodes,
             tracks: fold.tracks,
             members: fold.members,
-            branches: fold.branches.filter(
-              branch => branch.form !== 'length-only',
-            ),
+            branches: labelledBranches(fold, input),
           },
         }
       : { ...data, foldRefused: fold.reason }

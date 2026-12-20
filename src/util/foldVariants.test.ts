@@ -1,10 +1,13 @@
+import { foldGraph } from '@jbrowse/graph-fold'
+
 import {
   branchSummary,
   foldThresholdFrom,
+  labelledBranches,
   memberNames,
 } from './foldVariants.ts'
 
-import type { Branch } from '@jbrowse/graph-fold'
+import type { Branch, InputTrack } from '@jbrowse/graph-fold'
 
 describe('foldThresholdFrom', () => {
   it('keeps a threshold the View menu offers, as a number or as a link spells it', () => {
@@ -142,6 +145,19 @@ describe('branchSummary', () => {
     )
   })
 
+  it('counts the carriers of the haplotypes that cross the site, where that is not every one', () => {
+    expect(
+      branchSummary({
+        ...branch,
+        kind: 'deletion',
+        insertedBp: 0,
+        deletedBp: 45_516,
+        haplotypes: 306,
+        crossing: 420,
+      }),
+    ).toBe('deletion 45.5 kb, 306 of 420 haplotypes')
+  })
+
   it('gives no size to a walk end, which has none', () => {
     expect(
       branchSummary({
@@ -152,5 +168,92 @@ describe('branchSummary', () => {
         anchored: false,
       }),
     ).toBe('walk end, 4 haplotypes')
+  })
+})
+
+describe('labelledBranches', () => {
+  // A reference of five 100 bp nodes and an 80 bp insertion, folded at 50 bp;
+  // each walk its own haplotype
+  function labels(walks: Record<string, string>) {
+    const nodes = ['r0', 'r1', 'r2', 'r3', 'r4', 'x'].map(name => ({
+      name,
+      sequenceLength: name === 'x' ? 80 : 100,
+    }))
+    const tracks: InputTrack[] = Object.entries(walks).map(([name, steps]) => ({
+      name,
+      haplotype: name,
+      sequence: steps.split(' '),
+      indexOfFirstBase: 0,
+    }))
+    const fold = foldGraph(nodes, tracks, { threshold: 50 })
+    return fold.folded
+      ? labelledBranches(fold, tracks).map(branchSummary)
+      : [fold.reason]
+  }
+
+  it('leaves out of a deletion a walk that ends before it or starts past it, and a walk end its words', () => {
+    expect(
+      labels({
+        ref: 'r0 r1 r2 r3 r4',
+        del: 'r0 r1 r3 r4',
+        whole: 'r0 r1 r2 r3 r4',
+        endsBefore: 'r0 r1',
+        endsInside: 'r0 r1 r2',
+        startsPast: 'r3 r4',
+      }),
+    ).toEqual([
+      'walk end, 1 haplotype',
+      'deletion 100 bp, 1 of 3 haplotypes',
+      'walk end, 1 haplotype',
+      'walk end, 1 haplotype',
+    ])
+  })
+
+  it('counts at an insertion the walks across it either way, and those that skip it', () => {
+    expect(
+      labels({
+        ref: 'r0 r1 r2 r3 r4',
+        ins: 'r0 r1 x r2 r3',
+        through: 'r0 r1 r2 r3',
+        reversed: '-r3 -r2 -r1 -r0',
+        skips: 'r0 r3 r4',
+        endsAt: 'r0 r1',
+        startsAt: 'r2 r3',
+      }),
+    ).toEqual([
+      'deletion 200 bp, 1 of 5 haplotypes',
+      'insertion 80 bp, 1 of 5 haplotypes',
+      'walk end, 1 haplotype',
+      'walk end, 1 haplotype',
+      'walk end, 4 haplotypes',
+    ])
+  })
+
+  it('counts at an inversion the walks across both its breakpoints, and none inside it', () => {
+    expect(
+      labels({
+        ref: 'r0 r1 r2 r3 r4',
+        inv: 'r0 r1 -r2 r3 r4',
+        through: 'r0 r1 r2 r3 r4',
+        reversed: '-r4 -r3 -r2 -r1 -r0',
+        inside: 'r2',
+        endsBefore: 'r0 r1',
+      }),
+    ).toEqual([
+      'walk end, 1 haplotype',
+      'walk end, 1 haplotype',
+      'inversion 100 bp, 1 of 4 haplotypes',
+      'walk end, 1 haplotype',
+    ])
+  })
+
+  it('keeps the words where every haplotype loaded crosses the site', () => {
+    expect(
+      labels({
+        ref: 'r0 r1 r2 r3 r4',
+        del: 'r0 r1 r3 r4',
+        whole: 'r0 r1 r2 r3 r4',
+      }),
+    ).toEqual(['deletion 100 bp, 1 haplotype'])
   })
 })

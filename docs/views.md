@@ -78,6 +78,12 @@ Folded at 1 kb, the whole window is 9 nodes:
   the foot of the map. Stretches whose sequence was not read are drawn as
   length-only boxes and get no label, and a haplotype with one in place of a
   deleted stretch is not counted in that deletion.
+- **Counts** are of haplotypes. Where some of those loaded have no walk across a
+  variant's site, such as one whose contig ends inside the window, a label
+  counts its carriers among those that do: in `306 of 420 haplotypes`, 306 carry
+  the variant and the other 114 cross its site on the reference or by another
+  route. A `walk end`, an `overhang`, a `junction` and a variant that continues
+  past the window give the carriers alone.
 - **A dashed box** holds all the insertion alleles at one site. It is drawn at
   the most common size, and its label gives the size range and allele count.
 - **Tubes** are wider the more haplotypes they hold, on a log scale. Those

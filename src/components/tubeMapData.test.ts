@@ -195,6 +195,31 @@ describe('foldTubeMapData', () => {
     expect(folded.tracks.map(track => track.count)).toEqual([1, 5])
   })
 
+  it('counts the haplotypes across a site as the fold counts them, a merged track by its walks and two walks of one haplotype once', () => {
+    const data = foldable()
+    data.tracks = [
+      { ...data.tracks[0]!, name: 'GRCh38#0#chr1' },
+      { ...data.tracks[2]!, name: 'HG1#1#contigA', count: 1, id: 1 },
+      { ...data.tracks[0]!, name: 'HG1#1#contigB', count: 1, id: 2 },
+      { ...data.tracks[1]!, name: 'HG2#1#contig', count: 4, id: 3 },
+      { ...data.tracks[0]!, name: 'HG3#1#contig', count: 1, id: 4 },
+      {
+        ...data.tracks[0]!,
+        name: 'HG4#1#contig',
+        sequence: ['a', 'snp'],
+        count: 3,
+        id: 5,
+      },
+    ]
+    const folded = foldTubeMapData(data, 1000)
+
+    expect(folded.fold?.branches).toMatchObject([
+      { form: 'walk-end', haplotypes: 3 },
+      { kind: 'deletion', haplotypes: 1, crossing: 7 },
+    ])
+    expect(folded.fold?.branches[0]).not.toHaveProperty('crossing')
+  })
+
   it("keeps each track on its file's colors and the reference on its coordinates", () => {
     const { tracks } = foldTubeMapData(foldable(), 1000)
 
