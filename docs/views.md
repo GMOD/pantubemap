@@ -83,7 +83,9 @@ Folded at 1 kb, the whole window is 9 nodes:
   counts its carriers among those that do: in `306 of 420 haplotypes`, 306 carry
   the variant and the other 114 cross its site on the reference or by another
   route. A `walk end`, an `overhang`, a `junction` and a variant that continues
-  past the window give the carriers alone.
+  past the window give the carriers alone. A branch of no size gives its place,
+  as `walk end at 72,298,388, 46 haplotypes`. These are `@jbrowse/graph-fold`'s
+  words, the same in every host of the fold.
 - **A dashed box** holds all the insertion alleles at one site. It is drawn at
   the most common size, and its label gives the size range and allele count.
 - **Tubes** are wider the more haplotypes they hold, on a log scale. Those

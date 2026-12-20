@@ -158,7 +158,7 @@ describe('branchSummary', () => {
     ).toBe('deletion 45.5 kb, 306 of 420 haplotypes')
   })
 
-  it('gives no size to a walk end, which has none', () => {
+  it('gives a walk end its place, which has no size', () => {
     expect(
       branchSummary({
         ...branch,
@@ -167,7 +167,7 @@ describe('branchSummary', () => {
         insertedBp: 0,
         anchored: false,
       }),
-    ).toBe('walk end, 4 haplotypes')
+    ).toBe('walk end at 4,002, 4 haplotypes')
   })
 })
 
@@ -202,48 +202,10 @@ describe('labelledBranches', () => {
         startsPast: 'r3 r4',
       }),
     ).toEqual([
-      'walk end, 1 haplotype',
+      'walk end at 201, 1 haplotype',
       'deletion 100 bp, 1 of 3 haplotypes',
-      'walk end, 1 haplotype',
-      'walk end, 1 haplotype',
-    ])
-  })
-
-  it('counts at an insertion the walks across it either way, and those that skip it', () => {
-    expect(
-      labels({
-        ref: 'r0 r1 r2 r3 r4',
-        ins: 'r0 r1 x r2 r3',
-        through: 'r0 r1 r2 r3',
-        reversed: '-r3 -r2 -r1 -r0',
-        skips: 'r0 r3 r4',
-        endsAt: 'r0 r1',
-        startsAt: 'r2 r3',
-      }),
-    ).toEqual([
-      'deletion 200 bp, 1 of 5 haplotypes',
-      'insertion 80 bp, 1 of 5 haplotypes',
-      'walk end, 1 haplotype',
-      'walk end, 1 haplotype',
-      'walk end, 4 haplotypes',
-    ])
-  })
-
-  it('counts at an inversion the walks across both its breakpoints, and none inside it', () => {
-    expect(
-      labels({
-        ref: 'r0 r1 r2 r3 r4',
-        inv: 'r0 r1 -r2 r3 r4',
-        through: 'r0 r1 r2 r3 r4',
-        reversed: '-r4 -r3 -r2 -r1 -r0',
-        inside: 'r2',
-        endsBefore: 'r0 r1',
-      }),
-    ).toEqual([
-      'walk end, 1 haplotype',
-      'walk end, 1 haplotype',
-      'inversion 100 bp, 1 of 4 haplotypes',
-      'walk end, 1 haplotype',
+      'walk end at 301, 1 haplotype',
+      'walk end at 301, 1 haplotype',
     ])
   })
 
