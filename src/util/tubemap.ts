@@ -2068,8 +2068,18 @@ function placeBranchLabels(
   const footnotes = fold.branches
     .filter(branch => !branch.anchored)
     .map((branch, i) => {
+      // graph-fold's label gives the place of a branch of no size itself,
+      // counted from 1, so the line gives it only for one that has a size
+      const sizeless =
+        branch.cluster === undefined &&
+        branch.insertedBp === 0 &&
+        branch.deletedBp === 0 &&
+        branch.refEnd <= branch.refStart
+      const place = sizeless
+        ? ''
+        : ` at ${(branch.refStart + 1).toLocaleString('en-US')}`
       const lines = [
-        `no box or jump of its own at ${branch.refStart.toLocaleString()}: ${branchSummary(branch)}`,
+        `no box or jump of its own${place}: ${branchSummary(branch)}`,
       ]
       const cx = minX + labelWidth(lines) / 2
       return {

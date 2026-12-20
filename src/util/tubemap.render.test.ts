@@ -2168,7 +2168,7 @@ describe('tubemap.create — folded variants', () => {
     })
 
     expect(labelsOf(svg, '.fold-footnote')).toEqual([
-      ['no box or jump of its own at 1,441: walk end at 1,442, 2 haplotypes'],
+      ['no box or jump of its own: walk end at 1,442, 2 haplotypes'],
     ])
   })
 
