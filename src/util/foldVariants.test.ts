@@ -203,7 +203,8 @@ describe('labelledBranches', () => {
       }),
     ).toEqual([
       'walk end at 201, 1 haplotype',
-      'deletion 100 bp, 1 of 3 haplotypes',
+      // del and whole cross it; the reference is not counted, as in a VCF's AN
+      'deletion 100 bp, 1 of 2 haplotypes',
       'walk end at 301, 1 haplotype',
       'walk end at 301, 1 haplotype',
     ])

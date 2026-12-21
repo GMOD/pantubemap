@@ -215,7 +215,8 @@ describe('foldTubeMapData', () => {
 
     expect(folded.fold?.branches).toMatchObject([
       { form: 'walk-end', haplotypes: 3 },
-      { kind: 'deletion', haplotypes: 1, crossing: 7 },
+      // HG1, HG2's 4 and HG3, the reference's aside
+      { kind: 'deletion', haplotypes: 1, crossing: 6 },
     ])
     expect(folded.fold?.branches[0]).not.toHaveProperty('crossing')
   })

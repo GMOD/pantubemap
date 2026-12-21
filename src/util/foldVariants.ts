@@ -1,6 +1,7 @@
 import {
   branchLabel,
   crossingHaplotypes,
+  haplotypesBesideReference,
   type Branch,
   type FoldedNode,
   type FoldedTrackFields,
@@ -53,25 +54,28 @@ export function plural(count: number, noun: string) {
 // A kept branch's kind, size and carriers in graph-fold's words, such as
 // `deletion 45.5 kb, 306 haplotypes` or `15.7 kb in place of 6.3 kb, 1
 // haplotype`, and `deletion 45.5 kb, 306 of 420 haplotypes` where fewer
-// haplotypes than were loaded have a walk across the site
+// haplotypes than were loaded, the reference's aside, have a walk across the
+// site
 export function branchSummary(branch: FoldBranch) {
   return branchLabel(branch, branch.crossing)
 }
 
 // The branches to label, the length-only ones left out, each with the
-// haplotypes that cross its site where some haplotype loaded has no walk
-// across it
+// haplotypes aside from the reference's that cross its site where some
+// haplotype loaded has no walk across it
 export function labelledBranches(
   fold: FoldResult,
   input: readonly WalkFields[],
 ) {
   const crossing = crossingHaplotypes(fold, input)
+  // crossingHaplotypes leaves the reference out, as a VCF's AN does
+  const beside = haplotypesBesideReference(fold, input) ?? 0
   return fold.branches.flatMap((branch, i): FoldBranch[] => {
     const across = crossing[i]
     return branch.form === 'length-only'
       ? []
       : [
-          across !== undefined && across < fold.haplotypes
+          across !== undefined && across < beside
             ? { ...branch, crossing: across }
             : branch,
         ]
