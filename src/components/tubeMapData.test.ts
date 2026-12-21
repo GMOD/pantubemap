@@ -114,6 +114,28 @@ describe('foldTubeMapData', () => {
     expect(foldTubeMapData(data, 0)).toBe(data)
   })
 
+  it("counts among those that cross a site the haplotypes a distinct cut merged into the reference's walk", () => {
+    const data = foldable()
+    // the reference and three walks of its steps, as a distinct cut gives
+    // them, and a walk that ends before the deletion
+    data.tracks[0] = { ...data.tracks[0]!, count: 4 }
+    data.tracks.push({
+      id: 3,
+      name: 'short',
+      sequence: ['a'],
+      count: 1,
+      sourceTrackID: 3,
+    })
+    const folded = foldTubeMapData(data, 1000)
+
+    // hap1's 2, the deletion's 5 and the reference's 3 beside GRCh38 cross
+    // it; the walk that ends before it has no data there
+    expect(folded.fold?.branches).toMatchObject([
+      { form: 'walk-end' },
+      { kind: 'deletion', haplotypes: 5, crossing: 10 },
+    ])
+  })
+
   it('merges the SNP into the reference and keeps the deletion, with its carriers', () => {
     const folded = foldTubeMapData(foldable(), 1000)
 
