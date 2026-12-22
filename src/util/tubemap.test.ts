@@ -4,6 +4,7 @@ import {
   cigar_string,
   coverage,
   axisIntervals,
+  haplotypesThrough,
   type Mismatch,
 } from './tubemap.ts'
 
@@ -332,6 +333,22 @@ function checkNodeExample(node: NodeLike, reads: ReadLike[]) {
 }
 
 // Node coverage test
+describe('haplotypesThrough', () => {
+  const tracks = [{ id: 1 }, { id: 2, count: 90 }, { id: 3, count: 4 }]
+
+  it('counts a track for the haplotypes it stands for, and one that states no count as 1', () => {
+    expect(haplotypesThrough([1, 2], tracks)).toBe(91)
+  })
+
+  it('counts a track that visits the node twice once', () => {
+    expect(haplotypesThrough([2, 1, 2], tracks)).toBe(91)
+  })
+
+  it('leaves out ids no track has', () => {
+    expect(haplotypesThrough([3, 7], tracks)).toBe(4)
+  })
+})
+
 describe('coverage', () => {
   // TEST #1
   it('can handle zero-length node without reads', () => {

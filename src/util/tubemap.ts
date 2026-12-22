@@ -1692,7 +1692,7 @@ function showNodeInfo(node: Node) {
   }
   const nodeAttributes: InfoAttribute[] = [
     ['Length', `${currentNode.sequenceLength} bases`],
-    ['Haplotypes', currentNode.degree],
+    ['Haplotypes', haplotypesThrough(currentNode.tracks, inputTracks)],
     ...foldedNodeAttributes(currentNode.name),
   ]
   // Once any layer is banded the reads a node holds include bands, and a band
@@ -1714,6 +1714,19 @@ function showNodeInfo(node: Node) {
     title: `Node ${currentNode.name}${currentNode.switched ? ' (reversed)' : ''}`,
     attributes: nodeAttributes,
   })
+}
+
+// How many haplotypes pass through a node: each of its tracks for the
+// haplotypes it stands for, once however often it visits the node
+export function haplotypesThrough(
+  trackIDs: readonly number[],
+  haplotypes: readonly { id: number; count?: number }[],
+): number {
+  const visiting = new Set(trackIDs)
+  return haplotypes.reduce(
+    (sum, track) => (visiting.has(track.id) ? sum + (track.count ?? 1) : sum),
+    0,
+  )
 }
 
 // Count the number of distinct reads that visit the given node object.
