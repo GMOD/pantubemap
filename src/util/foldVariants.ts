@@ -1,8 +1,10 @@
 import {
+  branchGroups,
   branchLabel,
   crossingHaplotypes,
   haplotypesBesideReference,
   type Branch,
+  type BranchGroup,
   type FoldedNode,
   type FoldedTrackFields,
   type FoldResult,
@@ -36,6 +38,9 @@ export interface FoldView {
   tracks: FoldedTrackFields[]
   members: Record<string, string[]>
   branches: FoldBranch[]
+  // the same branches under the labels the map prints, near ones of like size
+  // under one
+  groups: BranchGroup[]
 }
 
 const NAMES_SHOWN = 5
@@ -80,4 +85,17 @@ export function labelledBranches(
             : branch,
         ]
   })
+}
+
+// The labels the map prints: graph-fold's groups of near branches of like size,
+// so a variant whose breakpoints or length vary a little from haplotype to
+// haplotype has one label with its range of sizes and all its carriers. The
+// length-only ones are left out, as labelledBranches leaves them
+export function labelledGroups(
+  fold: FoldResult,
+  input: readonly WalkFields[],
+): BranchGroup[] {
+  return branchGroups(fold, input).filter(
+    ({ branches }) => branches[0]?.form !== 'length-only',
+  )
 }

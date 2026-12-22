@@ -229,6 +229,7 @@ function FoldNotice({
   compressed: boolean
 }) {
   const kept = fold.branches.length
+  const labels = fold.groups.length
   const lengthOnly = fold.nodes.filter(node => node.lengthOnly === true).length
   return (
     <Alert severity="info" sx={NOTICE_SX} data-testid="foldNotice">
@@ -240,7 +241,11 @@ function FoldNotice({
       {lengthOnly > 0
         ? `, and ${counted(lengthOnly, 'length-only box', 'length-only boxes')}`
         : ''}
-      , with {counted(kept, 'kept variant')} labelled under the map.{' '}
+      , with {counted(kept, 'kept variant')} labelled under the map
+      {labels < kept
+        ? `, near ones of like size together, in ${counted(labels, 'label')}`
+        : ''}
+      .{' '}
       {compressed
         ? 'Node widths are logarithmic, under Compressed view.'
         : 'Every node is as wide as it is long, at one scale that fits the map to the window.'}

@@ -1,6 +1,6 @@
 import '../config-client.js'
 import { bpReadout, hollowMarkText } from '@gmod/gfa-tabix/text'
-import { bpLabel, variationLabel } from '@jbrowse/graph-fold'
+import { bpLabel, variationLabel, type Branch } from '@jbrowse/graph-fold'
 import {
   clampedXCoordinateOfBaseWithinNode,
   curvePaths,
@@ -1972,6 +1972,15 @@ function labelHeight(lines: string[]): number {
   return lines.length * BRANCH_LABEL_LINE_HEIGHT + NODE_LABEL_PADDING * 2
 }
 
+// The most carried branch of a group with the span of every allele in the group,
+// so that a gene only one of them touches is named
+function groupSpans(branches: Branch[]): Branch {
+  return {
+    ...branches[0]!,
+    alleles: branches.flatMap(b => b.alleles ?? [b]),
+  }
+}
+
 // Where a branch lies in the drawing: across its boxes, or for a jump between
 // the two nodes it joins. Undefined when every track that carries it is
 // hidden.
@@ -2007,9 +2016,10 @@ function branchExtent(
         : undefined
 }
 
-// Each kept branch gets a bracket under the stretch it covers and its kind,
-// size and carriers under that, in rows below the drawing so that no two
-// overlap. A branch with no box or jump of its own goes in a line at the foot.
+// Each group of kept branches gets a bracket under the stretch those drawn
+// cover and its kind, sizes and carriers under that, in rows below the drawing
+// so that no two overlap. A group with no box or jump of its own goes in a line
+// at the foot.
 function placeBranchLabels(
   layout: TubeMapLayout,
   fold: FoldView,
@@ -2017,24 +2027,30 @@ function placeBranchLabels(
 ): BranchLabels {
   const { minX, maxX } = layout.bounds
   const top = above + BRANCH_LABEL_GAP
-  const unrowed = fold.branches
-    .filter(b => b.anchored)
-    .flatMap(branch => {
-      const extent = branchExtent(layout, branch)
+  const unrowed = fold.groups
+    .filter(({ branches }) => branches.some(b => b.anchored))
+    .flatMap(({ branches, label }) => {
+      const extents = branches.flatMap(b => {
+        const extent = b.anchored ? branchExtent(layout, b) : undefined
+        return extent === undefined ? [] : [extent]
+      })
+      const branch = groupSpans(branches)
       const effects =
         inputGenes === undefined
           ? undefined
           : geneEffects(branch, inputGenes.genes)
-      const lines = [branchSummary(branch), ...(effects ? [effects] : [])]
+      const lines = [label, ...(effects ? [effects] : [])]
       const half = labelWidth(lines) / 2
-      return extent === undefined
+      const x0 = Math.min(...extents.map(extent => extent[0]))
+      const x1 = Math.max(...extents.map(extent => extent[1]))
+      return extents.length === 0
         ? []
         : [
             {
               lines,
-              x0: extent[0],
-              x1: extent[1],
-              cx: Math.max(minX + half, (extent[0] + extent[1]) / 2),
+              x0,
+              x1,
+              cx: Math.max(minX + half, (x0 + x1) / 2),
               y: 0,
             },
           ]
@@ -2065,9 +2081,10 @@ function placeBranchLabels(
     ...label,
     y: rowTops[rows[i]!]!,
   }))
-  const footnotes = fold.branches
-    .filter(branch => !branch.anchored)
-    .map((branch, i) => {
+  const footnotes = fold.groups
+    .filter(({ branches }) => !branches.some(b => b.anchored))
+    .map(({ branches, label }, i) => {
+      const branch = branches[0]!
       // graph-fold's label gives the place of a branch of no size itself,
       // counted from 1, so the line gives it only for one that has a size
       const sizeless =
@@ -2078,9 +2095,7 @@ function placeBranchLabels(
       const place = sizeless
         ? ''
         : ` at ${(branch.refStart + 1).toLocaleString('en-US')}`
-      const lines = [
-        `no box or jump of its own${place}: ${branchSummary(branch)}`,
-      ]
+      const lines = [`no box or jump of its own${place}: ${label}`]
       const cx = minX + labelWidth(lines) / 2
       return {
         lines,

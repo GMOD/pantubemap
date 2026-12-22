@@ -41,6 +41,7 @@ import {
 } from './viewSpec.ts'
 
 import type { InfoContent, InputNode, InputTrack } from './tubemap.ts'
+import type { Branch } from '@jbrowse/graph-fold'
 import type * as TubeMapCore from '@jbrowse/tubemap-core'
 
 // The view the renderer draws with, changed one setting at a time
@@ -2143,33 +2144,71 @@ describe('tubemap.create — folded variants', () => {
     expect(first).toBeLessThan(second!)
   })
 
-  it('lists a branch with no box or jump of its own at the foot', () => {
+  // one that ends inside the window, drawn as no box or jump
+  const walkEnd = (refStart: number): Branch => ({
+    kind: 'other',
+    form: 'walk-end',
+    insertedBp: 0,
+    deletedBp: 0,
+    refStart,
+    refEnd: refStart,
+    haplotypes: 2,
+    tracks: [],
+    anchored: false,
+    nodes: [],
+  })
+
+  it('lists a group with no box or jump of its own at the foot', () => {
     const data = foldedExample()
+    const ends = [walkEnd(1441), walkEnd(1450)]
     const svg = renderFolded({
       ...data,
       fold: {
         ...data.fold!,
-        branches: [
-          ...data.fold!.branches,
+        branches: [...data.fold!.branches, ...ends],
+        groups: [
+          ...data.fold!.groups,
           {
-            kind: 'other',
-            form: 'walk-end',
-            insertedBp: 0,
-            deletedBp: 0,
-            refStart: 1441,
-            refEnd: 1441,
-            haplotypes: 2,
+            branches: ends,
+            alleles: 2,
+            haplotypes: 4,
             tracks: [],
-            anchored: false,
-            nodes: [],
+            label: 'walk end at 1,442 to 1,451 (2 nearby places), 4 haplotypes',
           },
         ],
       },
     })
 
     expect(labelsOf(svg, '.fold-footnote')).toEqual([
-      ['no box or jump of its own: walk end at 1,442, 2 haplotypes'],
+      [
+        'no box or jump of its own: walk end at 1,442 to 1,451 (2 nearby places), 4 haplotypes',
+      ],
     ])
+  })
+
+  it('draws one bracket across every box of a group', () => {
+    const data = foldedExample()
+    const { branches, groups } = data.fold!
+    const spanOf = (svg: Element) =>
+      [
+        ...svg.querySelectorAll<SVGGraphicsElement>('.fold-branch-bracket'),
+      ].flatMap(bracket =>
+        [
+          ...(bracket.getAttribute('d') ?? '').matchAll(/[ML]\s*(-?[\d.]+)/g),
+        ].map(m => Number(m[1])),
+      )
+    const apart = spanOf(renderFolded(data))
+    const together = renderFolded({
+      ...data,
+      fold: {
+        ...data.fold!,
+        groups: [{ ...groups[0]!, branches, label: 'both' }],
+      },
+    })
+    expect(labelsOf(together, '.fold-branch-label')).toEqual([['both']])
+    expect(together.querySelectorAll('.fold-branch-bracket')).toHaveLength(1)
+    expect(Math.min(...spanOf(together))).toBe(Math.min(...apart))
+    expect(Math.max(...spanOf(together))).toBe(Math.max(...apart))
   })
 
   it('says how many nodes a merged node holds and where it lies', () => {

@@ -86,6 +86,13 @@ Folded at 1 kb, the whole window is 9 nodes:
   past the window give the carriers alone. A branch of no size gives its place,
   as `walk end at 72,298,388, 46 haplotypes`. These are `@jbrowse/graph-fold`'s
   words, the same in every host of the fold.
+- **Near variants share a label.** Haplotypes that carry one variant can differ
+  by a few bp in where it starts or how long it is, and the fold draws each as
+  its own box or jump. Those of one type whose ends lie within 50 bp and whose
+  sizes are alike get one bracket and one label, with their range of sizes, how
+  many there are and the haplotypes that carry any of them:
+  `deletion about 1 kb (3 nearby alleles), 4 haplotypes`. Click a box for its
+  own size and count.
 - **A dashed box** holds all the insertion alleles at one site. It is drawn at
   the most common size, and its label gives the size range and allele count.
 - **Tubes** are wider the more haplotypes they hold, on a log scale. Those

@@ -4,6 +4,7 @@ import {
   branchSummary,
   foldThresholdFrom,
   labelledBranches,
+  labelledGroups,
   memberNames,
 } from './foldVariants.ts'
 
@@ -218,5 +219,28 @@ describe('labelledBranches', () => {
         whole: 'r0 r1 r2 r3 r4',
       }),
     ).toEqual(['deletion 100 bp, 1 haplotype'])
+  })
+})
+
+describe('labelledGroups', () => {
+  it('puts deletions whose ends lie a few bp apart under one label, and leaves out a length-only stretch', () => {
+    const lengths = { a: 500, b: 5, c: 1000, d: 5, e: 500, gap: 300, f: 500 }
+    const nodes = Object.entries(lengths).map(([name, sequenceLength]) => ({
+      name,
+      sequenceLength,
+      lengthOnly: name === 'gap',
+    }))
+    const tracks = [
+      'a b c d e f',
+      'a e f',
+      'a e f',
+      'a b e f',
+      'a b c d e gap f',
+    ].map((steps, i) => ({ name: `h${i}`, sequence: steps.split(' ') }))
+    const fold = foldGraph(nodes, tracks, { threshold: 50 })
+    expect(labelledBranches(fold, tracks)).toHaveLength(2)
+    expect(labelledGroups(fold, tracks).map(group => group.label)).toEqual([
+      'deletion about 1 kb (2 nearby alleles), 3 haplotypes',
+    ])
   })
 })
