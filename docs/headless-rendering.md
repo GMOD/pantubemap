@@ -386,11 +386,11 @@ pnpm tubemap-cli --graph https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr2
 
 The region has 464 haplotypes on 240 distinct walks.
 
-- At one lane per haplotype, the figure is 13917 by 1594 units, too wide for a
+- At one lane per haplotype, the figure is 12321 by 1498 units, too wide for a
   page, and its 464 lanes blur into solid color.
 - `tubes.stat: 'band'` ([View options](#view-options)) merges every haplotype
   but the reference into one band per node-to-node edge, each shaded by its
-  share of the haplotypes, and the figure comes out 11811 by 373.
+  share of the haplotypes, and the figure comes out 11231 by 404.
 
 Narrowed to the 80 bp of the repeat, with `--context 0` and a log node width,
 the whole figure fits a page:

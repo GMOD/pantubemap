@@ -12,7 +12,7 @@ ggplot2 figures.
 **[Live demo](https://gmod.org/pantubemap/demo/)** ·
 [Website](https://gmod.org/pantubemap/)
 
-![GRCh38 and three HPRC haplotypes through C4A and C4B: HG01081#1 takes a 32.7 kb detour through a third copy, HG00146#2 skips one copy, and HG00133#1 skips the 6.4 kb HERV of C4B](docs/images/gallery-c4.png)
+![GRCh38 and three HPRC haplotypes through C4A and C4B: HG01081#1 runs through a third copy of 32.7 kb, HG00146#2 skips one copy, and HG00133#1 skips the 6.4 kb HERV of C4B](docs/images/gallery-c4.png)
 
 GRCh38, in grey, and three HPRC haplotypes through C4A and C4B, two copies of a
 32.7 kb repeat whose number varies between people. HG01081#1 (green) carries a

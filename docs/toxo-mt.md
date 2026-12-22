@@ -116,7 +116,7 @@ Among all nine circles, lifting circle7 and circle8
 in **View → Path visibility…**) draws the two over the other seven, which turn
 grey:
 
-<a href="https://gmod.org/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz&colors=%23000000/plainColors&region=circle7:1-1959&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}},%22walks%22:[{%22name%22:%22circle7%22},{%22name%22:%22circle8%22}]}"><img src="images/toxo-mt/cob-lifted.png" alt="All nine circles over circle7, with circle7 in black and circle8 in green drawn over the other seven in grey, both running J, E, A and T"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz&colors=%23000000/plainColors&region=circle7:1-1959&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}},%22walks%22:[{%22name%22:%22circle7%22},{%22name%22:%22circle8%22}]}"><img src="images/toxo-mt/cob-lifted.png" alt="All nine circles over circle7, with circle7 in black and circle8 in pink drawn over the other seven in grey, both running J, E, A and T"></a>
 
 ## coxI
 

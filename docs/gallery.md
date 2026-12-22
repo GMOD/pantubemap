@@ -66,14 +66,14 @@ runs through the gene as GRCh38 does.
 
 ## C4A / C4B copy number
 
-<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr6:31970000-32050000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=HG01081%231,HG00146%232,HG00133%231"><img src="images/gallery-c4.png" alt="C4 in four haplotypes: HG01081#1 takes a 32.7 kb detour through a third copy, HG00146#2 skips one copy, and HG00133#1 skips the 6.4 kb HERV of C4B"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz&colors=greys/plainColors&spec={%22transform%22:[{%22type%22:%22fold%22,%22threshold%22:1000},{%22type%22:%22merge%22}],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22identity%22}}}}}&region=GRCh38%23chr6:31970000-32050000&genes=https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhaplotubemap%2Fgrch38-refseq-genes.bed.gz&haplotypes=HG01081%231,HG00146%232,HG00133%231"><img src="images/gallery-c4.png" alt="C4 in four haplotypes: HG01081#1 runs through a third copy of 32.7 kb, HG00146#2 skips one copy, and HG00133#1 skips the 6.4 kb HERV of C4B"></a>
 
 C4A and C4B are two copies of a 32.7 kb tandem repeat, and haplotypes differ in
 how many copies they carry. The number of C4A and C4B copies is associated with
 schizophrenia risk ([Sekar et al. 2016](https://doi.org/10.1038/nature16549)).
 
-- HG01081#1, in green, takes a 32.7 kb detour through a third copy, a node
-  GRCh38 does not have.
+- HG01081#1, in green, runs through a third copy of 32.7 kb, a node GRCh38 does
+  not have, where GRCh38 arcs over it.
 - HG00146#2, in orange, skips 32.7 kb, so it has one copy.
 - HG00133#1, in blue, skips 6.4 kb in C4B: the short form of the gene, which
   lacks a retroviral insertion in one intron.

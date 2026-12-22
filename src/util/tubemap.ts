@@ -1600,7 +1600,9 @@ function drawNodes(dNodes: Node[], groupNode: SvgGroupSelection): void {
       dNodes.flatMap(node => {
         const bp = hollowBp.get(node.name)
         const label =
-          bp === undefined ? undefined : hollowLabel(bp, node.pixelWidth + 10)
+          bp === undefined
+            ? undefined
+            : hollowLabel(bp, node.pixelWidth + 2 * (node.pad - 4))
         return label === undefined ? [] : [{ node, label }]
       }),
     )
@@ -1856,20 +1858,23 @@ function drawLabels(dNodes: Node[], target: AnySelection): void {
 
 const NODE_LABEL_FONT_SIZE = 12
 const NODE_LABEL_PADDING = 3
-const NODE_LABEL_Y_OFFSET = 14
+// A label's baseline from the middle of its highlight
+const NODE_LABEL_BASELINE = 3.6
 
-// Shared anchor for a node's label: horizontally centred over the node, with
-// a fixed gap above it. Used by drawNodeLabels (initial placement) and by the
-// zoom flush (re-applied with a counter-scale on every transform).
+// Shared anchor for a node's label: the middle of the top edge of its box, which
+// the label lies across. Any higher and it reaches into the box of a node stacked
+// over this one, 4 px above, and reads as that node's name. Used by drawNodeLabels
+// (initial placement) and by the zoom flush (re-applied with a counter-scale on
+// every transform).
 function nodeLabelAnchor(d: Node): { cx: number; cy: number } {
-  return { cx: d.x + d.pixelWidth / 2, cy: d.y - NODE_LABEL_Y_OFFSET }
+  return { cx: d.x + d.pixelWidth / 2, cy: d.y - d.pad }
 }
 
 // Where the label text lands, so its highlight rect can be sized to it. jsdom
 // has no layout engine and so no getBBox, and the headless renderer draws node
 // labels like any other client, so fall back to the same monospace assumption
 // generateNodeWidth's 8.401 makes: 0.6em per character, on an alphabetic
-// baseline at y=0 with the text centred on x=0.
+// baseline at NODE_LABEL_BASELINE with the text centred on x=0.
 function labelTextBox(
   textEl: SVGTextElement,
   label: string,
@@ -1879,7 +1884,7 @@ function labelTextBox(
     ? textEl.getBBox()
     : {
         x: -width / 2,
-        y: -NODE_LABEL_FONT_SIZE * 0.8,
+        y: NODE_LABEL_BASELINE - NODE_LABEL_FONT_SIZE * 0.8,
         width,
         height: NODE_LABEL_FONT_SIZE,
       }
@@ -1933,7 +1938,7 @@ function drawNodeLabels(
     .append('text')
     .text(({ label }) => label)
     .attr('x', 0)
-    .attr('y', 0)
+    .attr('y', NODE_LABEL_BASELINE)
     .attr('text-anchor', 'middle')
     .attr('font-family', FONT)
     .attr('font-size', `${NODE_LABEL_FONT_SIZE}px`)

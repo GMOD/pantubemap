@@ -4,6 +4,8 @@
 
 import '../config-client.js'
 import {
+  NODE_PAD,
+  flattenPath,
   layoutTopology,
   layoutTubeMap,
   placeFacets,
@@ -552,8 +554,10 @@ describe('tubemap.create — node labels', () => {
     setupSvg()
   })
 
+  const stated = view
+
   afterEach(() => {
-    setView(withNodeLabels(view, 'sequence'))
+    setView(withNodeLabels(stated, 'sequence'))
   })
 
   it('labels every node, each with a highlight rect sized to its text', () => {
@@ -604,6 +608,49 @@ describe('tubemap.create — node labels', () => {
     )
     expect(labels).toHaveLength(nodes.length)
     expect(labels.every(label => label.endsWith(' bp'))).toBe(true)
+  })
+
+  it('centres each label on the top edge of its box, clear of the tubes of a node stacked over it', () => {
+    setView(
+      withNodeLabels(
+        {
+          ...view,
+          nodes: { encoding: { width: { scale: { type: 'log' } } } },
+        },
+        'node',
+      ),
+    )
+    const names = ['1', '2', '3', '4']
+    const svg = render(
+      names.map(name => ({ name, seq: 'ACGTACGT' })),
+      [
+        { id: 0, name: 'ref', sequence: ['1', '2', '4'], sourceTrackID: 0 },
+        { id: 1, name: 'alt', sequence: ['1', '3', '4'], sourceTrackID: 0 },
+      ],
+    )
+    const boxes = [...svg.querySelectorAll('g.node path')].map(path =>
+      flattenPath(path.getAttribute('d')!).map(([, y]) => y),
+    )
+    const highlights = [...svg.querySelectorAll('.node-label-group')].map(
+      group => {
+        const rect = group.querySelector('rect')!
+        const y =
+          Number(/,([\d.-]+)\)/.exec(group.getAttribute('transform')!)![1]) +
+          Number(rect.getAttribute('y'))
+        return { top: y, bottom: y + Number(rect.getAttribute('height')) }
+      },
+    )
+    expect(highlights).toHaveLength(names.length)
+    highlights.forEach(({ top, bottom }, i) => {
+      expect((top + bottom) / 2).toBeCloseTo(Math.min(...boxes[i]!), 5)
+    })
+    const [over, under] = [1, 2].toSorted(
+      (a, b) => Math.min(...boxes[a]!) - Math.min(...boxes[b]!),
+    )
+    // the padding of the box above, below its tubes
+    expect(highlights[under!]!.top).toBeGreaterThanOrEqual(
+      Math.max(...boxes[over!]!) - NODE_PAD,
+    )
   })
 
   it('counter-scales every label to the zoom after a zoom', async () => {
