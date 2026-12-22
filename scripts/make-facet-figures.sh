@@ -39,7 +39,9 @@ render facets-by-sample-banded \
 render facets-by-read-group \
   "{$steps,$log,$tubes,$bands,\"facet\":{\"field\":\"read_group\"}}"
 
-# figure <basename> <gravity> <crop> <width> <tubemap-cli args...>
+# figure <basename> <gravity> <crop> <width> <tubemap-cli args...>: a map
+# narrower than <width> keeps its own, since enlarging it blurs it. A crop ends
+# between two panels, so a layout that changes their height moves it
 figure() {
   name=$1
   gravity=$2
@@ -50,7 +52,7 @@ figure() {
     --out "$work/$name.svg"
   rsvg-convert "$work/$name.svg" -o "$work/$name.png"
   magick "$work/$name.png" -gravity "$gravity" -crop "$crop" +repage \
-    -resize "$width"x -background white -flatten -strip "$work/$name.crop.png"
+    -resize "${width}x>" -background white -flatten -strip "$work/$name.crop.png"
   pngquant --force --strip --quality 80-98 --output "$out/$name.png" \
     "$work/$name.crop.png"
 }
@@ -61,15 +63,15 @@ merge='"transform":[{"type":"merge"}]'
 bySample='"facet":{"field":"sample"}'
 
 # Each haplotype in a palette color, so a sample's two tell apart
-figure facets-haplotypes-by-sample NorthWest 1800x1400+0+0 1800 \
+figure facets-haplotypes-by-sample NorthWest 1800x1180+0+0 1800 \
   --url "?tracks=graph:exampleData/micb-kir3dl1.GRCh38.walks.gz&colors=greys/plainColors&region=$micb" \
   --spec "{$merge,$log,$bySample}"
 
-figure facets-haplotypes-banded NorthWest 1490x1900+0+0 1490 \
+figure facets-haplotypes-banded NorthWest 1490x1122+0+0 1490 \
   --url "?tracksJson=[{$micbGraph}]&region=$micb" \
   --spec "{$merge,$log,$tubes,$bySample}"
 
-figure facets-haplotypes-chrM SouthWest 2000x1400+0+0 1800 \
+figure facets-haplotypes-chrM SouthWest 2000x1736+0+0 1800 \
   --graph exampleData/hprc-chrM.GRCh38.walks.gz \
   --reads exampleData/hprc-chrM-3samples.sorted.gam \
   --region 'GRCh38#chrM:245-255' --spec "{$steps,$bases,$tubes,$bands,$bySample}"

@@ -2,29 +2,29 @@
   {
     "gene": "coxIII circle9:868-1,602 (+)",
     "label": "coxIII (1/2) →",
-    "x0": 661,
-    "x1": 799.4,
+    "x0": 594.7,
+    "x1": 721,
     "row": 0
   },
   {
     "gene": "coxIII circle9:868-1,602 (+)",
     "label": "coxIII (2/2)",
-    "x0": 10,
-    "x1": 355.9,
+    "x0": 22,
+    "x1": 325.5,
     "row": 0
   },
   {
     "gene": "coxIII middle part circle9:1-229 (+)",
     "label": "coxIII middle part",
-    "x0": 20,
-    "x1": 261,
+    "x0": 32,
+    "x1": 249,
     "row": 1
   },
   {
     "gene": "coxI 5′ part circle9:778-933 (−)",
     "label": "coxI 5′ part",
-    "x0": 611.8,
-    "x1": 701.1,
+    "x0": 545.4,
+    "x1": 634.7,
     "row": 1
   }
 ]
