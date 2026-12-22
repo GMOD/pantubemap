@@ -196,9 +196,8 @@ are on main.
   of one walk. Lifted haplotypes keep their colours and are drawn last; every
   other one, the reference included, turns grey. One spelling then covers the
   single view and the per-panel view: `facet.field: "walk"`, also bandage-core's
-  word, gives each lifted walk a panel. A colour
-  encoding listing haplotypes was rejected as a second spelling of the same
-  lift, and `facet.field: "haplotype"` because bandage-core refuses `haplotype`
-  as a facet and a panel per haplotype says nothing about emphasis. Folded tubes
-  and banded haplotypes stand for many walks, so the drawn spec drops the lift
-  there and the Lift column is hidden.
+  word, gives each lifted walk a panel. A colour encoding listing haplotypes was
+  rejected as a second spelling of the same lift, and `facet.field: "haplotype"`
+  because bandage-core refuses `haplotype` as a facet and a panel per haplotype
+  says nothing about emphasis. Folded tubes and banded haplotypes stand for many
+  walks, so the drawn spec drops the lift there and the Lift column is hidden.
