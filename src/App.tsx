@@ -44,6 +44,7 @@ import { isAbortError } from './util/error.ts'
 import { withWalksFollowed } from './util/unabridged.ts'
 import {
   foldThreshold,
+  mostWalks,
   readViewSpec,
   STARTING_VIEW_SPEC,
   statedViewSpec,
@@ -246,7 +247,7 @@ function App({ apiUrl = defaultApiUrl, apis }: AppProps) {
   const folded =
     unfolded === undefined
       ? undefined
-      : foldTubeMapData(unfolded, foldThreshold(spec))
+      : foldTubeMapData(unfolded, foldThreshold(spec), mostWalks(spec))
   const nodeTable = useNodeTable(
     dataOrigin === dataOriginTypes.API ? viewTarget.nodes : undefined,
   )

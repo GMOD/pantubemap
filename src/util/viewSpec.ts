@@ -13,15 +13,16 @@ import {
   type Stat,
 } from '@jbrowse/tubemap-core'
 
-import { FOLD_THRESHOLDS } from './foldVariants.ts'
+import { FOLD_THRESHOLDS, MOST_WALKS } from './foldVariants.ts'
 import { isRecord } from './isRecord.ts'
 
 // A step over the graph before layout. `fold` merges every variant under
-// `threshold` bp into the reference; `merge` merges chains of nodes with no
+// `threshold` bp into the reference, and draws only the `most` walks the most
+// haplotypes take where it states that; `merge` merges chains of nodes with no
 // branch between them; `unstrand` drops the strand of every read and band, so
 // banding merges (+A→+B) with (-B→-A) and nothing is colored by strand.
 export type GraphStep =
-  | { type: 'fold'; threshold: number }
+  | { type: 'fold'; threshold: number; most?: number }
   | { type: 'merge' }
   | { type: 'unstrand' }
 
@@ -42,6 +43,7 @@ export const MAPPING_QUALITY = ['mapping_quality'] as const
 export const FOLD_THRESHOLDS_BP = FOLD_THRESHOLDS.filter(
   threshold => threshold > 0,
 )
+export const MOST_WALKS_DRAWN = MOST_WALKS.filter(most => most > 0)
 
 export interface ViewSpec {
   // Run in the order fold, merge, unstrand; unset runs none
@@ -107,6 +109,14 @@ export function ignoresStrand(spec: ViewSpec) {
 export function foldThreshold(spec: ViewSpec) {
   return stepsOf(spec).reduce(
     (threshold, step) => (step.type === 'fold' ? step.threshold : threshold),
+    0,
+  )
+}
+
+// How many folded walks are drawn beside the reference, 0 being all of them
+export function mostWalks(spec: ViewSpec) {
+  return stepsOf(spec).reduce(
+    (most, step) => (step.type === 'fold' ? (step.most ?? 0) : most),
     0,
   )
 }
@@ -200,10 +210,17 @@ export function withUnstrand(spec: ViewSpec, unstrand: boolean) {
   return withStep(spec, unstrand ? { type: 'unstrand' } : undefined, 'unstrand')
 }
 
-export function withFold(spec: ViewSpec, threshold: number) {
+// Only a fold says how many walks to draw, so turning it off drops that too
+export function withFold(
+  spec: ViewSpec,
+  threshold: number,
+  most = mostWalks(spec),
+) {
   return withStep(
     spec,
-    threshold > 0 ? { type: 'fold', threshold } : undefined,
+    threshold > 0
+      ? { type: 'fold', threshold, ...(most > 0 ? { most } : {}) }
+      : undefined,
     'fold',
   )
 }
@@ -445,12 +462,18 @@ export function readViewSpec(
   }
 
   function fold(raw: unknown, path: string): GraphStep | undefined {
-    const fields = part(raw, path, ['type', 'threshold'])
+    const fields = part(raw, path, ['type', 'threshold', 'most'])
     const threshold =
       fields === undefined
         ? undefined
         : oneOf(fields.threshold, at(path, 'threshold'), FOLD_THRESHOLDS_BP)
-    return threshold === undefined ? undefined : { type: 'fold', threshold }
+    const most =
+      fields?.most === undefined
+        ? undefined
+        : oneOf(fields.most, at(path, 'most'), MOST_WALKS_DRAWN)
+    return threshold === undefined
+      ? undefined
+      : { type: 'fold', threshold, ...(most === undefined ? {} : { most }) }
   }
 
   function step(raw: unknown, path: string): GraphStep | undefined {

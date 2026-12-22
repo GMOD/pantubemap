@@ -12,6 +12,7 @@ import {
 
 import {
   FOLD_THRESHOLDS_BP,
+  MOST_WALKS_DRAWN,
   MAPPING_QUALITY,
   NODE_LABEL_FIELDS,
   NODE_WIDTH_SCALES,
@@ -74,6 +75,13 @@ export const VIEW_SPEC_PARTS: readonly PartDoc[] = [
         unset: 'required',
         description:
           "The size in bp under which `fold` merges a variant, the View menu's **Fold variants under**; see [views.md](views.md#folding-small-variants)",
+      },
+      {
+        path: 'transform[].most',
+        takes: `${words(MOST_WALKS_DRAWN)}, on a \`fold\` step alone`,
+        unset: 'every walk',
+        description:
+          "How many folded walks are drawn beside the reference, those the most haplotypes take, with a line saying what is not shown: the View menu's **Draw walks**",
       },
     ],
   },
@@ -274,7 +282,7 @@ export const VIEW_SPEC_PARTS: readonly PartDoc[] = [
 // A spec stating every key, the page's example
 export const EVERY_KEY_SPEC: ViewSpec = {
   transform: [
-    { type: 'fold', threshold: 1000 },
+    { type: 'fold', threshold: 1000, most: 16 },
     { type: 'merge' },
     { type: 'unstrand' },
   ],

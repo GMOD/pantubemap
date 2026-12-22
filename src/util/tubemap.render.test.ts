@@ -1816,7 +1816,7 @@ describe('tubemap.getRenderedColoring', () => {
 describe('tubemap.create — folded variants', () => {
   // A reference of four nodes: one walk skips the 3 kb second, two take an
   // insertion of nearly one size after the third
-  function foldedExample() {
+  function foldedExample(most = 0) {
     return foldTubeMapData(
       {
         nodes: [
@@ -1871,6 +1871,7 @@ describe('tubemap.create — folded variants', () => {
         coloredNodes: undefined,
       },
       1000,
+      most,
     )
   }
 
@@ -2142,6 +2143,19 @@ describe('tubemap.create — folded variants', () => {
     expect(labels.map(label => label.textContent)).toEqual(['2', 'SNV'])
     const [first, second] = labels.map(label => Number(label.getAttribute('x')))
     expect(first).toBeLessThan(second!)
+  })
+
+  it('draws the most common walks alone and says what is not shown', () => {
+    const svg = renderFolded(foldedExample(1))
+
+    expect(labelsOf(svg, '.fold-branch-label')).toEqual([
+      ['deletion 3 kb, 5 haplotypes'],
+    ])
+    expect(labelsOf(svg, '.fold-footnote')).toEqual([
+      [
+        'drawn: the reference and the 1 most common of 2 other walks: 5 of 9 haplotypes; 1 of 2 variants not shown',
+      ],
+    ])
   })
 
   // one that ends inside the window, drawn as no box or jump

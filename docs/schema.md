@@ -46,7 +46,7 @@ A spec stating every key:
 
 ```json
 {
-  "transform": [{"type":"fold","threshold":1000},{"type":"merge"},{"type":"unstrand"}],
+  "transform": [{"type":"fold","threshold":1000,"most":16},{"type":"merge"},{"type":"unstrand"}],
   "nodes": {"encoding":{"width":{"scale":{"type":"log"}},"opacity":{"value":0.5}}},
   "labels": {"nodes":{"field":"node"}},
   "tubes": {"stat":"band"},
@@ -68,6 +68,7 @@ The steps run over the graph before layout. A folded graph is drawn with no face
 | `transform` | a list of steps, each at most once, in the order fold, merge, unstrand | no steps | The steps, run in order |
 | `transform[].type` | `fold`, `merge`, `unstrand` | required | `fold` merges every variant under `threshold` bp into the reference; `merge` joins each chain of nodes with no branch between; `unstrand` drops the strand of every read and band, so (+A→+B) bands with (-B→-A) and nothing is colored by strand |
 | `transform[].threshold` | `50`, `1000`, `10000`, on a `fold` step alone | required | The size in bp under which `fold` merges a variant, the View menu's **Fold variants under**; see [views.md](views.md#folding-small-variants) |
+| `transform[].most` | `8`, `16`, `32`, on a `fold` step alone | every walk | How many folded walks are drawn beside the reference, those the most haplotypes take, with a line saying what is not shown: the View menu's **Draw walks** |
 
 ### `nodes`
 

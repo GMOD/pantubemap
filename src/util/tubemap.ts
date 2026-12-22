@@ -2081,9 +2081,9 @@ function placeBranchLabels(
     ...label,
     y: rowTops[rows[i]!]!,
   }))
-  const footnotes = fold.groups
+  const footLines = fold.groups
     .filter(({ branches }) => !branches.some(b => b.anchored))
-    .map(({ branches, label }, i) => {
+    .map(({ branches, label }) => {
       const branch = branches[0]!
       // graph-fold's label gives the place of a branch of no size itself,
       // counted from 1, so the line gives it only for one that has a size
@@ -2095,16 +2095,24 @@ function placeBranchLabels(
       const place = sizeless
         ? ''
         : ` at ${(branch.refStart + 1).toLocaleString('en-US')}`
-      const lines = [`no box or jump of its own${place}: ${label}`]
-      const cx = minX + labelWidth(lines) / 2
-      return {
-        lines,
-        x0: cx,
-        x1: cx,
-        cx,
-        y: y + i * (labelHeight(lines) + NODE_LABEL_PADDING),
-      }
+      return `no box or jump of its own${place}: ${label}`
     })
+  // what a drawing of the most common walks leaves out goes with it into an
+  // exported figure
+  const footnotes = [
+    ...(fold.notShown === undefined ? [] : [`drawn: ${fold.notShown}`]),
+    ...footLines,
+  ].map((line, i) => {
+    const lines = [line]
+    const cx = minX + labelWidth(lines) / 2
+    return {
+      lines,
+      x0: cx,
+      x1: cx,
+      cx,
+      y: y + i * (labelHeight(lines) + NODE_LABEL_PADDING),
+    }
+  })
   const last = footnotes.at(-1)
   return {
     labels,

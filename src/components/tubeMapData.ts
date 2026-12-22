@@ -1,4 +1,4 @@
-import { foldGraph } from '@jbrowse/graph-fold'
+import { foldGraph, mostCommonTracks } from '@jbrowse/graph-fold'
 import { forward } from '@jbrowse/tubemap-core'
 
 import { dataOriginTypes, type DataOrigin } from '../enums.ts'
@@ -7,6 +7,7 @@ import { errorMessage, isAbortError } from '../util/error.ts'
 import {
   labelledBranches,
   labelledGroups,
+  notShownText,
   type FoldView,
 } from '../util/foldVariants.ts'
 import * as tubeMap from '../util/tubemap.ts'
@@ -96,10 +97,13 @@ const foldInput = (track: InputTrack) => ({
 // first track, and every allele of a site that carries sequence into one
 // branch. Reads map to the nodes the fold merges away, and the layout throws
 // on a read that visits a node it was not given, so a folded view carries
-// none. A window the fold refuses comes back as it was, with the reason.
+// none. A window the fold refuses comes back as it was, with the reason. With
+// `most` over 0, only that many of the folded walks are kept beside the
+// reference, those the most haplotypes take, with what they step and carry.
 export function foldTubeMapData(
   data: TubeMapData,
   threshold: number,
+  most = 0,
 ): TubeMapData {
   const input = data.tracks.map(foldInput)
   const fold =
@@ -110,30 +114,43 @@ export function foldTubeMapData(
           referenceRevisits: data.referenceRevisits,
         })
       : undefined
-  return fold === undefined
-    ? data
-    : fold.folded
-      ? {
-          ...data,
-          nodes: fold.nodes,
-          tracks: fold.tracks.map(track => ({
-            ...track,
-            count: track.haplotypes,
-          })),
-          reads: [],
-          hiddenReads: data.reads.length,
-          fold: {
-            threshold,
-            unfoldedNodes: data.nodes.filter(node => node.lengthOnly !== true)
-              .length,
-            nodes: fold.nodes,
-            tracks: fold.tracks,
-            members: fold.members,
-            branches: labelledBranches(fold, input),
-            groups: labelledGroups(fold, input),
-          },
-        }
-      : { ...data, foldRefused: fold.reason }
+  if (fold === undefined) {
+    return data
+  } else if (!fold.folded) {
+    return { ...data, foldRefused: fold.reason }
+  } else {
+    const common = most > 0 ? mostCommonTracks(fold, input, most) : undefined
+    const { nodes, tracks } = common ?? fold
+    const ids = new Set(tracks.map(track => track.id))
+    const drawn = (branch: { tracks: number[] }) =>
+      branch.tracks.some(id => ids.has(id))
+    const kept = labelledBranches(fold, input)
+    const branches = kept.filter(drawn)
+    const notShown =
+      common &&
+      notShownText(fold, input, common, {
+        drawn: branches.length,
+        kept: kept.length,
+      })
+    return {
+      ...data,
+      nodes,
+      tracks: tracks.map(track => ({ ...track, count: track.haplotypes })),
+      reads: [],
+      hiddenReads: data.reads.length,
+      fold: {
+        threshold,
+        unfoldedNodes: data.nodes.filter(node => node.lengthOnly !== true)
+          .length,
+        nodes,
+        tracks,
+        members: fold.members,
+        branches,
+        groups: labelledGroups(fold, input).filter(drawn),
+        ...(notShown === undefined ? {} : { notShown }),
+      },
+    }
+  }
 }
 
 // Turn one API response into tube map inputs. The track list says which

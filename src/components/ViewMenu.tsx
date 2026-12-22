@@ -9,7 +9,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
-import { FOLD_THRESHOLDS } from '../util/foldVariants.ts'
+import { FOLD_THRESHOLDS, MOST_WALKS } from '../util/foldVariants.ts'
 import { MAX_MAPPING_QUALITY } from '../util/mappingQuality.ts'
 import {
   foldThreshold,
@@ -17,6 +17,7 @@ import {
   liftedWalks,
   mappingQualityCutoff,
   mergesNodes,
+  mostWalks,
   NODE_LABEL_FIELDS,
   nodeLabelField,
   nodeOpacity,
@@ -283,6 +284,35 @@ export function ViewMenu({
                 ))}
               </Select>
             </SelectMenuRow>
+            {folded ? (
+              <SelectMenuRow
+                label="Draw walks"
+                labelId="mostWalksLabel"
+                helpText="A crowded folded map can hold more walks than can be told apart. This draws the reference and only the walks the most haplotypes take. A line under the map, and in an exported figure, says how many haplotypes and variants that leaves out, which can be half of them. Every label still counts its carriers among all the haplotypes."
+              >
+                <Select
+                  {...SELECT_PROPS}
+                  labelId="mostWalksLabel"
+                  value={mostWalks(spec)}
+                  onChange={e => {
+                    onSpecChange(
+                      withFold(
+                        spec,
+                        foldThreshold(spec),
+                        Number(e.target.value),
+                      ),
+                    )
+                  }}
+                  data-testid="mostWalksSelect"
+                >
+                  {MOST_WALKS.map(most => (
+                    <MenuItem value={most} key={most}>
+                      {most === 0 ? 'all' : `${most} most common`}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </SelectMenuRow>
+            ) : null}
             {folded ? null : (
               <SelectMenuRow
                 label="Facet by"

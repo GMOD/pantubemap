@@ -245,7 +245,7 @@ function FoldNotice({
       {labels < kept
         ? `, near ones of like size together, in ${counted(labels, 'label')}`
         : ''}
-      .{' '}
+      . {fold.notShown === undefined ? '' : `Drawn: ${fold.notShown}. `}
       {compressed
         ? 'Node widths are logarithmic, under Compressed view.'
         : 'Every node is as wide as it is long, at one scale that fits the map to the window.'}

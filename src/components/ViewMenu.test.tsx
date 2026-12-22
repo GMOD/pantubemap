@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import {
   STARTING_VIEW_SPEC,
   foldThreshold,
+  mostWalks,
   withFold,
   withReads,
   withTubeStat,
@@ -87,6 +88,21 @@ describe('the View menu, folding variants', () => {
     expect(foldThreshold(onChange.mock.calls[0]![0])).toBe(10_000)
   })
 
+  it('offers only the most common walks of a folded graph, all by default', async () => {
+    const onChange = await openMenu(true, 1000)
+    const select = within(screen.getByTestId('mostWalksSelect')).getByRole(
+      'combobox',
+    )
+
+    expect(select).toHaveTextContent('all')
+    await userEvent.click(select)
+    await userEvent.click(
+      screen.getByRole('option', { name: '16 most common' }),
+    )
+    const spec = onChange.mock.calls[0]![0]
+    expect([foldThreshold(spec), mostWalks(spec)]).toEqual([1000, 16])
+  })
+
   it('leaves out what a folded graph cannot use', async () => {
     await openMenu(true, 1000)
 
@@ -102,6 +118,8 @@ describe('the View menu, folding variants', () => {
 
   it('leaves them alone on a graph the fold refused', async () => {
     await openMenu(false, 1000)
+
+    expect(screen.queryByTestId('mostWalksSelect')).toBeNull()
 
     expect(item(/Merge node chains/)).toBeInTheDocument()
     expect(checkbox(/Band haplotypes/)).toBeChecked()

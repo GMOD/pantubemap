@@ -156,6 +156,37 @@ describe('foldTubeMapData', () => {
     })
   })
 
+  it('keeps only the most common walks where asked, and says what is left out', () => {
+    const all = foldTubeMapData(foldable(), 1000)
+    const one = foldTubeMapData(foldable(), 1000, 1)
+
+    expect(all.fold?.notShown).toBeUndefined()
+    expect(foldTubeMapData(foldable(), 1000, 8).fold?.notShown).toBeUndefined()
+    // the 5 that skip the middle node, and not the 2 with the SNP
+    expect(one.tracks.map(track => track.name)).toEqual(['ref', 'hap2'])
+    expect(one.fold?.groups).toEqual(all.fold?.groups)
+    expect(one.fold?.notShown).toBe(
+      'the reference and the 1 most common of 2 other walks: 5 of 7 haplotypes; 0 of 1 variant not shown',
+    )
+  })
+
+  it('leaves a stretch of unread sequence out of the variants it says are not shown', () => {
+    const data = foldable()
+    data.nodes.push({ name: 'gap', sequenceLength: 4000, lengthOnly: true })
+    data.tracks.push({
+      id: 3,
+      name: 'unread',
+      sequence: ['a', 'snp', 'b', 'gap', 'c'],
+      count: 1,
+      sourceTrackID: 3,
+    })
+
+    expect(foldTubeMapData(data, 1000).fold?.branches).toHaveLength(1)
+    expect(foldTubeMapData(data, 1000, 1).fold?.notShown).toBe(
+      'the reference and the 1 most common of 3 other walks: 5 of 8 haplotypes; 0 of 1 variant not shown',
+    )
+  })
+
   it('folds a walk with a stretch of unread sequence, drawing the stretch as its own node, apart from another walk of its length there', () => {
     const data = foldable()
     const hollow: TubeMapData = {

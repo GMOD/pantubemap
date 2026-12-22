@@ -6,6 +6,7 @@ import { isRecord } from './isRecord.ts'
 import {
   drawnViewSpec,
   foldThreshold,
+  mostWalks,
   mappingQualityCutoff,
   problemText,
   readViewSpec,
@@ -281,6 +282,30 @@ describe('spec setters', () => {
       { type: 'unstrand' },
     ])
     expect(withMerge(STARTING_VIEW_SPEC, false).transform).toEqual([])
+  })
+
+  it('keeps how many walks to draw when the threshold changes, and drops it with the fold', () => {
+    const spec = withFold(STARTING_VIEW_SPEC, 1000, 16)
+    expect(spec.transform[0]).toEqual({
+      type: 'fold',
+      threshold: 1000,
+      most: 16,
+    })
+    expect(readViewSpec(spec)).toEqual({ spec })
+    expect(mostWalks(withFold(spec, 50))).toBe(16)
+    expect(withFold(spec, 50, 0).transform[0]).toEqual({
+      type: 'fold',
+      threshold: 50,
+    })
+    expect(mostWalks(withFold(withFold(spec, 0), 50))).toBe(0)
+  })
+
+  it('refuses a number of walks the menu does not offer', () => {
+    expect(
+      problemsOf({ transform: [{ type: 'fold', threshold: 50, most: 7 }] }).map(
+        ({ path, message }) => `${path} ${message}`,
+      ),
+    ).toEqual(['transform[0].most is 7, where it takes one of 8, 16, 32'])
   })
 
   it('states no rules once they are cleared', () => {

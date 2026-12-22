@@ -693,7 +693,7 @@ async function main(): Promise<void> {
   const { subsampleReads } = await import('../src/util/array.ts')
   const { exportSvg } = await import('../src/util/svgExport.ts')
   const { applyDrawView } = await import('../src/util/drawView.ts')
-  const { drawnViewSpec, foldThreshold, nodeLabelField, readStat } =
+  const { drawnViewSpec, foldThreshold, mostWalks, nodeLabelField, readStat } =
     await import('../src/util/viewSpec.ts')
   const { fetchNodeTable, tableFieldRefusal } =
     await import('../src/util/nodeTable.ts')
@@ -702,7 +702,7 @@ async function main(): Promise<void> {
   const { key, viewTarget, spec, trackColors } = await resolveRender(api, args)
   const unfolded = await fetchTubeMapData(key, api)
   const data = {
-    ...foldTubeMapData(unfolded, foldThreshold(spec)),
+    ...foldTubeMapData(unfolded, foldThreshold(spec), mostWalks(spec)),
     ...(viewTarget.genes === undefined
       ? {}
       : await referenceGenes(unfolded, viewTarget.genes)),
@@ -748,6 +748,9 @@ async function main(): Promise<void> {
     console.error(
       `folded ${fold.unfoldedNodes.toLocaleString()} nodes to ${fold.nodes.length.toLocaleString()}, keeping ${fold.branches.length.toLocaleString()} variant(s)`,
     )
+    if (fold.notShown !== undefined) {
+      console.error(`drawn: ${fold.notShown}`)
+    }
     if (data.hiddenReads) {
       console.error(
         `warning: ${data.hiddenReads.toLocaleString()} read(s) are not drawn, since reads map to the nodes the fold merged away`,
