@@ -61,8 +61,9 @@ function nameList(names: string[]) {
 
 // What a branch does to the genes under it, in words for its label: `deletes
 // CFHR3, CFHR1`, `breaks FLNA`, `in an intron of EMD`. A cluster's alleles
-// each count, so genes between dispersed alleles are not claimed. Undefined
-// where it touches none.
+// each count, so genes between dispersed alleles are not claimed, and a gene is
+// named by the most any of them does to it, an exon hit before an intron.
+// Undefined where it touches none.
 export function geneEffects(branch: Branch, genes: readonly GeneModel[]) {
   const spans: Span[] = branch.alleles?.length ? branch.alleles : [branch]
   const verbs = verbsFor(branch)
@@ -73,7 +74,11 @@ export function geneEffects(branch: Branch, genes: readonly GeneModel[]) {
       .filter(
         (hit): hit is { span: Span; how: Relation } => hit.how !== undefined,
       )
-      .toSorted((a, b) => RANK[b.how] - RANK[a.how])[0]
+      .toSorted(
+        (a, b) =>
+          RANK[b.how] - RANK[a.how] ||
+          Number(hitsExon(gene, b.span)) - Number(hitsExon(gene, a.span)),
+      )[0]
     if (found !== undefined) {
       const phrase =
         found.how === 'within'

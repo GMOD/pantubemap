@@ -122,6 +122,27 @@ describe('geneEffects', () => {
     ).toBe('deletes Edge')
   })
 
+  it('says an exon is hit where any allele hits one, whichever comes first', () => {
+    const exonic = gene('E', 0, 1000, [{ start: 500, end: 520 }])
+    const allele = (refStart: number, refEnd: number) => ({
+      refStart,
+      refEnd,
+      insertedBp: 0,
+      deletedBp: refEnd - refStart,
+      haplotypes: 1,
+    })
+    const intronic = allele(400, 500)
+    const reaching = allele(400, 510)
+    for (const alleles of [
+      [intronic, reaching],
+      [reaching, intronic],
+    ]) {
+      expect(
+        geneEffects(branch({ refStart: 400, refEnd: 510, alleles }), [exonic]),
+      ).toBe('in an exon of E')
+    }
+  })
+
   it('shortens a long list and names nothing for a branch clear of every gene', () => {
     const many = ['A', 'B', 'C', 'D', 'E', 'F'].map((name, i) =>
       gene(name, i * 10, i * 10 + 5),
