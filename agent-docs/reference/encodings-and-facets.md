@@ -75,8 +75,8 @@ the key can't disagree with the picture.
 The renderer applies the encoding at draw time. Each layout shape holds only its
 track's `id`; `src/util/tubemap.ts` paints each from that track's `DrawnTrack`
 and reuses the latest layout while its inputs and options are unchanged, so a
-recolor costs a redraw but no layout. Turnaround rectangles and corners take
-their track's opacity like every other shape.
+recolor costs a redraw but no layout. A tube that turns around takes its track's
+opacity like every other shape.
 
 ## The two-phase layout
 

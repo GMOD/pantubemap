@@ -143,7 +143,7 @@ function describeLayout(layout: TubeMapLayout | undefined) {
   layout.nodes.forEach(({ name, order, x, y, pixelWidth, contentHeight }) => {
     nodes.push({ name, order, x, y, pixelWidth, contentHeight })
   })
-  const { rectangles, curves, corners, verticalRectangles } = layout.shapes
+  const { rectangles, curves, turns } = layout.shapes
   const withoutName = <T extends { name?: string }>({ name: _, ...rest }: T) =>
     rest
   // One banded layer as itself, so a single-layer golden reads as it did
@@ -166,8 +166,7 @@ function describeLayout(layout: TubeMapLayout | undefined) {
       ...curvePaths(curves, 'haplotype'),
       ...curvePaths(curves, 'read'),
     ].map(withoutName),
-    corners: corners.map(withoutName),
-    verticalRectangles: verticalRectangles.map(withoutName),
+    turns: turns.map(withoutName),
     bands: [...layout.bandMeta].map(([id, meta]) => ({ id, ...meta })),
   }
 }

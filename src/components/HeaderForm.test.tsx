@@ -149,6 +149,7 @@ it('opens a picked data source with the spec it states', async () => {
       transform: [],
       nodes: { encoding: { width: { scale: { type: 'log' } } } },
       labels: { nodes: { field: 'label' } },
+      reads: { stat: 'band' },
       facet: { field: 'read_group' },
     },
   )

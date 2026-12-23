@@ -91,7 +91,7 @@ import type {
   TubeMapSpec,
   TubeMapStep,
   Track,
-  TrackCorner,
+  TrackTurn,
   TrackCurve,
   TrackRectangle,
   TrackType,
@@ -798,12 +798,7 @@ function drawPanel(panel: FacetPanel, first: boolean): void {
       list.filter(shape => raised.has(shape.id) === lifted)
     drawTrackRectangles(inPass(shapes.rectangles), 'haplotype', trackGroup)
     drawTrackCurves(inPass(shapes.curves), 'haplotype', trackGroup)
-    drawReversalsByColor(
-      inPass(shapes.corners),
-      inPass(shapes.verticalRectangles),
-      'haplotype',
-      trackGroup,
-    )
+    drawTrackTurns(inPass(shapes.turns), 'haplotype', trackGroup)
   }
   if (foldView !== undefined) {
     drawDirectionMarks(shapes.rectangles, trackGroup)
@@ -815,12 +810,7 @@ function drawPanel(panel: FacetPanel, first: boolean): void {
   const dNodes = layout.nodes.filter(
     (node: { x?: number }) => node.x !== undefined,
   )
-  drawReversalsByColor(
-    shapes.corners,
-    shapes.verticalRectangles,
-    'read',
-    trackGroup,
-  )
+  drawTrackTurns(shapes.turns, 'read', trackGroup)
 
   const nodeGroup = target.append('g').attr('class', 'node')
   drawNodes(dNodes, nodeGroup)
@@ -889,7 +879,13 @@ function drawFacetLabel(
       .attr('stroke-width', 1)
       .attr('stroke-dasharray', '6 4')
   }
-  const anchor: FacetLabelAnchor = { x: imageBounds.minX, y: top - 10 }
+  // Node names lie across the top of the panel and keep their size as it is
+  // zoomed out, so the title stands clear of them by as much at any zoom
+  const named = nodeLabelField(config.view) !== 'sequence'
+  const anchor: FacetLabelAnchor = {
+    x: imageBounds.minX,
+    y: named ? top : top - 10,
+  }
   target
     .append('g')
     .datum(anchor)
@@ -899,6 +895,7 @@ function drawFacetLabel(
     .append('text')
     .attr('class', 'facet-label')
     .text(facetLabel(facet, panel))
+    .attr('y', named ? -12 : 0)
     .attr('font-family', 'Helvetica, Arial, sans-serif')
     .attr('font-size', '16px')
     .attr('font-weight', 'bold')
@@ -1532,29 +1529,6 @@ function paintOf(
 
 const colorOf = (shape: { id: number }) => paints.get(shape.id)!.color
 const alphaOf = (shape: { id: number }) => paints.get(shape.id)!.alpha ?? 1
-
-// to avoid problems with wrong overlapping of tracks, draw them in order of their color
-function drawReversalsByColor(
-  corners: TrackCorner[],
-  rectangles: TrackRectangle[],
-  type: TrackType | undefined,
-  groupTrack: SvgGroupSelection,
-): void {
-  // One pass to bucket by colour rather than a full scan of both lists per
-  // colour. Colours are visited in first-appearance order, as before.
-  const rectsByColor = groupBy(
-    rectangles.filter(rect => rect.type === type),
-    colorOf,
-  )
-  const cornersByColor = groupBy(
-    corners.filter(corner => corner.type === type),
-    colorOf,
-  )
-  for (const [color, colorRectangles] of rectsByColor) {
-    appendTrackRectangles(colorRectangles, groupTrack)
-    appendTrackCorners(cornersByColor.get(color) ?? [], groupTrack)
-  }
-}
 
 // draws nodes by building svg-path for border and filling it with transparent white
 
@@ -2898,20 +2872,6 @@ function drawRulerMarkingEndpoint(
     .style('pointer-events', 'none')
 }
 
-function groupBy<T, K>(items: readonly T[], key: (item: T) => K): Map<K, T[]> {
-  const buckets = new Map<K, T[]>()
-  for (const item of items) {
-    const k = key(item)
-    const bucket = buckets.get(k)
-    if (bucket === undefined) {
-      buckets.set(k, [item])
-    } else {
-      bucket.push(item)
-    }
-  }
-  return buckets
-}
-
 // Stacked coarsened bands of near-equal share are near-equal colors, so each
 // is drawn a little thinner than its lane, leaving a gap of page between
 // neighbours along their length but not across their ends
@@ -3037,12 +2997,16 @@ function drawTrackCurves(
   )
 }
 
-function appendTrackCorners(
-  corners: TrackCorner[],
+function drawTrackTurns(
+  turns: TrackTurn[],
+  type: TrackType | undefined,
   groupTrack: SvgGroupSelection,
 ): void {
-  appendTrackShapes(groupTrack, 'path', corners, paths =>
-    paths.attr('d', d => d.path),
+  appendTrackShapes(
+    groupTrack,
+    'path',
+    turns.filter(turn => turn.type === type),
+    paths => paths.attr('d', d => d.path),
   )
 }
 

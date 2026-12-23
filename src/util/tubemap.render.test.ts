@@ -1605,6 +1605,21 @@ describe('tubemap.create — facets', () => {
     expect(groups[1]!.querySelector('.facet-rule')).not.toBeNull()
   })
 
+  // Names keep their size as the map is zoomed out, so only a distance on the
+  // title's own scale holds at every zoom
+  it('stands a panel’s title clear of the node names on its top edge', () => {
+    const title = () =>
+      Number(
+        draw('read_group').querySelector('.facet-label')!.getAttribute('y'),
+      )
+    expect(title()).toBe(0)
+    setView(withNodeLabels(view, 'node'))
+    const named = title()
+    setView(withNodeLabels(view, 'sequence'))
+    const NAME_HALF_HEIGHT = 10
+    expect(named).toBeLessThan(-NAME_HALF_HEIGHT)
+  })
+
   it('keys each track once and paints every copy of it', () => {
     const unfaceted = (draw(null), legend())
     const svg = draw('read_group')

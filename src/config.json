@@ -325,6 +325,7 @@
         "transform": [],
         "nodes": { "encoding": { "width": { "scale": { "type": "log" } } } },
         "labels": { "nodes": { "field": "label" } },
+        "reads": { "stat": "band" },
         "facet": { "field": "read_group" }
       }
     },

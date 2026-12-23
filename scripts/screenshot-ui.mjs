@@ -49,11 +49,12 @@ const geneLabelled = `${foldLabelled} && ${text('Genes on ')}`
 const pathsButton = `[...document.querySelectorAll('button[aria-expanded]')].find(b => b.textContent.includes('Paths in this graph'))`
 
 const GALLERY_WIDTH = 1200
-function gallery(out, query, until = drawn, width = GALLERY_WIDTH) {
+function gallery(out, query, until = drawn, width = GALLERY_WIDTH, height) {
   return {
     out,
     query,
     width,
+    height,
     until: `${until} && ${pathsButton} !== undefined`,
   }
 }
@@ -125,10 +126,10 @@ function concept(name) {
   return `?tracks=graph:exampleData/concepts/${name}.A.walks.gz&colors=%23555555/plainColors&region=A%231%23chr1:0-30${spec({ nodes: BASE_NODES })}`
 }
 
-const READS_BANDED_LOG = spec({
+const TUBES_BANDED_LOG = spec({
   transform: [MERGE],
   nodes: LOG_NODES,
-  reads: { stat: 'band' },
+  tubes: { stat: 'band' },
 })
 
 const BLOCK_LABELS = { nodes: { field: 'label' } }
@@ -141,6 +142,7 @@ const TOXO_FACETED = spec({
   transform: [],
   nodes: LOG_NODES,
   labels: BLOCK_LABELS,
+  reads: { stat: 'band' },
   facet: { field: 'read_group' },
 })
 // One view of the Toxoplasma mtDNA demo, over the circle `reference`
@@ -148,7 +150,15 @@ function toxo(
   out,
   reference,
   region,
-  { haplotypes, reads = false, context, walks, facet, width = 1600 } = {},
+  {
+    haplotypes,
+    reads = false,
+    context,
+    walks,
+    facet,
+    width = 1600,
+    height,
+  } = {},
 ) {
   const dir = 'exampleData/toxo-mt-paper'
   const tracks = `graph:${dir}/toxo-mt-paper.${reference}.walks.gz${reads ? `,read:${dir}/toxo-mt-paper.sorted.gam` : ''}`
@@ -171,6 +181,7 @@ function toxo(
     }`,
     `${drawn} && ${text('Genes on ')}`,
     width,
+    height,
   )
 }
 
@@ -219,6 +230,9 @@ const allShots = [
   toxo('reads-by-gene', 'circle7', '1-1959', {
     haplotypes: ['circle5', 'circle4'],
     reads: true,
+    // the map is drawn to fit the window, and eight panels need a tall one
+    width: 1800,
+    height: 3300,
   }),
   { out: 'example1.png', query: concept('same'), detail: '#svg' },
   { out: 'example2.png', query: concept('bubble'), detail: '#svg' },
@@ -282,11 +296,11 @@ const allShots = [
   },
   {
     out: 'hprc-v2.1-gstm1-deletion-start.png',
-    query: `?name=${V21}&region=GRCh38%23chr1:109683700-109684100${READS_BANDED_LOG}`,
+    query: `?name=${V21}&region=GRCh38%23chr1:109683700-109684100${TUBES_BANDED_LOG}`,
   },
   {
     out: 'hprc-v2.1-gstm1-deletion-end.png',
-    query: `?name=${V21}&region=GRCh38%23chr1:109702200-109702600${READS_BANDED_LOG}`,
+    query: `?name=${V21}&region=GRCh38%23chr1:109702200-109702600${TUBES_BANDED_LOG}`,
   },
   {
     // 73,282 node visits, so the app refuses the window rather than freezing
@@ -411,12 +425,13 @@ for (const {
   then = [],
   prep = [],
   width: viewportWidth = WIDTH,
+  height: viewportHeight = 1000,
   detail,
   local = true,
 } of shots) {
   await page.setViewport({
     width: viewportWidth,
-    height: 1000,
+    height: viewportHeight,
     deviceScaleFactor: SCALE,
   })
   // `#local` keeps config-client from pointing the app at the express backend

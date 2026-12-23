@@ -257,7 +257,7 @@ describe('When we wait for it to load', () => {
     // native <svg:title> elements that used to live on every node and track
     // shape, so count the rendered shapes directly: <path> nodes inside the
     // g.node group plus anything carrying a `trackID` attribute (track
-    // rectangles, curves, and corners).
+    // rectangles, curves, and turns).
     const svg = document.getElementById('svg')
     expect(svg).toBeTruthy()
     const shapes =

@@ -153,7 +153,7 @@ draws one panel, as panbandage's figure does.
 
 ## Reads by the genes they hold
 
-<a href="https://gmod.org/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz,read:exampleData/toxo-mt-paper/toxo-mt-paper.sorted.gam&colors=%23000000/plainColors&region=circle7:1-1959&haplotypes=circle5,circle4&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}},%22facet%22:{%22field%22:%22read_group%22}}"><img src="images/toxo-mt/reads-by-gene.png" alt="The SRR32985080 reads in one panel for each set of whole genes they hold, over circle7"></a>
+<a href="https://gmod.org/pantubemap/demo/?tracks=graph:exampleData/toxo-mt-paper/toxo-mt-paper.circle7.walks.gz,read:exampleData/toxo-mt-paper/toxo-mt-paper.sorted.gam&colors=%23000000/plainColors&region=circle7:1-1959&haplotypes=circle5,circle4&genes=exampleData/toxo-mt-paper/toxo-mt-paper-annotations.bed&nodes=exampleData/toxo-mt-paper/node-labels.tsv&spec={%22transform%22:[],%22nodes%22:{%22encoding%22:{%22width%22:{%22scale%22:{%22type%22:%22log%22}}}},%22labels%22:{%22nodes%22:{%22field%22:%22label%22}},%22reads%22:{%22stat%22:%22band%22},%22facet%22:{%22field%22:%22read_group%22}}"><img src="images/toxo-mt/reads-by-gene.png" alt="The SRR32985080 reads in one panel for each set of whole genes they hold, over circle7, as bands as wide as the reads that cross from one block to the next"></a>
 
 Each read's read group names the whole genes it holds: a read holds a gene when
 its path through the graph runs through every block of the gene, end to end, in
@@ -170,8 +170,15 @@ either direction. **View → Facet by → read group** draws a panel for each.
 | coxIII + cob        | 17    |
 | coxI + coxIII + cob | 4     |
 
-Nine reads in ten hold no whole gene, and 109 hold two or three. The app draws
-100 reads at first; the bar above the map draws more.
+Nearly nine reads in ten hold no whole gene, and 109 hold two or three. The map
+counts 6,883 of them; the other 99 hold no whole gene and lie on blocks it does
+not draw.
+
+The reads are drawn as bands (`"reads":{"stat":"band"}` in the link): one from
+each block to the next, wider for more reads, so all of them fit in one figure.
+A band that turns back joins the end of the circle to its start. Without the
+setting the app draws a line for each read, 100 of them at first, and the bar
+above the map draws more.
 
 ## The same graph in R
 
