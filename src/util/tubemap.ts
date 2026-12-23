@@ -4,7 +4,6 @@ import { bpLabel, variationLabel, type Branch } from '@jbrowse/graph-fold'
 import {
   clampedXCoordinateOfBaseWithinNode,
   curvePaths,
-  DEFAULT_CHAR_WIDTH,
   forward,
   isBandId,
   isReverse,
@@ -13,7 +12,6 @@ import {
   facetHoldsRead,
   liftedWalkNames,
   layoutTopology,
-  LINEAR_BASES_PER_CHARACTER,
   nodeOutlinePath,
   nodePixelCoordinatesInX,
   placeFacets,
@@ -86,7 +84,6 @@ import type {
   InputNode as LayoutInputNode,
   InputTrack,
   Mismatch,
-  NodeWidth,
   Node,
   TubeMapSpec,
   TubeMapStep,
@@ -923,7 +920,19 @@ const FOLDED_MIN_SHARE = 0.25
 // sequenceTubeMap's width for every node of a graph with no bases
 const UNSIZED_NODE_PX = 84
 
-function nodeWidth(): NodeWidth {
+// The node widths this map states, each scale naming its type
+type StatedNodeWidth =
+  | { value: number }
+  | { scale: { type: 'log' | 'identity' } }
+  | {
+      scale: {
+        type: 'linear'
+        domain: [0, number]
+        range: [0, number]
+      }
+    }
+
+function nodeWidth(): StatedNodeWidth {
   const sizing = nodeSizing()
   return sizing === 'value'
     ? { value: UNSIZED_NODE_PX }
@@ -955,21 +964,24 @@ function hollowPixelWidth(bp: number) {
   )
 }
 
-function lengthDrawnAsWide(px: number, width: NodeWidth, charWidth: number) {
+function lengthDrawnAsWide(
+  px: number,
+  width: StatedNodeWidth,
+  charWidth: number,
+) {
   return 'value' in width
     ? undefined
-    : width.scale?.type === 'linear'
+    : width.scale.type === 'linear'
       ? Math.round(
-          ((px + LAYOUT_CHAR_WIDTH) *
-            (width.scale.domain ?? [0, LINEAR_BASES_PER_CHARACTER])[1]) /
-            (width.scale.range ?? [0, DEFAULT_CHAR_WIDTH])[1],
+          ((px + LAYOUT_CHAR_WIDTH) * width.scale.domain[1]) /
+            width.scale.range[1],
         )
-      : width.scale?.type === 'identity'
+      : width.scale.type === 'identity'
         ? Math.round(px / charWidth) + 1
         : 2 ** (px / LAYOUT_CHAR_WIDTH)
 }
 
-function nodesWithHollowSized(width: NodeWidth, charWidth: number) {
+function nodesWithHollowSized(width: StatedNodeWidth, charWidth: number) {
   return hollowBp.size === 0
     ? inputNodes
     : inputNodes.map(node => {
@@ -984,7 +996,7 @@ function nodesWithHollowSized(width: NodeWidth, charWidth: number) {
       })
 }
 
-function basesPerPixelWidth(basesPerPixel: number): NodeWidth {
+function basesPerPixelWidth(basesPerPixel: number): StatedNodeWidth {
   return {
     scale: { type: 'linear', domain: [0, basesPerPixel], range: [0, 1] },
   }
@@ -993,7 +1005,7 @@ function basesPerPixelWidth(basesPerPixel: number): NodeWidth {
 // The view as tubemap-core draws it. The fold ran on the graph before it got
 // here, and a folded node is named in the fold's branches and members, which
 // a merge would drop.
-function tubeMapSpec(width: NodeWidth) {
+function tubeMapSpec(width: StatedNodeWidth) {
   const { view } = config
   return {
     transform: (view.transform ?? []).filter(
@@ -1078,7 +1090,7 @@ function boundsWidth(bounds: ImageBounds) {
 }
 
 function layOutAt(
-  width: NodeWidth,
+  width: StatedNodeWidth,
   layoutTracks = inputTracks,
 ): FacetedLayout | undefined {
   const spec = tubeMapSpec(width)

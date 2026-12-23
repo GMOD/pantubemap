@@ -209,14 +209,21 @@ export const VIEW_SPEC_PARTS: readonly PartDoc[] = [
       {
         path: 'reads.filter[].equal',
         takes: `text or \`null\`, and \`true\` or \`false\` on ${words(READ_FLAG_FIELDS)}`,
-        unset: 'the predicate states `oneOf`',
+        unset: 'the predicate states `oneOf` or `noneOf`',
         description: 'The one value the field may hold',
       },
       {
         path: 'reads.filter[].oneOf',
         takes: 'a list of such values',
-        unset: 'the predicate states `equal`',
+        unset: 'the predicate states `equal` or `noneOf`',
         description: 'The values the field may hold, any one of them',
+      },
+      {
+        path: 'reads.filter[].noneOf',
+        takes: 'a list of such values',
+        unset: 'the predicate states `equal` or `oneOf`',
+        description:
+          'The values the field may not hold. A read that states none is kept unless the list holds `null`',
       },
       {
         path: 'reads.softclips.show',
@@ -302,6 +309,7 @@ export const EVERY_KEY_SPEC: ViewSpec = {
       { field: 'mapping_quality', gte: 20, lt: 60 },
       { field: 'score', gt: 0, lte: 500 },
       { field: 'read_group', oneOf: ['tumor', 'normal'] },
+      { field: 'sample_name', noneOf: ['HG002'] },
       { field: 'is_reverse', equal: false },
     ],
     softclips: { show: false },

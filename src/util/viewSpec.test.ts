@@ -168,6 +168,7 @@ describe('readViewSpec', () => {
           { field: 'score', gt: 0, lte: 99.5 },
           { field: 'read_group', oneOf: ['tumor', null] },
           { field: 'sample_name', equal: null },
+          { field: 'name', noneOf: ['read2', null] },
           { field: 'name', equal: 'read1' },
           { field: 'is_reverse', equal: false },
         ],
@@ -189,8 +190,8 @@ describe('readViewSpec', () => {
         },
       }).map(problemText),
     ).toEqual([
-      'reads.filter[0].gte is no key here: a predicate on text takes field, equal, oneOf',
-      'reads.filter[0] takes equal or oneOf, one of them',
+      'reads.filter[0].gte is no key here: a predicate on text takes field, equal, oneOf, noneOf',
+      'reads.filter[0] takes one of equal, oneOf, noneOf',
       'reads.filter[1].equal takes true or false, not "yes"',
       'reads.filter[2].least is no key here: a predicate on a number takes field, gte, gt, lte, lt',
     ])
