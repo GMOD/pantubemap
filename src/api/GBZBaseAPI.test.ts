@@ -745,6 +745,58 @@ describe('reads returned with a graph view', () => {
     }
   })
 
+  it('draws a GFA whose segments have names a GAM cannot, with no reads', async () => {
+    const gfa = [
+      ['S', 's1', 'ACGT'],
+      ['S', 's2', 'AC'],
+      ['S', 's3', 'GGG'],
+      ['P', 'ref', 's1+,s2+,s3+', '*'],
+      ['P', 'alt', 's1+,s3+', '*'],
+    ]
+      .map(fields => fields.join('\t'))
+      .join('\n')
+    const gfaId = await api.putFile(
+      'graph',
+      new window.File([gfa], 'named.gfa'),
+    )
+    const view = await api.getChunkedData({
+      dataType: 'mounted files',
+      tracks: [
+        { trackFile: gfaId, trackType: 'graph' },
+        { trackFile: gamId, trackType: 'read' },
+      ],
+      region: 'ref:0-8',
+    })
+    expect(view.graph?.node.map(n => n.id)).toEqual(['s1', 's2', 's3'])
+    expect(view.gam).toEqual([[]])
+  })
+
+  it('draws no reads on a GFA where only some segments are named by number', async () => {
+    const gfa = [
+      ['S', 's1', 'ACGT'],
+      ['S', '1', 'AC'],
+      ['S', '2', 'GGG'],
+      ['P', 'ref', 's1+,1+,2+', '*'],
+      ['P', 'alt', 's1+,2+', '*'],
+    ]
+      .map(fields => fields.join('\t'))
+      .join('\n')
+    const gfaId = await api.putFile(
+      'graph',
+      new window.File([gfa], 'mixed.gfa'),
+    )
+    const view = await api.getChunkedData({
+      dataType: 'mounted files',
+      tracks: [
+        { trackFile: gfaId, trackType: 'graph' },
+        { trackFile: gamId, trackType: 'read' },
+      ],
+      region: 'ref:0-8',
+    })
+    expect(view.graph?.node.map(n => n.id)).toEqual(['s1', '1', '2'])
+    expect(view.gam).toEqual([[]])
+  })
+
   // Without an index every view reads the whole file, so decoding it again on
   // each region change was most of what the change cost.
   it('decodes an unindexed read file once across region changes', async () => {

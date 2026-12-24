@@ -94,7 +94,10 @@ function debugFromEnvironment(): boolean {
 
 // Nodes of the subgraph a view resolved to. The id set is what a read has to
 // touch to be worth drawing; min/max only bound the .gam.gai lookup, which
-// can't express a set.
+// can't express a set. A GAM names nodes by number, and vg numbers a GFA's
+// segments itself from the first whose name is not one, such as minigraph's
+// `s1`. The numbers it gives are not in the GFA, so a view with such a name has
+// no reads: node 2 of the GAM need not be the segment named 2.
 interface SubgraphNodes {
   ids: Set<bigint>
   min: bigint
@@ -120,6 +123,9 @@ function subgraphNodes(nodes: VgNode[]): SubgraphNodes | null {
   let min: bigint | null = null
   let max: bigint | null = null
   for (const node of nodes) {
+    if (!/^\d+$/.test(String(node.id))) {
+      return null
+    }
     const id = BigInt(node.id)
     ids.add(id)
     if (min === null || id < min) {
