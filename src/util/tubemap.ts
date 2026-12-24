@@ -4,6 +4,7 @@ import { bpLabel, variationLabel, type Branch } from '@jbrowse/graph-fold'
 import {
   clampedXCoordinateOfBaseWithinNode,
   curvePaths,
+  DEFAULT_CHAR_WIDTH,
   forward,
   isBandId,
   isReverse,
@@ -952,7 +953,6 @@ function nodeWidth(): StatedNodeWidth {
       : { scale: { type: 'identity' } }
 }
 
-const LAYOUT_CHAR_WIDTH = 8.401
 const HOLLOW_INK = '#555555'
 const HOLLOW_FONT_SIZE = 12
 const HOLLOW_LABEL_MIN_PX = 9
@@ -967,7 +967,7 @@ function hollowLabel(bp: number, roomPx: number) {
 
 function hollowPixelWidth(bp: number) {
   return (
-    LAYOUT_CHAR_WIDTH *
+    DEFAULT_CHAR_WIDTH *
     Math.max(
       Math.log2(Math.max(bp, 2)),
       bp >= HOLLOW_LABELLED_FROM_BP ? hollowMarkText(bp).length : 0,
@@ -975,35 +975,19 @@ function hollowPixelWidth(bp: number) {
   )
 }
 
-function lengthDrawnAsWide(
-  px: number,
-  width: StatedNodeWidth,
-  charWidth: number,
-) {
-  return 'value' in width
-    ? undefined
-    : width.scale.type === 'linear'
-      ? Math.round(
-          ((px + LAYOUT_CHAR_WIDTH) * width.scale.domain[1]) /
-            width.scale.range[1],
-        )
-      : width.scale.type === 'identity'
-        ? Math.round(px / charWidth) + 1
-        : 2 ** (px / LAYOUT_CHAR_WIDTH)
-}
-
-function nodesWithHollowSized(width: StatedNodeWidth, charWidth: number) {
+// The nodes as the layout takes them: a length-only one keeps its true length
+// and states the box it draws, or under one width for every node only that it
+// is joined to no other
+function layoutNodes(width: StatedNodeWidth) {
   return hollowBp.size === 0
     ? inputNodes
     : inputNodes.map(node => {
         const bp = hollowBp.get(node.name)
         return bp === undefined
           ? node
-          : {
-              ...node,
-              sequenceLength:
-                lengthDrawnAsWide(hollowPixelWidth(bp), width, charWidth) ?? bp,
-            }
+          : 'value' in width
+            ? { ...node, merge: false }
+            : { ...node, boxWidth: hollowPixelWidth(bp) }
       })
 }
 
@@ -1116,13 +1100,7 @@ function layOutAt(
       JSON.stringify([topologySpec(spec), host]),
     ],
     () =>
-      layoutTopology(
-        nodesWithHollowSized(width, host.charWidth ?? LAYOUT_CHAR_WIDTH),
-        layoutTracks,
-        inputReads,
-        spec,
-        host,
-      ),
+      layoutTopology(layoutNodes(width), layoutTracks, inputReads, spec, host),
   )
   const topology = topologyCache.value
   const placementHost = { focusReadNames: config.focusReadNames }

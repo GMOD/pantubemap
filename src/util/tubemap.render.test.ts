@@ -509,6 +509,87 @@ describe("tubemap.create — a walk's stretch of known length and unread sequenc
     })
   }
 
+  // x, long and y have nothing between them once hap2 is hidden
+  const chained: InputNode[] = [
+    { name: 'a', seq: 'ACGTACGT', sequenceLength: 8 },
+    { name: 'x', seq: 'TTTT', sequenceLength: 4 },
+    { name: 'long', sequenceLength: 106_000, lengthOnly: true },
+    { name: 'y', seq: 'GGGG', sequenceLength: 4 },
+    { name: 'b', seq: 'ACGTACGT', sequenceLength: 8 },
+  ]
+  const chain = [
+    { id: 0, name: 'ref', sequence: ['a', 'b'], sourceTrackID: 0 },
+    { id: 1, name: 'h1', sequence: ['a', 'x', 'long', 'y', 'b'] },
+    { id: 2, name: 'h2', sequence: ['a', 'x', 'y', 'b'] },
+  ].map((track): InputTrack => ({ ...track, sourceTrackID: 0 }))
+
+  for (const [width, sequences] of [
+    ['identity', true],
+    ['log', true],
+    ['one value for every node', false],
+  ] as const) {
+    it(`keeps it apart from neighbours only its walk visits, by a node width of ${width}`, () => {
+      setView(
+        withNodeWidth(
+          withMerge(view, true),
+          width === 'log' ? 'log' : 'identity',
+        ),
+        sequences,
+      )
+      // the same data drawn again would keep h2 hidden
+      tubeMap.forgetDataset()
+      const svg = render(chained, chain)
+      const before = widthOf(svg, 'long')
+      tubeMap.changeTrackVisibility(2)
+
+      expect(
+        [...svg.querySelectorAll('g.node path[data-node]')].map(path =>
+          path.getAttribute('data-node'),
+        ),
+      ).toEqual(['a', 'x', 'long', 'y', 'b'])
+      expect(widthOf(svg, 'long')).toBeCloseTo(before)
+    })
+  }
+
+  it('is labelled by its true length', () => {
+    setView(withNodeLabels(withNodeWidth(view, 'log'), 'length'), true)
+    const svg = render(nodes, tracks)
+    expect(
+      [...svg.querySelectorAll('.node-label-group text')].map(
+        el => el.textContent,
+      ),
+    ).toContain('106,000 bp')
+  })
+
+  // The reference hidden, the ruler reads the haplotype that crosses the box
+  it('counts its true length along the ruler, by a width that is not log', () => {
+    setView(
+      withRules(withNodeWidth(withMerge(view, false), 'identity'), [
+        { value: 106_015, label: 'past the box' },
+      ]),
+      true,
+    )
+    const svg = render(
+      chained,
+      chain
+        .slice(0, 2)
+        .map(track => ({ ...track, indexOfFirstBase: 0, hidden: !track.id })),
+    )
+    const drawnAt = (name: string) => {
+      const xs = [
+        ...(outline(svg, name)?.getAttribute('d') ?? '').matchAll(
+          /[MLQ] ?(-?[\d.]+)/g,
+        ),
+      ].map(match => Number(match[1]))
+      return [Math.min(...xs), Math.max(...xs)] as const
+    }
+    // a 8 bp, x 4, long 106,000, y 4, then b from 106,016
+    const [left, right] = drawnAt('y')
+    const rule = svg.querySelector('.rules line')
+    expect(Number(rule?.getAttribute('x1'))).toBeGreaterThan(left)
+    expect(Number(rule?.getAttribute('x1'))).toBeLessThan(right)
+  })
+
   it('hands a click to the hollow callback with its true length, in place of the node details', () => {
     setView(withNodeWidth(view, 'identity'), true)
     const onInfo = vi.fn<(info: InfoContent) => void>()
