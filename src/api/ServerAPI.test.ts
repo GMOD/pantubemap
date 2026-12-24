@@ -230,6 +230,23 @@ describe('ServerAPI.putFile', () => {
     await expect(pending).rejects.toThrow('Upload aborted')
     expect(FakeXhr.latest?.aborted).toBe(true)
   })
+
+  it('stops sending as soon as the signal aborts, with no word from the server', async () => {
+    const api = new ServerAPI('http://example.test/api/v0')
+    const controller = new AbortController()
+    const pending = upload(api, controller.signal)
+    controller.abort()
+    expect(FakeXhr.latest?.aborted).toBe(true)
+    await expect(pending).rejects.toThrow('Upload aborted')
+  })
+
+  it('sends nothing for a signal that already aborted', async () => {
+    const api = new ServerAPI('http://example.test/api/v0')
+    await expect(upload(api, AbortSignal.abort())).rejects.toThrow(
+      'Upload aborted',
+    )
+    expect(FakeXhr.latest).toBeNull()
+  })
 })
 
 describe('ServerAPI.getPathInfo', () => {

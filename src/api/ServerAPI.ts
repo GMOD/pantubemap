@@ -181,15 +181,22 @@ export class ServerAPI implements APIInterface {
     formData.append('fileType', fileType)
 
     return new Promise<string>((resolve, reject) => {
+      if (cancelSignal?.aborted) {
+        reject(new Error('Upload aborted'))
+        return
+      }
       const xhr = new XMLHttpRequest()
+      // Rejects first, as aborting the request reports it finished
+      cancelSignal?.addEventListener(
+        'abort',
+        () => {
+          reject(new Error('Upload aborted'))
+          xhr.abort()
+        },
+        { once: true },
+      )
       xhr.responseType = 'json'
       xhr.addEventListener('readystatechange', () => {
-        if (cancelSignal?.aborted && xhr.readyState !== 0) {
-          xhr.abort()
-          reject(new Error('Upload aborted'))
-          return
-        }
-
         if (xhr.readyState === 4) {
           // With responseType 'json', a body that isn't JSON — an HTML error
           // page from a proxy, or nothing at all — leaves `response` null,
