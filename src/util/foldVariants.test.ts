@@ -156,7 +156,7 @@ describe('branchSummary', () => {
         haplotypes: 306,
         crossing: 420,
       }),
-    ).toBe('deletion 45.5 kb, 306 of 420 haplotypes')
+    ).toBe('deletion 45.5 kb, 306 of 420 spanning haplotypes')
   })
 
   it('gives a walk end its place, which has no size', () => {
@@ -205,7 +205,7 @@ describe('labelledBranches', () => {
     ).toEqual([
       'walk end at 201, 1 haplotype',
       // del and whole cross it; the reference is not counted, as in a VCF's AN
-      'deletion 100 bp, 1 of 2 haplotypes',
+      'deletion 100 bp, 1 of 2 spanning haplotypes',
       'walk end at 301, 1 haplotype',
       'walk end at 301, 1 haplotype',
     ])

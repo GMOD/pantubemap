@@ -80,12 +80,12 @@ Folded at 1 kb, the whole window is 9 nodes:
   deleted stretch is not counted in that deletion.
 - **Counts** are of haplotypes. Where some of those loaded have no walk across a
   variant's site, such as one whose contig ends inside the window, a label
-  counts its carriers among those that do: in `306 of 420 haplotypes`, 306 carry
-  the variant and the other 114 cross its site on the reference or by another
-  route. A `walk end`, an `overhang`, a `junction` and a variant that continues
-  past the window give the carriers alone. A branch of no size gives its place,
-  as `walk end at 72,298,388, 46 haplotypes`. These are `@jbrowse/graph-fold`'s
-  words, the same in every host of the fold.
+  counts its carriers among those that do: in `306 of 420 spanning haplotypes`,
+  306 carry the variant and the other 114 cross its site on the reference or by
+  another route. A `walk end`, an `overhang`, a `junction` and a variant that
+  continues past the window give the carriers alone. A branch of no size gives
+  its place, as `walk end at 72,298,388, 46 haplotypes`. These are
+  `@jbrowse/graph-fold`'s words, the same in every host of the fold.
 - **Near variants share a label.** Haplotypes that carry one variant can differ
   by a few bp in where it starts or how long it is, and the fold draws each as
   its own box or jump. Those of one type whose ends lie within 50 bp and whose

@@ -71,9 +71,9 @@ export function plural(count: number, noun: string) {
 
 // A kept branch's kind, size and carriers in graph-fold's words, such as
 // `deletion 45.5 kb, 306 haplotypes` or `15.7 kb in place of 6.3 kb, 1
-// haplotype`, and `deletion 45.5 kb, 306 of 420 haplotypes` where fewer
-// haplotypes than were loaded, the reference's aside, have a walk across the
-// site
+// haplotype`, and `deletion 45.5 kb, 306 of 420 spanning
+// haplotypes` where fewer haplotypes than were loaded, the reference's aside,
+// have a walk across the site
 export function branchSummary(branch: FoldBranch) {
   return branchLabel(branch, branch.crossing)
 }
