@@ -1118,7 +1118,7 @@ describe('TubeMapContainer, with variants folded', () => {
 
     const notice = screen.getByTestId('foldNotice')
     expect(notice).toHaveTextContent(
-      'Variants under 1 kb are folded into the reference',
+      'Folded at 1 kb: smaller variants between haplotypes are not drawn',
     )
     expect(notice).toHaveTextContent('1 kept variant labelled under the map')
     expect(notice).toHaveTextContent(

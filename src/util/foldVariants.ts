@@ -1,4 +1,5 @@
 import {
+  bpLabel,
   branchGroups,
   branchLabel,
   crossingHaplotypes,
@@ -111,6 +112,12 @@ export function labelledGroups(
   return branchGroups(fold, input).filter(
     ({ branches }) => branches[0]?.form !== 'length-only',
   )
+}
+
+// The size a drawing was folded at, in ggtubemap's words: the same region at
+// another size shows other variants, and one tube's haplotypes can differ
+export function foldedAtText(threshold: number) {
+  return `Folded at ${bpLabel(threshold)}: smaller variants between haplotypes are not drawn`
 }
 
 // What a drawing of the most common walks alone leaves out, or undefined where

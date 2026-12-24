@@ -4,7 +4,6 @@ import {
   loadedInFullText,
   loadingText,
 } from '@gmod/gfa-tabix/text'
-import { bpLabel } from '@jbrowse/graph-fold'
 import { liftedWalkNames } from '@jbrowse/tubemap-core'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -36,6 +35,7 @@ import {
   graphRenderLimit,
 } from '../util/drawView.ts'
 import { errorMessage } from '../util/error.ts'
+import { foldedAtText, type FoldView } from '../util/foldVariants.ts'
 import { tableFieldRefusal } from '../util/nodeTable.ts'
 import * as tubeMap from '../util/tubemap.ts'
 import {
@@ -76,7 +76,6 @@ import type {
   ViewTarget,
 } from '../Types.ts'
 import type { HollowBox } from '../util/abridgedCut.ts'
-import type { FoldView } from '../util/foldVariants.ts'
 import type { InfoContent, InputTrack } from '../util/tubemap.ts'
 import type { TubeMapData } from './tubeMapData.ts'
 
@@ -233,10 +232,8 @@ function FoldNotice({
   const lengthOnly = fold.nodes.filter(node => node.lengthOnly === true).length
   return (
     <Alert severity="info" sx={NOTICE_SX} data-testid="foldNotice">
-      <strong>
-        Variants under {bpLabel(fold.threshold)} are folded into the reference
-      </strong>
-      : {counted(fold.nodes.length - lengthOnly, 'node')} drawn for the{' '}
+      <strong>{foldedAtText(fold.threshold)}</strong>.{' '}
+      {counted(fold.nodes.length - lengthOnly, 'node')} drawn for the{' '}
       {fold.unfoldedNodes.toLocaleString()} of the graph
       {lengthOnly > 0
         ? `, and ${counted(lengthOnly, 'length-only box', 'length-only boxes')}`

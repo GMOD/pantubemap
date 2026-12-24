@@ -43,6 +43,7 @@ import {
 } from './encoding.ts'
 import {
   branchSummary,
+  foldedAtText,
   memberNames,
   plural,
   type FoldView,
@@ -2101,9 +2102,10 @@ function placeBranchLabels(
         : ` at ${(branch.refStart + 1).toLocaleString('en-US')}`
       return `no box or jump of its own${place}: ${label}`
     })
-  // what a drawing of the most common walks leaves out goes with it into an
-  // exported figure
+  // the size folded at and what a drawing of the most common walks leaves out
+  // go with it into an exported figure
   const footnotes = [
+    foldedAtText(fold.threshold),
     ...(fold.notShown === undefined ? [] : [`drawn: ${fold.notShown}`]),
     ...footLines,
   ].map((line, i) => {

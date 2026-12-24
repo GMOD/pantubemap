@@ -93,10 +93,13 @@ Folded at 1 kb, the whole window is 9 nodes:
   many there are and the haplotypes that carry any of them:
   `deletion about 1 kb (3 nearby alleles), 4 haplotypes`. Click a box for its
   own size and count.
+- **A line under the map** says what size it was folded at,
+  `Folded at 1 kb: smaller variants between haplotypes are not drawn`, and an
+  exported figure keeps it.
 - **View → Draw walks** keeps the reference and only the 8, 16 or 32 walks the
   most haplotypes take, where a map such as AMY1's has more than can be told
-  apart. It draws every walk by default. A line under the map, which an exported
-  figure keeps, says what is left out, as
+  apart. It draws every walk by default. Another line under the map, which an
+  exported figure also keeps, says what is left out, as
   `231 of 467 haplotypes; 98 of 118 variants not shown`, and each label still
   counts its carriers among all of them. In a view spec it is `most` on the fold
   step: `{"type":"fold","threshold":1000,"most":16}`.

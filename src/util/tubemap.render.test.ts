@@ -2207,6 +2207,22 @@ describe('tubemap.create — folded variants', () => {
     expect(first).toBeLessThan(second!)
   })
 
+  const FOLDED_AT_1KB =
+    'Folded at 1 kb: smaller variants between haplotypes are not drawn'
+
+  it('says on the map, which an export keeps, what size it was folded at', () => {
+    const footnotes = (data: ReturnType<typeof foldedExample>) =>
+      labelsOf(renderFolded(data), '.fold-footnote')
+    const data = foldedExample()
+
+    expect(footnotes(data)).toEqual([[FOLDED_AT_1KB]])
+    expect(
+      footnotes({ ...data, fold: { ...data.fold!, threshold: 50 } }),
+    ).toEqual([
+      ['Folded at 50 bp: smaller variants between haplotypes are not drawn'],
+    ])
+  })
+
   it('draws the most common walks alone and says what is not shown', () => {
     const svg = renderFolded(foldedExample(1))
 
@@ -2214,6 +2230,7 @@ describe('tubemap.create — folded variants', () => {
       ['deletion 3 kb, 5 haplotypes'],
     ])
     expect(labelsOf(svg, '.fold-footnote')).toEqual([
+      [FOLDED_AT_1KB],
       [
         'drawn: the reference and the 1 most common of 2 other walks: 5 of 9 haplotypes; 1 of 2 variants not shown',
       ],
@@ -2256,6 +2273,7 @@ describe('tubemap.create — folded variants', () => {
     })
 
     expect(labelsOf(svg, '.fold-footnote')).toEqual([
+      [FOLDED_AT_1KB],
       [
         'no box or jump of its own: walk end at 1,442 to 1,451 (2 nearby places), 4 haplotypes',
       ],
