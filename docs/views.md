@@ -100,9 +100,12 @@ Folded at 1 kb, the whole window is 9 nodes:
   `231 of 467 haplotypes; 98 of 118 variants not shown`, and each label still
   counts its carriers among all of them. In a view spec it is `most` on the fold
   step: `{"type":"fold","threshold":1000,"most":16}`.
-- **A dashed box** holds all the insertion alleles at one site, or all the
-  `junction` alleles that join the same two places on the reference. It is drawn
-  at the most common size, and its label gives the size range and allele count.
+- **A dashed box** holds all the insertion alleles at one site, or the
+  `junction` alleles of similar size that join the same two places on the
+  reference: sizes within a tenth of the larger, or less than the threshold
+  apart. An insertion's box is drawn at the most common size and a junction's at
+  the size most haplotypes are near, and its label gives the size range and
+  allele count.
 - **Tubes** are wider the more haplotypes they hold, on a log scale. Those
   haplotypes can differ by variants under the threshold. Hover a tube to see by
   how much, and which haplotypes it holds.
