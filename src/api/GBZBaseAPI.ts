@@ -217,11 +217,9 @@ async function pathNodeRanges(
   db: GBZBase,
   paths: GbzPath[],
   nodeLimit: number,
-  cancelSignal?: AbortSignal,
 ): Promise<Map<number, NodeIdRange>> {
   const ranges = new Map<number, NodeIdRange>()
   for (const path of paths) {
-    cancelSignal?.throwIfAborted()
     const start = path.name.fragment
     const end = start + (await pathLength(db, path))
     const ids = nodeIdsOf(
@@ -232,7 +230,6 @@ async function pathNodeRanges(
         haplotypes: 'none',
         context: 0,
         limit: nodeLimit,
-        signal: cancelSignal,
       }),
     )
     if (ids.length > 0) {
@@ -1177,6 +1174,8 @@ export class GBZBaseAPI implements APIInterface {
   // Per-path read count cache: scanning a .gam is expensive, so we
   // memoize per (graphFile, readFile) pair. Keyed by stringified pair —
   // upload ids/URLs are both stable identifiers, so they're safe map keys.
+  // A count takes no caller's signal, as the callers after the first share it:
+  // one that gives up only stops waiting.
   private readCountCache = new Map<string, Promise<ReadCounts | null>>()
 
   async getReadCountsPerPath(
@@ -1185,28 +1184,22 @@ export class GBZBaseAPI implements APIInterface {
     cancelSignal?: AbortSignal,
   ): Promise<ReadCounts | null> {
     const cacheKey = `${graphFile}|${readFile}`
-    const cached = this.readCountCache.get(cacheKey)
-    if (cached) {
-      return cached
-    }
-    const promise = this.computeReadCountsPerPath(
-      graphFile,
-      readFile,
-      cancelSignal,
-    )
-    this.readCountCache.set(cacheKey, promise)
-    try {
-      const counts = await promise
-      // "No answer" is not worth remembering: the file may become readable, or
-      // the ReferenceIndex may just have had nothing to say this time.
-      if (counts === null) {
+    let counting = this.readCountCache.get(cacheKey)
+    if (!counting) {
+      counting = this.computeReadCountsPerPath(graphFile, readFile)
+      this.readCountCache.set(cacheKey, counting)
+      const forget = () => {
         this.readCountCache.delete(cacheKey)
       }
-      return counts
-    } catch (e) {
-      this.readCountCache.delete(cacheKey)
-      throw e
+      // "No answer" is not worth remembering: the file may become readable, or
+      // the ReferenceIndex may just have had nothing to say this time.
+      counting.then(counts => {
+        if (counts === null) {
+          forget()
+        }
+      }, forget)
     }
+    return await raceAbort(counting, cancelSignal)
   }
 
   // Counting reads the whole read file and scans the graph's whole
@@ -1216,7 +1209,6 @@ export class GBZBaseAPI implements APIInterface {
   private async computeReadCountsPerPath(
     graphFile: string,
     readFile: string,
-    cancelSignal?: AbortSignal,
   ): Promise<ReadCounts | null> {
     if (
       !this.isGbzDb(graphFile) ||
@@ -1235,7 +1227,6 @@ export class GBZBaseAPI implements APIInterface {
       db,
       indexed.map(({ path }) => path),
       this.subgraphNodeLimit,
-      cancelSignal,
     ).catch((e: unknown) => {
       if (e instanceof SubgraphLimitError) {
         return undefined

@@ -512,6 +512,19 @@ describe('uploaded read + index siblings', () => {
     expect(result!.counts.ref).toBeGreaterThan(0)
   })
 
+  it('counts for one caller though another that asked first gives up', async () => {
+    const graphId = await api.putFile(
+      'graph',
+      fixtureFile('exampleData/cactus.gbz.db', 'cactus.gbz.db'),
+    )
+    const first = new AbortController()
+    const left = api.getReadCountsPerPath(graphId, gamId!, first.signal)
+    const waiting = api.getReadCountsPerPath(graphId, gamId!)
+    first.abort()
+    await expect(left).rejects.toThrow(/abort/i)
+    expect((await waiting)?.counts.ref).toBeGreaterThan(0)
+  })
+
   // The paths panel asks for counts whenever a view has a read track, and
   // counting a hosted GAM used to download all of it, index or no index.
   it('leaves hosted reads uncounted rather than download them', async () => {
