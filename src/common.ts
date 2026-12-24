@@ -137,10 +137,6 @@ export function isValidURL(value: string | undefined | null): boolean {
   }
 }
 
-export function isEmpty(obj: object): boolean {
-  return Object.keys(obj).length === 0
-}
-
 // The in-browser backend (@gmod/gbz-base) only reads SQLite-backed gbz-base
 // databases. `gbz-base construct --output` will name one anything, so a bare
 // `.db` counts too — the reader reports a SchemaVersionError if the contents
