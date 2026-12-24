@@ -504,9 +504,19 @@ export function setHollowCallbacks(
   config.hollowSelectCallback = select
 }
 
+// The input nodes that a drawn node stands for, more than one where the layout
+// merged a chain
+function membersOf(nodeName: string) {
+  const layout = panels[0]?.layout
+  const index = layout?.nodeMap.get(nodeName)
+  const node = index === undefined ? undefined : layout?.nodes[index]
+  return (node?.members ?? [nodeName]).map(forward)
+}
+
 // Collect the names of all reads (from the unfiltered input) that traverse a
 // set of nodes. mode === "all" requires the read to visit every node in the
 // set (intersection); mode === "any" requires at least one (union).
+// A node drawn for a merged chain counts as visited where any of the chain is.
 export function getReadNamesThroughNodes(
   nodeNames: string[],
   mode: 'all' | 'any',
@@ -514,13 +524,13 @@ export function getReadNamesThroughNodes(
 ): string[] {
   const seen = new Set<string>()
   if (inputReads.length > 0 && nodeNames.length > 0) {
+    const drawnFor = nodeNames.map(membersOf)
     inputReads.forEach(read => {
       if (read.name && keep(read)) {
         const visited = new Set(read.sequence.map(s => forward(s)))
+        const visits = (members: string[]) => members.some(n => visited.has(n))
         const match =
-          mode === 'all'
-            ? nodeNames.every(n => visited.has(n))
-            : nodeNames.some(n => visited.has(n))
+          mode === 'all' ? drawnFor.every(visits) : drawnFor.some(visits)
         if (match) {
           seen.add(read.name)
         }

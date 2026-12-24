@@ -879,6 +879,45 @@ describe('tubemap.create — node click pops info dialog', () => {
   })
 })
 
+describe('tubemap.getReadNamesThroughNodes', () => {
+  const nodes: InputNode[] = ['1', '2', '3'].map(name => ({
+    name,
+    seq: 'ACGT',
+  }))
+  const read = (id: number, name: string, sequence: string[]): InputTrack => ({
+    id,
+    name,
+    type: 'read',
+    sequence,
+    sourceTrackID: 1,
+    firstNodeOffset: 0,
+    finalNodeCoverLength: 4,
+  })
+
+  it('finds the reads on every node that a merged one stands for', () => {
+    setupSvg()
+    setView(withMerge(view, true))
+    const onMenu = vi.fn<(menu: { readNames: string[] } | null) => void>()
+    tubeMap.setNodeContextMenuCallback(onMenu)
+    const svg = render(
+      nodes,
+      [{ id: 0, name: 'ref', sequence: ['1', '2', '3'], sourceTrackID: 0 }],
+      [
+        read(1, 'first', ['1']),
+        read(2, 'second', ['2']),
+        read(3, 'both', ['1', '2']),
+      ],
+    )
+    const [merged, ...others] = svg.querySelectorAll('g.node path[data-node]')
+    expect(others).toEqual([])
+    merged!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))
+    const all = ['first', 'second', 'both']
+    expect(onMenu.mock.calls[0]?.[0]?.readNames).toEqual(all)
+    const name = merged!.getAttribute('data-node')!
+    expect(tubeMap.getReadNamesThroughNodes([name], 'all')).toEqual(all)
+  })
+})
+
 describe('tubemap.create — reads', () => {
   beforeEach(() => {
     setupSvg()
