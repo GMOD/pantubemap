@@ -1748,6 +1748,7 @@ function numReadsVisitNode(node: NodeReadAttachments): number {
 }
 
 interface ReadCoverageInfo {
+  path?: { node: number | null }[]
   sequenceNew?: { mismatches: Mismatch[] }[]
   firstNodeOffset?: number
   finalNodeCoverLength?: number
@@ -1757,18 +1758,21 @@ interface NodeCoverageInfo extends NodeReadAttachments {
   sequenceLength: number
 }
 
-function subtractDeletions(read: ReadCoverageInfo | undefined): number {
-  let delta = 0
-  if (read?.sequenceNew) {
-    for (const entry of read.sequenceNew) {
-      for (const mm of entry.mismatches) {
-        if (mm.type === 'deletion' && mm.length !== undefined) {
-          delta -= mm.length
-        }
-      }
-    }
-  }
-  return delta
+// Which of a read's visits a place on its path is, the path also holding the
+// columns the read passes without a node
+function visitAt({ path = [] }: ReadCoverageInfo, pathIndex: number) {
+  return (
+    pathIndex -
+    path.slice(0, pathIndex).filter(segment => segment.node === null).length
+  )
+}
+
+// The bases a read deletes from the node of one of its visits
+function deletedIn(read: ReadCoverageInfo | undefined, visit: number) {
+  return (read?.sequenceNew?.[visit]?.mismatches ?? []).reduce(
+    (sum, mm) => (mm.type === 'deletion' ? sum + (mm.length ?? 0) : sum),
+    0,
+  )
 }
 
 // computes average number of reads passing through each base in the node
@@ -1782,13 +1786,12 @@ export function coverage(
   let countBases = 0
   for (const readVisit of node.incomingReads) {
     const currRead = allReads[readVisit[0]]
-    const readPathIndex = readVisit[1]
-    countBases += subtractDeletions(currRead)
     if (currRead?.sequenceNew) {
-      const numNodes = currRead.sequenceNew.length
+      const visit = visitAt(currRead, readVisit[1])
+      countBases -= deletedIn(currRead, visit)
       //  if current node is the last node on the read path, add the finalNodeCoverLength number of bases
       if (
-        numNodes === readPathIndex + 1 &&
+        visit === currRead.sequenceNew.length - 1 &&
         currRead.finalNodeCoverLength !== undefined
       ) {
         countBases += currRead.finalNodeCoverLength
@@ -1801,7 +1804,7 @@ export function coverage(
   // internal reads
   for (const readVisit of node.internalReads) {
     const currRead = allReads[readVisit]
-    countBases += subtractDeletions(currRead)
+    countBases -= deletedIn(currRead, 0)
     if (
       currRead?.finalNodeCoverLength !== undefined &&
       currRead.firstNodeOffset !== undefined
@@ -1812,7 +1815,7 @@ export function coverage(
   // outgoing reads
   for (const readVisit of node.outgoingReads) {
     const currRead = allReads[readVisit[0]]
-    countBases += subtractDeletions(currRead)
+    countBases -= deletedIn(currRead, 0)
     // coverage of outgoing read would be the the distance between the end of the node and the
     //  starting point of the read within the node
     if (currRead?.firstNodeOffset !== undefined) {

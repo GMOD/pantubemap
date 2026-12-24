@@ -1,5 +1,7 @@
 // @vitest-environment node
 
+import { layoutTubeMap } from '@jbrowse/tubemap-core'
+
 import {
   cigar_string,
   coverage,
@@ -350,6 +352,45 @@ describe('haplotypesThrough', () => {
 })
 
 describe('coverage', () => {
+  // One read over nodes 1 and 3 that skips 2, so that its path passes 2's column
+  const skipping = () =>
+    layoutTubeMap(
+      [
+        { name: '1', sequenceLength: 4 },
+        { name: '2', sequenceLength: 4 },
+        { name: '3', sequenceLength: 10 },
+      ],
+      [{ id: 0, sequence: ['1', '2', '3'], sourceTrackID: 0 }],
+      [
+        {
+          id: 1,
+          type: 'read',
+          sourceTrackID: 1,
+          sequence: ['1', '3'],
+          sequenceNew: [
+            {
+              nodeName: '1',
+              mismatches: [{ type: 'deletion', pos: 1, length: 2 }],
+            },
+            { nodeName: '3', mismatches: [] },
+          ],
+          firstNodeOffset: 0,
+          finalNodeCoverLength: 5,
+        },
+      ],
+    )!
+
+  it('counts only the bases a read covers of its last node, past a node it skips', () => {
+    const { nodes, reads } = skipping()
+    expect(coverage(nodes[3]!, reads)).toBe(0.5)
+  })
+
+  it('takes a deletion off the node it is in alone', () => {
+    const { nodes, reads } = skipping()
+    expect(coverage(nodes[1]!, reads)).toBe(0.5)
+    expect(coverage(nodes[3]!, reads)).toBe(0.5)
+  })
+
   // TEST #1
   it('can handle zero-length node without reads', () => {
     const node: NodeLike = {
@@ -779,6 +820,7 @@ describe('coverage', () => {
       {
         id: 1,
         sequenceNew: [
+          { nodeName: '12', mismatches: [] },
           {
             nodeName: '1',
             mismatches: [
@@ -815,26 +857,6 @@ describe('coverage', () => {
         sequenceNew: [
           {
             nodeName: '1',
-            mismatches: [
-              {
-                type: 'deletion',
-                pos: 0,
-                length: 1,
-              },
-            ],
-          },
-          {
-            nodeName: '11',
-            mismatches: [
-              {
-                type: 'deletion',
-                pos: 0,
-                length: 2,
-              },
-            ],
-          },
-          {
-            nodeName: '13',
             mismatches: [
               {
                 type: 'deletion',
@@ -904,7 +926,9 @@ describe('coverage', () => {
         finalNodeCoverLength: 14,
       },
     ]
-    expect(coverage(node, reads)).toBe(2.79)
+    checkNodeExample(node, reads)
+    // 9 + 10 + 5 + 14 + 20 bases over the node's 24
+    expect(coverage(node, reads)).toBe(2.42)
   })
 })
 
