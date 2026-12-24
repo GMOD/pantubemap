@@ -294,15 +294,16 @@ async function messagesInRun(
 // Inflate the BGZF blocks of `compressed` up to and including the one that
 // starts at `endBlock`, and report where that last block's uncompressed data
 // begins, so a virtual offset landing in it can be turned into an index into
-// the result. `compressed` starts on a block boundary, so offsets into it are
-// relative to the run's first block.
+// the result. A file with no BGZF end marker has no block at the offset its
+// last run ends at, which is then the end of the data. `compressed` starts on a
+// block boundary, so offsets into it are relative to the run's first block.
 async function inflateBlocks(
   compressed: Uint8Array,
   endBlock: number,
 ): Promise<{ data: Uint8Array; lastBlockStart: number }> {
   const parts: Uint8Array[] = []
   let total = 0
-  let lastBlockStart = 0
+  let lastBlockStart: number | undefined
   let blockStart = 0
   while (blockStart < compressed.length) {
     const blockSize = maxBgzfBlock(compressed, blockStart)
@@ -329,7 +330,7 @@ async function inflateBlocks(
     data.set(part, at)
     at += part.length
   }
-  return { data, lastBlockStart }
+  return { data, lastBlockStart: lastBlockStart ?? total }
 }
 
 function alignmentNodeIds(aln: VgRead): bigint[] {

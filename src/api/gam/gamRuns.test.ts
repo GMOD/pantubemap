@@ -146,6 +146,18 @@ describe('readAlignmentsForRuns', () => {
     ).toEqual(['read-c'])
   })
 
+  // The last run's past-end offset then names a block that is not in the file
+  it('reads the last run of a file with no BGZF end marker', async () => {
+    const block = bgzfBlock(taggedGroup([alignment('read-a', 5, 39)]))
+    const reads = await readAlignmentsForRuns(
+      sourceOf(block),
+      [{ start: 0n, pastEnd: BigInt(block.length) << 16n }],
+      1n,
+      10n,
+    )
+    expect(names(reads)).toEqual(['read-a'])
+  })
+
   it('keeps only alignments inside the queried node range', async () => {
     const { compressed, firstRun, secondRun } = twoGroupGam()
     const reads = await readAlignmentsForRuns(
