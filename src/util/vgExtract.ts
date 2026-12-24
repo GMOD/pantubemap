@@ -60,19 +60,13 @@ interface ExtractedVgNode {
   lengthOnly?: boolean
 }
 
-export function vgExtractNodes(
-  vg: Pick<VgJson, 'node'>,
-  nameMap: Record<string, string> = {},
-) {
-  return vg.node.map((node): ExtractedVgNode => {
-    const id = `${node.id}`
-    return {
-      name: nameMap[id] ?? id,
-      sequenceLength: node.sequenceLength ?? node.sequence?.length ?? 0,
-      seq: node.sequence,
-      ...(node.lengthOnly === true && { lengthOnly: true }),
-    }
-  })
+export function vgExtractNodes(vg: Pick<VgJson, 'node'>) {
+  return vg.node.map((node): ExtractedVgNode => ({
+    name: `${node.id}`,
+    sequenceLength: node.sequenceLength ?? node.sequence?.length ?? 0,
+    seq: node.sequence,
+    ...(node.lengthOnly === true && { lengthOnly: true }),
+  }))
 }
 
 interface ExtractedVgTrack {

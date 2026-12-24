@@ -1,5 +1,5 @@
 import { foldGraph, mostCommonTracks } from '@jbrowse/graph-fold'
-import { forward } from '@jbrowse/tubemap-core'
+import { forward, isReverse, reverse } from '@jbrowse/tubemap-core'
 
 import { dataOriginTypes, type DataOrigin } from '../enums.ts'
 import { contigOf, readGenes, type ReferenceGenes } from '../genes/readGenes.ts'
@@ -153,6 +153,35 @@ export function foldTubeMapData(
   }
 }
 
+// Calls each node by the segment name a translation file gives its id, where
+// it gives one
+function withNodeNames(
+  data: TubeMapData,
+  nameMap: Record<string, string>,
+): TubeMapData {
+  const named = (step: string) => {
+    const name = nameMap[forward(step)]
+    return name === undefined ? step : isReverse(step) ? reverse(name) : name
+  }
+  const renamed = (track: InputTrack): InputTrack => ({
+    ...track,
+    sequence: track.sequence.map(named),
+    ...(track.sequenceNew !== undefined && {
+      sequenceNew: track.sequenceNew.map(entry => ({
+        ...entry,
+        nodeName: named(entry.nodeName),
+      })),
+    }),
+  })
+  return {
+    ...data,
+    nodes: data.nodes.map(node => ({ ...node, name: named(node.name) })),
+    tracks: data.tracks.map(renamed),
+    reads: data.reads.map(renamed),
+    coloredNodes: data.coloredNodes?.map(named),
+  }
+}
+
 // Turn one API response into tube map inputs. The track list says which
 // track index each extracted graph/haplotype/read belongs to, so reads keep
 // pointing at the track they came from.
@@ -175,7 +204,7 @@ export function parseChunkedData(
       haplotypeTrackID = i
     }
   })
-  const nodes = tubeMap.vgExtractNodes(json.graph, json.nameMap)
+  const nodes = tubeMap.vgExtractNodes(json.graph)
   const extractedTracks = tubeMap.vgExtractTracks(
     json.graph,
     graphTrackID,
@@ -195,7 +224,7 @@ export function parseChunkedData(
     readsPerTrack.push(reads)
     totalReads += reads.length
   }
-  return {
+  const data: TubeMapData = {
     nodes,
     tracks: extractedTracks,
     reads: readsPerTrack.flat(),
@@ -207,6 +236,9 @@ export function parseChunkedData(
       ? {}
       : { referenceRevisits: json.referenceRevisits }),
   }
+  // a server with no translation file loaded answers with an empty map
+  const nameMap = json.nameMap ?? {}
+  return Object.keys(nameMap).length === 0 ? data : withNodeNames(data, nameMap)
 }
 
 interface ExampleResult {

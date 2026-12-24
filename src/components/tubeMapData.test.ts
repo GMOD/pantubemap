@@ -58,6 +58,42 @@ describe.skipIf(!RUN_NETWORK)('the graph render cap, against HPRC v2.1', () => {
   }, 600000)
 })
 
+// A translation file's names for the ids vg gave a GFA's segments
+describe('a graph with a name map', () => {
+  it('calls each node by its segment name everywhere it is named', () => {
+    const step = (node_id: string, is_reverse = false) => ({
+      position: { node_id, is_reverse },
+      edit: [{ from_length: 1, to_length: 1 }],
+    })
+    const { nodes, tracks, reads, coloredNodes } = parseChunkedData(
+      {
+        graph: {
+          node: ['1', '2', '3'].map(id => ({ id, sequence: 'A' })),
+          path: [
+            { name: 'ref', mapping: [step('1'), step('2'), step('3')] },
+            { name: 'inv', mapping: [step('1'), step('2', true), step('3')] },
+          ],
+        },
+        gam: [[{ name: 'r', path: { mapping: [step('1'), step('2', true)] } }]],
+        nameMap: { 1: 's1', 2: 's2:0' },
+        coloredNodes: ['2'],
+      },
+      [{ trackType: 'graph' }, { trackType: 'read' }],
+    )
+    expect(nodes.map(node => node.name)).toEqual(['s1', 's2:0', '3'])
+    expect(tracks.map(track => track.sequence)).toEqual([
+      ['s1', 's2:0', '3'],
+      ['s1', '-s2:0', '3'],
+    ])
+    expect(reads.map(read => read.sequence)).toEqual([['s1', '-s2:0']])
+    expect(reads[0]?.sequenceNew?.map(entry => entry.nodeName)).toEqual([
+      's1',
+      '-s2:0',
+    ])
+    expect(coloredNodes).toEqual(['s2:0'])
+  })
+})
+
 // A reference of three nodes, the middle one 3 kb; one walk with a SNP beside
 // it, and one that skips the middle
 function foldable(): TubeMapData {
