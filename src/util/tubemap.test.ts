@@ -349,6 +349,27 @@ describe('haplotypesThrough', () => {
   it('leaves out ids no track has', () => {
     expect(haplotypesThrough([3, 7], tracks)).toBe(4)
   })
+
+  // HG00097's two walks through a chr14 inversion, the first in two pieces
+  const named = [
+    { id: 1, name: 'HG00097#1#ctg1', count: 7 },
+    { id: 2, name: 'HG00097#1#ctg2', count: 7 },
+    { id: 3, name: 'HG00097#2#ctg1', count: 210 },
+    { id: 4, name: 'Track X', count: 3 },
+  ]
+
+  it('counts a haplotype in several pieces once', () => {
+    expect(haplotypesThrough([1, 2, 3], named)).toBe(217)
+  })
+
+  it("counts each of a sample's haplotypes as one in the sample's panel", () => {
+    expect(
+      haplotypesThrough([1, 2, 3], named, { field: 'sample', key: 'HG00097' }),
+    ).toBe(2)
+    expect(haplotypesThrough([4], named, { field: 'sample', key: null })).toBe(
+      3,
+    )
+  })
 })
 
 describe('coverage', () => {

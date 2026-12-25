@@ -11,10 +11,12 @@ import {
   FACET_GAP,
   FACET_LABEL_HEIGHT,
   facetHoldsRead,
+  haplotypesIn,
   liftedWalkNames,
   layoutTopology,
   nodeOutlinePath,
   nodePixelCoordinatesInX,
+  parsePanSN,
   placeFacets,
   READ_WIDTH,
   topologySpec,
@@ -1661,7 +1663,8 @@ function nodeSingleClick(_path: SVGElement, _event: MouseEvent, node: Node) {
 }
 
 function showNodeInfo(node: Node) {
-  const layout = panelOf(node)?.layout
+  const panel = panelOf(node)
+  const layout = panel?.layout
   const currentNode = layout?.nodes[layout.nodeMap.get(node.name)!]
   if (layout === undefined || currentNode === undefined) {
     console.error('Missing node: ', node.name)
@@ -1669,7 +1672,10 @@ function showNodeInfo(node: Node) {
   }
   const nodeAttributes: InfoAttribute[] = [
     ['Length', `${currentNode.sequenceLength} bases`],
-    ['Haplotypes', haplotypesThrough(currentNode.tracks, inputTracks)],
+    [
+      'Haplotypes',
+      haplotypesThrough(currentNode.tracks, inputTracks, panel?.facet),
+    ],
     ...foldedNodeAttributes(currentNode.name),
   ]
   // Once any layer is banded the reads a node holds include bands, and a band
@@ -1693,16 +1699,25 @@ function showNodeInfo(node: Node) {
   })
 }
 
-// How many haplotypes pass through a node: each of its tracks for the
-// haplotypes it stands for, once however often it visits the node
+// How many haplotypes pass through a node, counted as the layout counts a
+// band's: each of its tracks for the haplotypes it stands for, once however
+// often it visits the node, and one haplotype in several pieces once. In a
+// sample's panel a named haplotype is one, as the others its walk stands for
+// are other samples'
 export function haplotypesThrough(
   trackIDs: readonly number[],
-  haplotypes: readonly { id: number; count?: number }[],
+  haplotypes: readonly { id: number; name?: string; count?: number }[],
+  facet?: Facet,
 ): number {
   const visiting = new Set(trackIDs)
-  return haplotypes.reduce(
-    (sum, track) => (visiting.has(track.id) ? sum + (track.count ?? 1) : sum),
-    0,
+  return haplotypesIn(
+    haplotypes
+      .filter(track => visiting.has(track.id))
+      .map(({ name, count }) =>
+        facet?.field === 'sample' && parsePanSN(name) !== undefined
+          ? { name }
+          : { name, count },
+      ),
   )
 }
 

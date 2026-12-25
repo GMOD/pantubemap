@@ -33,8 +33,8 @@ importers:
         specifier: ^6.2.1
         version: 6.2.1
       '@jbrowse/tubemap-core':
-        specifier: 9.1.0
-        version: 9.1.0
+        specifier: 10.0.0
+        version: 10.0.0
       '@mui/material':
         specifier: ^9.6.0
         version: 9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -674,8 +674,8 @@ packages:
     resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
     engines: {node: '>=22'}
 
-  '@jbrowse/tubemap-core@9.1.0':
-    resolution: {integrity: sha512-fZGJ4ikbZSrMVm6hOc04YHWR1/NDBOvsuALNmSaD+9hicDVFBfI5jm0h3tWdI91ISgBmsDOfxIS4b6kD0TiJeg==}
+  '@jbrowse/tubemap-core@10.0.0':
+    resolution: {integrity: sha512-Ggo6hYPv86ilPXT8qtFYDdhEalE3MdOm8pcYE46hMwxpbzXb2P5bZ52bc9usTm57P2SgYdk8fXLfSwp3mdAkJw==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -4488,7 +4488,7 @@ snapshots:
 
   '@jbrowse/quick-lru@8.0.0': {}
 
-  '@jbrowse/tubemap-core@9.1.0': {}
+  '@jbrowse/tubemap-core@10.0.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
